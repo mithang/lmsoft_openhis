@@ -123,10 +123,40 @@ function normalizeKey(key: string): string {
   // học/ligature) và dạng tổ hợp NFD về cùng một khóa, ký
   // tự định dạng vô hình (Cf: zero-width/word joiner/gạch
   // mềm/bidi) và ký tự chọn biến thể bị bỏ như dấu phân cách.
-  return key
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}_\-\s.]+/gu, '');
+  return foldConfusables(
+    key
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}_\-\s.]+/gu, ''),
+  );
+}
+// Vòng 74 S4: NFKC không gấp ký tự đồng dạng Cyrillic/Hy Lạp
+// (tоken với о Cyrillic, pаssword, cоnstructor, nаme trùng
+// name) nên chuẩn hóa gấp các ký tự nhìn giống Latin về Latin;
+// khóa tiếng Việt (Latin mở rộng) không bị ảnh hưởng.
+const CONFUSABLE_TO_LATIN: Record<string, string> = {
+  '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p',
+  '\u0441': 'c', '\u0445': 'x', '\u0443': 'y', '\u043a': 'k',
+  '\u043c': 'm', '\u043d': 'h', '\u0442': 't', '\u0432': 'b',
+  '\u0455': 's', '\u0456': 'i', '\u0458': 'j', '\u04bb': 'h',
+  '\u0501': 'd', '\u03b1': 'a', '\u03b5': 'e', '\u03b9': 'i',
+  '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p',
+  '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
+  '\u017f': 's', '\u0131': 'i',
+};
+function foldConfusables(text: string): string {
+  return [...text].map((ch) => CONFUSABLE_TO_LATIN[ch] ?? ch).join('');
+}
+// Vòng 74 S4: dạng gấp riêng cho xét họ bí mật — bỏ dấu tổ
+// hợp (tóken, mậtKhẩu -> matkhau) và mọi dấu phân cách còn
+// lại (access/token, identity/sig). Không dùng cho trùng
+// khóa: khóa map tiếng Việt khác dấu thanh (bàn/bán) là hai
+// khóa thật khác nhau.
+function foldSecretKey(normalized: string): string {
+  return normalized
+    .normalize('NFD')
+    .replace(/[\p{Mn}\p{Me}]+/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
 // Vòng 72 S4: họ bí mật xét chứa trong tên khóa đã chuẩn
@@ -160,22 +190,43 @@ const SECRET_KEY_SUBSTRINGS = [
   'xsrf',
   'connectionstring',
   'passwd',
+  // Vòng 74 S4: họ bí mật còn thiếu.
+  'passphrase',
+  'passcode',
+  'totp',
+  'matkhau',
+  'privkey',
+  'mnemonic',
+  'seedphrase',
+  'verificationcode',
+  'authcode',
+  'resetcode',
 ];
 
 function isStrippedKey(key: string): boolean {
   const normalized = normalizeKey(key);
-  if (
-    PROTOTYPE_KEYS.has(normalized) ||
-    ENVELOPE_RESERVED_KEYS.has(normalized)
-  ) {
+  const folded = foldSecretKey(normalized);
+  if (PROTOTYPE_KEYS.has(folded) || ENVELOPE_RESERVED_KEYS.has(folded)) {
+    return true;
+  }
+  // Password đúng dạng là dữ liệu CheckPwd thật nên họ
+  // password không cắt; dạng ngụy trang đồng dạng/dấu tổ hợp
+  // (pаssword, passwórd) không phải trường thật nên cắt.
+  if (folded.includes('password') && !key.toLowerCase().includes('password')) {
     return true;
   }
   // secretary là chức danh thật; phần còn lại sau secretary
   // vẫn xét họ bí mật (secretaryToken vẫn bị cắt).
-  const rest = normalized.startsWith('secretary')
-    ? normalized.slice('secretary'.length)
-    : normalized;
-  return SECRET_KEY_SUBSTRINGS.some((word) => rest.includes(word));
+  const rest = folded.startsWith('secretary')
+    ? folded.slice('secretary'.length)
+    : folded;
+  return (
+    // otp chỉ ở biên tên: footprint/hotpot là trường thật.
+    folded === 'otp' ||
+    folded.startsWith('otp') ||
+    folded.endsWith('otp') ||
+    SECRET_KEY_SUBSTRINGS.some((word) => rest.includes(word))
+  );
 }
 
 // Vòng 72 web-check: regex khoảng ký tự điều khiển bị lint
@@ -253,12 +304,19 @@ function stripValue(
     if (Object.getOwnPropertySymbols(value).length > 0) {
       throw new TypeError('Dữ liệu gửi đi chứa khóa symbol trên mảng');
     }
+    let indexCount = 0;
     for (const name of Object.getOwnPropertyNames(value)) {
       if (name === 'length') continue;
       const idx = Number(name);
       if (!Number.isSafeInteger(idx) || idx < 0 || idx >= value.length || String(idx) !== name) {
         throw new TypeError('Dữ liệu gửi đi chứa thuộc tính lạ trên mảng');
       }
+      indexCount += 1;
+    }
+    // Vòng 74 S4: mảng thưa chốt theo đếm chỉ số thật trước
+    // khi lặp phần tử, không phụ thuộc vị trí lỗ đầu tiên.
+    if (indexCount !== value.length) {
+      throw new TypeError('Dữ liệu gửi đi chứa mảng thưa có lỗ');
     }
     const out: unknown[] = [];
     seen.set(value, out);

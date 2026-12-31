@@ -133,7 +133,7 @@ function canonicalDecimal(text: string): string | null {
   return `${m[1]}${digits}e${exponent}`;
 }
 
-type ScanMode = 'body' | 'duplicate-only';
+type ScanMode = 'body' | 'duplicate-only' | 'upstream';
 // Mã số thay chuỗi để không thêm chuỗi ASCII hiển thị mới.
 const SCAN_OK = 0;
 const SCAN_INVALID = 1;
@@ -160,6 +160,23 @@ function hasInvisibleOrControlKey(key: string): boolean {
   return false;
 }
 
+// Vòng 74 S4: gấp ký tự đồng dạng Cyrillic/Hy Lạp về Latin
+// cho trùng khóa body ({nаme,name} với а Cyrillic); khóa
+// tiếng Việt khác dấu thanh (bàn/bán) vẫn là hai khóa thật.
+const CONFUSABLE_TO_LATIN: Record<string, string> = {
+  '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p',
+  '\u0441': 'c', '\u0445': 'x', '\u0443': 'y', '\u043a': 'k',
+  '\u043c': 'm', '\u043d': 'h', '\u0442': 't', '\u0432': 'b',
+  '\u0455': 's', '\u0456': 'i', '\u0458': 'j', '\u04bb': 'h',
+  '\u0501': 'd', '\u03b1': 'a', '\u03b5': 'e', '\u03b9': 'i',
+  '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p',
+  '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
+  '\u017f': 's', '\u0131': 'i',
+};
+function foldConfusables(text: string): string {
+  return [...text].map((ch) => CONFUSABLE_TO_LATIN[ch] ?? ch).join('');
+}
+
 function scanJsonText(text: string, mode: ScanMode): ScanResult {
   let i = 0;
   const skipWs = () => {
@@ -183,7 +200,7 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
           const code = parseInt(hex, 16);
           i += 6;
           if (code >= 0xd800 && code <= 0xdbff) {
-            if (mode !== 'body') {
+            if (mode === 'duplicate-only') {
               out += String.fromCharCode(code);
               continue;
             }
@@ -196,7 +213,7 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
             out += String.fromCharCode(code, code2);
             i += 6;
           } else if (code >= 0xdc00 && code <= 0xdfff) {
-            if (mode === 'body') return null;
+            if (mode !== 'duplicate-only') return null;
             out += String.fromCharCode(code);
           } else {
             out += String.fromCharCode(code);
@@ -222,7 +239,7 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
       if (code >= 0xd800 && code <= 0xdbff) {
         const next = text.charCodeAt(i + 1);
         if (!(next >= 0xdc00 && next <= 0xdfff)) {
-          if (mode === 'body') return null;
+          if (mode !== 'duplicate-only') return null;
           out += ch;
           i += 1;
           continue;
@@ -231,7 +248,7 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
         i += 2;
         continue;
       }
-      if (code >= 0xdc00 && code <= 0xdfff && mode === 'body') return null;
+      if (code >= 0xdc00 && code <= 0xdfff && mode !== 'duplicate-only') return null;
       out += ch;
       i += 1;
     }
@@ -275,13 +292,15 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
         // operator).
         const folded =
           mode === 'body'
-            ? key
-                .normalize('NFKC')
-                .toLowerCase()
-                .replace(
-                  /[\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}_\-\s.]+/gu,
-                  '',
-                )
+            ? foldConfusables(
+                key
+                  .normalize('NFKC')
+                  .toLowerCase()
+                  .replace(
+                    /[\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}_\-\s.]+/gu,
+                    '',
+                  ),
+              )
             : key;
         if (keys.has(folded)) return SCAN_DUPLICATE;
         keys.add(folded);
@@ -355,6 +374,23 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
       if (canonicalDecimal(m[0]) !== canonicalDecimal(String(n))) {
         return SCAN_INVALID;
       }
+    } else if (mode === 'upstream') {
+      // Vòng 74 S4: số nguyên văn bản bị parse làm tròn
+      // (9007199254740993 -> 9007199254740992) thành nguyên
+      // an toàn giả nên schema hậu kiểm không thấy; số không
+      // hữu hạn (1e999) và tràn dưới (1e-999 -> 0 giả) cũng
+      // chốt tại văn bản. Số thập phân không nguyên của
+      // decimal .NET giữ hợp đồng cũ, schema typed chốt sau.
+      const n = Number(m[0]);
+      if (!Number.isFinite(n)) return SCAN_INVALID;
+      const mantissa = m[0].split(/[eE]/)[0];
+      if (n === 0 && /[1-9]/.test(mantissa)) return SCAN_INVALID;
+      if (
+        Number.isInteger(n) &&
+        canonicalDecimal(m[0]) !== canonicalDecimal(String(n))
+      ) {
+        return SCAN_INVALID;
+      }
     }
     i += m[0].length;
     return SCAN_OK;
@@ -375,6 +411,19 @@ function scanJsonText(text: string, mode: ScanMode): ScanResult {
  */
 export function hasDuplicateJsonKeys(text: string): boolean {
   return scanJsonText(text, 'duplicate-only') !== SCAN_OK;
+}
+
+/**
+ * Vòng 74 S4: quét văn bản JSON upstream cho postBase —
+ * trùng khóa exact như hasDuplicateJsonKeys cộng số nguyên
+ * mất chính xác khi parse, số không hữu hạn/tràn dưới và
+ * surrogate lẻ (các dạng schema hậu kiểm không còn thấy vì
+ * giá trị đã bị làm tròn/thay thế). Trùng chỉ khác hoa-thường
+ * (userId/UserId operator) và số thập phân decimal .NET
+ * không nguyên giữ hợp đồng cũ.
+ */
+export function hasUnsafeUpstreamJsonText(text: string): boolean {
+  return scanJsonText(text, 'upstream') !== SCAN_OK;
 }
 
 export async function readJsonBody(

@@ -13,7 +13,7 @@ import {
   identitySigFields,
   stripClientIdentitySignature,
 } from './identity-sig';
-import { hasDuplicateJsonKeys } from './json-body';
+import { hasUnsafeUpstreamJsonText } from './json-body';
 
 // dot-3382: re-export để caller/test khóa hợp đồng ký tại một
 // đầu mối (mẫu web-base-hosp base-api chứa cả hai hàm này).
@@ -195,7 +195,7 @@ export function buildBaseEnvelope(
     // Vòng 73 S4: chuẩn hóa NFKC/Cf như quét secret dưới đây
     // nên khóa envelope/prototype dạng toàn chiều hoặc chèn
     // ký tự vô hình cũng bị cắt, không spread nguyên văn.
-    const normalizedKey = normalizeScanKey(k);
+    const normalizedKey = foldSecretKey(normalizeScanKey(k));
     if (
       normalizedKey === 'proto' ||
       normalizedKey === 'constructor' ||
@@ -335,11 +335,42 @@ const UNSAFE_KEYS = new Set([
 // tokenType/mustChangePassword/secretaryName/sortKey/rowKey và
 // []/0/null thật giữ nguyên, khóa bí mật chỉ null/thiếu là thật.
 function normalizeScanKey(key: string): string {
-  return key
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}_\-\s.]+/gu, '');
+  return foldConfusables(
+    key
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\p{Cf}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}_\-\s.]+/gu, ''),
+  );
 }
+// Vòng 74 S4: NFKC không gấp ký tự đồng dạng Cyrillic/Hy Lạp
+// (tоken với о Cyrillic, pаssword, cоnstructor, nаme trùng
+// name) nên chuẩn hóa gấp các ký tự nhìn giống Latin về Latin;
+// khóa tiếng Việt (Latin mở rộng) không bị ảnh hưởng.
+const CONFUSABLE_TO_LATIN: Record<string, string> = {
+  '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p',
+  '\u0441': 'c', '\u0445': 'x', '\u0443': 'y', '\u043a': 'k',
+  '\u043c': 'm', '\u043d': 'h', '\u0442': 't', '\u0432': 'b',
+  '\u0455': 's', '\u0456': 'i', '\u0458': 'j', '\u04bb': 'h',
+  '\u0501': 'd', '\u03b1': 'a', '\u03b5': 'e', '\u03b9': 'i',
+  '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p',
+  '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
+  '\u017f': 's', '\u0131': 'i',
+};
+function foldConfusables(text: string): string {
+  return [...text].map((ch) => CONFUSABLE_TO_LATIN[ch] ?? ch).join('');
+}
+// Vòng 74 S4: dạng gấp riêng cho xét họ bí mật — bỏ dấu tổ
+// hợp (tóken, mậtKhẩu -> matkhau) và mọi dấu phân cách còn
+// lại (access/token, identity/sig). Không dùng cho trùng
+// khóa: khóa map tiếng Việt khác dấu thanh (bàn/bán) là hai
+// khóa thật khác nhau.
+function foldSecretKey(normalized: string): string {
+  return normalized
+    .normalize('NFD')
+    .replace(/[\p{Mn}\p{Me}]+/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
 const SECRET_KEY_SUBSTRINGS = [
   'token',
   'secret',
@@ -365,22 +396,48 @@ const SECRET_KEY_SUBSTRINGS = [
   'xsrf',
   'connectionstring',
   'passwd',
+  // Vòng 74 S4: họ bí mật còn thiếu.
+  'passphrase',
+  'passcode',
+  'totp',
+  'matkhau',
+  'privkey',
+  'mnemonic',
+  'seedphrase',
+  'verificationcode',
+  'authcode',
+  'resetcode',
 ];
 function isUnsafeKey(key: string): boolean {
-  return UNSAFE_KEYS.has(normalizeScanKey(key));
+  return UNSAFE_KEYS.has(foldSecretKey(normalizeScanKey(key)));
 }
 function isSecretKey(key: string): boolean {
   const normalized = normalizeScanKey(key);
-  if (normalized === 'mustchangepassword' || normalized === 'tokentype') {
+  // Miễn trừ chỉ cho dạng Latin gốc: mustChangePаssword/
+  // tokenTýpe ngụy trang đồng dạng/dấu tổ hợp không được
+  // hưởng miễn trừ của cờ thật.
+  const lower = key.toLowerCase();
+  if (
+    (normalized === 'mustchangepassword' && lower.includes('password')) ||
+    (normalized === 'tokentype' &&
+      lower.includes('token') &&
+      lower.includes('type'))
+  ) {
     return false;
   }
-  const rest = normalized.startsWith('secretary')
-    ? normalized.slice('secretary'.length)
-    : normalized;
+  const folded = foldSecretKey(normalized);
+  const rest = folded.startsWith('secretary')
+    ? folded.slice('secretary'.length)
+    : folded;
   return (
-    SECRET_KEYS.has(normalized) ||
-    normalized.includes('password') ||
-    normalized.endsWith('pwd') ||
+    SECRET_KEYS.has(folded) ||
+    folded.includes('password') ||
+    folded.endsWith('pwd') ||
+    // otp chỉ ở biên tên (otp/userOtp/otpCode): footprint/
+    // hotpot chứa otp giữa từ thường là trường thật.
+    folded === 'otp' ||
+    folded.startsWith('otp') ||
+    folded.endsWith('otp') ||
     SECRET_KEY_SUBSTRINGS.some((word) => rest.includes(word))
   );
 }
@@ -451,15 +508,32 @@ function scanUnsafeData(
           message: 'Dữ liệu trả về chứa khóa không liệt kê',
         });
       }
-      for (let i = 0; i < value.length; i += 1) {
-        if (!(i in value)) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: [...path, i],
-            message: 'Dữ liệu trả về chứa mảng thưa không hợp lệ',
-          });
-        } else {
-          scan(value[i], [...path, i]);
+      // Vòng 74 S4: mảng thưa khổng lồ chốt theo đếm chỉ số
+      // thật, không lặp theo length sinh issue cho từng lỗ.
+      const indexNames = Object.getOwnPropertyNames(value).filter(
+        (name) =>
+          /^(0|[1-9]\d*)$/.test(name) && Number(name) < value.length,
+      );
+      if (indexNames.length !== value.length) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path,
+          message: 'Dữ liệu trả về chứa mảng thưa không hợp lệ',
+        });
+        for (const name of indexNames) {
+          scan(value[Number(name)], [...path, Number(name)]);
+        }
+      } else {
+        for (let i = 0; i < value.length; i += 1) {
+          if (!(i in value)) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: [...path, i],
+              message: 'Dữ liệu trả về chứa mảng thưa không hợp lệ',
+            });
+          } else {
+            scan(value[i], [...path, i]);
+          }
         }
       }
       for (const key of Object.keys(value)) {
@@ -488,6 +562,24 @@ function scanUnsafeData(
         path,
         message: 'Dữ liệu trả về chứa khóa không liệt kê',
       });
+    }
+    // Vòng 74 S4: khóa trùng sau chuẩn hóa ({user_name,
+    // userName}, dạng tương thích/đồng dạng) mơ hồ như trùng
+    // exact; trùng chỉ khác hoa-thường (userId/UserId của
+    // operator) là thật nên giữ nguyên.
+    const seenKeys = new Map<string, string>();
+    for (const [key] of entries) {
+      const foldedKey = normalizeScanKey(key);
+      const first = seenKeys.get(foldedKey);
+      if (first === undefined) {
+        seenKeys.set(foldedKey, key);
+      } else if (first.toLowerCase() !== key.toLowerCase()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [...path, key],
+          message: 'Dữ liệu trả về chứa khóa trùng chuẩn hóa',
+        });
+      }
     }
     for (const [key, val] of entries) {
       scanEntry(key, val, path);
@@ -3885,12 +3977,18 @@ async function postBase<T>(
         // Vòng 70 S4: res.json nuốt khóa JSON trùng exact lặng
         // ({"code":10000,"code":40004} khóa sau thắng) — đọc
         // văn bản và quét trùng trước parse, cùng BAD_SCHEMA.
+        // Vòng 74 S4: quét thêm số nguyên mất chính xác khi
+        // parse (9007199254740993 -> ...992 an toàn giả nên
+        // schema hậu kiểm không thấy), số không hữu hạn/tràn
+        // dưới và surrogate lẻ tại văn bản; -0 chuẩn hóa 0.
         if (typeof res.text === 'function') {
           const text = await res.text();
-          if (hasDuplicateJsonKeys(text)) {
-            throw new Error('Khóa JSON trùng trong dữ liệu trả về');
+          if (hasUnsafeUpstreamJsonText(text)) {
+            throw new Error('Dữ liệu trả về chứa khóa trùng/số mất chính xác');
           }
-          json = JSON.parse(text) as unknown;
+          json = JSON.parse(text, (_key, parsed: unknown) =>
+            typeof parsed === 'number' && parsed === 0 ? 0 : parsed,
+          ) as unknown;
         } else {
           json = await res.json();
         }

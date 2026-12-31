@@ -10,7 +10,13 @@ import { stripEnvelopeKeys } from '@/lib/envelope-strip';
  * no-control-regex ở bước lint. Nay quét mã ký tự trực tiếp
  * (hasControlChar) giữ đúng tập ký tự bị chặn, không thêm
  * eslint-disable. Khóa thường, khóa map có khoảng trắng
- * trong, ký tự biên U+007E/U+0080 giữ nguyên.
+ * trong, ký tự biên U+007E giữ nguyên.
+ *
+ * Vòng 74 S4 cập nhật kỳ vọng U+0080 theo chính sách vòng
+ * 73: dải điều khiển C1 U+0080..U+009F (kể cả U+0080/U+0085)
+ * trong khóa ném TypeError như C0, không còn giữ nguyên như
+ * kỳ vọng vòng 72 — test này đỏ trên nền f4aed0f63 đúng vì
+ * kỳ vọng cũ đó.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -40,19 +46,28 @@ describe('vòng 72 web-check — bỏ regex ký tự điều khiển', () => {
     ).toThrow(TypeError);
   });
 
-  it('khóa hợp lệ và ký tự biên giữ nguyên', () => {
+  it('khóa hợp lệ và ký tự biên U+007E giữ nguyên, C1 U+0080..U+009F ném', () => {
     expect(
       stripEnvelopeKeys({
         'khóa map': 1,
         [`a${String.fromCharCode(0x7e)}b`]: 2,
-        [`a${String.fromCharCode(0x80)}b`]: 3,
         keep: 0,
+        none: null,
+        empty: [],
       }),
     ).toEqual({
       'khóa map': 1,
       [`a${String.fromCharCode(0x7e)}b`]: 2,
-      [`a${String.fromCharCode(0x80)}b`]: 3,
       keep: 0,
+      none: null,
+      empty: [],
     });
+    for (const code of [0x80, 0x85, 0x9f]) {
+      expect(
+        () =>
+          stripEnvelopeKeys({ [`a${String.fromCharCode(code)}b`]: 3 }),
+        `U+${code.toString(16)}`,
+      ).toThrow(TypeError);
+    }
   });
 });
