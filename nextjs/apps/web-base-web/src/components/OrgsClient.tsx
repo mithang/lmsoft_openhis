@@ -29,6 +29,11 @@ export function OrgsClient() {
   // thì tiêu điểm ở nguyên nút đó, aria-expanded về false.
   // Viền tiêu điểm màu tác giả #003087 trong tệp này cũng ép
   // về Highlight hệ thống ở forced-colors như vòng 64/65 S3.
+  // Vòng 73 S3 a11y: vạch trái hộp lỗi/tải/panel chi tiết
+  // lấy Highlight, placeholder ô tìm kiếm lấy GrayText ở
+  // forced-colors; đóng chi tiết chỉ trả tiêu điểm về nút
+  // Xem khi nút còn nhận được (không ẩn/inert/aria-hidden),
+  // không thì lùi về ô tìm kiếm thay vì rơi về đầu trang.
   // Vòng 20 S4 a11y: giữ tiêu điểm bàn phím khi nút đang giữ tiêu
   // điểm bị gỡ khỏi DOM (xóa từ khóa, đóng chi tiết, thử tải lại) —
   // không để tiêu điểm rơi về đầu trang.
@@ -96,7 +101,7 @@ export function OrgsClient() {
   // data-testid, ref/tiêu điểm và nút thử lại.
   if (error) {
     return (
-      <div data-testid="orgs-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-left text-sm font-bold leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
+      <div data-testid="orgs-error" className="w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-red-700 bg-white px-4 py-4 text-left text-sm font-bold forced-colors:border-l-[Highlight] leading-relaxed text-red-800 shadow-none [overflow-wrap:anywhere] [&_[role=alert]]:!border-l-0 [&_[role=alert]]:!pl-0">
         <p role="alert">{error}</p>
         <button type="button" ref={retryRef} data-testid="orgs-retry" onClick={() => { retryFocusRef.current = true; setReloadSeq((n) => n + 1); }} className="mt-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-[#768692] bg-white px-3 py-2 text-sm font-semibold text-[#003087] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]">
           Thử tải lại danh sách
@@ -106,7 +111,7 @@ export function OrgsClient() {
   }
   if (!orgs)
     return (
-      <p ref={loadingRef} tabIndex={-1} data-testid="orgs-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
+      <p ref={loadingRef} tabIndex={-1} data-testid="orgs-loading" role="status" aria-live="polite" className="flex min-h-[96px] w-full min-w-0 max-w-none items-center gap-3 rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
         <span aria-hidden="true" className="his-crud-spinner shrink-0" />
         {/* Chữ trong span tối: màu chữ của hộp là #003087 để vạch trái globals.css (currentColor) đúng một xanh. */}
         <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Đang tải dữ liệu…</span>
@@ -127,7 +132,7 @@ export function OrgsClient() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ví dụ: Newtouch"
-            className="his-input min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
+            className="his-input min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white px-3 text-base text-[#212b32] outline-none placeholder:text-[#4c6272] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight]"
           />
         </label>
         {query.trim() ? (
@@ -187,7 +192,7 @@ export function OrgsClient() {
         <section
           id="org-detail-panel"
           aria-labelledby="org-detail-title"
-          className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 text-left shadow-none sm:p-5"
+          className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white p-4 forced-colors:border-l-[Highlight] text-left shadow-none sm:p-5"
           data-testid="org-detail"
         >
           <div className="flex w-full min-w-0 max-w-none flex-wrap items-start justify-between gap-2 bg-white text-left">
@@ -195,7 +200,7 @@ export function OrgsClient() {
             <button
               type="button"
               aria-label={`Đóng chi tiết cơ sở ${selected.name || '(chưa đặt tên)'}`}
-              onClick={() => { setSelectedIdx(null); if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
+              onClick={() => { setSelectedIdx(null); if (detailTriggerRef.current && (getComputedStyle(detailTriggerRef.current).visibility === 'hidden' || detailTriggerRef.current.closest('[inert],[aria-hidden="true"]'))) detailTriggerRef.current = null; if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
               className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             >
               Đóng chi tiết
