@@ -6,13 +6,28 @@
  * Chỉ nguyên thập phân thuần (kể cả 0/âm/007) mới qua để caller tự
  * clamp/throw như cũ; còn lại về fallback, chuỗi quá safe-integer
  * cũng về fallback.
+ *
+ * Vòng 69 S4: "-0" cho -0 (lọc/trang -0 khác 0 thật khi so
+ * Object.is), chuỗi số dài hàng nghìn ký tự vẫn parse nguyên
+ * khối, và fallback do caller truyền sai (1.5/Infinity/vượt
+ * safe-integer) được trả nguyên thành trang/kích thước giả —
+ * Infinity còn serialize JSON thành null giả, đúng lỗi hàm
+ * này sinh ra để chặn. Nay -0 chuẩn hóa thành 0, chuỗi dài
+ * quá 32 ký tự về fallback, fallback không phải nguyên an
+ * toàn ném TypeError; riêng NaN vẫn là sentinel hợp lệ của
+ * caller (intParamOf(v, NaN) rồi schema/optional tự chốt).
  */
 export function intParamOf(raw: string | null | undefined, fallback: number): number {
-  if (typeof raw !== 'string') return fallback;
+  if (!Number.isNaN(fallback) && !Number.isSafeInteger(fallback)) {
+    throw new TypeError('Giá trị dự phòng tham số nguyên phải là nguyên an toàn hoặc NaN');
+  }
+  const safeFallback = fallback === 0 ? 0 : fallback;
+  if (typeof raw !== 'string') return safeFallback;
   const s = raw.trim();
-  if (!/^-?\d+$/.test(s)) return fallback;
+  if (s.length > 32 || !/^-?\d+$/.test(s)) return safeFallback;
   const n = Number(s);
-  return Number.isSafeInteger(n) ? n : fallback;
+  if (!Number.isSafeInteger(n)) return safeFallback;
+  return n === 0 ? 0 : n;
 }
 
 /** Như intParamOf nhưng không hợp lệ -> undefined (tham số lọc tùy chọn). */

@@ -33,6 +33,25 @@
  * vô hướng hữu hạn, undefined, vòng/dùng chung tham chiếu) giữ
  * nguyên, trần sâu 64 cắt rỗng như hợp đồng vòng 24 (tham
  * chiếu đã cắt ở cấp nông vẫn trả bản đã cắt, không rỗng giả).
+ *
+ * Vòng 69 S4: khóa dự trữ chỉ exact-match nên biến thể bí mật
+ * (accessToken/refresh_token/authToken/sessionId/cookie/
+ * authorization/x-api-key/appSecret/client_secret/jwtSecret/
+ * userSecretkey/privateKey, kể cả identity_sig/organize_id
+ * gạch dưới) và khóa prototype (constructor/prototype/
+ * __defineGetter__) vẫn đi nguyên văn trong Data upstream;
+ * mảng thưa thành undefined rồi JSON thành null giả, thuộc
+ * tính lạ trên mảng và khóa symbol/không liệt kê bị bỏ lặng
+ * thành dữ liệu thiếu giả, khóa trùng khác hoa-thường
+ * ({Name,name}) mơ hồ khi .NET bind không phân biệt
+ * hoa-thường (khóa sau thắng lặng). Nay chuẩn hóa khóa bỏ
+ * gạch dưới/gạch nối rồi cắt họ bí mật theo hậu tố như chính
+ * sách vòng 64–68, cắt khóa prototype, và ném TypeError cho
+ * mảng thưa/thuộc tính lạ/khóa symbol/không liệt kê/khóa
+ * trùng khác hoa-thường còn lại sau khi cắt. Họ password
+ * KHÔNG cắt: CheckPwd gửi Data {Username, Password: MD5}
+ * thật qua chính helper này và cờ mustChangePassword là
+ * trạng thái thật; []/0/null/false thật giữ nguyên.
  */
 const ENVELOPE_RESERVED_KEYS = new Set([
   'identitysig',
@@ -45,6 +64,39 @@ const ENVELOPE_RESERVED_KEYS = new Set([
 ]);
 
 const MAX_STRIP_DEPTH = 64;
+
+// So với khóa đã chuẩn hóa bỏ gạch dưới/gạch nối nên
+// __proto__ thành 'proto', __defineGetter__ thành 'definegetter'.
+const PROTOTYPE_KEYS = new Set([
+  'proto',
+  'constructor',
+  'prototype',
+  'definegetter',
+  'definesetter',
+  'lookupgetter',
+  'lookupsetter',
+]);
+
+function normalizeKey(key: string): string {
+  return key.toLowerCase().replace(/[_-]/g, '');
+}
+
+function isStrippedKey(key: string): boolean {
+  const normalized = normalizeKey(key);
+  return (
+    PROTOTYPE_KEYS.has(normalized) ||
+    ENVELOPE_RESERVED_KEYS.has(normalized) ||
+    normalized.endsWith('token') ||
+    normalized.endsWith('tokentype') ||
+    normalized.endsWith('secret') ||
+    normalized.includes('secretkey') ||
+    normalized.endsWith('apikey') ||
+    normalized.endsWith('authorization') ||
+    normalized.endsWith('cookie') ||
+    normalized.endsWith('sessionid') ||
+    normalized.endsWith('privatekey')
+  );
+}
 
 function stripValue(
   value: unknown,
@@ -68,9 +120,26 @@ function stripValue(
     const hit = seen.get(value);
     if (hit !== undefined) return hit;
     if (depth > MAX_STRIP_DEPTH) return [];
+    // Mảng thưa: lỗ thành undefined rồi JSON thành null giả;
+    // thuộc tính lạ/symbol trên mảng bị bỏ lặng thành thiếu giả.
+    if (Object.getOwnPropertySymbols(value).length > 0) {
+      throw new TypeError('Dữ liệu gửi đi chứa khóa symbol trên mảng');
+    }
+    for (const name of Object.getOwnPropertyNames(value)) {
+      if (name === 'length') continue;
+      const idx = Number(name);
+      if (!Number.isSafeInteger(idx) || idx < 0 || idx >= value.length || String(idx) !== name) {
+        throw new TypeError('Dữ liệu gửi đi chứa thuộc tính lạ trên mảng');
+      }
+    }
     const out: unknown[] = [];
     seen.set(value, out);
-    for (const item of value) out.push(stripValue(item, depth + 1, seen));
+    for (let i = 0; i < value.length; i += 1) {
+      if (!(i in value)) {
+        throw new TypeError('Dữ liệu gửi đi chứa mảng thưa có lỗ');
+      }
+      out.push(stripValue(value[i], depth + 1, seen));
+    }
     return out;
   }
   if (value && typeof value === 'object') {
@@ -85,12 +154,29 @@ function stripValue(
       );
     }
     if (depth > MAX_STRIP_DEPTH) return {};
+    // Khóa symbol/không liệt kê bị Object.entries/JSON bỏ lặng
+    // thành dữ liệu thiếu giả — từ chối tường minh.
+    if (Object.getOwnPropertySymbols(value).length > 0) {
+      throw new TypeError('Dữ liệu gửi đi chứa khóa symbol');
+    }
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (Object.getOwnPropertyNames(value).length !== entries.length) {
+      throw new TypeError('Dữ liệu gửi đi chứa khóa không liệt kê');
+    }
     const out: Record<string, unknown> = {};
     seen.set(value, out);
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (k === '__proto__' || ENVELOPE_RESERVED_KEYS.has(k.toLowerCase())) {
-        continue;
+    const seenKeys = new Set<string>();
+    for (const [k, v] of entries) {
+      if (isStrippedKey(k)) continue;
+      // .NET bind không phân biệt hoa-thường: {Name,name} mơ hồ,
+      // khóa sau thắng lặng thành giá trị giả.
+      const folded = k.toLowerCase();
+      if (seenKeys.has(folded)) {
+        throw new TypeError(
+          'Dữ liệu gửi đi chứa khóa trùng khác hoa-thường',
+        );
       }
+      seenKeys.add(folded);
       out[k] = stripValue(v, depth + 1, seen);
     }
     return out;
