@@ -7088,3 +7088,133 @@ html {
     max-height: calc(100dvh - 1rem);
   }
 }
+
+/* Vòng 98 S5 web-base-web — rà CSS mẫu 3 (thanh trên xanh đậm
+   #003087, menu ngang trắng, không thanh bên, nội dung trải hết
+   màn hình, trắng trong nghiêm túc, một màu xanh, không chuyển
+   màu). Sáu phần còn sót của sáu chế độ hiển thị được sửa tối
+   thiểu tại đây, đặt cuối tệp để thắng lớp trước cùng độ ưu
+   tiên, không thêm mã màu mới:
+   (1) dấu thương hiệu vuông 44px ở thanh trên, đầu trang đăng
+   nhập, trang tải, trang lỗi và các thẻ giới thiệu phân biệt
+   chỉ bằng nền xanh đậm hoặc trắng, không viền, nên tương phản
+   cưỡng bức loại bỏ nền là hộp dấu mất ranh giới;
+   (2) người dùng yêu cầu tăng tương phản cũng chưa nhận ranh
+   giới cho cùng dấu vuông không viền đó;
+   (3) in ấn dấu xanh chữ trắng mất chữ khi trình duyệt không
+   in nền, dấu trắng chữ xanh mất hộp, và đầu trang đăng nhập
+   chữ trắng trên nền xanh đậm khai tại chỗ mất hẳn trên giấy
+   trắng vì quy tắc chữ trắng khi in chỉ phủ trong nội dung
+   chính;
+   (4) giảm chuyển động làm vòng quay tải đứng yên nên vùng
+   đang bận theo aria-busy chỉ còn chữ trạng thái kề bên;
+   (5) chữ ô nhập 16px đã chống tự phóng to khi chạm vào ô,
+   nhưng chạm đúp nhanh lên điều khiển cảm ứng vẫn kích hoạt
+   phóng to của trình duyệt di động;
+   (6) màn hình thấp vòng 97 đã bỏ dính menu ngang và thu điều
+   hướng nhanh, nhưng thanh trên cùng, phần giới thiệu đăng
+   nhập và đệm trên nội dung chính vẫn đầy đủ nên biểu mẫu
+   đăng nhập bị đẩy xuống dưới mép khung cao khoảng 360px. */
+
+/* (1) Tương phản cưỡng bức: dấu thương hiệu không viền nhận
+   viền màu chữ hệ thống để hộp dấu vẫn thấy trên nền hệ
+   thống, chữ trong dấu giữ màu hệ thống sẵn có. Dấu đã có
+   viền tại chỗ được loại ra vì viền của chúng đã trả màu hệ
+   thống ở các vòng trước; hộp tính cả viền nên kích thước
+   ngoài 44px không đổi. */
+@media (forced-colors: active) {
+  :where(span, p)[class~='h-11'][class~='w-11']:not([class~='border']) {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* (2) Tăng tương phản: cùng dấu thương hiệu không viền nhận
+   viền điều khiển mẫu 3 sẵn có, vẽ ranh giới hộp dấu trắng
+   trên xanh đậm và xanh đậm trên trắng mà không thêm màu
+   mới; ngoài yêu cầu tăng tương phản không đổi gì. */
+@media (prefers-contrast: more) {
+  :where(span, p)[class~='h-11'][class~='w-11']:not([class~='border']) {
+    border: 1px solid var(--his-mau3-control-border);
+  }
+}
+
+/* (3) In ấn chỉ còn nội dung trên giấy trắng: dấu thương hiệu
+   không viền trả đen trên trắng kèm viền đen nên chữ trong
+   dấu còn đọc được kể cả khi nền xanh không in; đầu trang
+   đăng nhập trả nền trắng, vạch dưới đen và chữ đen như nội
+   dung chính, tên cổng và dòng giới thiệu không mất trên
+   giấy. Thanh trên cùng của khung chính đã ẩn khi in từ các
+   vòng trước nên không bị chạm tới. */
+@media print {
+  :where(span, p)[class~='h-11'][class~='w-11']:not([class~='border']) {
+    border: 1px solid black;
+    background-color: white;
+    color: black;
+  }
+  .his-login-shell > header {
+    border-bottom: 2px solid black;
+    background-color: white;
+  }
+  .his-login-shell > header [class~='text-white'] {
+    color: black;
+  }
+}
+
+/* (4) Giảm chuyển động: vòng quay tải đứng yên nên trạng thái
+   đang bận theo aria-busy nhận con trỏ tiến trình của hệ điều
+   hành làm dấu hiệu tĩnh, không cần chuyển động trong trang;
+   chữ trạng thái kề bên giữ nguyên như trước. */
+@media (prefers-reduced-motion: reduce) {
+  [aria-busy='true'] {
+    cursor: progress;
+  }
+}
+
+/* (5) Mọi thiết bị có bất kỳ con trỏ thô nào đều nhận thao
+   tác chạm chỉ gồm cuộn và chụm phóng cho điều khiển tương
+   tác, nên chạm đúp nhanh lên nút, liên kết, nhãn, ô nhập và
+   tiêu đề khối mở không kích hoạt phóng to làm lệch khung
+   trải hết màn hình. Vùng bảng và biểu đồ nhận tiêu điểm
+   bằng tabindex không khai nên vẫn chạm đúp phóng to để đọc
+   số liệu được như trước; máy tính chỉ có chuột giữ nguyên. */
+@media (any-pointer: coarse) {
+  body a,
+  body button,
+  body summary,
+  body label,
+  body input,
+  body select,
+  body textarea,
+  body [role='button'],
+  body [role='tab'] {
+    touch-action: manipulation;
+  }
+}
+
+/* (6) Màn hình thấp tối đa 480px thu gọn thêm phần vòng 97
+   chưa chạm: thanh trên cùng đệm dọc hẹp lại nhưng vẫn giữ
+   vùng an toàn phía trên, dòng huy hiệu trang trí thứ ba của
+   thương hiệu ẩn để tên cổng và dòng giới thiệu còn đủ chỗ,
+   phần giới thiệu và khung biểu mẫu đăng nhập đệm hẹp lại để
+   biểu mẫu hiện trong khung cao khoảng 360px, nội dung chính
+   đệm trên hẹp lại. Màn hình cao hơn 480px giữ nguyên mọi
+   lớp trước. */
+@media (max-height: 480px) {
+  .his-topbar > div {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    padding-bottom: 0.5rem;
+  }
+  .his-brand a > span:last-child > span:last-child {
+    display: none;
+  }
+  .his-login-shell > section {
+    padding-top: 1rem;
+  }
+  .his-login-panel {
+    padding-top: 1rem;
+    padding-bottom: 1.5rem;
+  }
+  .his-main {
+    padding-top: 0.75rem;
+  }
+}
