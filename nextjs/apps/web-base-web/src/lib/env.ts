@@ -27,6 +27,25 @@ export function manageApiUrl(): string {
   return v.replace(/\/+$/, '');
 }
 const DEV_SESSION_SECRET = 'dev-only-change-me';
+
+/**
+ * Vòng 59 S1: nhận diện môi trường vận hành thật dùng chung
+ * cho mọi chốt secret/phiên (lib/session.ts vòng 57 và hai
+ * chốt trong file này) — giá trị NODE_ENV đã cắt khoảng
+ * trắng, không phân biệt hoa-thường. Trước đây lib/session.ts
+ * đã nhận biến thể ('Production', ' production ') nhưng
+ * sessionSecret/productionIdentitySecretError ở đây vẫn so
+ * đúng từng ký tự với 'production' nên cùng một cấu hình
+ * lệch hoa-thường vừa bị session fail-closed vừa được hai
+ * chốt này coi là ngoài vận hành thật (trả mặc định phát
+ * triển, không báo lỗi cấu hình identity). Giá trị khác
+ * ('development', 'test', 'staging', 'prod',
+ * 'productionx', rỗng) không phải vận hành thật — không tự
+ * đoán bí danh ngoài biến thể hoa-thường/trắng.
+ */
+export function isProductionEnv(): boolean {
+  return (process.env.NODE_ENV?.trim().toLowerCase() ?? '') === 'production';
+}
 /**
  * dot-3382 (vòng 7 slice 1/6, mẫu web-base-hosp dot-2801/2822/
  * 2890): secret phiên BFF đồng thời là secret ký identitySig v2
@@ -42,7 +61,7 @@ export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
 
 export function sessionSecret(): string {
   const v = process.env.BFF_SESSION_SECRET?.trim() ?? '';
-  if (process.env.NODE_ENV === 'production') {
+  if (isProductionEnv()) {
     if (!v || v === DEV_SESSION_SECRET || v.length < BFF_SESSION_SECRET_MIN_LENGTH) {
       throw new Error(
         'Thiếu cấu hình BFF_SESSION_SECRET riêng cho môi trường vận hành thật (không dùng giá trị mặc định phát triển)',
@@ -105,7 +124,7 @@ export function identityVerificationSecrets(): string[] | null {
  * production null (staged unsigned dev/test như cũ).
  */
 export function productionIdentitySecretError(): string | null {
-  if (process.env.NODE_ENV !== 'production') return null;
+  if (!isProductionEnv()) return null;
   if (identityVerificationSecrets()) return null;
   return 'Thiếu cấu hình BFF_SESSION_SECRET riêng cho môi trường vận hành thật (không dùng giá trị mặc định phát triển)';
 }
