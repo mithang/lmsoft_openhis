@@ -108,9 +108,9 @@ describe('dot-3422 vùng bấm và điều hướng khung', () => {
     expect(shell).toContain('focus-visible:ring-inset focus-visible:ring-white');
   });
 
-  it('điều hướng nhanh 56px, nhãn 12px, mục hiện tại rõ', () => {
+  it('điều hướng nhanh 56px, nhãn 14px (vòng 83 S2), mục hiện tại rõ', () => {
     expect(shell).toContain('min-h-[56px]');
-    expect(shell).toContain('text-center text-xs leading-tight');
+    expect(shell).toContain('text-center text-sm leading-tight');
     expect(shell).toContain('aria-label="Điều hướng nhanh"');
     expectShellTokenOnce('--his-shell-bottom-target: 56px');
     expect(layer).toContain('min-height: var(--his-shell-bottom-target)');

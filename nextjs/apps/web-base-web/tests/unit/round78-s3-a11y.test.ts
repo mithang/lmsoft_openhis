@@ -72,7 +72,7 @@ describe('vòng 78 S3 — huy hiệu + chip chú giải VisitNumChart', () => {
     expect(count(visit, 'forced-colors:border-l-[Highlight]')).toBe(5);
     expect(count(visit, 'forced-colors:border-l-[GrayText]')).toBe(2);
     expect(visit).toContain(
-      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-xs font-bold text-[#003087] shadow-none forced-colors:border-l-[Highlight]">',
+      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-sm font-bold text-[#003087] shadow-none forced-colors:border-l-[Highlight]">',
     );
     expect(visit).toContain(
       '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left shadow-none forced-colors:border-l-[Highlight]">',

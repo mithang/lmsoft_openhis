@@ -2219,7 +2219,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       </div>
       {/* dot-2043: cột suy cắt 8 cột đầu không còn im lặng (mẫu dot-2042). */}
       {!config.fields.length && inferredKeys.length > columns.length ? (
-        <p className="mt-1 text-xs text-[#425466]">
+        <p className="mt-1 text-sm text-[#425466]">
           Hiển thị {columns.length} cột đầu trên tổng {inferredKeys.length} cột dữ liệu gốc.
         </p>
       ) : null}
@@ -2390,12 +2390,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               {editingId ? 'Sửa bản ghi' : 'Thêm mới'}
             </h3>
             {formDirty ? (
-              <span role="status" className="text-xs font-medium text-[#425466]">
+              <span role="status" className="text-sm font-medium text-[#425466]">
                 Có thay đổi chưa lưu
               </span>
             ) : null}
           </div>
-          <p className="mt-1 text-xs text-[#425466]">
+          <p className="mt-1 text-sm text-[#425466]">
             Trường có dấu <span aria-hidden="true" className="font-bold text-[#003087]">*</span> là bắt buộc.
           </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

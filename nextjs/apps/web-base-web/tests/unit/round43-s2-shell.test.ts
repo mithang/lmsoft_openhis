@@ -60,7 +60,7 @@ describe('vòng 43 S2 — khung Shell mẫu 3', () => {
     // nguyên bên phải nên bề rộng điện thoại hẹp không tràn.
     expect(shell).toContain('<span className="min-w-0 flex-1">');
     expect(shell).toContain(
-      'mt-0.5 block break-words text-xs font-semibold text-[#003087]',
+      'mt-0.5 block break-words text-sm font-semibold text-[#003087]',
     );
     expect(shell).toContain('his-nav-details px-2 lg:hidden');
     expect(shell).toContain('max-h-[70vh] overflow-y-auto overscroll-contain');

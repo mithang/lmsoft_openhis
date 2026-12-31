@@ -27,7 +27,7 @@ describe('vòng 13 S5 quản trị premium ocean, tiếng Việt có dấu', () 
     expect(panel).toContain('loại từ điển khớp từ khóa');
     // Mẫu 3 (vòng 36 S1): mã mono chữ #003087 trên trắng, không gradient/teal.
     expect(panel).not.toContain('gradient');
-    expect(panel).toContain('font-mono text-[13px] font-bold text-[#003087]');
+    expect(panel).toContain('font-mono text-sm font-bold text-[#003087]');
     expect(panel).toContain('[overflow-wrap:anywhere]');
     expect(panel).not.toMatch(/teal|emerald|#0f766e|#14b8a6/i);
   });

@@ -105,10 +105,10 @@ describe('vòng 35 S3 mẫu 3 — bảng dữ liệu web-base-web', () => {
     expect(browse).toContain('data-testid="server-paged-count"');
     expect(fee).toContain('data-testid="charge-category-count"');
     expect(fee).toContain('<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center text-left text-sm font-medium text-[#425466]">Tra cứu chỉ đọc</span>');
-    expect(fee).toContain('<span className="font-mono text-[13px] font-semibold text-[#1f2a33]">{fmt(r.dlCode)}</span>');
-    expect(fee).toContain('<span className="font-mono text-[13px] font-semibold text-[#1f2a33]">{fmt(r.py)}</span>');
+    expect(fee).toContain('<span className="font-mono text-sm font-semibold text-[#1f2a33]">{fmt(r.dlCode)}</span>');
+    expect(fee).toContain('<span className="font-mono text-sm font-semibold text-[#1f2a33]">{fmt(r.py)}</span>');
     expect(fee).toContain('<span className="text-sm text-[#1f2a33]">{mzzybzLabel(r.mzzybz)}</span>');
-    expect(crud).toContain('<span role="status" className="text-xs font-medium text-[#425466]">');
+    expect(crud).toContain('<span role="status" className="text-sm font-medium text-[#425466]">');
   });
 
   it('giữ nguyên CRUD/phân trang/tìm kiếm/API/data-testid', () => {

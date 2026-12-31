@@ -98,7 +98,7 @@ describe('vòng 74 S2 — component mẫu 3, hết viền đứt/căn giữa/chi
 
   it('VisitNumChart huy hiệu phạm vi + chú giải hết chip, thành hàng trắng hết ngang', () => {
     expect(code.chart).toContain(
-      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-xs font-bold text-[#003087] shadow-none forced-colors:border-l-[Highlight]">', // vòng 78 S3
+      '<span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-sm font-bold text-[#003087] shadow-none forced-colors:border-l-[Highlight]">', // vòng 78 S3
     );
     expect(code.chart).toContain('Theo tài khoản đăng nhập');
     expect(code.chart).toContain(

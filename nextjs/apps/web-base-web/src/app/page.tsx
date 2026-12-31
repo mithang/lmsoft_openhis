@@ -163,7 +163,6 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       <header className="mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none sm:p-6">
         <p className="break-words text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">Viet HIS — Base Web</p>
         <h1 className="mt-1 break-words text-2xl font-bold leading-tight text-[#1F2A33] sm:text-3xl">Trang chủ — Quản trị dữ liệu cơ sở</h1>
-        <span aria-hidden="true" className="mt-3 block h-1 w-16 bg-[#003087]" />
         {/* Vòng 54 S2: khoảng trắng tường minh {' '} sau biểu thức lời
             chào — JSX cắt khoảng trắng chứa xuống dòng giữa biểu thức
             và chữ nên trước đây hero hiện dính "cơ sở.Danh mục";

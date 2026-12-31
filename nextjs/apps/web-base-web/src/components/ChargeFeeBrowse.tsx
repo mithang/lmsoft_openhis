@@ -214,7 +214,7 @@ export function ChargeFeeBrowse() {
               className="min-h-[44px] w-full min-w-0 rounded-sm border border-[#768692] bg-white pl-11 pr-3 text-base text-[#1f2a33] outline-none transition placeholder:text-[#425466] forced-colors:placeholder:text-[GrayText] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] focus-visible:forced-colors:outline-[Highlight] shadow-none"
             />
           </span>
-          <span id="charge-category-search-hint" className="w-full min-w-0 max-w-none bg-white text-left text-xs font-normal leading-relaxed text-[#425466]">
+          <span id="charge-category-search-hint" className="w-full min-w-0 max-w-none bg-white text-left text-sm font-normal leading-relaxed text-[#425466]">
             Gõ một phần tên hoặc mã nhóm rồi bấm Tìm nhóm thu phí; chọn Xem hạng mục ở một dòng để xem các hạng mục thuộc nhóm đó.
           </span>
         </label>
@@ -293,7 +293,7 @@ export function ChargeFeeBrowse() {
                   key: 'dlCode',
                   header: 'Mã nhóm',
                   render: (r: CategoryRow) =>
-                    fmt(r.dlCode) === '—' ? '—' : <span className="font-mono text-[13px] font-semibold text-[#1f2a33]">{fmt(r.dlCode)}</span>,
+                    fmt(r.dlCode) === '—' ? '—' : <span className="font-mono text-sm font-semibold text-[#1f2a33]">{fmt(r.dlCode)}</span>,
                 },
                 {
                   key: 'dlmc',
@@ -306,7 +306,7 @@ export function ChargeFeeBrowse() {
                   key: 'py',
                   header: 'Mã phiên âm',
                   render: (r: CategoryRow) =>
-                    fmt(r.py) === '—' ? '—' : <span className="font-mono text-[13px] font-semibold text-[#1f2a33]">{fmt(r.py)}</span>,
+                    fmt(r.py) === '—' ? '—' : <span className="font-mono text-sm font-semibold text-[#1f2a33]">{fmt(r.py)}</span>,
                 },
                 {
                   key: 'mzzybz',
@@ -376,7 +376,7 @@ export function ChargeFeeBrowse() {
       {selected ? (
         <section id={panelId} aria-label="Hạng mục thu phí của nhóm đã chọn" className="mt-6 w-full min-w-0 max-w-none rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white p-4 text-left shadow-none sm:p-5" data-testid="charge-items">
           <h2 ref={panelHeadingRef} tabIndex={-1} className="flex w-full min-w-0 max-w-none flex-wrap items-center gap-2 rounded-sm bg-white text-left text-lg font-semibold text-[#1f2a33] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087] focus:forced-colors:outline-[Highlight]">
-            Hạng mục thu phí — nhóm <span className="font-mono text-[13px] font-semibold text-[#1f2a33]">{selected.dlCode}</span>
+            Hạng mục thu phí — nhóm <span className="font-mono text-sm font-semibold text-[#1f2a33]">{selected.dlCode}</span>
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">({selected.dlmc})</span>
           </h2>
           <p className="mt-1 w-full min-w-0 max-w-none bg-white text-left text-sm text-[#425466]">

@@ -149,10 +149,10 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
   return (
     <div className="mt-3 w-full min-w-0 max-w-none bg-white text-left" data-testid="visit-num-chart">
       <div className="mt-2 flex w-full min-w-0 max-w-none flex-col items-start gap-3 bg-white text-left">
-        <p className="border-l-4 border-l-[#003087] pl-3 forced-colors:border-l-[Highlight] text-xs font-bold uppercase tracking-[0.08em] text-[#003087]">
+        <p className="border-l-4 border-l-[#003087] pl-3 forced-colors:border-l-[Highlight] text-sm font-bold uppercase tracking-[0.08em] text-[#003087]">
           Thống kê · 12 tháng
         </p>
-        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-xs font-bold text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
+        <span className="flex min-h-[44px] w-full min-w-0 max-w-none items-center gap-2 break-words rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-1 text-left text-sm font-bold text-[#003087] shadow-none forced-colors:border-l-[Highlight]">
           <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#003087] forced-colors:bg-[Highlight]" />
           Theo tài khoản đăng nhập
         </span>
@@ -171,7 +171,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
       ) : null}
       <dl className="mt-3 grid w-full min-w-0 max-w-none gap-3 text-left sm:grid-cols-2">
         <div className="min-h-[44px] w-full min-w-0 max-w-none rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white p-4 shadow-none forced-colors:border-l-[Highlight]">
-          <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
+          <dt className="flex min-w-0 items-center gap-2 break-words text-sm font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
             <span aria-hidden="true" className="h-1.5 w-6 shrink-0 bg-[#003087] forced-colors:bg-[Highlight]" />
             Tổng ngoại trú — nét liền
           </dt>
@@ -180,7 +180,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           </dd>
         </div>
         <div className="min-h-[44px] w-full min-w-0 max-w-none rounded-[2px] border border-[#D0D7DE] border-l-4 border-l-[#768692] bg-white p-4 shadow-none forced-colors:border-l-[GrayText]">
-          <dt className="flex min-w-0 items-center gap-2 break-words text-xs font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
+          <dt className="flex min-w-0 items-center gap-2 break-words text-sm font-bold uppercase tracking-[0.08em] text-[#5A6B76]">
             <span aria-hidden="true" className="h-0 w-6 shrink-0 border-t-[3px] border-dashed border-[#768692] forced-colors:border-[GrayText]" />
             Tổng nội trú — nét đứt
           </dt>
