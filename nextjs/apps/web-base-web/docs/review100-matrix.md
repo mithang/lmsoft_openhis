@@ -3423,3 +3423,101 @@ tại và không đệm khoảng trắng vào mã thật.
 Quy trình vòng 56 slice 6 đủ sáu bước Planning → Review →
 Development → Testing → Review → Publishing, ghi tại
 `docs/round56-s6-workflow.md`.
+
+## Vòng 57: ma trận 112/112 mục PASS live từ vòng 24, review 57/100, Web MVC chưa xóa (slice 6)
+
+Vòng 57 mở từ `6ce914557` trên `V2.2`, branch tài liệu
+`dot-r57-baseweb-s6-docs`, worktree duy nhất
+`~/workspace/wt-r57-s6-docs`. Slice 6 chỉ sửa tài liệu trong
+`docs/**` (ma trận này và `docs/round57-s6-workflow.md`) và
+guard `tests/unit/round57-s6-docs.test.ts` khóa tiếng Việt đầy
+đủ dấu, 0 ký tự CJK và chống số đếm cũ (stale counts); không
+sửa logic, không sửa mã nguồn trong `src`, không đăng nhập
+thật, không dựng bản dựng nặng, không tự nâng PASS, không tự
+hợp nhất, không tự đẩy mã, không xóa Web MVC và không đụng cây
+HO71. Hai con số dưới đây đo hai thứ khác nhau và không thay
+thế nhau: **112/112 mục** là số mục của ma trận trên mẫu số
+hiệu lực 112 mục, còn **57/100** là số vòng review thật hướng
+tới 100 vòng, vòng 57 đang thực hiện, còn 43 vòng nữa mới đủ
+100 vòng review thật.
+
+Trạng thái thật đầu vòng 57. Slice tài liệu này không tự nâng
+mục nào và không tự suy bằng chứng kiểm tra trực tiếp vòng
+55; parent kiểm chứng bằng chứng của từng mục trước khi chốt
+chính thức:
+
+| Chỉ số | Giá trị |
+| --- | --- |
+| Mẫu số hiệu lực | **112** mục |
+| PASS-code | **112/112** |
+| PASS live | **112/112** từ vòng 24, giữ nguyên qua vòng 25 tới vòng 57 |
+| Vòng review | **57/100** — vòng 57 là vòng review tiếp theo sau vòng 56, đang thực hiện, hướng tới 100 vòng review thật, còn 43 vòng nữa, không đếm hình thức |
+| Tiếng Việt có dấu và CJK | Rà soát toàn bộ chuỗi hiển thị trong `src` (165 tệp `.ts`/`.tsx`, `globals.css`, `icon.svg`, gồm trang chủ và `/co-so`) cùng 166 tệp `docs` tại nền: **0 ký tự CJK** trong `src` và `docs`, **0 chuỗi thiếu dấu** ngoài danh sách cho phép hẹp (tên riêng Viet HIS, Base Web; thuật ngữ ICD-10, BHYT; nhãn trường gốc Email, Fax, WeChat); dòng slug thiếu dấu trong `docs/round33-s4-workflow.md` đã sửa ở vòng 54 bằng dấu huyền ngược, rà soát lại vòng 57 cho 0 dòng thiếu dấu, guard vòng 57 khóa chống tái phát |
+| Mẫu 3 một xanh | Thanh trên xanh biển đậm `#003087` chữ trắng, menu ngang, không sidebar, trắng trong và nghiêm túc, nội dung full màn hình không gom giữa, cấm gradient và cấm thẻ nhiều màu; một màu xanh biển `#003087` duy nhất làm màu nhấn; residual màu xanh lá của vòng 53 đã đóng tại nền `6ce914557` (quét `src` 0 lượt mã màu cũ, `--his-success` trỏ về xanh biển mẫu 3) |
+| E2E dot55 | `tests/e2e/dot55-catalog.spec.ts` cùng `tests/e2e/dot55.setup.ts` và `playwright.dot55.config.ts` còn trên cây mã; đăng nhập đúng một lần duy nhất, mật khẩu qua biến môi trường, không kiểm thử sai mật khẩu; slice này không chạy e2e dot55 vòng 57 nên không ghi thành PASS, số dòng trong spec phải đối chiếu lại khi chạy thật |
+| Số đếm cây mã tại nền `6ce914557` | 38 trang (`page.tsx`), 35 tuyến API (`route.ts` dưới `src/app/api`), **464 file** kiểm thử đơn vị, 7 tệp kiểm thử đầu-cuối, 166 file tài liệu tại nền (167 file sau khi thêm tài liệu vòng 57), 165 tệp mã nguồn trong `src`; lệnh đếm ghi tại `docs/round57-s6-workflow.md` |
+| Cột `Name` và `nvarchar` | Kiểu `varchar` theo bảng mã GBK làm mất dấu tiếng Việt khi lưu tên; migration `nvarchar` cho môi trường production chờ quyết định migration production riêng, không tự làm và không ghi là đã hết mất dấu |
+| Trình đọc màn hình thật | BLOCKED trong máy ảo (VM) vì không có NVDA, VoiceOver hay Orca; chưa kiểm bằng trình đọc màn hình thật nên không ghi thành PASS |
+| Tên cơ sở demo | Còn ký tự CJK tại `/co-so` ở dữ liệu tổ chức, chờ tên bệnh viện thật mới thay được; không tự bịa tên bệnh viện |
+| RAM gate | Chỉ dựng khi qua cổng bộ nhớ: heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại một thời điểm, không ép dựng dưới cổng |
+| Web MVC gốc | Chưa xóa, thư mục `Newtouch.HIS.Base/Newtouch.HIS.Base.Web` vẫn tồn tại tại nền; ghi rõ chưa xóa Web MVC ở vòng 57 |
+| Cổng xóa Web MVC | **Chưa mở** |
+
+### Sổ vòng review hướng cổng xóa Web MVC (cập nhật vòng 57)
+
+- Sổ vòng review ghi các vòng đã chạy tới vòng 56 và vòng 57
+  là vòng review tiếp theo, tức vòng review **57/100** đang
+  thực hiện, hướng tới mục tiêu **100 vòng** review thật, còn
+  44 vòng nữa. Mỗi vòng chỉ tính khi là lượt kiểm tra thật
+  trên toàn bộ web, controller, action, job và lịch chạy đối
+  chiếu Web MVC gốc, khuyết điểm phát hiện phải sửa và kiểm
+  lại; không đếm hình thức và không cộng dồn số slice thành
+  số vòng. Số vòng review thật hiện **chưa đủ 100 vòng**.
+- Ma trận giữ nguyên **112/112 mục** PASS live từ vòng 24 trên
+  mẫu số hiệu lực 112 mục; số mục này tách bạch với số vòng
+  57/100.
+- Quy trình cổng xóa Web MVC: cổng chưa mở dù ma trận ghi
+  112/112 mục, vì hai điều kiện còn lại chưa đủ: số vòng
+  review thật chưa đủ **100 vòng** (mới tới vòng 57, tức
+  57/100) và parent chưa kiểm chứng xong để phê duyệt xóa.
+  Chưa xóa Web MVC ở vòng 57. Không slice nào tự xóa Web MVC;
+  chỉ xét xóa khi đủ đồng thời ma trận 112/112 mục, đủ 100
+  vòng review thật, parent kiểm chứng xong (parent verify) và
+  phê duyệt rõ ràng. Thứ tự khi cổng mở: parent kiểm chứng và
+  phê duyệt trước, rồi mới xóa thư mục Web MVC của cổng này,
+  giữ API cùng phụ thuộc dùng chung sao cho API vẫn dựng và
+  chạy được, kiểm tra trực tiếp cổng Next.js sau xóa, commit,
+  đẩy mã và xóa branch đã hợp nhất. Sau khi xóa, nguồn .NET
+  của cổng này chỉ giữ API.
+- Residual còn lại giữ nguyên ghi nhận, trọng tâm vòng 57: dấu
+  tiếng Việt ở tầng dữ liệu cột `Name` kiểu `varchar` theo
+  bảng mã GBK chờ quyết định migration `nvarchar` cho môi
+  trường production, không tự làm migration; ký tự CJK tên cơ
+  sở demo tại `/co-so` chờ tên bệnh viện thật; e2e dot55 còn
+  trên cây mã nhưng chưa chạy lại vòng 57; kiểm thử trình đọc
+  màn hình thật BLOCKED trong máy ảo; phân trang
+  `clientPaging` phía trình duyệt ở một số lưới dữ liệu;
+  18 mục BLOCKED và 1 mục MISSING `Login/GetUALoginAddres` vẫn ngoài
+  mẫu số hiệu lực; kiểm chứng trực tiếp vòng 57 chưa chạy
+  trong slice tài liệu này. Không dùng số 112/112 để che
+  residual và không bịa kết quả chưa kiểm.
+- Guard `tests/unit/round57-s6-docs.test.ts` quét toàn bộ
+  `src` và `docs` khóa 0 ký tự CJK và 0 chuỗi thiếu dấu ngoài
+  danh sách cho phép, đối chiếu số đếm ghi ở mục này và trong
+  `docs/round57-s6-workflow.md` với cây mã thật, khóa mục cuối
+  của ma trận là vòng 57, để số đếm của vòng trước không bị
+  đọc thành trạng thái hiện tại.
+
+Điều kiện chạy kiểm tra trực tiếp các vòng sau giữ nguyên giao
+thức đã chốt: chỉ dựng và chạy khi qua cổng bộ nhớ (RAM gate:
+heap1536, bộ nhớ khả dụng tối thiểu 1400MB, một bản dựng tại
+một thời điểm, không ép dựng dưới cổng), đăng nhập tối đa một
+lần với giá trị băm đã kiểm tra, thăm dò không hợp lệ trước
+khi lưu cho 0 lần ghi (bỏ tích hộp kiểm trạng thái đang tích
+sẵn trước khi bấm lưu), ghi duy nhất trên hàng giả đánh dấu rõ
+rồi khôi phục và dọn sạch, mã thăm dò phải thật sự không tồn
+tại và không đệm khoảng trắng vào mã thật.
+
+Quy trình vòng 57 slice 6 đủ sáu bước Planning → Review →
+Development → Testing → Review → Publishing, ghi tại
+`docs/round57-s6-workflow.md`.
