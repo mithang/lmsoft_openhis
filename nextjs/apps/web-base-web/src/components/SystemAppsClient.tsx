@@ -35,7 +35,15 @@ export function SystemAppsClient() {
   const [query, setQuery] = useState('');
   // dot-3397: thử tải lại tại chỗ khi lỗi.
   const [reloadSeq, setReloadSeq] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Vòng 94 S3 a11y (residual vòng 93): chọn chi tiết theo
+  // chỉ số dòng như OrgsClient, không khóa theo appId —
+  // parser cho phép appId rỗng, trước đây bấm Xem dòng rỗng
+  // mã đặt selectedId='' rồi bị coi là chưa chọn nên panel
+  // không bao giờ mở dù nút hứa disclosure; nhiều dòng rỗng
+  // mã còn trùng khóa chọn. Chi tiết dòng có thật độc lập
+  // với appId nên mở panel trung thực (mã rỗng vẫn hiện dấu
+  // gạch + sr-only vòng 93), không vô hiệu hóa nút.
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   // Vòng 66 S3 a11y: nút Xem là nút mở/đóng (disclosure,
   // aria-expanded) nên bấm lại chính dòng đang mở phải đóng
   // panel — trước đây bấm lại vẫn giữ nguyên panel trong khi
@@ -121,7 +129,7 @@ export function SystemAppsClient() {
   }, [error, apps]);
 
   const filtered = useMemo(() => filterRegApps(apps ?? [], query), [apps, query]);
-  const selected = selectedId ? (apps ?? []).find((a) => a.appId === selectedId) ?? null : null;
+  const selected = selectedIdx !== null ? (apps ?? [])[selectedIdx] ?? null : null;
 
   // Vòng 51 S3 a11y: role="alert" chỉ bọc câu chữ lỗi, nút thử tải lại nằm ngoài vùng live assertive.
   // Vòng 57 S2 mẫu 3: hộp lỗi trắng trải hết chiều ngang, vạch trái đỏ như
@@ -213,11 +221,11 @@ export function SystemAppsClient() {
               render: (r: RegApp) => (
                 <button
                   type="button"
-                  data-testid={`app-detail-btn-${r.appId}`}
-                  aria-label={`Xem chi tiết ứng dụng ${r.appName || r.appId}`}
-                  aria-expanded={selectedId === r.appId}
-                  aria-controls={selectedId === r.appId ? 'app-detail-panel' : undefined}
-                  onClick={(e) => { detailTriggerRef.current = e.currentTarget; setSelectedId((prev) => (prev === r.appId ? null : r.appId)); }}
+                  data-testid={r.appId ? `app-detail-btn-${r.appId}` : `app-detail-btn-chua-co-ma-${(apps ?? []).indexOf(r)}`}
+                  aria-label={`Xem chi tiết ứng dụng ${r.appName || r.appId || '(chưa đặt tên)'}`}
+                  aria-expanded={selected !== null && selected === r}
+                  aria-controls={selected !== null && selected === r ? 'app-detail-panel' : undefined}
+                  onClick={(e) => { detailTriggerRef.current = e.currentTarget; const idx = (apps ?? []).indexOf(r); setSelectedIdx((prev) => (prev === idx ? null : idx)); }}
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
                 >
                   Xem
@@ -226,7 +234,7 @@ export function SystemAppsClient() {
             },
           ]}
           rows={filtered}
-          getRowKey={(r: RegApp) => r.appId || r.authId}
+          getRowKey={(r: RegApp) => r.appId || r.authId || `chua-co-ma-${(apps ?? []).indexOf(r)}`}
           emptyTitle={apps.length === 0 ? 'Chưa có ứng dụng nào đang hoạt động' : 'Không tìm thấy ứng dụng nào'}
           emptyDescription={
             apps.length === 0
@@ -247,8 +255,8 @@ export function SystemAppsClient() {
             <h2 id="app-detail-title" className="min-w-0 break-words text-lg font-semibold text-[#212b32]">{selected.appName || '(chưa đặt tên)'}</h2>
             <button
               type="button"
-              aria-label={`Đóng chi tiết ứng dụng ${selected.appName || selected.appId}`}
-              onClick={() => { setSelectedId(null); if (detailTriggerRef.current && (getComputedStyle(detailTriggerRef.current).visibility === 'hidden' || getComputedStyle(detailTriggerRef.current).visibility === 'collapse' || detailTriggerRef.current.getClientRects().length === 0 || detailTriggerRef.current.closest('[inert],[aria-hidden="true"]'))) detailTriggerRef.current = null; if (!detailTriggerRef.current && !isFocusableTarget(searchRef.current)) focusMain(); else if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
+              aria-label={`Đóng chi tiết ứng dụng ${selected.appName || selected.appId || '(chưa đặt tên)'}`}
+              onClick={() => { setSelectedIdx(null); if (detailTriggerRef.current && (getComputedStyle(detailTriggerRef.current).visibility === 'hidden' || getComputedStyle(detailTriggerRef.current).visibility === 'collapse' || detailTriggerRef.current.getClientRects().length === 0 || detailTriggerRef.current.closest('[inert],[aria-hidden="true"]'))) detailTriggerRef.current = null; if (!detailTriggerRef.current && !isFocusableTarget(searchRef.current)) focusMain(); else if (detailTriggerRef.current?.isConnected) detailTriggerRef.current.focus(); else searchRef.current?.focus(); }}
               className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm border border-[#768692] bg-white px-3 text-sm font-semibold text-[#212b32] transition hover:bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:forced-colors:outline-[Highlight]"
             >
               Đóng chi tiết
