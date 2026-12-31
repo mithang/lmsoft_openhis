@@ -886,15 +886,6 @@ export const SysMedicineUsageGridPagedSchema = makeBasePagedSchema(
   false,
 );
 
-/** Schema kind 'paged' theo action: lưới cách dùng thuốc typed, còn lại dùng chung. */
-export function basePagedSchemaForAction(
-  action: string,
-): z.ZodType<unknown, z.ZodTypeDef, unknown> {
-  return action === 'SysMedicineUsage_GetGridJson'
-    ? SysMedicineUsageGridPagedSchema
-    : BasePagedSchema;
-}
-
 export const SysMedicineFormulationFormSchema = intPkDictSchema('jxId', 'jxCode', 'jxmc', [
   'py',
 ]);
@@ -942,21 +933,27 @@ export const SysMedicineStorageIOModeFormSchema = intPkDictSchema(
 // px 0/null, mã/tên/trường chuỗi null/trắng thật và trường lạ
 // passthrough giữ nguyên. Action rows khác giữ schema dùng
 // chung như cũ.
+// Vòng 53 S5: factory dùng chung cho cả selector vòng 42 và
+// lưới từ điển khóa chính int ở dưới — chỉ khác điều kiện zt
+// theo lọc gốc của từng repo (ztValidOnly).
 function medicineSelectRowsSchema(
   pk: string,
   code: string,
   name: string,
   extra: string[],
   label: string,
+  ztValidOnly = true,
 ) {
   const shape: Record<string, z.ZodTypeAny> = {
     [pk]: entityInt.positive(),
     [code]: nullableStr,
     [name]: nullableStr,
     ...auditShape,
-    zt: z
-      .string()
-      .refine((v) => v.trim() === '1', `Trạng thái ${label} không hợp lệ`),
+    zt: ztValidOnly
+      ? z
+          .string()
+          .refine((v) => v.trim() === '1', `Trạng thái ${label} không hợp lệ`)
+      : nullableStr,
   };
   for (const field of extra) shape[field] = nullableStr;
   const rowSchema = z.object(shape).passthrough();
@@ -1022,6 +1019,138 @@ export const SysMedicineFormulationSelectRowsSchema = medicineSelectRowsSchema(
   ['py'],
   'dạng bào chế',
 );
+
+// Vòng 53 S5: rà grep họ còn lỏng nhất — sáu lưới từ điển khóa
+// chính int (dân tộc, quốc tịch, đơn vị thuốc, phương thức
+// nhập/xuất thuốc, phân loại thuốc, dạng bào chế) vẫn qua
+// BasePagedSchema record lỏng trong khi form 'row' của chính
+// chúng (dot-2376), selector GetListSelectJson (vòng 42 S3) và
+// lưới cách dùng thuốc cùng họ (vòng 40 S2) đã typed: dòng
+// {}/sai kiểu/thiếu trường, khóa chính 0/âm/chuỗi, trùng khóa
+// chính/mã và mảng thưa có lỗ đều qua thành lưới giả. Spec gốc
+// đối chiếu trực tiếp HOSP.API BaseController.Catalog + repo:
+// - Dân tộc/quốc tịch/đơn vị thuốc/phương thức nhập/xuất:
+//   GetList(keyword) trả IList<entity> mảng trần, không lọc zt
+//   nên zt '0'/null thật giữ nguyên; đối tượng phân trang là
+//   lệch spec, không nhận thay mảng trần. Tổng/trang suy ra
+//   từ toàn bộ danh sách như nhánh mảng trần cũ.
+// - Phân loại thuốc/dạng bào chế: Paged(GetPagintionList(...))
+//   với repo lọc zt = '1' nên luôn đối tượng phân trang và mọi
+//   dòng zt '1' (khoảng trắng bao do cột char đệm vẫn giữ);
+//   mảng trần là lệch spec như lưới cách dùng thuốc.
+// Entity cùng spec form dot-2376 (khóa chính int identity
+// dương, mã/tên/trường phụ string, CreateTime không trắng,
+// LastModifyTime/px nullable, mọi trường luôn có mặt), repo
+// ghi cả sáu họ đều chặn trùng mã nên trùng mã không trắng
+// (bỏ khoảng trắng bao + không phân biệt hoa-thường theo SQL
+// Server) fail-closed. [] thật, mã/tên null/trắng thật, px
+// 0/null và trường lạ passthrough giữ nguyên; action 'paged'
+// khác giữ BasePagedSchema dùng chung như cũ.
+export const SysNationGridRowsSchema = medicineSelectRowsSchema(
+  'mzId',
+  'mzCode',
+  'mzmc',
+  ['py'],
+  'dân tộc',
+  false,
+);
+export const SysNationalityGridRowsSchema = medicineSelectRowsSchema(
+  'gjId',
+  'gjCode',
+  'gjmc',
+  ['py'],
+  'quốc tịch',
+  false,
+);
+export const SysMedicineUnitGridRowsSchema = medicineSelectRowsSchema(
+  'ypdwId',
+  'ypdwCode',
+  'ypdwmc',
+  [],
+  'đơn vị thuốc',
+  false,
+);
+export const SysMedicineStorageIOModeGridRowsSchema =
+  medicineSelectRowsSchema(
+    'crkfsId',
+    'crkfsCode',
+    'crkfsmc',
+    ['crkbz'],
+    'phương thức nhập/xuất thuốc',
+    false,
+  );
+export const SysMedicineClassificationGridRowsSchema =
+  medicineSelectRowsSchema(
+    'ypflId',
+    'ypflCode',
+    'ypflmc',
+    ['py', 'bz'],
+    'phân loại thuốc',
+  );
+export const SysMedicineFormulationGridRowsSchema =
+  medicineSelectRowsSchema('jxId', 'jxCode', 'jxmc', ['py'], 'dạng bào chế');
+
+/** Lưới gốc trả mảng trần toàn bộ danh sách: suy tổng/trang thật, chặn đối tượng phân trang lệch spec. */
+function bareListPagedSchema(
+  rowsSchema: z.ZodType<Record<string, unknown>[], z.ZodTypeDef, unknown>,
+) {
+  return rowsSchema.transform((rows) => ({
+    rows,
+    total: rows.length,
+    page: 1,
+    records: rows.length,
+  }));
+}
+
+export const SysNationGridPagedSchema = bareListPagedSchema(
+  SysNationGridRowsSchema,
+);
+export const SysNationalityGridPagedSchema = bareListPagedSchema(
+  SysNationalityGridRowsSchema,
+);
+export const SysMedicineUnitGridPagedSchema = bareListPagedSchema(
+  SysMedicineUnitGridRowsSchema,
+);
+export const SysMedicineStorageIOModeGridPagedSchema = bareListPagedSchema(
+  SysMedicineStorageIOModeGridRowsSchema,
+);
+export const SysMedicineClassificationGridPagedSchema = makeBasePagedSchema(
+  SysMedicineClassificationGridRowsSchema,
+  false,
+);
+export const SysMedicineFormulationGridPagedSchema = makeBasePagedSchema(
+  SysMedicineFormulationGridRowsSchema,
+  false,
+);
+
+const TYPED_PAGED_SCHEMAS: Record<
+  string,
+  z.ZodType<unknown, z.ZodTypeDef, unknown>
+> = {
+  SysMedicineUsage_GetGridJson: SysMedicineUsageGridPagedSchema,
+  SysNation_GetGridJson: SysNationGridPagedSchema,
+  SysNationality_GetGridJson: SysNationalityGridPagedSchema,
+  SysMedicineUnit_GetGridJson: SysMedicineUnitGridPagedSchema,
+  SysMedicineStorageIOMode_GetGridJson:
+    SysMedicineStorageIOModeGridPagedSchema,
+  SysMedicineClassification_GetGridJson:
+    SysMedicineClassificationGridPagedSchema,
+  SysMedicineFormulation_GetGridJson: SysMedicineFormulationGridPagedSchema,
+};
+
+/** Danh sách action 'paged' đã typed (cách dùng thuốc vòng 40 + sáu lưới từ điển vòng 53). */
+export const BASE_TYPED_PAGED_ACTIONS: readonly string[] = Object.freeze(
+  Object.keys(TYPED_PAGED_SCHEMAS),
+);
+
+/** Schema kind 'paged' theo action: lưới đã đối chiếu spec typed, còn lại dùng chung. */
+export function basePagedSchemaForAction(
+  action: string,
+): z.ZodType<unknown, z.ZodTypeDef, unknown> {
+  return Object.hasOwn(TYPED_PAGED_SCHEMAS, action)
+    ? TYPED_PAGED_SCHEMAS[action]
+    : BasePagedSchema;
+}
 
 // dot-2377 (partial-fix329, verify369/370): nhóm đồng nhất tiếp
 // theo trong 17 'row' còn lỏng — SysDiagnosis/SysGlobalConfig/
