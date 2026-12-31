@@ -218,6 +218,11 @@ summary {
    utility (.text-sm), thêm [class] mới chắc thắng để đạt 16px. */
 @media (max-width: 767px) {
   input:not([type='checkbox']):not([type='radio']),
+  /* Vòng 6 S5: select/textarea không class không khớp [class] của
+     vòng 5 nên vẫn dưới 16px; selector trần phủ nốt trường hợp đó,
+     bản [class] giữ độ ưu tiên thắng class cỡ chữ utility. */
+  select,
+  textarea,
   select[class],
   textarea[class],
   /* Vòng 3 S5: vùng soạn thảo contenteditable cũng bị iOS phóng to
@@ -233,6 +238,8 @@ summary {
    để bàn có chuột giữ nguyên cỡ chữ component đã chọn. */
 @media (hover: none) and (pointer: coarse) {
   input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea,
   select[class],
   textarea[class],
   [contenteditable] {
@@ -256,6 +263,15 @@ summary {
   textarea {
     max-height: 40vh;
     max-height: 40dvh;
+  }
+  /* Vòng 6 S5: menu hệ thống dạng details của Shell mở sẵn và dài
+     hàng trăm mục; ở màn thấp nó đẩy nội dung chính khỏi khung
+     nhìn, nên vùng điều hướng trong details tự cuộn như menu thả. */
+  details > nav {
+    max-height: calc(100vh - 9rem);
+    max-height: calc(100dvh - 9rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -292,6 +308,21 @@ summary {
   [role='alert'],
   [role='status'] {
     border-width: 2px;
+  }
+  /* Vòng 6 S5: viền ô bảng và khung details đậm theo viền điều
+     khiển (ở chế độ này đã nâng lên mức chữ chính); nút khóa dùng
+     disabled:opacity-40/50 trong src không bị làm mờ thêm khi
+     người dùng đã xin tương phản cao hơn. */
+  th,
+  td,
+  details {
+    border-color: var(--his-mau3-control-border);
+  }
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    opacity: 1;
   }
 }
 
@@ -401,6 +432,9 @@ summary {
   [aria-disabled='true'] {
     color: GrayText;
     border-color: GrayText;
+    /* Vòng 6 S5: disabled:opacity-40/50 trong src vẫn áp ở chế độ
+       này, chồng lên GrayText làm chữ khóa gần như không đọc được. */
+    opacity: 1;
   }
   ::placeholder {
     color: GrayText;
@@ -431,7 +465,10 @@ summary {
      loại bỏ ở chế độ này; viền CanvasText giữ ranh giới hộp, chú
      thích bảng và thanh cuộn cũng theo màu hệ thống. */
   [role='alert'],
-  [role='status'] {
+  [role='status'],
+  /* Vòng 6 S5: hộp role=note (DrgGroupForm) cùng cảnh mất nền/viền
+     ngữ nghĩa như alert/status. */
+  [role='note'] {
     border: 1px solid CanvasText;
     color: CanvasText;
   }
@@ -473,6 +510,10 @@ summary {
   /* dot-408: thanh người dùng mobile (lg:hidden trong Shell) không in —
      khổ in hẹp hơn breakpoint lg nên trước đây vẫn lộ "Đã đăng nhập: …" */
   .lg\:hidden,
+  /* Vòng 6 S5: vùng role=search dạng div và khung role=tablist
+     không phải form/button nên trước đây còn lọt khung rỗng. */
+  [role='search'],
+  [role='tablist'],
   .no-print {
     display: none !important;
   }
@@ -532,6 +573,9 @@ summary {
   dt {
     break-after: avoid;
   }
+  /* Vòng 6 S5: mục danh sách cũng không tách đôi trang như dòng
+     bảng và định nghĩa dd. */
+  li,
   tr,
   dd {
     break-inside: avoid;
@@ -553,7 +597,8 @@ summary {
     text-overflow: clip !important;
   }
   [role='alert'],
-  [role='status'] {
+  [role='status'],
+  [role='note'] {
     break-inside: avoid;
   }
 }
