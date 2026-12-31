@@ -17,7 +17,19 @@ import {
  * BLOCKED ở Phase 0 — session BFF chỉ chứa danh tính đã verify từ CheckPwd
  * (Id/Account/TopOrganizeId), không bịa thêm vai trò/khoa. Xem baseapi.ts.
  */
-const BodySchema = z.object({ username: z.string().min(1), password: z.string().min(1) });
+// Vòng 45 S2: tên đăng nhập cắt khoảng trắng bao trước khi
+// kiểm trống và gửi CheckPwd — LoginForm chỉ chặn trống sau
+// trim nhưng gửi nguyên văn, nên " 000000 " (dán/autofill) bị
+// BFF chuyển thẳng lên upstream tra tài khoản nguyên văn rồi
+// báo sai mật khẩu, còn tên toàn khoảng trắng lọt min(1) thành
+// một lần thử đăng nhập upstream thay vì 400 tại BFF (mẫu
+// web-base-hosp dot-2475, web-cis/web-sett/web-mrqc trim ở
+// schema). Mật khẩu giữ nguyên không trim: khoảng trắng có
+// thể là một phần mật khẩu thật, CheckPwd quyết.
+const BodySchema = z.object({
+  username: z.string().trim().min(1),
+  password: z.string().min(1),
+});
 
 // Vòng 27 S5: mọi response đăng nhập đều no-store — response
 // thành công mang Set-Cookie phiên, response lỗi cũng không để

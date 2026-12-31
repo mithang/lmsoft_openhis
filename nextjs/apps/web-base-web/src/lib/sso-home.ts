@@ -26,6 +26,8 @@
  * nào trả access_token/token SSO ra response.
  */
 
+import { sessionCookieSecureAttr } from './session';
+
 /** Token an toàn để đưa vào tên cookie/Set-Cookie header. */
 export function isSafeCookieToken(value: string | null | undefined): value is string {
   return typeof value === 'string' && /^[A-Za-z0-9._-]+$/.test(value);
@@ -52,8 +54,18 @@ export function resolveSsoHomeUrl(raw: string | null | undefined): string | null
   return `${url.origin}${prefix}/`;
 }
 
-/** Header xóa cookie flag — Secure ở production khớp cookie lúc set. */
+/**
+ * Header xóa cookie flag — Secure khớp cookie lúc set.
+ * Vòng 45 S2: dùng chung quyết định Secure với cookie phiên
+ * (lib/session.ts vòng 43 S5: production HOẶC địa chỉ công
+ * khai https) thay vì chỉ production — triển khai https mà
+ * NODE_ENV không phải production trước đây xóa flag không
+ * Secure trong khi cookie phiên cấp/xóa đều Secure, hai
+ * header xóa của cùng response return-sso-home lệch nhau và
+ * header xóa flag không khớp cookie flag đã cấp qua https.
+ * http nội bộ/demo vẫn không ép Secure như cookie phiên.
+ */
 export function clearFlagCookieHeader(name: string): string {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const secure = sessionCookieSecureAttr();
   return `${name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
 }
