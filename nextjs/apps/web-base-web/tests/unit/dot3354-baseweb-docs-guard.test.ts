@@ -68,8 +68,6 @@ const DOC_ALLOWLIST: Array<{ token: string; reason: string }> = [
 
 function cleanDoc(s: string): string {
   return s
-    // Tên route kỹ thuật liệt kê trong tài liệu vòng 33, không phải văn xuôi.
-    .replace('chan-doan, thuoc, hang-muc-thu-phi, nhom-thu-phi-manage', ' ')
     .replace(/`[^`]*`/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/<[^>]*>/g, ' ')
