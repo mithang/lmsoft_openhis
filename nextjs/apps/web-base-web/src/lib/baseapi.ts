@@ -504,7 +504,13 @@ const deptReqStr = z
 const deptReqInt = z.number().int().min(-2147483648).max(2147483647);
 const deptStrictNullableStr = z.string().nullable().optional();
 const deptNullableInt = deptReqInt.nullable().optional();
-export const SysDepartmentRowsSchema = baseApiTypedRows(
+// Vòng 62 S4: GetsysDepartList FindAllWithAttr không join,
+// SysDepartmentEntity Id là khóa chính nên trùng id (kể cả khác
+// khoảng trắng bao/hoa-thường theo so sánh SQL Server) là lệch
+// spec, không thành tổng khoa giả ở trang chủ/connection-status;
+// mảng thưa có lỗ fail tường minh như các họ catalog. [] rỗng
+// thật, px/mzzybz 0 thật và nullable null giữ nguyên.
+export const SysDepartmentRowsSchema = denseTypedRows(
   SysDepartmentSchema.extend({
     id: deptReqStr,
     code: deptReqStr,
@@ -527,7 +533,22 @@ export const SysDepartmentRowsSchema = baseApiTypedRows(
     ybksbm2: deptStrictNullableStr,
     px: deptNullableInt,
   }),
-);
+  'máy chủ trả danh sách khoa không hợp lệ',
+).transform((rows, ctx) => {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const id = row.id.trim().toLowerCase();
+    if (seen.has(id)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'máy chủ trả danh sách khoa không hợp lệ',
+      });
+      return z.NEVER;
+    }
+    seen.add(id);
+  }
+  return rows;
+});
 // dot-2276 (verify268 partial-fix228, đóng residual đường svc
 // GetSysUserPage còn sót sau dot-2254 ở lib/users.ts; mẫu web-or
 // dot-2261): SysUserController.GetPagintionUserListAsync
@@ -550,22 +571,48 @@ export const SysDepartmentRowsSchema = baseApiTypedRows(
 // (cs:60-62), [Required] string (Newtouch.HIS.Center/
 // NewtouchHIS.Base.Domain/Entity/SysUser/SysUserVEntity.cs:
 // 19-20,25-26,31-32) -> chuỗi không trắng bắt buộc (schema
-// shared-types cũ chỉ z.string() nên ''/'   ' lọt). KHÔNG siết
-// thêm field ngoài danh tính: zt [Required] live có thể null,
-// LanguageType string? (cs:37-38), Locked bool? (cs:55-56);
-// gh/Name/DepartmentCode/OrganizeId từ c, DepartmentName từ d
-// qua LEFT JOIN (cs:57) nên null hợp lệ, OrganizeName gán
-// orgName có thể null (cs:74-77) — giữ guard nullableStr/
-// nullableBoolFlag của SysUserVOSchema nguyên trạng.
-const sysUserIdentityStr = z
-  .string()
-  .refine((v) => v.trim().length > 0, 'Trường danh tính người dùng không được để trắng');
-export const SysUserVORowsSchema = baseApiTypedRows(
+// shared-types cũ chỉ z.string() nên ''/'   ' lọt). zt
+// [Required] live có thể null, LanguageType string? (cs:37-38),
+// Locked bool? (cs:55-56); gh/Name/DepartmentCode/OrganizeId từ
+// c, DepartmentName từ d qua LEFT JOIN (cs:57) nên null hợp lệ,
+// OrganizeName gán orgName có thể null (cs:74-77).
+// Vòng 62 S4: field phụ còn qua guard dùng chung nuốt rác
+// (gh số ép thành chuỗi, name/zt object-bool thành null, locked
+// rác thành null) và organizeId/organizeName/
+// mustChangePassword/userPassword/userSecretkey chưa khai nên
+// passthrough không kiểm — mật khẩu/secret non-null lọt nguyên
+// văn dù projection service gán null tường minh (cs:65-66),
+// MustChangePassword bool? IsIgnore không được projection gán
+// nên null. Nay khai đủ field SysUserVO tại cổng này: danh tính
+// id/topOrganizeId thêm chặn chữ Infinity/NaN như CheckPwd vòng
+// 61, field phụ chuỗi strictNullable (null/thiếu/trắng thật
+// giữ, sai kiểu fail), locked/mustChangePassword cờ
+// bool/1/0/null/thiếu (0/false/null thật giữ, rác fail), mật
+// khẩu/secret chỉ null/thiếu kể cả biến thể PascalCase, mảng
+// thưa có lỗ fail tường minh; [] rỗng thật giữ nguyên, không
+// chốt trùng dòng vì LEFT JOIN nhân viên có thể nhân dòng thật.
+export const SysUserVORowsSchema = denseTypedRows(
   SysUserVOSchema.extend({
-    id: sysUserIdentityStr,
-    topOrganizeId: sysUserIdentityStr,
-    account: sysUserIdentityStr,
-  }),
+    id: typedIdStr,
+    topOrganizeId: typedIdStr,
+    account: typedReqStr,
+    languageType: typedStrictNullableStr,
+    userPassword: z.null().optional(),
+    UserPassword: z.null().optional(),
+    userSecretkey: z.null().optional(),
+    UserSecretkey: z.null().optional(),
+    locked: typedBoolFlag,
+    zt: typedStrictNullableStr,
+    mustChangePassword: typedBoolFlag,
+    MustChangePassword: typedBoolFlag,
+    gh: typedStrictNullableStr,
+    name: typedStrictNullableStr,
+    departmentCode: typedStrictNullableStr,
+    departmentName: typedStrictNullableStr,
+    organizeId: typedStrictNullableStr,
+    organizeName: typedStrictNullableStr,
+  }).passthrough(),
+  'máy chủ trả danh sách người dùng không hợp lệ',
 );
 
 /**

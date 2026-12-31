@@ -96,8 +96,13 @@ describe('dot-2118/2239 web-base-web baseapi typed rows fail-closed', () => {
     const users = SysUserVORowsSchema.nullable().optional();
     expect(users.parse(null)).toBeNull();
     expect(users.parse(undefined)).toBeUndefined();
-    expect(users.parse([
+    // Vòng 62 S4: gh số không còn ép thành chuỗi '123' qua guard
+    // dùng chung — field phụ SysUserVO sai kiểu fail-closed.
+    expect(users.safeParse([
       { id: 'u1', topOrganizeId: 'o1', account: '000000', gh: 123 },
+    ]).success).toBe(false);
+    expect(users.parse([
+      { id: 'u1', topOrganizeId: 'o1', account: '000000', gh: '123' },
     ])).toEqual([expect.objectContaining({ account: '000000', gh: '123' })]);
     expect(users.safeParse([
       { id: 'u1', topOrganizeId: 'o1', account: '000000' },
