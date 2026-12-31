@@ -141,10 +141,77 @@ progress {
   color: var(--his-mau3-muted);
 }
 
+/* Vòng 2 S5: nhuộm nốt slate còn sót trong src về cùng bảng mẫu 3
+   (đếm trên nền vòng 2: text-slate-600/700/800/900, border-slate-100,
+   divide-slate-100, ring-slate-300, decoration-slate-300, bg-white).
+   Chữ phụ 600 về muted (6,37:1 trên trắng), chữ chính 700–900 về
+   text; màu ngữ nghĩa lỗi/cảnh báo giữ nguyên để không mất tín hiệu. */
+.text-slate-600 {
+  color: var(--his-mau3-muted);
+}
+.text-slate-700,
+.text-slate-800,
+.text-slate-900 {
+  color: var(--his-mau3-text);
+}
+.border-slate-100 {
+  border-color: var(--his-mau3-border);
+}
+.divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--his-mau3-border);
+}
+.ring-slate-300 {
+  --tw-ring-color: var(--his-mau3-control-border);
+}
+.decoration-slate-300 {
+  text-decoration-color: var(--his-mau3-control-border);
+}
+.bg-white {
+  background-color: var(--his-mau3-surface);
+}
+
+/* Chữ gợi ý trong ô nhập đọc được như chữ phụ (mặc định trình duyệt
+   nhạt hơn, Firefox còn giảm opacity); phần tử bị khóa hiện rõ
+   trạng thái không bấm được. */
+::placeholder {
+  color: var(--his-mau3-muted);
+  opacity: 1;
+}
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+/* Chạm trên iOS/Android không chờ nhận diện double-tap để phóng to:
+   thao tác bấm phản hồi ngay, phóng to bằng hai ngón vẫn giữ. */
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary {
+  touch-action: manipulation;
+}
+
 /* Chống iOS tự phóng to trang khi chạm ô nhập: Safari phóng khi
    cỡ chữ ô nhập dưới 16px. Chỉ khổ hẹp mới nâng lên 16px, khổ
    rộng giữ cỡ chữ component đã chọn. */
 @media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Vòng 2 S5: iPad và máy cảm ứng khổ rộng cũng tự phóng to khi chạm
+   ô nhập dưới 16px như iPhone, nên khổ hẹp ở trên chưa đủ; thiết bị
+   chỉ chạm (không hover, con trỏ thô) được nâng cùng mức 16px, máy
+   để bàn có chuột giữ nguyên cỡ chữ component đã chọn. */
+@media (hover: none) and (pointer: coarse) {
   input:not([type='checkbox']):not([type='radio']),
   select,
   textarea {
@@ -176,8 +243,10 @@ progress {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
@@ -189,12 +258,18 @@ progress {
 @media (forced-colors: active) {
   body,
   main,
-  aside {
+  aside,
+  header,
+  nav,
+  footer {
     background: Canvas;
     color: CanvasText;
   }
   a {
     color: LinkText;
+  }
+  a:visited {
+    color: VisitedText;
   }
   button,
   input,
@@ -213,6 +288,35 @@ progress {
     background: Highlight;
     color: HighlightText;
   }
+  /* Vòng 2 S5: mục điều hướng đang chọn theo ngữ nghĩa aria-current
+     (không chỉ dựa vào class nền), phần tử bị khóa và chữ gợi ý về
+     GrayText, ô chọn và đoạn đánh dấu theo Highlight. */
+  [aria-current='page'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
+  ::placeholder {
+    color: GrayText;
+  }
+  input[type='checkbox'],
+  input[type='radio'],
+  progress {
+    accent-color: Highlight;
+  }
+  mark {
+    background: Highlight;
+    color: HighlightText;
+  }
+  hr {
+    border-color: CanvasText;
+  }
   :focus-visible {
     outline-color: Highlight;
   }
@@ -229,6 +333,9 @@ progress {
     margin: 16mm;
   }
   aside,
+  /* Vòng 2 S5: điều hướng ngoài aside (nếu có) cũng không in;
+     header trong main là tiêu đề trang nên giữ lại. */
+  nav,
   button,
   form,
   input,
@@ -247,14 +354,23 @@ progress {
   }
   body {
     background: #fff;
+    color: var(--his-mau3-text);
   }
   /* Vòng 1 S5: in ấn bỏ bóng và liên kết in như chữ thường,
-     không gạch chân/màu xanh tốn mực và khó đọc trên giấy. */
+     không gạch chân/màu xanh tốn mực và khó đọc trên giấy.
+     Vòng 2 S5: không ép trình duyệt in màu nền (economy) và tránh
+     dòng mồ côi đầu/cuối trang cho đoạn văn, mục danh sách. */
   *,
   *::before,
   *::after {
     box-shadow: none !important;
     text-shadow: none !important;
+    print-color-adjust: economy;
+  }
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
   }
   a {
     color: inherit;
