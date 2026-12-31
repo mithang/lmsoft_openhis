@@ -20,6 +20,19 @@
  * vòng/dùng chung tham chiếu không đệ quy vô hạn. Mọi khóa hợp
  * lệ khác giữ nguyên giá trị/kiểu, không sửa tại chỗ input;
  * Data vô hướng giữ nguyên (vd Data="gatjys" đã probe).
+ *
+ * Vòng 44 S4: sai shape phải lỗi rõ, không rỗng/null giả. Trước
+ * sửa giá trị hàm được sao nguyên nên `toJSON` hàm sống sót qua
+ * bước cắt và JSON.stringify gọi nó lúc serialize, tái chèn
+ * Token/OrganizeId/identitySig upstream (bypass fail-open);
+ * object không plain (Date/Map/Set/class) bị Object.entries
+ * biến thành {} rỗng giả, NaN/Infinity serialize thành null
+ * giả, BigInt chỉ lộ lỗi ở serialize. Nay hàm/symbol/BigInt/
+ * số không hữu hạn/object không plain đều ném TypeError; dữ
+ * liệu JSON hợp lệ (plain object kể cả không prototype, mảng,
+ * vô hướng hữu hạn, undefined, vòng/dùng chung tham chiếu) giữ
+ * nguyên, trần sâu 64 cắt rỗng như hợp đồng vòng 24 (tham
+ * chiếu đã cắt ở cấp nông vẫn trả bản đã cắt, không rỗng giả).
  */
 const ENVELOPE_RESERVED_KEYS = new Set([
   'identitysig',
@@ -38,19 +51,40 @@ function stripValue(
   depth: number,
   seen: WeakMap<object, unknown>,
 ): unknown {
+  // Hàm/symbol/BigInt/số không hữu hạn không phải giá trị JSON:
+  // hàm `toJSON` còn tái chèn khóa dự trữ lúc JSON.stringify,
+  // NaN/Infinity thành null giả — ném lỗi rõ thay vì gửi mờ.
+  if (
+    typeof value === 'function' ||
+    typeof value === 'symbol' ||
+    typeof value === 'bigint' ||
+    (typeof value === 'number' && !Number.isFinite(value))
+  ) {
+    throw new TypeError(
+      'Data envelope chứa giá trị không phải JSON (hàm/symbol/BigInt/số không hữu hạn)',
+    );
+  }
   if (Array.isArray(value)) {
-    if (depth > MAX_STRIP_DEPTH) return [];
     const hit = seen.get(value);
     if (hit !== undefined) return hit;
+    if (depth > MAX_STRIP_DEPTH) return [];
     const out: unknown[] = [];
     seen.set(value, out);
     for (const item of value) out.push(stripValue(item, depth + 1, seen));
     return out;
   }
   if (value && typeof value === 'object') {
-    if (depth > MAX_STRIP_DEPTH) return {};
     const hit = seen.get(value);
     if (hit !== undefined) return hit;
+    // Chỉ plain object mới là dữ liệu JSON; Date/Map/Set/class
+    // qua Object.entries thành {} rỗng giả nên từ chối tường minh.
+    const proto: unknown = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      throw new TypeError(
+        'Data envelope chứa object không phải plain object (Date/Map/Set/class)',
+      );
+    }
+    if (depth > MAX_STRIP_DEPTH) return {};
     const out: Record<string, unknown> = {};
     seen.set(value, out);
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
