@@ -64,10 +64,10 @@ describe('vòng 68 S2 — hộp trạng thái trắng hết ngang mẫu 3, khôn
   it('AppOrgAuthClient: hai hộp rỗng viền liền, trắng vạch trái một xanh, căn trái', () => {
     const src = strip(read('src/components/AppOrgAuthClient.tsx'));
     expect(src).toContain(
-      'data-testid="app-org-auth-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"',
+      'data-testid="app-org-auth-empty" role="status" className="flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none"',
     );
     expect(src).toContain(
-      '<p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none">',
+      '<p role="status" className="mt-2 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium text-[#003087] shadow-none">',
     );
     expect(src).toContain('Chưa có cơ sở nào đang hoạt động để ủy quyền.');
     expect(src).not.toContain('border-dashed');
@@ -76,7 +76,7 @@ describe('vòng 68 S2 — hộp trạng thái trắng hết ngang mẫu 3, khôn
   it('BaseDot160Tools: hộp rỗng tỉ lệ BHYT viền liền trắng vạch xanh', () => {
     const src = strip(read('src/components/BaseDot160Tools.tsx'));
     expect(src).toContain(
-      '<p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">',
+      '<p role="status" className="mt-3 flex min-h-[72px] w-full min-w-0 max-w-none items-center rounded-sm border border-[#d8dde0] border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white px-4 py-4 text-left text-sm font-medium leading-relaxed text-[#003087] shadow-none">',
     );
     expect(src).toContain('Hạng mục này chưa có dòng tỉ lệ BHYT nào từ hệ thống gốc.');
     expect(src).not.toContain('border-dashed');

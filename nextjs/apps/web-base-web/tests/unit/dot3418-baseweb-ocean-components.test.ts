@@ -63,10 +63,14 @@ describe('dot-3418 component dùng chung mẫu 3 (cập nhật vòng 36 S1)', ()
   });
 
   it('cảnh báo là thẻ trắng/xám vạch trái #003087, đỏ chỉ cho lỗi/phá hủy', () => {
-    const notice = 'border-l-4 border-l-[#003087] bg-white';
-    for (const f of ['BaseCrudClient.tsx', 'BaseDot160Tools.tsx']) {
-      expect(sources.get(f), f).toContain(notice);
-    }
+    // Vòng 76 S3: BaseDot160Tools thêm Highlight forced-colors;
+    // BaseCrudClient chưa tới lượt nên giữ chuỗi vạch cũ.
+    expect(sources.get('BaseCrudClient.tsx')).toContain(
+      'border-l-4 border-l-[#003087] bg-white',
+    );
+    expect(sources.get('BaseDot160Tools.tsx')).toContain(
+      'border-l-4 border-l-[#003087] forced-colors:border-l-[Highlight] bg-white',
+    );
     expect(sources.get('AppOrgAuthClient.tsx')).toContain(
       'có thay đổi chưa lưu',
     );
