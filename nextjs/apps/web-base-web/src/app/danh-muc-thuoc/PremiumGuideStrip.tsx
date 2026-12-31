@@ -17,7 +17,7 @@ export function PremiumGuideStrip({
       {/* Vòng 46 S3 (a11y): tiêu đề khối hướng dẫn là h2 thật để
           điều hướng bằng tiêu đề tới được, trước đây chỉ là đoạn
           văn in đậm nên trình đọc màn hình không thấy cấu trúc. */}
-      <h2 className="text-sm font-bold uppercase tracking-wide text-[#003087]">
+      <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">
         Cách dùng nhanh
       </h2>
       <ol className="mt-3 grid min-w-0 gap-3 sm:grid-cols-3">

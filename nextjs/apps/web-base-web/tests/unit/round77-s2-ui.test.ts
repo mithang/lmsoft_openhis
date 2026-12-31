@@ -98,7 +98,7 @@ describe('vòng 77 S2 — src/app mẫu 3, hết chip co cụm/max-w-full/bo l�
 
   it('trang chủ hết chip đếm/chip trạng thái, hàng hết ngang căn trái', () => {
     expect(code.home).toContain(
-      '<h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold uppercase tracking-wide text-[#003087]">',
+      '<h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold uppercase tracking-[0.14em] text-[#003087]">',
     );
     expect(code.home).toContain(
       '<span className="text-sm font-bold normal-case tracking-normal text-[#5A6B76]">',
