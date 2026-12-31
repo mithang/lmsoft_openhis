@@ -289,6 +289,21 @@ summary {
   }
 }
 
+/* Vòng 11 S5: iPad gắn chuột/bàn phím rời báo hover:hover và
+   pointer:fine nên khối trên không khớp, nhưng chạm tay vào ô
+   nhập dưới 16px Safari vẫn tự phóng to trang; any-pointer:coarse
+   bắt đúng thiết bị còn màn cảm ứng dù con trỏ chính là chuột. */
+@media (hover: hover) and (any-pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea,
+  select[class],
+  textarea[class],
+  [contenteditable] {
+    font-size: 16px;
+  }
+}
+
 /* Vòng 4 S5: màn thấp (điện thoại xoay ngang, cửa sổ bị thu ngắn).
    Menu thả xuống của Shell định vị tuyệt đối dưới thanh menu: danh
    mục dài tràn khỏi đáy khung nhìn, phải tự cuộn trong menu thay vì
@@ -337,6 +352,14 @@ summary {
   nav li > ul :focus-visible:focus-visible,
   details > nav :focus-visible:focus-visible {
     outline-offset: -3px;
+  }
+  /* Vòng 11 S5: thanh trên Shell đệm py-3 quanh hai dòng tiêu đề;
+     ở màn thấp thu đệm dọc về 0,5rem để dành chiều cao cho nội
+     dung. Bản [class] mới thắng class đệm của Shell, đệm ngang
+     px-4 và mục tiêu chạm 44px của menu không đổi. */
+  header > div[class] {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
   }
 }
 
@@ -411,6 +434,32 @@ summary {
   [aria-invalid='true'] {
     border-width: 3px;
     border-style: dashed;
+  }
+  /* Vòng 11 S5: nút phân trang khóa bằng aria-disabled kèm
+     opacity-50 (ManageBrowse, SsoAdminGrids) chưa được trả opacity
+     như nút disabled thật ở trên; viền tùy ý xám rất nhạt trong
+     src không theo token nên không đậm lên theo viền điều khiển —
+     đậm ba cạnh, cạnh trái xanh mẫu 3 giữ nguyên, selector theo
+     đoạn mã trong tên class để không đưa mã màu ngoài bảng mẫu 3
+     vào CSS; gạch chân amber-300 nhạt theo màu chữ ngữ nghĩa;
+     ô outline-none chỉ có ring-2 làm dấu focus, viền 3px xanh
+     mẫu 3 bù cho đủ rõ như focus-visible 4px vòng 8. */
+  [aria-disabled='true'] {
+    opacity: 1;
+  }
+  [class*='D0D7DE'] {
+    border-top-color: var(--his-mau3-control-border);
+    border-right-color: var(--his-mau3-control-border);
+    border-bottom-color: var(--his-mau3-control-border);
+  }
+  button[class*='decoration-'] {
+    text-decoration-color: currentColor;
+  }
+  input.outline-none:focus,
+  select.outline-none:focus,
+  textarea.outline-none:focus {
+    outline: 3px solid var(--his-mau3-blue);
+    outline-offset: 1px;
   }
 }
 
@@ -620,6 +669,21 @@ summary {
   ::-webkit-scrollbar-thumb:hover {
     background: CanvasText;
   }
+  /* Vòng 11 S5: thẻ chưa chọn của NoticeTabs chỉ có ring-1
+     (box-shadow) làm ranh giới, hệ thống loại bỏ box-shadow ở chế
+     độ này nên thẻ mất khung; viền currentColor theo chữ hệ thống
+     của chính thẻ (thẻ đang chọn là HighlightText trên Highlight).
+     Hàng bảng bấm được (SysConfigClient) và nhãn ô kiểm
+     (DonXinClient) mất nền hover như liên kết/nút vòng 10 nên
+     cũng viền Highlight vẽ vào trong làm dấu hiệu rê chuột. */
+  [role='tab'] {
+    border: 1px solid currentColor;
+  }
+  tr.cursor-pointer:hover,
+  label.cursor-pointer:hover {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /* Vòng 9 S5: forced-colors và prefers-contrast more cùng bật thì
@@ -779,6 +843,12 @@ summary {
      100dvh; trên giấy đó là chiều cao trang, vượt vùng in sau lề
      16mm nên nội dung ngắn vẫn tràn sang trang trắng thừa. */
   .min-h-screen {
+    min-height: 0 !important;
+  }
+  /* Vòng 11 S5: error/loading/not-found bọc trang bằng min-h-svh
+     (100svh) chứ không phải min-h-screen; cùng cảnh tràn sang
+     trang trắng thừa trên giấy như quy tắc vòng 8 ở trên. */
+  .min-h-svh {
     min-height: 0 !important;
   }
 }
