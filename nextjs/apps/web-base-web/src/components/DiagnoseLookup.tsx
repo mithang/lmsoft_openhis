@@ -267,7 +267,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                 >
                   Trang trước
                 </AppButton>
-                <span data-testid="chan-doan-pageinfo" role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#4c6272]">
+                <span data-testid="chan-doan-pageinfo" role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#4c6272]">
                   Trang {page.toLocaleString('vi-VN')} / {totalPages.toLocaleString('vi-VN')}
                 </span>
                 <AppButton

@@ -433,7 +433,7 @@ export function ServerPagedBrowse({
                 <AppButton variant="secondary" aria-disabled={page <= 1} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5]`} aria-label={browsePageLabel('prev', page - 1, caption, page <= 1 ? 'first' : undefined)} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
-                <span role="status" aria-live="polite" aria-current="page" className="inline-flex min-h-[44px] items-center px-1 py-2 text-sm font-semibold tabular-nums text-[#1f2a33]">
+                <span role="status" aria-live="polite" className="inline-flex min-h-[44px] items-center px-1 py-2 text-sm font-semibold tabular-nums text-[#1f2a33]">
                   Trang {page.toLocaleString('vi-VN')} / {totalPages.toLocaleString('vi-VN')} — tổng {total.toLocaleString('vi-VN')} dòng
                 </span>
                 <AppButton variant="secondary" aria-disabled={page >= totalPages} className={`${mau3SecondaryBtnCls} aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5]`} aria-label={browsePageLabel('next', page + 1, caption, page >= totalPages ? 'last' : undefined)} onClick={() => gotoPage(page + 1)}>

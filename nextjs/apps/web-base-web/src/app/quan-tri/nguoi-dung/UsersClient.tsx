@@ -591,7 +591,7 @@ export function UsersClient() {
       </div>
 
       <nav aria-label="Phân trang danh sách người dùng" className="flex flex-wrap items-center gap-3 rounded-[2px] border border-[#D0D7DE] bg-white px-4 py-3 text-sm font-medium text-[#1F2A33] shadow-none" data-testid="nguoi-dung-pagination">
-        <span aria-current="page">Trang {page} / {totalPages} — tổng {total} người dùng.</span>
+        <span>Trang {page} / {totalPages} — tổng {total} người dùng.</span>
         <button
           type="button"
           data-testid="nguoi-dung-prev"

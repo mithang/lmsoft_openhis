@@ -90,9 +90,10 @@ describe('vòng 23 S3: lỗi khoa gắn đúng trường và nhãn chứa chữ 
       "aria-label={`Tài khoản: ${order === 'asc' ? 'A → Z' : 'Z → A'} — sắp xếp danh sách người dùng, bấm để đổi chiều sắp xếp`}",
     );
   });
-  it('phân trang người dùng nêu trang đích, ngữ cảnh và aria-current', () => {
+  it('phân trang người dùng nêu trang đích và ngữ cảnh, nhãn chữ không aria-current (vòng 47 S2)', () => {
     expect(users).toContain('aria-label="Phân trang danh sách người dùng"');
-    expect(users).toContain('<span aria-current="page">Trang {page} / {totalPages}');
+    expect(users).toContain('<span>Trang {page} / {totalPages}');
+    expect(users).not.toContain('aria-current="page"');
     expect(users).toContain(
       '`Trang trước, tới trang ${page - 1} — danh sách người dùng`', // vòng 33 S2: nhãn biên riêng
     );
@@ -120,7 +121,8 @@ describe('vòng 23 S3: CatalogClient xóa từ khóa/phân trang biên giữ ti�
     expect(catalog).toContain('if (next <= 1 || next >= totalPages)');
     expect(catalog).toContain('pageStatusRef.current?.focus();');
     expect(catalog).toContain('ref={pageStatusRef}');
-    expect(catalog).toContain('role="status" aria-live="polite" aria-current="page"');
+    expect(catalog).toContain('role="status" aria-live="polite"');
+    expect(catalog).not.toContain('aria-current="page"'); // vòng 47 S2
     expect(catalog).not.toMatch(/tabIndex=\{[1-9]/);
   });
   it('nhãn phân trang và nút dòng nêu ngữ cảnh danh mục + định danh dòng', () => {

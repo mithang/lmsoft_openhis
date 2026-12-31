@@ -50,9 +50,9 @@ describe('vòng 18 S2: vùng bảng cuộn ngang dùng được bằng bàn phí
 });
 
 describe('vòng 18 S2: phân trang và nút theo dòng có ngữ cảnh', () => {
-  it('trang hiện tại có aria-current và được đọc qua vùng trạng thái', () => {
+  it('trang hiện tại được đọc qua vùng trạng thái, nhãn chữ không aria-current (vòng 47 S2)', () => {
     for (const f of ['BaseCrudClient.tsx', 'ChargeFeeBrowse.tsx', 'ServerPagedBrowse.tsx', 'DiagnoseLookup.tsx']) {
-      expect(comp(f), f).toContain('aria-current="page"');
+      expect(comp(f), f).not.toContain('aria-current="page"');
       expect(comp(f), f).toContain('role="status"');
     }
   });
