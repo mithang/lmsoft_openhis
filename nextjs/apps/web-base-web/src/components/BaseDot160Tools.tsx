@@ -369,8 +369,14 @@ export function ChargeItemYbblForm() {
             <tbody>
               {rows.map((r, i) => (
                 <tr key={identityText(r.xzId) || i} className="border-t border-[#d8dde0] transition hover:bg-[#f0f4f5]">
-                  {/* dot-2054: tên/mã object/bool/Infinity -> '—'. */}
-                  <td className="px-3 py-2.5 align-middle font-semibold text-[#212b32]">{identityText(r.xzmc) || identityText(r.xzId) || <><span aria-hidden="true">—</span><span className="sr-only">Chưa có tên tính chất</span></>}</td>
+                  {/* dot-2054: tên/mã object/bool/Infinity -> '—'.
+                      Vòng 98 S3 a11y: load() không chặn nhiều dòng
+                      cùng thiếu tên + mã tính chất; các dòng đó hiện
+                      cùng dấu gạch và ô nhập trùng tên truy cập theo
+                      cột, sửa nhầm dòng là ghi sai tỉ lệ BHYT khi
+                      Lưu — phân biệt bằng vị trí dòng trong bảng,
+                      dòng có tên/mã giữ nguyên chữ hiện/nhãn cũ. */}
+                  <td className="px-3 py-2.5 align-middle font-semibold text-[#212b32]">{identityText(r.xzmc) || identityText(r.xzId) || <><span aria-hidden="true">—</span><span className="sr-only">Chưa có tên tính chất</span></>}{!identityText(r.xzmc) && !identityText(r.xzId) ? <span> (dòng {i + 1} trong bảng tỉ lệ BHYT)</span> : null}</td>
                   {YBBL_FIELDS.map((f) => (
                     <td key={f.name} className="px-3 py-2.5 align-middle">
                       <input
@@ -381,7 +387,7 @@ export function ChargeItemYbblForm() {
                         max={100}
                         step="any"
                         inputMode="decimal"
-                        aria-label={`${f.label} — ${identityText(r.xzmc) || identityText(r.xzId) || 'chưa có tên tính chất'}`}
+                        aria-label={`${f.label} — ${identityText(r.xzmc) || identityText(r.xzId) || 'chưa có tên tính chất' + ` — dòng ${i + 1} trong bảng tỉ lệ BHYT`}`}
                         aria-invalid={fieldError?.key === `${i}-${f.name}` ? true : undefined}
                         aria-describedby={
                           fieldError?.key === `${i}-${f.name}` ? `ybbl-error-${i}-${f.name}` : undefined
