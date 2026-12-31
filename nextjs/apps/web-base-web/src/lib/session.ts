@@ -57,7 +57,11 @@ import type { OperatorModel } from '@his-next/shared-types';
  * requireOperator (không Set-Cookie khi render được).
  */
 import { SESSION_COOKIE } from './cookies';
-import { isKnownDevSessionSecret, isProductionEnv } from './env';
+import {
+  isHttpsPublicAppUrl,
+  isKnownDevSessionSecret,
+  isProductionEnv,
+} from './env';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
 /**
@@ -981,11 +985,17 @@ export function destroySession(id: string | undefined | null): void {
  * NEXT_PUBLIC_APP_URL như metadataBase ở layout; không có
  * công tắc hạ Secure ở production, http nội bộ/demo không bị
  * ép Secure để không vỡ đăng nhập 127.0.0.1.
+ *
+ * Vòng 91 S1: scheme https giả dạng (toàn chiều/đồng dạng/
+ * dấu tổ hợp/leet/ký tự vô hình/dấu phân cách, residual
+ * vòng 90 S1) cũng là https công khai qua
+ * isHttpsPublicAppUrl ở lib/env.ts — trước đây chỉ dạng
+ * https viết sạch mới Secure nên cùng lỗi cấu hình copy/
+ * gõ nhầm vẫn cấp và xóa cookie không Secure trên triển
+ * khai https thật ngoài vận hành thật.
  */
 export function sessionCookieSecureAttr(): string {
-  const secure =
-    isProductionEnv() ||
-    /^https:\/\//i.test(process.env.NEXT_PUBLIC_APP_URL?.trim() ?? '');
+  const secure = isProductionEnv() || isHttpsPublicAppUrl();
   return secure ? '; Secure' : '';
 }
 

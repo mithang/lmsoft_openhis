@@ -154,6 +154,41 @@ export function isKnownDevSessionSecret(value: string): boolean {
   });
 }
 
+/**
+ * Vòng 91 S1: residual vòng 43 S5 + vòng 90 S1 — cookie
+ * phiên chỉ Secure ngoài vận hành thật khi
+ * NEXT_PUBLIC_APP_URL khớp đúng /^https:\/\//i sau trim,
+ * trong khi NODE_ENV giả dạng đã được gấp về 'production'
+ * ở vòng 90. Cùng lỗi cấu hình (copy địa chỉ công khai từ
+ * tài liệu, gõ nhầm layout bàn phím, custom server đặt
+ * lệch) trên scheme https vì thế vẫn fail-open: triển
+ * khai https thật với NODE_ENV staging/custom server cấp
+ * và xóa cookie phiên không Secure, trình duyệt được phép
+ * gửi id phiên qua http thường của cùng host. Nay scheme
+ * trước '://' được gấp bằng đúng helper chuẩn hóa vòng
+ * 89/90 (toàn chiều, đồng dạng, dấu tổ hợp, leet, ký tự
+ * vô hình, dấu phân cách) rồi mới so với 'https': biến
+ * thể gấp về đúng https là https công khai, còn http thật
+ * (kể cả biến thể gấp về http), httpsx/xhttps, dạng thiếu
+ * một gạch chéo đã khóa ở vòng 43 ('https:host',
+ * 'https:/host'), ftp và rỗng giữ nguyên không ép Secure
+ * để không vỡ đăng nhập nội bộ 127.0.0.1.
+ */
+export function isHttpsPublicAppUrl(): boolean {
+  const raw = process.env.NEXT_PUBLIC_APP_URL ?? '';
+  const normalized = [...raw
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\p{Cf}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+/gu, '')]
+    .map((ch) => CONFUSABLE_TO_LATIN[ch] ?? ch)
+    .join('')
+    .normalize('NFD')
+    .replace(/[\p{Mn}\p{Me}]+/gu, '');
+  const match = /^([^:/]+):\/\//.exec(normalized.trim());
+  if (!match) return false;
+  return foldConfusableValue(match[1], false) === 'https';
+}
+
 export function sessionSecret(): string {
   const v = process.env.BFF_SESSION_SECRET?.trim() ?? '';
   if (isProductionEnv()) {
