@@ -9,6 +9,10 @@ import { BaseCrudClient } from '@/components/BaseCrudClient';
  * xóa làm ở cây quản trị trên trang /co-so).
  * Vòng 35 S4 mẫu 3: file này không tự khai màu/bo góc/bóng, toàn
  * bộ trình bày thừa hưởng lưới dùng chung (slice khác phụ trách).
+ * Vòng 67 S2 rà lại: không nền xám tĩnh, không căn giữa, không đa
+ * màu tự khai; lưới dùng chung trắng trải hết chiều ngang, vạch
+ * trái một xanh cho hộp trạng thái — giữ nguyên, không thêm lớp
+ * trình bày riêng để tránh hai khung lồng nhau.
  */
 export function TopOrgsClient() {
   return (
