@@ -358,7 +358,17 @@ export function ClientsDataPanel() {
                 {dictionaryTypes.map(({ typeCode, entries }) => (
                   <li key={typeCode} className="overflow-hidden rounded border border-[#d8dde0] bg-white shadow-none">
                     <details>
-                      <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 border-l-4 border-l-[#003087] bg-[#f0f4f5] px-3 py-2 text-sm text-[#212b32] transition hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087]">
+                      {/* Vòng 49 S3 a11y: summary trải hết chiều rộng
+                          li overflow-hidden, khi đóng còn chiếm hết
+                          chiều cao li nên viền tiêu điểm lệch ra ngoài
+                          (outline-offset dương, kể cả quy tắc summary
+                          trong globals.css) bị li cắt mất — bàn phím
+                          tới summary mà không thấy viền. Vẽ viền vào
+                          trong bằng offset âm kèm ring inset như
+                          summary hướng dẫn trang cơ sở (vòng 42 S4);
+                          dấu ! để thắng quy tắc summary không phân
+                          tầng trong globals.css. Đích chạm giữ ≥44px. */}
+                      <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 border-l-4 border-l-[#003087] bg-[#f0f4f5] px-3 py-2 text-sm text-[#212b32] transition hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:!outline-offset-[-2px] focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#003087]">
                         <span className="min-w-0 break-words font-bold text-[#212b32] [overflow-wrap:anywhere]"><span className="sr-only">Loại từ điển: </span>{typeCode}</span>
                         <span className="inline-flex min-h-[44px] items-center text-sm font-semibold tabular-nums text-[#4c6272]">{entries.length.toLocaleString('vi-VN')} mục</span>
                       </summary>
