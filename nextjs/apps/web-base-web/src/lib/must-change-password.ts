@@ -20,6 +20,18 @@ import { clearSsoMustChangePassword } from './sso-adopt';
  * khóa oan phiên cũ trước deploy). Khác hosp: base-web không có
  * session-adopt/revalidate nên không có merge khi revalidate; hợp
  * nhất chỉ ở lúc mint phiên (login/sso-adopt).
+ *
+ * Vòng 65 S1: lớp guard gom mọi khóa fold trùng hoa-thường của
+ * cờ, như enrich vòng 55/normalizeOperator vòng 56/enrich menu
+ * vòng 64 — operator lưu vào phiên là bản sao passthrough giữ
+ * nguyên khóa lạ (copyOperator ở lib/session.ts) và phía .NET
+ * bind JSON không phân biệt hoa-thường, nên biến thể
+ * `MustChangePassword: true` cạnh `mustChangePassword: false`
+ * trước đây lọt qua mọi guard như phiên không hạn chế. Một
+ * biến thể boolean true là cờ bật (fail-closed), ghi cờ xóa
+ * hết biến thể chỉ còn khóa canonical để biến thể stale không
+ * sống sót qua xoay phiên sau tự đổi mật khẩu; false/0/null
+ * thật và cờ rác/thiếu giữ nguyên hành vi cũ.
  */
 
 export const MUST_CHANGE_PASSWORD_KIND = 'MUST_CHANGE_PASSWORD';
@@ -27,28 +39,61 @@ export const MUST_CHANGE_PASSWORD_ERROR =
   'Tài khoản đang dùng mật khẩu tạm do quản trị đặt lại. Vui lòng đổi mật khẩu cá nhân trước khi tiếp tục.';
 export const MUST_CHANGE_PASSWORD_PATH = '/doi-mat-khau';
 
-type OperatorWithFlag = OperatorModel & { mustChangePassword?: unknown };
+/**
+ * Vòng 65 S1: giá trị mọi khóa fold trùng một tên trường
+ * (kể cả khóa riêng không liệt kê được; khóa kế thừa từ
+ * prototype không tính — bản sao lưu phiên chỉ giữ thuộc
+ * tính riêng, vòng 63 S1). Mỗi khóa đọc đúng một lần.
+ */
+function foldedValues(record: object, canonical: string): unknown[] {
+  const fold = canonical.toLowerCase();
+  const values: unknown[] = [];
+  for (const key of Reflect.ownKeys(record)) {
+    if (typeof key === 'string' && key.toLowerCase() === fold) {
+      values.push((record as Record<string, unknown>)[key]);
+    }
+  }
+  return values;
+}
 
 export function operatorMustChangePassword(
   operator: OperatorModel | null | undefined,
 ): boolean {
-  return (operator as OperatorWithFlag | null | undefined)?.mustChangePassword === true;
+  if (!operator || typeof operator !== 'object') return false;
+  return foldedValues(operator, 'mustChangePassword').some(
+    (value) => value === true,
+  );
 }
 
 export function withMustChangePassword(
   operator: OperatorModel,
   mustChangePassword: boolean,
 ): OperatorModel {
-  return { ...operator, mustChangePassword } as OperatorModel;
+  const out: Record<string, unknown> = { ...operator };
+  for (const key of Reflect.ownKeys(out)) {
+    if (
+      typeof key === 'string' &&
+      key.toLowerCase() === 'mustchangepassword'
+    ) {
+      delete out[key];
+    }
+  }
+  out.mustChangePassword = mustChangePassword;
+  return out as OperatorModel;
 }
 
-/** Cờ tường minh của operator: true/false, absent/rác -> undefined. */
+/**
+ * Cờ tường minh của operator: một biến thể true -> true,
+ * còn lại có biến thể false -> false, absent/rác -> undefined.
+ */
 export function operatorMustChangeFlag(
   operator: OperatorModel | null | undefined,
 ): boolean | undefined {
-  const flag = (operator as OperatorWithFlag | null | undefined)
-    ?.mustChangePassword;
-  return typeof flag === 'boolean' ? flag : undefined;
+  if (!operator || typeof operator !== 'object') return undefined;
+  const values = foldedValues(operator, 'mustChangePassword');
+  if (values.some((value) => value === true)) return true;
+  if (values.some((value) => value === false)) return false;
+  return undefined;
 }
 
 type CookieReader = {
@@ -89,17 +134,26 @@ export function mustChangeForbidden(
  * Ack HOSP.API {result:{message,mustChangeEnforced}} (mẫu hosp
  * dot-2865): chỉ true tường minh mới là cờ đã ép thật trong DB;
  * thiếu ack (backend cũ/chưa chạy DDL) = false trung thực.
+ * Vòng 65 S1: nhận mọi biến thể hoa-thường của khóa ack (cấp
+ * ngoài lẫn trong result, kể cả khóa Result) như lớp guard ở
+ * trên — ack PascalCase trước đây bị báo thành chưa ép dù DB
+ * đã ép thật; false/0/null thật vẫn false.
  */
 export function ackMustChangeEnforced(data: unknown): boolean {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
-  const record = data as Record<string, unknown>;
-  if (record.mustChangeEnforced === true) return true;
-  const result = record.result;
-  return Boolean(
-    result &&
+  if (
+    foldedValues(data, 'mustChangeEnforced').some((value) => value === true)
+  ) {
+    return true;
+  }
+  return foldedValues(data, 'result').some(
+    (result) =>
+      Boolean(result) &&
       typeof result === 'object' &&
       !Array.isArray(result) &&
-      (result as Record<string, unknown>).mustChangeEnforced === true,
+      foldedValues(result as object, 'mustChangeEnforced').some(
+        (value) => value === true,
+      ),
   );
 }
 
