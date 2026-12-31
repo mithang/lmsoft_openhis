@@ -101,12 +101,12 @@ describe('vòng 76 S2 — src/components mẫu 3, hết viền đứt/bo trần/
     expect(code.login).toContain('Cổng quản trị nội bộ');
     expect(code.login).not.toContain('h-1.5 w-1.5 shrink-0 rounded-full');
     expect(code.login).toContain(
-      '<p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center border-l-4 border-l-[#003087] bg-white pl-3 text-left text-sm font-medium text-[#5A6B76]">',
+      '<p className="flex min-h-[44px] w-full min-w-0 max-w-none items-center border-l-4 border-l-[#003087] bg-white pl-3 text-left text-sm font-medium text-[#5A6B76] forced-colors:border-l-[Highlight]">', // vòng 79 S3
     );
     expect(code.login).toContain('Hoặc đăng nhập ở cổng đăng nhập chung');
     expect(code.login).not.toContain('h-px flex-1');
     expect(code.login).toContain(
-      'className="flex min-h-[48px] w-full min-w-0 max-w-none items-center justify-start gap-1.5 break-words rounded-sm border border-[#003087] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] hover:text-[#003087]',
+      'className="flex min-h-[48px] min-w-[44px] w-full max-w-none items-center justify-start gap-1.5 break-words rounded-sm border border-[#003087] border-l-4 border-l-[#003087] bg-white px-4 py-2 text-left text-sm font-semibold text-[#003087] shadow-none hover:bg-[#F0F4F5] hover:text-[#003087]',
     );
     expect(code.login).not.toContain('text-center');
   });

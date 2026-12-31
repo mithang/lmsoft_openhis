@@ -91,7 +91,7 @@ describe('vòng 74 S3 — đích chạm 44px, trả tiêu điểm (guard)', () =
     const line = login.split('\n').find((l) => l.includes('Mở trang đăng nhập chung'));
     expect(line).toBeDefined();
     const idx = login.indexOf('Mở trang đăng nhập chung');
-    const window = login.slice(Math.max(0, idx - 600), idx);
+    const window = login.slice(Math.max(0, idx - 900), idx); // vòng 79 S3: className dài thêm lớp forced-colors
     expect(window).toContain('min-h-[48px] min-w-[44px]');
     expect(login).toContain('aria-disabled:forced-colors:text-[GrayText]');
   });
