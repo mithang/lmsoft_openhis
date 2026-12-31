@@ -613,27 +613,104 @@ function isOperatorSecretKey(key: string): boolean {
  * thường giữ nguyên ở mọi cấp.
  */
 const MAX_SECRET_SCAN_DEPTH = 64;
+
+/**
+ * Vòng 97 S1: residual vòng 96 — quét đệ quy chỉ xét
+ * Object.entries và bỏ qua khóa của mảng, trong khi bản
+ * sao operator nông giữ nguyên tham chiếu lồng nhau nên
+ * khóa bí mật không liệt kê được, khóa Symbol, khóa kế
+ * thừa từ prototype, thuộc tính tùy biến trên mảng lồng
+ * và mục trong Map/Set vẫn vào store nguyên vẹn và
+ * getSession trả ra mọi caller. Nay quét mọi khóa
+ * riêng/kế thừa (chuỗi + Symbol, khóa riêng che khóa kế
+ * thừa cùng tên) của mọi object/mảng/hàm lồng cùng mục
+ * Map/Set; WeakMap/WeakSet không liệt kê được mục nên
+ * không chứng minh được sạch, fail-closed như lồng quá
+ * sâu. Đọc khóa ném lỗi (getter hỏng, receiver không
+ * hợp lệ) cũng là không chứng minh được sạch. Ngoại lệ
+ * hẹp vòng 95, khóa bí mật null/thiếu thật và
+ * []/0/false/null của trường thường giữ nguyên ở mọi
+ * dạng chứa.
+ */
 function hasNestedSecretKey(
   value: unknown,
   depth: number,
   seen: WeakSet<object>,
 ): boolean {
-  if (!value || typeof value !== 'object') return false;
+  if (
+    !value ||
+    (typeof value !== 'object' && typeof value !== 'function')
+  ) {
+    return false;
+  }
   if (seen.has(value)) return false;
   if (depth > MAX_SECRET_SCAN_DEPTH) return true;
   seen.add(value);
-  for (const [key, entry] of Object.entries(
-    value as Record<string, unknown>,
-  )) {
-    if (
-      entry !== null &&
-      entry !== undefined &&
-      !Array.isArray(value) &&
-      isOperatorSecretKey(key)
-    ) {
-      return true;
+  if (value instanceof WeakMap || value instanceof WeakSet) return true;
+  if (value instanceof Map) {
+    for (const [key, entry] of value) {
+      const keyName =
+        typeof key === 'symbol'
+          ? (key.description ?? '')
+          : typeof key === 'string'
+            ? key
+            : null;
+      if (
+        keyName !== null &&
+        entry !== null &&
+        entry !== undefined &&
+        isOperatorSecretKey(keyName)
+      ) {
+        return true;
+      }
+      if (hasNestedSecretKey(key, depth + 1, seen)) return true;
+      if (hasNestedSecretKey(entry, depth + 1, seen)) return true;
     }
-    if (hasNestedSecretKey(entry, depth + 1, seen)) return true;
+  }
+  if (value instanceof Set) {
+    for (const entry of value) {
+      if (hasNestedSecretKey(entry, depth + 1, seen)) return true;
+    }
+  }
+  const visitedKeys = new Set<PropertyKey>();
+  let current: object | null = value;
+  while (
+    current &&
+    current !== Object.prototype &&
+    current !== Array.prototype &&
+    current !== Function.prototype
+  ) {
+    for (const key of Reflect.ownKeys(current)) {
+      if (visitedKeys.has(key)) continue;
+      visitedKeys.add(key);
+      // caller/arguments là khóa độc của hàm strict-mode,
+      // đọc là ném lỗi và không mang dữ liệu operator.
+      if (key === 'caller' || key === 'arguments') continue;
+      let entry: unknown;
+      try {
+        entry = (value as Record<PropertyKey, unknown>)[key];
+      } catch {
+        return true;
+      }
+      const keyName =
+        typeof key === 'symbol' ? (key.description ?? '') : key;
+      if (
+        entry !== null &&
+        entry !== undefined &&
+        isOperatorSecretKey(keyName)
+      ) {
+        return true;
+      }
+      // prototype của hàm là cấu trúc dựng, không phải dữ
+      // liệu operator: quét nó như giá trị làm getter của
+      // Map/Set ném lỗi sai receiver và khóa oan Map/Set
+      // sạch; thuộc tính tĩnh trên chính hàm vẫn quét ở
+      // trên, phương thức kế thừa vẫn quét qua chuỗi
+      // prototype của instance.
+      if (typeof value === 'function' && key === 'prototype') continue;
+      if (hasNestedSecretKey(entry, depth + 1, seen)) return true;
+    }
+    current = Object.getPrototypeOf(current);
   }
   return false;
 }
