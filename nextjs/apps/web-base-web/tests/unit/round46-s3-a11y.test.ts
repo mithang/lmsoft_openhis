@@ -99,6 +99,17 @@ describe('vòng 46 S3 — sửa khuyết thật ở component lồng trong src/a
       'role="region" aria-label="Bảng danh sách bác sĩ ngoại trú theo chức vụ, cuộn ngang để xem thêm cột" tabIndex={0}',
     );
     expect(duty).toContain('data-testid="duty-doctors-table"');
+    // Vòng 47 S7 (buildfix): nhánh else của ternary mở bằng
+    // comment JSX đứng trước <div role="region"> mà không bọc
+    // fragment là lỗi cú pháp JSX (build: Expected '</', got
+    // 'role') — guard tĩnh vòng 46 đọc text nên đã bỏ sót.
+    // Khóa đúng dạng đã sửa: fragment bọc comment + div region,
+    // đóng fragment trước khi đóng ternary.
+    expect(duty).toMatch(
+      /\) : \(\s*<>\s*\{\/\* Vòng 46 S3 \(a11y\)[\s\S]*?\*\/\}\s*<div role="region"/,
+    );
+    expect(duty).toMatch(/<\/div>\s*<\/>\s*\)\}\s*<\/section>/);
+    expect(duty).not.toMatch(/\) : \(\s*\{\/\*/);
   });
 
   it('UsersClient: chỉ một lớp cuộn ngang, ô tổ chức trống đọc rõ', () => {
