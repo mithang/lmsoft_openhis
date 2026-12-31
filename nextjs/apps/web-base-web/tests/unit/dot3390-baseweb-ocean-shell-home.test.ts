@@ -9,7 +9,10 @@ import { describe, expect, it } from 'vitest';
  * hình không gom giữa, không gradient/thẻ nhiều màu. Khóa tương
  * phản AA của bảng màu mẫu 3, vòng focus #003087 trên mọi điều
  * hướng, thẻ KPI/biểu đồ trắng viền xám, mobile không tràn ngang;
- * logic dữ liệu/API giữ nguyên.
+ * logic dữ liệu/API giữ nguyên. Cập nhật vòng 51 S2: khóa thẻ chỉ
+ * số theo chuỗi outline đặc 2px vòng 50 S3 (thay
+ * `focus-visible:outline-none` chỉ kèm ring, tiêu điểm biến mất ở
+ * forced-colors), kèm khóa âm chống quay lại chuỗi cũ.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const shell = read('src/components/Shell.tsx');
@@ -75,7 +78,8 @@ describe('dot-3390 trang chủ + biểu đồ mẫu 3', () => {
     expect(home).toContain('mb-6 w-full max-w-none overflow-hidden rounded-sm border border-[#D0D7DE] border-t-4 border-t-[#003087] bg-white p-4 shadow-none');
     expect(home).not.toContain('gradient');
     expect(home).toContain('block h-full min-h-[44px] min-w-0 break-words rounded-sm border border-[#D0D7DE] border-t-2 border-t-[#003087] bg-white p-4 shadow-none');
-    expect(home).toContain('hover:border-[#003087] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2');
+    expect(home).toContain('hover:border-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2');
+    expect(home).not.toContain('focus-visible:outline-none');
     expect(home).toContain('<li key={k.label} className="min-w-0">');
   });
 
