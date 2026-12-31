@@ -128,7 +128,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       {/* Bỏ qua điều hướng — tới thẳng nội dung chính (bàn phím / screen reader). */}
       <a
         href="#mrqc-main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#003087]"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#003087] focus:outline-2 focus:outline-offset-2 focus:outline-[#003087]"
       >
         Bỏ qua điều hướng — tới nội dung chính
       </a>

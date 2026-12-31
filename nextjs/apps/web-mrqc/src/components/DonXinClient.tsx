@@ -258,10 +258,10 @@ export function DonXinClient() {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <AppButton type="button" loading={approving} disabled={checked.size === 0} onClick={() => void approve()}>
+        <AppButton type="button" loading={approving} disabled={checked.size === 0} aria-describedby="mrqc-don-xin-approve-hint" onClick={() => void approve()}>
           Phê duyệt đơn đã chọn ({checked.size})
         </AppButton>
-        <span className="text-sm text-slate-600">
+        <span id="mrqc-don-xin-approve-hint" className="text-sm text-slate-600">
           Phê duyệt qua hệ thống trung tâm trước rồi cập nhật trạng thái cục bộ, đúng luồng gốc.
         </span>
       </div>

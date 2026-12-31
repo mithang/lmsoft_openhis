@@ -455,7 +455,7 @@ export function ManageBrowse({
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-slate-900">Chi tiết</h2>
-            <AppButton variant="secondary" onClick={() => setSelected(null)}>
+            <AppButton variant="secondary" aria-label={`Đóng chi tiết dòng đã chọn trong ${caption}`} onClick={() => setSelected(null)}>
               Đóng
             </AppButton>
           </div>
