@@ -36,6 +36,21 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
   useEffect(() => {
     headingRef.current?.focus();
   }, [dutyCode]);
+  // Vòng 57 S3 (a11y): nút "Thử lại" tự gỡ khỏi DOM khi bấm
+  // (màn lỗi -> đang tải) nên tiêu điểm rơi về body. Ghi ý định
+  // khi thử lại, dữ liệu/lỗi về thì trả tiêu điểm về tiêu đề
+  // panel như khi đổi chức vụ; tải đầu không ghi ý định.
+  const retryFocusRef = useRef(false);
+  useEffect(() => {
+    if (reloadSeq > 0) retryFocusRef.current = true;
+  }, [reloadSeq]);
+  useEffect(() => {
+    if (!retryFocusRef.current) return;
+    if (loadError || rows !== null) {
+      retryFocusRef.current = false;
+      headingRef.current?.focus();
+    }
+  }, [rows, loadError]);
 
   useEffect(() => {
     let cancelled = false;

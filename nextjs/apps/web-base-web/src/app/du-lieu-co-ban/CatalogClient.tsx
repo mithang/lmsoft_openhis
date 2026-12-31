@@ -76,6 +76,26 @@ export function CatalogClient({
   // tiêu điểm về body nếu không trả về ô tìm/dòng trạng thái trang.
   const searchInputRef = useRef<HTMLInputElement>(null);
   const pageStatusRef = useRef<HTMLSpanElement>(null);
+  // Vòng 57 S3 (a11y): nút "Thử lại" tự gỡ khỏi DOM khi bấm
+  // (màn lỗi -> đang tải) nên tiêu điểm rơi về body, khác hai
+  // nơi đã sửa vòng 24 (FormulationUsageLink/UserDetailClient).
+  // Ghi ý định khi thử lại: lỗi lại về vùng lỗi, tải được về ô
+  // tìm kiếm; tải đầu không có ý định nên không cướp tiêu điểm.
+  const errorRef = useRef<HTMLDivElement>(null);
+  const retryFocusRef = useRef(false);
+  useEffect(() => {
+    if (reloadSeq > 0) retryFocusRef.current = true;
+  }, [reloadSeq]);
+  useEffect(() => {
+    if (!retryFocusRef.current) return;
+    if (loadError) {
+      retryFocusRef.current = false;
+      errorRef.current?.focus();
+    } else if (rows !== null) {
+      retryFocusRef.current = false;
+      searchInputRef.current?.focus();
+    }
+  }, [rows, loadError]);
 
   useEffect(() => {
     let cancelled = false;
@@ -136,7 +156,7 @@ export function CatalogClient({
 
   if (loadError) {
     return (
-      <div data-testid={`${testId}-error`} className="w-full min-w-0 max-w-none">
+      <div ref={errorRef} tabIndex={-1} role="group" aria-label={`Lỗi tải danh sách: ${caption}`} data-testid={`${testId}-error`} className="w-full min-w-0 max-w-none rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         <ErrorState title="Không tải được danh sách" description={loadError} onRetry={() => setReloadSeq((n) => n + 1)} />
         <p className="mt-2 text-sm text-[#4c6272]">Nguồn: {source}</p>
       </div>
