@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AppTable } from '@his-next/ui-web';
 // Vòng 46 S2: cảnh báo mẫu 3 trắng trong, một xanh — không nền phấn nhiều màu của hộp dùng chung.
 import { Mau3Alert as AppAlert } from '@/components/Mau3Alert';
+import { mau3EmptyTableCls } from '@/components/Mau3States';
 import { foldSearchText, formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getRegAppList, getSysUserPage } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
@@ -320,7 +321,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             như mọi bảng khác của cổng; trước đây hai bảng trang chủ
             chỉ bọc div thường nên người dùng bàn phím không cuộn
             được khi bảng tràn ngang trên màn hình hẹp. */}
-        <div role="region" aria-label="Bảng kết quả kiểm tra kết nối hệ thống, cuộn ngang để xem thêm cột" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <div role="region" aria-label="Bảng kết quả kiểm tra kết nối hệ thống, cuộn ngang để xem thêm cột" tabIndex={0} className={`his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${mau3EmptyTableCls}`}>
           <AppTable
             caption="Kết quả kiểm tra kết nối hệ thống"
             columns={[
@@ -424,7 +425,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 </Link>
               ) : null}
             </form>
-            <div role="region" aria-label="Bảng danh sách cách dùng thuốc, cuộn ngang để xem thêm cột" tabIndex={0} className="his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+            <div role="region" aria-label="Bảng danh sách cách dùng thuốc, cuộn ngang để xem thêm cột" tabIndex={0} className={`his-crud-table his-crud-scroll mt-3 max-w-full overflow-x-auto rounded-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${mau3EmptyTableCls}`}>
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[

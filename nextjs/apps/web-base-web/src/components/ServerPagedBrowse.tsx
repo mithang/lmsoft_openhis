@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createLatestRequest } from '@/lib/latest-request';
 import { identityText, isNonFiniteText } from '@/lib/identity-text';
 import Link from 'next/link';
-import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { AppButton, AppTable } from '@his-next/ui-web';
+import { Mau3ErrorState as ErrorState, Mau3LoadingState as LoadingState, mau3EmptyTableCls } from '@/components/Mau3States';
 
 /**
  * Khung duyệt dữ liệu chỉ-đọc, PHÂN TRANG SERVER (dot-62) — BFF trả
@@ -132,7 +133,7 @@ export interface ServerPagedBrowseProps {
 // trình bày — không
 // đổi logic dữ liệu/ghi/API/aria/data-testid/đích chạm 44px.
 const mau3TableCls =
-  'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0 ![scrollbar-color:#768692_#f0f4f5] [&_.his-crud-spinner]:![border-color:#003087_#d0d7de_#d0d7de] [&_tbody_td]:!text-[#1f2a33] [&_tbody_td]:align-middle [&_button:focus-visible]:!shadow-none [&_a:focus-visible]:!shadow-none';
+  'his-crud-table his-crud-scroll w-full max-w-full overflow-x-auto border border-[#d0d7de] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] [&_table]:w-full [&_table]:!bg-white [&_thead_th]:!bg-[#f0f4f5] [&_thead_th]:![background-image:none] [&_thead_th]:!text-[#1f2a33] [&_thead_th]:font-bold [&_thead_th]:!border-b [&_thead_th]:!border-[#d0d7de] [&_thead_th]:![box-shadow:inset_0_-1px_0_#d0d7de] [&_tbody_tr]:!bg-white [&_tbody_tr:hover]:!bg-[#f0f4f5] [&_tbody_tr:focus-within_td]:!bg-[#f0f4f5] [&_tbody_td]:!border-b [&_tbody_td]:!border-[#e5e9ec] [&>div]:!rounded-none [&>div]:!border-0 ![scrollbar-color:#768692_#f0f4f5] [&_.his-crud-spinner]:![border-color:#003087_#d0d7de_#d0d7de] [&_tbody_td]:!text-[#1f2a33] [&_tbody_td]:align-middle [&_button:focus-visible]:!shadow-none [&_a:focus-visible]:!shadow-none' + ' ' + mau3EmptyTableCls;
 const mau3PrimaryBtnCls =
   'min-h-[44px] min-w-[44px] !bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c] hover:![background-image:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] !rounded-sm shadow-none';
 const mau3SecondaryBtnCls =

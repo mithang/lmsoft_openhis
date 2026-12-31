@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { LoadingState } from '@his-next/ui-web';
+import { Mau3LoadingState as LoadingState } from '@/components/Mau3States';
 import { LoginForm } from '@/components/LoginForm';
 
 /**

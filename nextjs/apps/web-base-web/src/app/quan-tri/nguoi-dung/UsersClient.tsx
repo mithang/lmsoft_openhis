@@ -5,7 +5,8 @@ import { errorText } from '@/lib/identity-text';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createLatestRequest } from '@/lib/latest-request';
 import Link from 'next/link';
-import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { AppTable } from '@his-next/ui-web';
+import { Mau3ErrorState as ErrorState, Mau3LoadingState as LoadingState, mau3EmptyTableCls } from '@/components/Mau3States';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -487,7 +488,7 @@ export function UsersClient() {
             trước đây cũng overflow-x-auto nên nó mới là lớp cuộn,
             phím mũi tên khi tiêu điểm ở vùng ngoài không cuộn
             được nội dung khuất. */}
-        <div data-testid="nguoi-dung-table" className="his-crud-table min-w-0 max-w-full rounded-[2px]">
+        <div data-testid="nguoi-dung-table" className={`his-crud-table min-w-0 max-w-full rounded-[2px] ${mau3EmptyTableCls}`}>
         <AppTable
           caption="Danh sách người dùng"
           columns={[

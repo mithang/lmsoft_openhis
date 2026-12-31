@@ -3,7 +3,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { errorText, identityText } from '@/lib/identity-text';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { AppTable } from '@his-next/ui-web';
+import { Mau3ErrorState as ErrorState, Mau3LoadingState as LoadingState, mau3EmptyTableCls } from '@/components/Mau3States';
 import { catalogCellText, type CatalogCellFormat } from '@/lib/catalog-cell-text';
 import { extractCatalogRows } from '@/lib/drug-dictionary';
 
@@ -217,7 +218,7 @@ export function CatalogClient({
       </div>
 
       <div data-testid={`${testId}-table`} role="region" aria-label={`Bảng dữ liệu: ${caption}, cuộn ngang để xem thêm cột`} tabIndex={0} className="w-full min-w-0 max-w-none overflow-x-auto rounded-sm border border-[#D0D7DE] bg-white shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-        <div className="his-crud-table min-w-0 max-w-full">
+        <div className={`his-crud-table min-w-0 max-w-full ${mau3EmptyTableCls}`}>
         <AppTable
           caption={caption}
           columns={[
