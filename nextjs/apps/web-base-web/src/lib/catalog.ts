@@ -245,6 +245,32 @@ function isSecretKey(key: string): boolean {
     SECRET_KEY_SUBSTRINGS.some((word) => rest.includes(word))
   );
 }
+// Vòng 75 S4: trùng chỉ khác hoa-thường (userId/UserId
+// operator) chỉ là thật khi hai giá trị bằng nhau; lệch nhau
+// ({message:'', Message:'Trùng mã'}, {total:1, Total:999}) là
+// payload mơ hồ, khóa đọc được che khóa còn lại thành giá trị
+// giả. So sâu giá trị JSON (quá sâu/vòng tham chiếu coi
+// như lệch — fail-closed), []/0/null bằng nhau
+// giữ nguyên.
+function sameJsonValue(a: unknown, b: unknown, depth = 0): boolean {
+  if (a === b) return true;
+  if (typeof a === 'number' && typeof b === 'number') {
+    return Number.isNaN(a) && Number.isNaN(b);
+  }
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (depth > 64) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length) return false;
+  const bRec = b as Record<string, unknown>;
+  return aKeys.every(
+    (key) =>
+      Object.prototype.hasOwnProperty.call(b, key) &&
+      sameJsonValue((a as Record<string, unknown>)[key], bRec[key], depth + 1),
+  );
+}
 function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
   const seen = new Set<object>();
   const scanEntry = (
@@ -361,14 +387,17 @@ function scanUnsafeData(data: unknown, ctx: z.RefinementCtx): void {
     // Vòng 74 S4: khóa trùng sau chuẩn hóa ({user_name,
     // userName}, dạng tương thích/đồng dạng) mơ hồ như trùng
     // exact; trùng chỉ khác hoa-thường (userId/UserId của
-    // operator) là thật nên giữ nguyên.
-    const seenKeys = new Map<string, string>();
-    for (const [key] of entries) {
+    // operator) chỉ giữ khi giá trị bằng nhau (vòng 75 S4).
+    const seenKeys = new Map<string, { key: string; value: unknown }>();
+    for (const [key, value] of entries) {
       const foldedKey = normalizeScanKey(key);
       const first = seenKeys.get(foldedKey);
       if (first === undefined) {
-        seenKeys.set(foldedKey, key);
-      } else if (first.toLowerCase() !== key.toLowerCase()) {
+        seenKeys.set(foldedKey, { key, value });
+      } else if (
+        first.key.toLowerCase() !== key.toLowerCase() ||
+        !sameJsonValue(first.value, value)
+      ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: [...path, key],
@@ -1142,13 +1171,41 @@ export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[
   if (typeof organizeId !== 'string') {
     throw new TypeError('Mã cơ sở phải là chuỗi');
   }
-  if (!organizeId) return rows;
-  const want = organizeId.toLowerCase();
+  // Vòng 75 S4: org muốn lọc và org của dòng đều trim; khóa
+  // org nhận diện theo chuẩn hóa vòng 74 (OrganizeId/
+  // organize_id) thay exact camel — dòng cơ sở khác viết
+  // Pascal từng bị giữ vì "không đủ thông tin", dòng đúng cơ
+  // sở đệm trắng/viết biến thể bị lọc thành rỗng giả. Hai
+  // biến thể của cùng một trường lệch giá trị là payload mơ
+  // hồ nên ném rõ; organizeId/topOrganizeId khác nhau vẫn là
+  // thật (cơ sở con/cơ sở gốc), dòng không có cả hai cột và
+  // org rỗng/toàn trắng giữ nguyên hợp đồng cũ.
+  const want = organizeId.trim().toLowerCase();
+  if (!want) return rows;
   return rows.filter((r) => {
-    const org = typeof r['organizeId'] === 'string' ? r['organizeId'].toLowerCase() : null;
-    const top = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].toLowerCase() : null;
-    if (!org && !top) return true;
-    return org === want || top === want;
+    const byField = new Map<string, Set<string>>();
+    for (const [key, value] of Object.entries(r)) {
+      const field = normalizeScanKey(key);
+      if (field !== 'organizeid' && field !== 'toporganizeid') continue;
+      if (value === null || value === undefined) continue;
+      if (typeof value !== 'string') {
+        throw new TypeError('Mã cơ sở của dòng danh mục phải là chuỗi');
+      }
+      const org = value.trim().toLowerCase();
+      if (!org) continue;
+      const seen = byField.get(field) ?? new Set<string>();
+      seen.add(org);
+      byField.set(field, seen);
+    }
+    const orgs: string[] = [];
+    for (const seen of byField.values()) {
+      if (seen.size > 1) {
+        throw new TypeError('Dòng danh mục chứa mã cơ sở trùng lệch giá trị');
+      }
+      orgs.push(...seen);
+    }
+    if (orgs.length === 0) return true;
+    return orgs.includes(want);
   });
 }
 
@@ -1280,10 +1337,17 @@ export function catalogOk(
     Reflect.ownKeys(extraSource)
       .filter(
         (key) =>
-          key !== 'ok' &&
-          key !== 'data' &&
-          key !== 'total' &&
-          key !== 'source' &&
+          // Vòng 75 S4: khóa dự trữ nhận diện theo chuẩn hóa
+          // vòng 74 — extra Total/OK/Data/Source/tоtal từng
+          // đi kèm tổng/ok thật thành response mơ hồ hai
+          // tổng; khóa prototype biến thể cũng bị cắt.
+          !(
+            typeof key === 'string' &&
+            (['ok', 'data', 'total', 'source'].includes(
+              normalizeScanKey(key),
+            ) ||
+              isUnsafeKey(key))
+          ) &&
           Object.prototype.propertyIsEnumerable.call(extraSource, key),
       )
       .map((key) => [
