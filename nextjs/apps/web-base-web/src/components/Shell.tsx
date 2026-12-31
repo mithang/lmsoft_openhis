@@ -548,9 +548,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                       }`}
                     >
                       <span className="min-w-0 break-words">{g.group}</span>
-                  {current?.group === g.group ? (
-                    <span className="sr-only">(nhóm đang xem)</span>
-                  ) : null}
+                      {/* Vòng 89 S2 mẫu 3: một chữ ẩn duy nhất ở menu
+                          máy tính; bản trùng trước đây chuyển sang
+                          tiêu đề nhóm menu điện thoại bên dưới. */}
                       {groupActive ? (
                         <span className="sr-only">(nhóm đang xem)</span>
                       ) : null}
@@ -594,7 +594,13 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             {NAV.map((g) => (
               <div key={g.group} className="py-1">
                 <p className="his-nav-group px-4 pb-1 pt-2 text-sm font-bold uppercase tracking-wide text-[#4c6272]">
-                  <span className="min-w-0 break-words">{g.group}</span>
+                  {/* Vòng 89 S2 mẫu 3: nhóm đang xem ở menu điện
+                      thoại cũng một xanh #003087 + chữ ẩn như menu
+                      máy tính, không chỉ dựa vào mục con. */}
+                  <span className={`min-w-0 break-words ${current?.group === g.group ? 'text-[#003087]' : ''}`}>{g.group}</span>
+                  {current?.group === g.group ? (
+                    <span className="sr-only">(nhóm đang xem)</span>
+                  ) : null}
                   <span className="shrink-0 text-sm font-medium normal-case tracking-normal">
                     {g.items.length} mục
                   </span>
@@ -617,7 +623,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           <ol className="flex min-w-0 flex-wrap items-center gap-1.5">
             <li className="shrink-0">
               {isHome ? (
-                <span aria-current="page" className="font-semibold text-[#212b32]">
+                <span aria-current="page" className="inline-flex min-h-[44px] items-center font-semibold text-[#212b32]">
                   Trang chủ
                 </span>
               ) : (
