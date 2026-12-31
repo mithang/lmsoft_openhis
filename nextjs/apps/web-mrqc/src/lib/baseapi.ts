@@ -18,6 +18,7 @@ import {
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
+import { isBlankIdentityText } from './session';
 import { normalizeMenuNode, type MenuNode } from './menu';
 import { hasNonNullSecretField, rejectSecretFields } from './secret-guard';
 import { stripPayload } from './strip-payload';
@@ -542,8 +543,22 @@ export interface SvcOperatorContext {
   topOrganizeId?: string | null;
 }
 
+/**
+ * Vòng 11 S1 (residual vòng 10): `topOrganizeId || organizeId ||
+ * demo` cũ cho mã toàn khoảng trắng/ký tự vô hình (truthy) vào
+ * thẳng envelope, trong khi getServiceToken chuẩn hóa mã trắng
+ * thành '' và trim mã thật — envelope lệch tổ chức với JWT
+ * (backend nhận OrganizeId trắng, vd GetsysDepartList trắng ->
+ * FAIL), và mã cấp trên trắng chặn mất organizeId thật cấp
+ * dưới. Nay chuẩn hóa bằng đúng luật isBlankIdentityText +
+ * trim của đường token: cấp trên thật -> cấp dưới thật -> demo,
+ * envelope và token luôn cùng một mã.
+ */
 function svcOrganizeId(operator?: SvcOperatorContext | null): string {
-  return operator?.topOrganizeId || operator?.organizeId || SVC_DEMO_ORGANIZE_ID;
+  for (const candidate of [operator?.topOrganizeId, operator?.organizeId]) {
+    if (!isBlankIdentityText(candidate)) return (candidate as string).trim();
+  }
+  return SVC_DEMO_ORGANIZE_ID;
 }
 
 /** Envelope BaseAPI khi gọi bằng JWT dịch vụ: AppId caller His.NextJS + OrganizeId của phiên. */
