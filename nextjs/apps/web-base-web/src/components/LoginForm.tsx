@@ -198,7 +198,7 @@ export function LoginForm() {
               Bấm “Hiện” để kiểm tra lại mật khẩu trước khi đăng nhập.
             </p>
           </div>
-          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] rounded-sm bg-[#003087] text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          <AppButton type="submit" aria-disabled={loading} aria-busy={loading || undefined} className="min-h-[48px] min-w-[44px] rounded-sm bg-[#003087] text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             {loading ? 'Đang đăng nhập…' : 'Đăng nhập'}
           </AppButton>
         </form>

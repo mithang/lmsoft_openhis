@@ -6,6 +6,19 @@ import { diagnosePageState, type DiagnosePage, type DiagnoseRow } from '@/lib/di
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { browsePageLabel, clampCatalogPage } from './ServerPagedBrowse';
 
+// Vòng 53 S4 a11y: AppButton dùng chung còn màu teal/xám slate
+// ở variant gốc — khai tường minh tại nơi dùng như ChargeFee/
+// ServerPaged: một xanh #003087, chữ trắng/xanh trên trắng đạt
+// AA, đích chạm ≥44px cả hai chiều, viền focus-visible đặc;
+// nút phân trang biên dùng chữ phụ #425466 trên xám nhạt thay
+// mờ opacity (tương phản không phụ thuộc nền trang).
+const mau3PrimaryBtnCls =
+  'min-h-[44px] min-w-[44px] !bg-[#003087] ![background-image:none] !text-white hover:!bg-[#00215c] hover:![background-image:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] !rounded-sm shadow-none';
+const mau3SecondaryBtnCls =
+  'min-h-[44px] min-w-[44px] !bg-white ![background-image:none] !text-[#003087] !border !border-[#768692] hover:!bg-[#f0f4f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] !rounded-sm shadow-none';
+const mau3PaginationDisabledCls =
+  'aria-disabled:cursor-not-allowed aria-disabled:!border-[#d0d7de] aria-disabled:!bg-[#f0f4f5] aria-disabled:!text-[#425466] aria-disabled:hover:!bg-[#f0f4f5]';
+
 
 function cell(v: unknown): string {
   // dot-2054: mã/tên object/bool/Infinity/trắng -> '—' (trước
@@ -196,14 +209,14 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
               className="min-h-[44px] w-full min-w-0 rounded border border-[#768692] bg-white py-3 pl-11 pr-4 text-base text-[#212b32] shadow-none outline-none transition placeholder:text-[#4c6272] focus:border-[#003087] focus:ring-2 focus:ring-[#003087] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#003087] sm:text-lg"
             />
           </span>
-          <AppButton type="submit" data-testid="chan-doan-search-button" aria-label="Tìm kiếm chẩn đoán" aria-busy={loading || undefined} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          <AppButton type="submit" data-testid="chan-doan-search-button" aria-label="Tìm kiếm chẩn đoán" aria-busy={loading || undefined} className={mau3PrimaryBtnCls}>
             Tìm kiếm
           </AppButton>
           {keyword.trim() || appliedQ ? (
             <AppButton
               type="button"
               variant="secondary"
-              className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className={mau3SecondaryBtnCls}
               data-testid="chan-doan-clear-search"
               aria-label="Xóa từ khóa tìm kiếm chẩn đoán"
               onClick={() => {
@@ -309,7 +322,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   type="button"
                   variant="secondary"
                   aria-disabled={page <= 1}
-                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                  className={`${mau3SecondaryBtnCls} ${mau3PaginationDisabledCls}`}
                   aria-label={browsePageLabel('prev', page - 1, 'danh mục chẩn đoán', page <= 1 ? 'first' : undefined)}
                   onClick={() => { if (page <= 1) return; pendingResultFocusRef.current = true; setPage(page - 1); }}
                   data-testid="chan-doan-prev"
@@ -323,7 +336,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   type="button"
                   variant="secondary"
                   aria-disabled={page >= totalPages}
-                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                  className={`${mau3SecondaryBtnCls} ${mau3PaginationDisabledCls}`}
                   aria-label={browsePageLabel('next', page + 1, 'danh mục chẩn đoán', page >= totalPages ? 'last' : undefined)}
                   onClick={() => { if (page >= totalPages) return; pendingResultFocusRef.current = true; setPage(page + 1); }}
                   data-testid="chan-doan-next"

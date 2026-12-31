@@ -1774,7 +1774,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </div>
       ) : null}
       {notice ? (
-        <p ref={noticeRef} tabIndex={-1} role="status" className="mt-3 rounded-none border border-[#d0d7de] bg-white px-3 py-2 text-sm text-[#003087] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <p ref={noticeRef} tabIndex={-1} role="status" className="mt-3 flex min-h-[44px] items-center rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           {notice}
         </p>
       ) : null}
