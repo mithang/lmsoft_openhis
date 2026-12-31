@@ -207,8 +207,8 @@ export function FormulationUsageLink() {
   }
   if (rows.length === 0) {
     return (
-      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="w-full max-w-none rounded-sm border border-[#d0d7de] bg-white px-3 py-3 text-sm font-medium text-[#1f2a33] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-        Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
+      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="w-full max-w-none rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-3 text-sm font-medium text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <span className="text-[#1f2a33]">Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.</span>
       </p>
     );
   }
@@ -217,8 +217,8 @@ export function FormulationUsageLink() {
     // Vòng 15 S2: có dòng trả về nhưng không mã dạng bào chế hợp lệ
     // nào — trạng thái rỗng trung thực, không ô chọn trống/đếm sai.
     return (
-      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="w-full max-w-none rounded-sm border border-[#d0d7de] bg-white px-3 py-3 text-sm font-medium text-[#1f2a33] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-        Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.
+      <p data-testid="lien-he-empty" role="status" ref={emptyRef} tabIndex={-1} className="w-full max-w-none rounded-sm border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-3 text-sm font-medium text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <span className="text-[#1f2a33]">Chưa có dữ liệu liên hệ dạng bào chế – cách dùng.</span>
       </p>
     );
   }

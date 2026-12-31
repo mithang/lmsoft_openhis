@@ -19,6 +19,14 @@ import type { ReactNode } from 'react';
  * Ngữ nghĩa giữ nguyên như hộp cũ: role="alert" để trình đọc
  * màn hình đọc ngay, tiêu đề đậm đứng trước nội dung; không
  * đổi chữ, dữ liệu, liên kết hay logic của nơi dùng.
+ *
+ * Vòng 60 S2: quy tắc globals.css ngoài lớp tiện ích gắn vạch
+ * trái theo màu chữ hiện tại cho mọi role="alert" trong main
+ * và thắng lớp border-l-*, nên màu chữ hộp ngoài phải đặt theo
+ * vạch (đỏ lỗi, một xanh còn lại) như Mau3States vòng 55–59;
+ * trước đây hộp ngoài chữ tối #212b32 nên vạch hiện xám đậm ở
+ * cả sáu nơi dùng, kể cả hộp lỗi. Chữ nội dung giữ tối tường
+ * minh ở khối trong.
  */
 export type Mau3AlertTone = 'danger' | 'warning' | 'info';
 
@@ -35,9 +43,9 @@ export function Mau3Alert({
   return (
     <div
       role="alert"
-      className={`w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 bg-white px-4 py-3 text-sm text-[#212b32] shadow-none ${
+      className={`w-full min-w-0 max-w-none rounded-sm border border-[#d8dde0] border-l-4 bg-white px-4 py-3 text-sm shadow-none ${
         danger ? 'border-l-red-700' : 'border-l-[#003087]'
-      }`}
+      } ${danger ? 'text-red-800' : 'text-[#003087]'}`}
     >
       {title ? (
         <p
@@ -48,7 +56,7 @@ export function Mau3Alert({
           {title}
         </p>
       ) : null}
-      <div className="min-w-0 break-words leading-relaxed [overflow-wrap:anywhere]">
+      <div className="min-w-0 break-words leading-relaxed text-[#212b32] [overflow-wrap:anywhere]">
         {children}
       </div>
     </div>

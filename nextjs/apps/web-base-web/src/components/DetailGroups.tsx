@@ -35,8 +35,8 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
   // câu chữ và data-testid.
   if (groups.length === 0) {
     return (
-      <p role="status" data-testid="detail-groups-empty" className="mt-4 flex min-h-[88px] items-center justify-center rounded border border-dashed border-[#d8dde0] bg-[#f0f4f5] px-4 py-6 text-center text-sm font-semibold text-[#212b32]">
-        Chưa có thông tin chi tiết để hiển thị.
+      <p role="status" data-testid="detail-groups-empty" className="mt-4 flex min-h-[88px] items-center justify-center rounded border border-dashed border-[#d8dde0] bg-[#f0f4f5] px-4 py-6 text-center text-sm font-semibold text-[#003087]">
+        <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Chưa có thông tin chi tiết để hiển thị.</span>
       </p>
     );
   }
@@ -70,8 +70,8 @@ export function DetailGroups({ groups }: { groups: DetailGroup[] }) {
             </span>
           </div>
           {g.rows.length === 0 ? (
-            <p role="status" className="mt-3 flex min-h-[72px] items-center justify-center rounded border border-dashed border-[#d8dde0] bg-[#f0f4f5] px-3 py-4 text-center text-sm font-semibold text-[#212b32]">
-              Nhóm này chưa có thông tin chi tiết.
+            <p role="status" className="mt-3 flex min-h-[72px] items-center justify-center rounded border border-dashed border-[#d8dde0] bg-[#f0f4f5] px-3 py-4 text-center text-sm font-semibold text-[#003087]">
+              <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">Nhóm này chưa có thông tin chi tiết.</span>
             </p>
           ) : (
             <dl className="mt-3 grid gap-2 md:grid-cols-2">

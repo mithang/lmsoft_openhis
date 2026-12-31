@@ -247,12 +247,12 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
       </form>
 
       <section aria-label="Kết quả tra cứu chẩn đoán">
-        <p ref={totalRef} tabIndex={-1} role="status" aria-live="polite" className="flex min-h-[44px] max-w-full flex-wrap items-center rounded border border-[#d8dde0] bg-white border-l-4 border-l-[#003087] px-4 py-2 text-sm font-semibold tabular-nums text-[#212b32] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="chan-doan-total">
-          {loading
+        <p ref={totalRef} tabIndex={-1} role="status" aria-live="polite" className="flex min-h-[44px] max-w-full flex-wrap items-center rounded border border-[#d8dde0] bg-white border-l-4 border-l-[#003087] px-4 py-2 text-sm font-semibold tabular-nums text-[#003087] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" data-testid="chan-doan-total">
+          <span className="min-w-0 break-words text-[#212b32] [overflow-wrap:anywhere]">{loading
             ? 'Đang tải dữ liệu…'
             : result
               ? `Tổng ${result.total.toLocaleString('vi-VN')} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${page.toLocaleString('vi-VN')} / ${totalPages.toLocaleString('vi-VN')}`
-              : 'Chưa tải được dữ liệu'}
+              : 'Chưa tải được dữ liệu'}</span>
         </p>
 
         <div data-testid="chan-doan-board" className="mt-3" aria-busy={loading || undefined}>

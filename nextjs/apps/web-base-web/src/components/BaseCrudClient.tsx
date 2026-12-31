@@ -1818,16 +1818,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </label>
           {treeState === 'error' ? (
             <>
-              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33]">
-                Không tải được cây loại từ điển. Vui lòng thử tải lại; danh sách mục chỉ hiện sau khi chọn được loại.
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087]">
+                <span className="text-[#1f2a33]">Không tải được cây loại từ điển. Vui lòng thử tải lại; danh sách mục chỉ hiện sau khi chọn được loại.</span>
               </p>
               <button type="button" ref={treeRetryRef} className={btnGhostCls} aria-label={`Tải lại cây loại từ điển — ${config.title}`} onClick={() => { pendingTreeFocusRef.current = true; void loadTree(); }}>
                 Tải lại cây loại từ điển
               </button>
             </>
           ) : treeState === 'ready' && treeOptions.length === 0 ? (
-            <p ref={treeEmptyRef} tabIndex={-1} role="status" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-              Chưa có loại từ điển nào đang dùng để chọn.
+            <p ref={treeEmptyRef} tabIndex={-1} role="status" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+              <span className="text-[#1f2a33]">Chưa có loại từ điển nào đang dùng để chọn.</span>
             </p>
           ) : null}
         </div>
@@ -1835,23 +1835,23 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       {parentField && parentState === 'error' ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33]">
-            Không tải được cây cấp cha. Danh sách vẫn xem được; khi sửa, cấp cha hiện tại được giữ nguyên cho tới khi tải lại được cây.
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087]">
+            <span className="text-[#1f2a33]">Không tải được cây cấp cha. Danh sách vẫn xem được; khi sửa, cấp cha hiện tại được giữ nguyên cho tới khi tải lại được cây.</span>
           </p>
           <button type="button" ref={parentRetryRef} className={btnGhostCls} aria-label={`Tải lại cây cấp cha — ${config.title}`} onClick={() => { pendingParentFocusRef.current = true; void loadParentTree(); }}>
             Tải lại cây cấp cha
           </button>
         </div>
       ) : parentField && parentState === 'ready' && parentOptions.length === 0 ? (
-        <p role="status" className="mt-3 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33]">
-          Chưa có cấp cha nào đang dùng để chọn.
+        <p role="status" className="mt-3 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087]">
+          <span className="text-[#1f2a33]">Chưa có cấp cha nào đang dùng để chọn.</span>
         </p>
       ) : null}
 
       {codeFields.some((f) => codeStates[f.name] === 'error') ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33]">
-            Không tải được danh sách chọn ({codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')}). Danh sách vẫn xem được; khi sửa, giá trị hiện tại được giữ nguyên cho tới khi tải lại được danh sách.
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087]">
+            <span className="text-[#1f2a33]">Không tải được danh sách chọn ({codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')}). Danh sách vẫn xem được; khi sửa, giá trị hiện tại được giữ nguyên cho tới khi tải lại được danh sách.</span>
           </p>
           <button type="button" ref={codeRetryRef} className={btnGhostCls} aria-label={`Tải lại danh sách chọn ${codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')} — ${config.title}`} onClick={() => { pendingCodeFocusRef.current = true; void loadCodeSelectors(); }}>
             Tải lại danh sách chọn
@@ -2124,9 +2124,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </p>
           ) : checkState === 'error' ? (
             <div className="mt-3 flex flex-wrap items-end gap-2">
-              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1f2a33]">
-                Không tải được danh sách {checkPanel.action.checkSelector.label.toLowerCase()}.
-                Liên hệ hiện tại được giữ nguyên; tải lại được danh sách mới lưu được.
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-none border border-[#d0d7de] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087]">
+                <span className="text-[#1f2a33]">Không tải được danh sách {checkPanel.action.checkSelector.label.toLowerCase()}.
+                Liên hệ hiện tại được giữ nguyên; tải lại được danh sách mới lưu được.</span>
               </p>
               <button
                 type="button"

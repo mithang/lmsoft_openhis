@@ -151,11 +151,11 @@ export function ChangePasswordClient({
       </h2>
       {mustChangePassword ? (
         <p
-          className="mt-3 rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-2.5 text-sm font-medium text-[#1F2A33] shadow-none"
+          className="mt-3 rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-2.5 text-sm font-medium text-[#003087] shadow-none"
           role="alert"
         >
-          Hệ thống buộc đổi mật khẩu: tài khoản đang dùng mật khẩu tạm do quản
-          trị đặt lại, các chức năng khác bị khóa tới khi đổi xong.
+          <span className="text-[#1F2A33]">Hệ thống buộc đổi mật khẩu: tài khoản đang dùng mật khẩu tạm do quản
+          trị đặt lại, các chức năng khác bị khóa tới khi đổi xong.</span>
         </p>
       ) : null}
       <p id="change-password-hint" className="mt-2 w-full max-w-none text-sm leading-relaxed text-[#42525E]">
@@ -229,8 +229,8 @@ export function ChangePasswordClient({
           </p>
         ) : null}
         {notice ? (
-          <p ref={noticeRef} tabIndex={-1} className="rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#1F2A33] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
-            {notice}
+          <p ref={noticeRef} tabIndex={-1} className="rounded-sm border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm font-medium text-[#003087] shadow-none focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
+            <span className="text-[#1F2A33]">{notice}</span>
           </p>
         ) : null}
         <div>
