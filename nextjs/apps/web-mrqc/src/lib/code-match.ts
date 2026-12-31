@@ -30,6 +30,8 @@
  * Chỉ trim, không gộp biến thể hoa/thường ('a1'/'A1' vẫn tách —
  * quyết định riêng như departmentCode dot-1897).
  */
+import { hasNonNullSecretField } from './strip-payload';
+
 export function trimmedCode(value: unknown): string {
   // dot-2053: mã identity chỉ chuỗi (trim)/số hữu hạn; object
   // trước đây '[object Object]', mảng ['A1'] thành mã 'A1', bool
@@ -198,9 +200,14 @@ export function isScorePrecisionLost(value: string): boolean {
  * phải object -> null, cả 17 caller đã sẵn nhánh null ->
  * throw lỗi tải tường minh; rỗng thật [] và mảng toàn object
  * (kể cả dòng {}) giữ nguyên thứ tự.
+ * mrqc r7 s4: row trả nguyên passthrough nên field bí mật
+ * non-null mọi cấp (dòng/lồng/chuỗi JSON, key Unicode) trong
+ * payload BFF/proxy lệch spec cũng fail-closed -> null như dòng
+ * rác; bí mật null và []/0/false/tiếng Việt thật giữ nguyên.
  */
 export function objectRows<T>(value: unknown): T[] | null {
   if (!Array.isArray(value)) return null;
+  if (hasNonNullSecretField(value)) return null;
   for (const r of value) {
     if (r === null || typeof r !== 'object' || Array.isArray(r)) return null;
   }

@@ -6,7 +6,10 @@
  * vendor một ngày trả thêm) và route trả nguyên cho browser. Helper này
  * loại đệ quy các field kỹ thuật/credential chắc chắn, KHÔNG phân biệt
  * hoa/thường và bỏ qua dấu `_`/`-` khi so khớp (vd `access_token`,
- * `UserPassword`, `userSecretkey` đều bị loại).
+ * `UserPassword`, `userSecretkey` đều bị loại). mrqc r7 s4: credential
+ * đồng bộ secret-guard vòng 5-6 (chứa mảnh bí mật sau chuẩn hóa Unicode
+ * NFKD — apiKey/authorization/cookie/sessionId/privateKey/bearer/jwt/
+ * passphrase/hmac/*Key... đều bị loại, kể cả key toàn-width/có dấu).
  *
  * Ranh giới:
  * - CHỈ áp cho response ĐỌC (và data của response ghi, vd SysConfigSubmit)
@@ -45,23 +48,49 @@ const TECHNICAL_FIELDS = new Set([
 ]);
 
 /**
- * Field credential: strip tuyệt đối, không preserve được.
- * `__proto__` không nằm ở đây vì normalize bỏ `_` (thành `proto`, trùng
- * field nghiệp vụ `Proto`); nó được kiểm riêng theo key đã trim.
+ * mrqc r7 s4: nguồn duy nhất cho mảnh key bí mật + chuẩn hóa key +
+ * quét bí mật non-null (thuần, không zod — client validator
+ * code-match/sso-admin-grid dùng được; secret-guard.ts re-export
+ * cho họ schema). Trước đây strip giữ tập credential khớp tuyệt
+ * đối hẹp (token/pwd/password/secret...) không đồng bộ vòng 5-6
+ * nên apiKey/authorization/cookie/sessionId/client_secret/
+ * privateKey/credential/bearer/jwt/passphrase/hmac/signingKey/
+ * encryptionKey/masterKey/authKey/accessKey qua strip nguyên vẹn;
+ * nay credential = key chuẩn hóa CHỨA một mảnh dưới đây, strip
+ * tuyệt đối không preserve được (publicKey/author/footprint/
+ * shipping/monkey không chứa các mảnh này nên không strip oan).
+ * `__proto__` không nằm ở đây vì normalize bỏ `_` (thành `proto`,
+ * trùng field nghiệp vụ `Proto`); nó được kiểm riêng theo key đã
+ * trim/chuẩn hóa Unicode.
  */
-const CREDENTIAL_FIELDS = new Set([
-  'token',
-  'accesstoken',
-  'refreshtoken',
-  'pwd',
-  'passwd',
-  'password',
-  'userpassword',
-  'secret',
-  'appsecret',
-  'usersecretkey',
-  'secretkey',
-]);
+export const SECRET_KEY_PARTS = [
+  'password', 'passwd', 'pwd', 'passphrase', 'secret', 'token', 'apikey', 'accesskey',
+  'privatekey', 'authorization', 'cookie', 'credential', 'session',
+  'bearer', 'jwt', 'hmac', 'signingkey', 'encryptionkey', 'masterkey', 'authkey',
+] as const;
+
+/**
+ * Chuẩn hóa key CHỈ để so khớp bí mật/denylist/preserve: Unicode
+ * NFKD + bỏ dấu tổ hợp (key toàn-width/có dấu ａｐｉＫｅｙ/pässword
+ * không lách), thường hóa, bỏ mọi ký tự không phải chữ-số (vd
+ * `" Token "`, `access_token`, `client-secret` đều khớp). Key được
+ * giữ (nghiệp vụ/preserve) trả về nguyên văn, không đổi tên theo
+ * bản chuẩn hóa này.
+ */
+export function normalizeSecretKey(key: string): string {
+  return key
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+const normalizeKey = normalizeSecretKey;
+
+function isCredentialKey(key: string): boolean {
+  const norm = normalizeSecretKey(key);
+  return SECRET_KEY_PARTS.some((p) => norm.includes(p));
+}
 
 /**
  * Số lớp chuỗi JSON lồng tối đa được parse/strip đệ quy (ContentData là
@@ -72,13 +101,53 @@ const CREDENTIAL_FIELDS = new Set([
 const MAX_JSON_STRING_DEPTH = 5;
 
 /**
- * Chuẩn hóa CHỈ để so khớp denylist/preserve: trim khoảng trắng hai đầu,
- * bỏ khoảng trắng bên trong cùng `_`/`-`, không phân biệt hoa/thường
- * (vd `" Token "`, `"access token"`, `access_token` đều là `accesstoken`/
- * `token`). Key được giữ (nghiệp vụ/preserve) trả về nguyên văn, không
- * bị đổi tên theo bản chuẩn hóa này.
+ * Có field bí mật non-null ở bất kỳ cấp nào không — quét đệ quy
+ * object/mảng/chuỗi JSON lồng tối đa 5 lớp mã hóa (vượt giới hạn
+ * fail-closed như strip). Bí mật null/thiếu và []/0/null/false
+ * nghiệp vụ thật không tính; extra lành tính không tính.
+ * `allowTopKeys` chỉ dành cho schema token/danh tính (Token/
+ * TokenType/MustChangePassword cấp trên cùng là field gốc hợp lệ
+ * duy nhất); bí mật lồng cấp sâu hơn vẫn tính.
  */
-const normalizeKey = (key: string): string => key.trim().toLowerCase().replace(/[\s_-]+/g, '');
+export function hasNonNullSecretField(
+  value: unknown,
+  allowTopKeys: readonly string[] = [],
+): boolean {
+  const allow = new Set(allowTopKeys);
+  const walk = (v: unknown, seen: WeakSet<object>, jsonDepth: number, isTop: boolean): boolean => {
+    if (typeof v === 'string') {
+      const first = v.trimStart().charAt(0);
+      if (first !== '{' && first !== '[' && first !== '"') return false;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(v);
+      } catch {
+        return false;
+      }
+      const nested =
+        (parsed !== null && typeof parsed === 'object') ||
+        (typeof parsed === 'string' && ['{', '[', '"'].includes(parsed.trimStart().charAt(0)));
+      if (!nested) return false;
+      if (jsonDepth >= MAX_JSON_STRING_DEPTH) return true;
+      return walk(parsed, seen, jsonDepth + 1, false);
+    }
+    if (v === null || typeof v !== 'object' || seen.has(v)) return false;
+    seen.add(v);
+    if (Array.isArray(v)) return v.some((item) => walk(item, seen, jsonDepth, false));
+    return Object.entries(v).some(([key, val]) => {
+      if (
+        val !== null &&
+        val !== undefined &&
+        !(isTop && allow.has(key)) &&
+        isCredentialKey(key)
+      ) {
+        return true;
+      }
+      return walk(val, seen, jsonDepth, false);
+    });
+  };
+  return walk(value, new WeakSet<object>(), 0, true);
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== 'object') return false;
@@ -156,7 +225,7 @@ function createStripper(preserve: readonly string[]) {
       byDepth.set(jsonDepth, out);
       for (const [key, val] of Object.entries(v)) {
         const norm = normalizeKey(key);
-        if (key.trim() === '__proto__' || CREDENTIAL_FIELDS.has(norm)) continue;
+        if (key.trim().normalize('NFKD') === '__proto__' || isCredentialKey(key)) continue;
         if (TECHNICAL_FIELDS.has(norm) && !keep.has(norm)) continue;
         out[key] = walk(val, jsonDepth);
       }

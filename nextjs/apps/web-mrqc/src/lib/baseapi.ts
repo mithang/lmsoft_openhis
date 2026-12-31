@@ -19,7 +19,7 @@ import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { normalizeMenuNode, type MenuNode } from './menu';
-import { normalizeSecretKey } from './secret-guard';
+import { hasNonNullSecretField, rejectSecretFields } from './secret-guard';
 import { stripPayload } from './strip-payload';
 import type { OperatorModel } from '@his-next/shared-types';
 
@@ -137,65 +137,13 @@ import type { OperatorModel } from '@his-next/shared-types';
 // chuẩn hóa Unicode key (normalizeSecretKey dùng chung); thêm
 // allowTopKeys cho field gốc hợp lệ cấp trên cùng (UserIdentity
 // Token/TokenType), bí mật lồng cấp sâu hơn vẫn chặn.
-const BASEAPI_SECRET_KEY_PARTS = [
-  'password', 'passwd', 'pwd', 'passphrase', 'secret', 'token', 'apikey', 'accesskey',
-  'privatekey', 'authorization', 'cookie', 'credential', 'session',
-  'bearer', 'jwt', 'hmac', 'signingkey', 'encryptionkey', 'masterkey', 'authkey',
-];
-const MAX_SECRET_JSON_DEPTH = 5;
-function hasNonNullSecretField(
-  value: unknown,
-  seen = new WeakSet<object>(),
-  jsonDepth = 0,
-  allowTopKeys: ReadonlySet<string> = new Set(),
-  isTop = true,
-): boolean {
-  if (typeof value === 'string') {
-    const first = value.trimStart().charAt(0);
-    if (first !== '{' && first !== '[' && first !== '"') return false;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(value);
-    } catch {
-      return false;
-    }
-    const nested =
-      (parsed !== null && typeof parsed === 'object') ||
-      (typeof parsed === 'string' && ['{', '[', '"'].includes(parsed.trimStart().charAt(0)));
-    if (!nested) return false;
-    if (jsonDepth >= MAX_SECRET_JSON_DEPTH) return true;
-    return hasNonNullSecretField(parsed, seen, jsonDepth + 1, allowTopKeys, false);
-  }
-  if (value === null || typeof value !== 'object' || seen.has(value)) return false;
-  seen.add(value);
-  if (Array.isArray(value)) {
-    return value.some((v) => hasNonNullSecretField(v, seen, jsonDepth, allowTopKeys, false));
-  }
-  return Object.entries(value).some(([key, v]) => {
-    const norm = normalizeSecretKey(key);
-    if (
-      v !== null &&
-      v !== undefined &&
-      !(isTop && allowTopKeys.has(key)) &&
-      BASEAPI_SECRET_KEY_PARTS.some((p) => norm.includes(p))
-    ) {
-      return true;
-    }
-    return hasNonNullSecretField(v, seen, jsonDepth, allowTopKeys, false);
-  });
-}
-
-function rejectSecretFields<S extends z.ZodTypeAny>(schema: S) {
-  return schema.superRefine((v, ctx) => {
-    if (hasNonNullSecretField(v)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'dữ liệu BaseAPI chứa field bí mật không hợp lệ',
-      });
-    }
-  });
-}
-
+// mrqc r7 s4: bỏ bản sao guard kiểm trên OUTPUT (superRefine) —
+// field khai báo transform nullableStr/nullableBoolFlag/
+// nullableAnyInt (SysUserVO name/gh/locked..., SysOrgVo name,
+// DrugUsage py/px, DrugFormulation jxCode) nuốt object/mảng chứa
+// bí mật lồng thành null trước khi guard output chạy. Nay dùng
+// rejectSecretFields/hasNonNullSecretField dùng chung của
+// secret-guard.ts kiểm INPUT gốc bằng pipe như vòng 5.
 /** Họ strip-unknown: kiểm bí mật trên payload gốc rồi strip extra như cũ. */
 function secretGuardedStripRow<S extends z.ZodObject<z.ZodRawShape>>(schema: S) {
   const keys = Object.keys(schema.shape);
@@ -424,21 +372,17 @@ export const SysUserVORowsSchema = baseApiTypedRows(
  * cửa sổ.
  */
 export function SysUserSvcPageSchema(offset: number, limit: number) {
-  return z
+  // mrqc r7 s4: rejectSecretFields kiểm INPUT gốc (cấp trên + dòng
+  // lồng) bằng pipe; superRefine dưới chỉ còn kiểm cửa sổ slice
+  // trên output, transform cuối strip extra như output cũ.
+  return rejectSecretFields(
+    z
     .object({
       total: z.number().int().nonnegative().refine(Number.isSafeInteger),
       rows: SysUserVORowsSchema,
     })
-    // mrqc r4 s4: passthrough để thấy field lạ cấp trên cùng khi
-    // kiểm bí mật; transform cuối strip extra như output cũ.
     .passthrough()
     .superRefine((data, ctx) => {
-      if (hasNonNullSecretField(data)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'dữ liệu BaseAPI chứa field bí mật không hợp lệ',
-        });
-      }
       if (
         !Number.isSafeInteger(offset) ||
         offset < 0 ||
@@ -461,7 +405,8 @@ export function SysUserSvcPageSchema(offset: number, limit: number) {
         });
       }
     })
-    .transform(({ total, rows }) => ({ total, rows }));
+    .transform(({ total, rows }) => ({ total, rows })),
+  );
 }
 
 let _client: ApiClient | null = null;
@@ -539,10 +484,10 @@ const USER_IDENTITY_STRING_KEYS = [
 ] as const;
 // MustChangePassword chứa mảnh 'password' nhưng là cờ bool gốc
 // (kiểu kiểm chặt ở dưới) nên cũng thuộc allowlist cấp trên cùng.
-const USER_IDENTITY_ALLOW_TOP = new Set([
+const USER_IDENTITY_ALLOW_TOP = [
   'token', 'Token', 'tokenType', 'TokenType',
   'mustChangePassword', 'MustChangePassword',
-]);
+] as const;
 export const UserIdentitySchema = z
   .object({})
   .passthrough()
@@ -550,7 +495,7 @@ export const UserIdentitySchema = z
     const row = data as Record<string, unknown>;
     const bad = (message: string) =>
       ctx.addIssue({ code: z.ZodIssueCode.custom, message });
-    if (hasNonNullSecretField(row, new WeakSet(), 0, USER_IDENTITY_ALLOW_TOP)) {
+    if (hasNonNullSecretField(row, USER_IDENTITY_ALLOW_TOP)) {
       bad('dữ liệu BaseAPI chứa field bí mật không hợp lệ');
     }
     for (const key of USER_IDENTITY_STRING_KEYS) {
