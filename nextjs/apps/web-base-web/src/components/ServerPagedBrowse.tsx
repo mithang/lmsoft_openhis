@@ -449,7 +449,10 @@ export function ServerPagedBrowse({
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  aria-label={`Xóa điều kiện tìm ${caption} và tải lại`}
+                  // Vòng 60 S3 (a11y, nhãn trong tên WCAG 2.5.3):
+                  // tên mở đầu bằng nguyên chữ trên nút, danh mục
+                  // để phía sau thay vì chèn vào giữa chữ.
+                  aria-label={`Xóa điều kiện tìm và tải lại — ${caption}`}
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-[#768692] bg-white px-3 py-2 text-sm font-medium text-[#003087] transition hover:border-[#003087] hover:bg-[#f0f4f5] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087]"
                   onClick={() => {
                     pendingResultFocusRef.current = true;

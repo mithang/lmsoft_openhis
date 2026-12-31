@@ -230,7 +230,10 @@ export function ClientsDataPanel() {
           onClick={() => { if (loading) return; pendingReloadFocusRef.current = true; void load(); }}
           aria-disabled={loading}
           aria-busy={loading || undefined}
-          aria-label="Tải lại dữ liệu khởi tạo phía máy khách"
+          // Vòng 60 S3 (a11y, nhãn trong tên WCAG 2.5.3): chữ
+          // trên nút đổi thành "Đang tải…" khi bận nên tên
+          // truy cập đổi theo cùng điều kiện.
+          aria-label={loading ? 'Đang tải… — dữ liệu khởi tạo phía máy khách' : 'Tải lại dữ liệu khởi tạo phía máy khách'}
           className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded bg-[#003087] px-4 py-2 text-sm font-semibold text-white shadow-none transition hover:bg-[#00215c] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:bg-[#e5e9ec] aria-disabled:text-[#425466] aria-disabled:hover:bg-[#e5e9ec]"
         >
           {loading ? 'Đang tải…' : 'Tải lại'}
