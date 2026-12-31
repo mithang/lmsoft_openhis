@@ -237,16 +237,21 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it('CARRY: baseBffPost kiểm session TRƯỚC khi parse req.json()', () => {
+  it('CARRY: baseBffPost kiểm session TRƯỚC khi đọc body JSON', () => {
     const src = stripCommentsAndImports(
       readFileSync(join(process.cwd(), 'src/lib/base-bff.ts'), 'utf8'),
     );
     const post = src.slice(src.indexOf('export async function baseBffPost'));
     const guardIdx = post.indexOf('baseContextFromSession(req)');
-    const parseIdx = post.indexOf('req.json()');
+    // Vòng 52 S1: vòng 47 S4 thay req.json() không trần bằng
+    // readJsonBody(req, BASE_JSON_MAX_BYTES); khóa cũ tìm
+    // 'req.json()' nên đỏ stale. Khóa theo đường đọc body hiện
+    // hành và cấm quay lại req.json() trong baseBffPost.
+    const parseIdx = post.indexOf('readJsonBody(req, BASE_JSON_MAX_BYTES)');
     expect(guardIdx).toBeGreaterThanOrEqual(0);
     expect(parseIdx).toBeGreaterThanOrEqual(0);
     expect(guardIdx).toBeLessThan(parseIdx);
+    expect(post).not.toContain('req.json()');
   });
 });
 

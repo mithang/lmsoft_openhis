@@ -56,22 +56,34 @@ describe('dot-1444 BaseWeb cây chọn loại từ điển ItemsData', () => {
     expect(itemsTypeDisplayLabel(options, '')).toBe('—');
   });
 
-  it('parse cây: trùng id/mồ côi/chu trình/shape lạ không mất node, không lặp', () => {
+  it('parse cây: mồ côi/chu trình không mất node; trùng id khác nội dung/shape lạ fail-closed (vòng 52 S1)', () => {
+    // Vòng 51 S1 nối parseTreeNodeRows fail-closed vào parser:
+    // chu trình/mồ côi vẫn do tầng dựng cây coi như gốc (không mất
+    // node), nhưng payload lệch spec không còn fail-soft bỏ qua.
     const options = parseItemsTypeTree([
       { id: 'a', text: 'A', value: 'A', parentId: 'b' },
       { id: 'b', text: 'B', value: 'B', parentId: 'a' },
-      { id: 'a', text: 'A trùng', value: 'A2', parentId: null },
       { id: 'c', text: '', value: 'CCode', parentId: 'khong-ton-tai' },
-      { id: '', text: 'Không id', value: 'X', parentId: null },
-      null,
-      'rác',
     ]);
     expect(options.map((o) => o.value).sort()).toEqual(['a', 'b', 'c']);
     expect(options.find((o) => o.value === 'a')?.name).toBe('A');
     expect(options.find((o) => o.value === 'c')?.label).toBe('CCode');
-    for (const bad of [null, undefined, {}, 'x', 42]) {
-      expect(parseItemsTypeTree(bad)).toEqual([]);
+    const err = 'Dữ liệu cây lựa chọn không hợp lệ';
+    // Trùng id khác tên/mã/cha: danh tính mơ hồ, không giữ dòng đầu.
+    expect(() =>
+      parseItemsTypeTree([
+        { id: 'a', text: 'A', value: 'A', parentId: 'b' },
+        { id: 'a', text: 'A trùng', value: 'A2', parentId: null },
+      ]),
+    ).toThrow(err);
+    for (const badRow of [{ id: '', text: 'Không id', value: 'X', parentId: null }, null, 'rác']) {
+      expect(() => parseItemsTypeTree([badRow])).toThrow(err);
     }
+    for (const bad of [null, undefined, {}, 'x', 42]) {
+      expect(() => parseItemsTypeTree(bad)).toThrow(err);
+    }
+    // Cây rỗng thật vẫn là [] (không phân biệt bằng lỗi).
+    expect(parseItemsTypeTree([])).toEqual([]);
   });
 
   it('4 config: itemsTypeFilter + ItemId select required, không GUID hardcode, giữ cả 4 khối', () => {
@@ -95,7 +107,7 @@ describe('dot-1444 BaseWeb cây chọn loại từ điển ItemsData', () => {
     }
   });
 
-  it('component: bắt buộc chọn (không Tất cả), lọc itemId, thêm mới từ cây, fail-soft tiếng Việt', () => {
+  it('component: bắt buộc chọn (không Tất cả), lọc itemId, thêm mới từ cây, lỗi tải cây tiếng Việt', () => {
     const client = readApp('src/components/BaseCrudClient.tsx');
     expect(client).toContain("bffGet('ItemsType_GetTreeJson', {})");
     expect(client).toContain('parseItemsTypeTree(data)');

@@ -162,32 +162,36 @@ describe('dot523 CARRY4 buildBaseEnvelope strip case-variant', () => {
 });
 
 describe('dot523 CARRY5 baseBffPost kiểm session trước parse', () => {
-  it('unauth → 401 và req.json() không được gọi', async () => {
+  // Vòng 52 S1: vòng 47 S4 đọc body qua readJsonBody (headers +
+  // stream có trần byte) thay req.json(); mock cũ thiếu headers
+  // nên đỏ stale TypeError thay vì kiểm tra hợp đồng 401/400.
+  const bodyReq = (cookies: unknown, text: string) =>
+    ({
+      cookies,
+      headers: new Headers(),
+      body: new Response(text).body,
+    }) as unknown as NextRequest;
+
+  it('unauth → 401 và body không được đọc', async () => {
     const json = vi.fn(async () => { throw new Error('body hỏng'); });
     const req = {
       cookies: { get: () => undefined },
+      headers: new Headers(),
+      body: new Response('body hỏng').body,
       json,
     } as unknown as NextRequest;
     const res = await baseBffPost(req);
     expect(res.status).toBe(401);
     expect(json).not.toHaveBeenCalled();
+    expect((req as unknown as { body: ReadableStream }).body.locked).toBe(false);
     expect(mockCallBase).not.toHaveBeenCalled();
   });
 
   it('authed body hỏng → 400; body không phải object → 400', async () => {
     const { id } = createSession(operator);
     const cookies = { get: () => ({ value: id }) };
-    const badJson = {
-      cookies,
-      json: vi.fn(async () => { throw new Error('body hỏng'); }),
-    } as unknown as NextRequest;
-    expect((await baseBffPost(badJson)).status).toBe(400);
-
-    const arrayBody = {
-      cookies,
-      json: vi.fn(async () => [1, 2]),
-    } as unknown as NextRequest;
-    expect((await baseBffPost(arrayBody)).status).toBe(400);
+    expect((await baseBffPost(bodyReq(cookies, 'body hỏng'))).status).toBe(400);
+    expect((await baseBffPost(bodyReq(cookies, '[1,2]'))).status).toBe(400);
     expect(mockCallBase).not.toHaveBeenCalled();
   });
 });

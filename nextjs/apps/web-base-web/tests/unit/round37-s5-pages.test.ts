@@ -101,7 +101,11 @@ describe('vòng 37 S5 mẫu 3 — shell pages web-base-web', () => {
 
     const changePage = src['src/app/doi-mat-khau/page.tsx'];
     expect(changePage).toContain('getSession((await cookies()).get(SESSION_COOKIE)?.value)');
-    expect(changePage).toContain("if (!operator) redirect('/login');");
+    // Vòng 52 S1: vòng 46 S1 thay redirect('/login') cứng bằng
+    // redirectToLoginOrSsoAdopt() (cookie SSO còn sống thì nhận
+    // lại phiên); khóa cũ đỏ stale, khóa theo guard hiện hành.
+    expect(changePage).toContain('if (!operator) return redirectToLoginOrSsoAdopt();');
+    expect(changePage).not.toContain("redirect('/login')");
     expect(changePage).toContain('operatorMustChangePassword(operator)');
     expect(changePage).toContain('<LogoutButton />');
 

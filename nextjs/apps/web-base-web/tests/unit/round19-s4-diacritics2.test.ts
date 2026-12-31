@@ -328,6 +328,18 @@ const CJK_ALLOWLIST: Array<{ file: string; reason: string }> = [
   // sách này chốt ở vòng 45 S1 nên guard đỏ sẵn ở nền f476ca0c6;
   // đã đối chiếu, cũng chỉ khoảng ký tự trong biểu thức not.toMatch.
   { file: 'tests/unit/round45-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  // Vòng 52 S1: tệp kiểm tra vòng 47–51 thêm sau khi danh sách
+  // chốt ở vòng 46; đã đối chiếu từng dòng chứa CJK: tệp tài liệu
+  // chỉ có khoảng ký tự trong biểu thức not.toMatch, tệp dấu
+  // tiếng Việt chỉ có mẫu tự chứng minh bộ quét bắt được CJK.
+  { file: 'tests/unit/round47-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round48-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round49-s5-diacritics.test.ts', reason: 'mẫu CJK tự chứng minh bộ quét dấu tiếng Việt' },
+  { file: 'tests/unit/round49-s6-docs-guard.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round50-s5-diacritics.test.ts', reason: 'mẫu CJK tự chứng minh bộ quét dấu tiếng Việt' },
+  { file: 'tests/unit/round50-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
+  { file: 'tests/unit/round51-s5-diacritics.test.ts', reason: 'mẫu CJK tự chứng minh bộ quét dấu tiếng Việt' },
+  { file: 'tests/unit/round51-s6-docs.test.ts', reason: 'khoảng ký tự CJK trong biểu thức kiểm tra' },
 ];
 
 function scanCjk(): Map<string, number> {
