@@ -19,7 +19,17 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2 last:border-0 sm:flex-row sm:gap-4">
       <dt className="w-48 shrink-0 text-sm font-medium text-slate-600">{label}</dt>
-      <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-900">{value}</dd>
+      <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-900">
+        {/* vòng 23 S3: "—" trần bị trình đọc đọc thành dấu gạch;
+            mắt thấy gạch, trình đọc nghe rõ là trống như
+            ManageBrowse/toàn văn. */}
+        {value === '—' ? (
+          <>
+            <span aria-hidden="true">—</span>
+            <span className="sr-only">Không có dữ liệu</span>
+          </>
+        ) : value}
+      </dd>
     </div>
   );
 }
@@ -275,6 +285,27 @@ function RoleAssignSection({
   const seqRef = useRef(0);
   const savingRef = useRef(false);
   const accountRef = useRef(account);
+  // vòng 23 S3: chuyển bước xác nhận/lưu tháo nút đang focus khỏi
+  // DOM nên focus phải được trả tường minh — mở xác nhận tới tiêu
+  // đề xác nhận, hủy về nút Cập nhật, lưu xong/lỗi về tiêu đề mục
+  // (nơi thông báo kết quả hiện). pendingFocusRef chỉ đặt khi
+  // người dùng chủ động chuyển bước, không cướp focus lúc tải.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const confirmHeadingRef = useRef<HTMLHeadingElement>(null);
+  const updateButtonRef = useRef<HTMLButtonElement>(null);
+  const pendingFocusRef = useRef<'heading' | 'update' | null>(null);
+
+  useEffect(() => {
+    if (confirming) {
+      confirmHeadingRef.current?.focus();
+      return;
+    }
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    pendingFocusRef.current = null;
+    if (pending === 'heading') headingRef.current?.focus();
+    else updateButtonRef.current?.focus();
+  }, [confirming]);
 
   useEffect(() => {
     accountRef.current = account;
@@ -323,6 +354,9 @@ function RoleAssignSection({
     // và chỉ ghi khi đang ở bước xác nhận thứ hai.
     if (savingRef.current || saving || !options || !confirming) return;
     savingRef.current = true;
+    // vòng 23 S3: khối xác nhận sắp bị tháo khi tải lại sau lưu —
+    // hẹn trả focus về tiêu đề mục thay vì rơi về body.
+    pendingFocusRef.current = 'heading';
     const saveAccount = account;
     const sentRoleIds = [...checked];
     setSaving(true);
@@ -372,13 +406,35 @@ function RoleAssignSection({
     }
   }
 
-  const btnPrimary = 'inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 text-sm font-medium text-white hover:bg-[#00215C] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
-  const btnGhost = 'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+  // vòng 23 S3: aria-disabled thay disabled gốc để nút/checkbox
+  // giữ chỗ trong thứ tự Tab và không làm rơi focus đang ở đó;
+  // handler tự chặn khi chưa dùng được (mẫu vòng 12–17, 22).
+  const btnPrimary = 'inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 text-sm font-medium text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+  const btnGhost = 'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+
+  function openConfirm() {
+    if (!dirty || saving) return;
+    setError(null);
+    setConfirming(true);
+  }
+
+  function cancelConfirm() {
+    if (saving) return;
+    pendingFocusRef.current = 'update';
+    setConfirming(false);
+  }
+
+  function retryLoad() {
+    // Nút Thử lại sắp bị tháo khi tải lại — đưa focus về tiêu đề
+    // mục (luôn hiện diện) trước, không rơi về body.
+    headingRef.current?.focus();
+    void load();
+  }
 
   return (
     <section className="mt-6" aria-labelledby="role-assign-heading">
-      <h2 id="role-assign-heading" className="text-lg font-semibold text-slate-900">
-        Gán vai trò
+      <h2 ref={headingRef} id="role-assign-heading" tabIndex={-1} className="text-lg font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        Gán vai trò<span className="sr-only"> cho tài khoản {account}</span>
       </h2>
       <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-3" data-testid="nguoi-dung-role-assign">
         {msg ? (
@@ -390,7 +446,7 @@ function RoleAssignSection({
         {loadError ? (
           <div>
             <p role="alert" className="text-sm text-slate-700">Chưa tải được danh sách vai trò: {loadError}</p>
-            <button type="button" className={`${btnGhost} mt-2`} onClick={() => void load()}>Thử lại</button>
+            <button type="button" className={`${btnGhost} mt-2`} aria-label={`Thử lại tải danh sách vai trò cho tài khoản ${account}`} onClick={retryLoad}>Thử lại</button>
           </div>
         ) : options === null ? (
           <p role="status" className="text-sm text-slate-700">Đang tải danh sách vai trò…</p>
@@ -401,17 +457,36 @@ function RoleAssignSection({
             <p className="text-sm text-slate-600">
               Chọn các vai trò người dùng sẽ giữ trong tổ chức hiện tại — đã chọn {checked.size}/{options.length}. Thay đổi có hiệu lực khi người dùng đăng nhập lại.
             </p>
+            <span id="role-assign-hint" className="sr-only">
+              {dirty
+                ? 'Đã có thay đổi chưa lưu; bấm Cập nhật vai trò để xem tóm tắt và xác nhận.'
+                : 'Chưa có thay đổi nào; chọn hoặc bỏ chọn vai trò để dùng nút Cập nhật vai trò.'}
+            </span>
             <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
               {options.map((o) => (
                 <li key={o.id}>
-                  <label className="flex min-h-[44px] items-center gap-2 break-words text-sm text-slate-800">
+                  <label className={`flex min-h-[44px] items-center gap-2 break-words text-sm text-slate-800${saving || confirming ? ' cursor-not-allowed' : ''}`}>
                     <input
                       type="checkbox"
                       className="h-5 w-5 shrink-0 accent-[#003087]"
                       data-testid={`role-assign-check-${o.id}`}
                       checked={checked.has(o.id)}
-                      disabled={saving || confirming}
+                      aria-disabled={saving || confirming || undefined}
+                      onClick={(e) => {
+                        // vòng 23 S3: khóa bằng aria-disabled để vẫn
+                        // Tab tới kiểm chứng trạng thái đã chọn;
+                        // chặn click (kể cả Space) và khôi phục
+                        // trạng thái để tóm tắt xác nhận không lệch.
+                        if (saving || confirming) {
+                          e.preventDefault();
+                          e.currentTarget.checked = checked.has(o.id);
+                        }
+                      }}
                       onChange={(e) => {
+                        if (saving || confirming) {
+                          e.currentTarget.checked = checked.has(o.id);
+                          return;
+                        }
                         const next = new Set(checked);
                         if (e.target.checked) next.add(o.id); else next.delete(o.id);
                         setChecked(next);
@@ -425,27 +500,49 @@ function RoleAssignSection({
             </ul>
             {confirming ? (
               <div className="mt-3 rounded-md border border-slate-300 bg-slate-50 px-3 py-3" data-testid="role-assign-confirm">
-                <p className="text-sm font-medium text-slate-900">Xác nhận cập nhật vai trò?</p>
+                <h3 ref={confirmHeadingRef} tabIndex={-1} className="text-sm font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                  Xác nhận cập nhật vai trò?<span className="sr-only"> cho tài khoản {account}</span>
+                </h3>
                 <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
                   {added.map((o) => <li key={`add-${o.id}`}>Gán thêm: {o.name}</li>)}
                   {removed.map((o) => <li key={`rm-${o.id}`}>Gỡ bỏ: {o.name}</li>)}
                 </ul>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" className={btnPrimary} disabled={saving} data-testid="role-assign-confirm-save" onClick={() => void save()}>
+                  <button
+                    type="button"
+                    className={btnPrimary}
+                    aria-disabled={saving || undefined}
+                    aria-busy={saving || undefined}
+                    aria-label={saving
+                      ? `Đang cập nhật… vai trò cho tài khoản ${account}`
+                      : `Xác nhận cập nhật vai trò cho tài khoản ${account}`}
+                    data-testid="role-assign-confirm-save"
+                    onClick={() => void save()}
+                  >
                     {saving ? 'Đang cập nhật…' : 'Xác nhận cập nhật'}
                   </button>
-                  <button type="button" className={btnGhost} disabled={saving} onClick={() => setConfirming(false)}>
+                  <button
+                    type="button"
+                    className={btnGhost}
+                    aria-disabled={saving || undefined}
+                    aria-label={`Hủy cập nhật vai trò cho tài khoản ${account}`}
+                    onClick={cancelConfirm}
+                  >
                     Hủy
                   </button>
                 </div>
               </div>
             ) : (
               <button
+                ref={updateButtonRef}
                 type="button"
                 className={`${btnPrimary} mt-3`}
-                disabled={!dirty || saving}
+                aria-disabled={!dirty || saving || undefined}
+                aria-busy={saving || undefined}
+                aria-describedby="role-assign-hint"
+                aria-label={`Cập nhật vai trò cho tài khoản ${account}`}
                 data-testid="role-assign-save"
-                onClick={() => { setError(null); setConfirming(true); }}
+                onClick={openConfirm}
               >
                 Cập nhật vai trò
               </button>
