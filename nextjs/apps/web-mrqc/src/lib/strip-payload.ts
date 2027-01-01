@@ -3420,6 +3420,150 @@ function vendorTokenSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r46 s4: khóa riêng bech32 trần — residual vòng 45
+ * ("WireGuard/nsec trần"). Nostr nsec (32 byte) + ncryptsec
+ * NIP-49 (91 byte: version 0x02 + log_n 1..22 + salt 16 +
+ * nonce 24 + security byte 0..2 + ciphertext 48), age hậu
+ * lượng tử AGE-SECRET-KEY-PQ-1 (seed 32 byte; bản X25519 vòng
+ * 37 không khớp vì "-PQ-" chen giữa) và khóa ký Cardano CIP-5
+ * hrp *_sk (32/64 byte)/*_xsk (64/96/128 byte) nằm dưới khóa
+ * lành tính/giữa văn xuôi từng lọt nguyên vẹn. Nhận diện theo
+ * hrp bí mật + checksum bech32 polymod BIP-173 + đúng độ dài/
+ * cấu trúc payload từng họ, kể cả hoa/thường/lẫn hoa thường
+ * (hạ thường để kiểm checksum), xuống dòng thụt lề và nhóm
+ * khoảng trắng kiểu hiển thị (thử ứng viên dài nhất xuống ngắn
+ * nhất nên từ văn xuôi sau khóa không nuốt mất span đúng).
+ * Khóa công khai cùng hệ (npub/note/addr/stake/*_vk/*_xvk/
+ * age1), nhắc tên hrp, checksum sai, sai độ dài, payload toàn
+ * 0/một byte lặp và ncryptsec sai version/log_n/security
+ * giữ nguyên. Residual: mnemonic BIP39, khóa hex trần mơ hồ,
+ * WireGuard trần (mơ hồ khóa công khai), KDB 1.x, BKS/UBER,
+ * Bitwarden type 0/3/4, Salted stream-cipher, os_crypt
+ * plaintext dưới 8 byte, bech32 checksum sai/cắt cụt.
+ */
+const BECH32_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+
+function bech32SecretPayload(hrp: string, data: string): boolean {
+  // data đã hạ thường, chỉ gồm charset bech32, gồm 6 ký tự
+  // checksum cuối.
+  if (data.length < 58 || data.length > 220) return false;
+  const values: number[] = [];
+  for (const ch of data) {
+    const value = BECH32_CHARSET.indexOf(ch);
+    if (value < 0) return false;
+    values.push(value);
+  }
+  let chk = 1;
+  const polymodStep = (value: number) => {
+    const gen = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+    const top = chk >> 25;
+    chk = ((chk & 0x1ffffff) << 5) ^ value;
+    for (let i = 0; i < 5; i += 1) {
+      if ((top >> i) & 1) chk ^= gen[i];
+    }
+  };
+  for (const ch of hrp) polymodStep(ch.charCodeAt(0) >> 5);
+  polymodStep(0);
+  for (const ch of hrp) polymodStep(ch.charCodeAt(0) & 31);
+  for (const value of values) polymodStep(value);
+  if (chk !== 1) return false;
+  // Giải 5-bit -> 8-bit chặt: bit đệm cuối phải < 5 và toàn 0.
+  const bytes: number[] = [];
+  let acc = 0;
+  let bits = 0;
+  for (const value of values.slice(0, -6)) {
+    acc = (acc << 5) | value;
+    bits += 5;
+    while (bits >= 8) {
+      bits -= 8;
+      bytes.push((acc >> bits) & 0xff);
+    }
+  }
+  if (bits >= 5 || ((acc << (8 - bits)) & 0xff) !== 0) return false;
+  const material = (from: number) =>
+    !bytes.slice(from).every((byte) => byte === bytes[from]);
+  if (hrp === 'nsec' || hrp === 'age-secret-key-pq-') {
+    return bytes.length === 32 && material(0);
+  }
+  if (hrp === 'ncryptsec') {
+    return (
+      bytes.length === 91 &&
+      bytes[0] === 0x02 &&
+      bytes[1] >= 1 &&
+      bytes[1] <= 22 &&
+      bytes[42] <= 2 &&
+      material(2)
+    );
+  }
+  if (hrp.endsWith('_xsk')) {
+    return [64, 96, 128].includes(bytes.length) && material(0);
+  }
+  if (hrp.endsWith('_sk')) {
+    return [32, 64].includes(bytes.length) && material(0);
+  }
+  return false;
+}
+
+function bech32SecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/nsec1|ncryptsec1|age-secret-key-pq-1|_(?:xsk|sk)1/i.test(text)) {
+    return [];
+  }
+  const spans: StructuredSecretSpan[] = [];
+  const hrpPattern =
+    /(?<![A-Za-z0-9_-])(ncryptsec|nsec|age-secret-key-pq-|[A-Za-z][A-Za-z0-9_]*_(?:xsk|sk))1/gi;
+  let match: RegExpExecArray | null;
+  while ((match = hrpPattern.exec(text)) !== null) {
+    const start = match.index;
+    const hrp = match[1].toLowerCase();
+    let pos = start + match[0].length;
+    // Thu các đoạn charset liên tục cách nhau xuống dòng thụt
+    // lề hoặc một khoảng trắng/tab (nhóm hiển thị); ứng viên
+    // được thử từ dài nhất xuống để văn xuôi kề sau không che
+    // span khóa đúng.
+    const chunkEnds: number[] = [];
+    let dataLength = 0;
+    while (chunkEnds.length < 64 && dataLength <= 220) {
+      const chunkStart = pos;
+      while (
+        pos < text.length &&
+        BECH32_CHARSET.includes(text[pos].toLowerCase())
+      ) {
+        pos += 1;
+      }
+      if (pos === chunkStart) break;
+      dataLength += pos - chunkStart;
+      chunkEnds.push(pos);
+      const separator =
+        /^(?:\r\n|\r|\n|\u2028|\u2029|\u0085)[ \t]*|^[ \t]/.exec(
+          text.slice(pos, pos + 64),
+        );
+      if (separator === null) break;
+      const next = pos + separator[0].length;
+      if (
+        next >= text.length ||
+        !BECH32_CHARSET.includes(text[next].toLowerCase())
+      ) {
+        break;
+      }
+      pos = next;
+    }
+    for (let i = chunkEnds.length - 1; i >= 0; i -= 1) {
+      const end = chunkEnds[i];
+      const data = text
+        .slice(start + match[0].length, end)
+        .replace(/[ \t\r\n\u2028\u2029\u0085]/g, '')
+        .toLowerCase();
+      if (bech32SecretPayload(hrp, data)) {
+        spans.push({ start, end, replacement: 'null' });
+        hrpPattern.lastIndex = Math.max(hrpPattern.lastIndex, end);
+        break;
+      }
+    }
+  }
+  return spans;
+}
+
+/**
  * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
  * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
  * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
@@ -7629,6 +7773,8 @@ function structuredSecretSpansUncached(
     ...jwtAndPemSpans(text),
     // mrqc r37 s4: token vendor tiền tố cố định trần.
     ...vendorTokenSpans(text),
+    // mrqc r46 s4: khóa riêng bech32 trần.
+    ...bech32SecretSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -10411,6 +10557,8 @@ export function hasNonNullSecretField(
             pgpMessageArmorSpans(text).length > 0 ||
             // mrqc r37 s4: token vendor bị khóa trùng che.
             vendorTokenSpans(text).length > 0 ||
+            // mrqc r46 s4: khóa riêng bech32 bị khóa trùng che.
+            bech32SecretSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -10454,6 +10602,8 @@ export function hasNonNullSecretField(
               pgpMessageArmorSpans(text).length > 0 ||
               // mrqc r37 s4: token vendor bị khóa trùng che.
               vendorTokenSpans(text).length > 0 ||
+              // mrqc r46 s4: khóa riêng bech32 bị khóa trùng che.
+              bech32SecretSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
