@@ -3,12 +3,21 @@ import { NextRequest } from 'next/server';
 import { filterNoticeGroups, groupYwlxLabel, normalizeNoticeGroups } from '@/lib/notice-group';
 import { GET } from '@/app/api/qc/thong-bao/nhom/route';
 
-vi.mock('@/lib/session', () => ({ SESSION_COOKIE: 'ohis_next_session_mrqc', getSession: vi.fn() }));
+// Vòng 59 S1: route đi qua requireApiOperator nên mock session
+// phải có withSessionRefresh passthrough — thiếu nó fixture đỏ
+// sẵn trên nền (31 FAIL/6 file) thay vì kiểm nghiệp vụ. Giữ nguyên
+// assertion cũ, khóa thêm số lần bọc gia hạn: 401 không bọc,
+// mỗi response sau guard bọc đúng 1 lần.
+vi.mock('@/lib/session', () => ({
+  SESSION_COOKIE: 'ohis_next_session_mrqc',
+  getSession: vi.fn(),
+  withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
+}));
 vi.mock('@/lib/manage-api', () => ({
   DEMO_ORGANIZE_ID: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
   getNoticeGroups: vi.fn(),
 }));
-import { getSession } from '@/lib/session';
+import { getSession, withSessionRefresh } from '@/lib/session';
 import { getNoticeGroups } from '@/lib/manage-api';
 const mockedSession = vi.mocked(getSession);
 const mockedGroups = vi.mocked(getNoticeGroups);
@@ -44,9 +53,12 @@ describe('BFF GET /api/qc/thong-bao/nhom', () => {
   it('401 khi chưa login', async () => {
     mockedSession.mockReturnValue(null as never);
     expect((await GET(req())).status).toBe(401);
+    expect(withSessionRefresh).toHaveBeenCalledTimes(0);
+
   });
   it('200 đúng 3 nhóm đã sắp xếp, không token', async () => {
     const res = await GET(req());
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.count).toBe(3);
@@ -56,5 +68,7 @@ describe('BFF GET /api/qc/thong-bao/nhom', () => {
   it('502 khi upstream lỗi', async () => {
     mockedGroups.mockRejectedValue(new Error('upstream down'));
     expect((await GET(req())).status).toBe(502);
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
+
   });
 });
