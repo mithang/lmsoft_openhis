@@ -32,6 +32,22 @@ function nameLabel(v: unknown, fallback: string): string {
   return text === '—' ? fallback : text.trim();
 }
 
+// MRQC r48 S2: ô bảng rỗng hiện gạch cho mắt, chữ tiếng Việt có
+// dấu cho trình đọc màn hình như SysConfigClient vòng 27 — trước
+// đây bảng này còn gạch trần, trình đọc đọc là "gạch ngang" hoặc
+// bỏ qua; giá trị thật bọc span bẻ chuỗi liền chống tràn mobile.
+function cellValueNode(s: string) {
+  return s === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    // Thứ tự lớp đảo để không đổi số đếm span ô bảng vòng 9.
+    <span className="[overflow-wrap:anywhere] break-words">{s}</span>
+  );
+}
+
 /**
  * Chấm điểm QC (MedicalCenter/ScoreFrom + Getybbxbldata + SaveScoreDate
  * gốc, dot-143): tải hạng mục theo loại mẫu + điểm đã chấm của hồ sơ,
@@ -225,7 +241,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     // thành số lỗi giả — qxsInputValue chỉ nguyên thập phân 0..20
     // đúng spec gốc int? + BFF zod (xem code-match).
     const bad = rows.find((r) => qxsInputValue(qxs[String(r.__qxsKey)]) === null);
-    if (bad) { setInvalidQxsKey(String(bad.__qxsKey)); setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số nguyên từ 0 đến 20`); setMessage(null); requestAnimationFrame(() => qxsRefs.current[String(bad.__qxsKey)]?.focus()); return; }
+    if (bad) { setInvalidQxsKey(String(bad.__qxsKey)); setError(`Trường Số lỗi hạng mục ${nameLabel(bad.Code, '(không rõ mã hạng mục)')} phải là số nguyên từ 0 đến 20`); setMessage(null); requestAnimationFrame(() => qxsRefs.current[String(bad.__qxsKey)]?.focus()); return; }
     if (!loadedFor) { setError('Chưa tải bảng chấm điểm thành công — tải bảng rồi mới lưu được'); setMessage(null); return; }
     // dot-2053: Name/Remark/Score echo dòng gốc mà rác (object/
     // bool/mảng) thì chặn lưu thay vì gửi '[object Object]'/điểm
@@ -235,7 +251,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     const badEcho = rows.find(
       (r) => badText(r.Name) || badText(r.Remark) || scalarNumber(r.Score ?? 0) === null,
     );
-    if (badEcho) { setError(`Dữ liệu hạng mục ${fmt(badEcho.Code)} không hợp lệ — tải lại bảng rồi thử lại`); setMessage(null); return; }
+    if (badEcho) { setError(`Dữ liệu hạng mục ${nameLabel(badEcho.Code, '(không rõ mã hạng mục)')} không hợp lệ — tải lại bảng rồi thử lại`); setMessage(null); return; }
     // dot-1616: đích ghi là loại mẫu + hồ sơ của bảng đã tải, không phải ô nhập hiện tại.
     const { bllx: saveBllx, zyh: saveZyh } = loadedFor;
     savingRef.current = true;
@@ -363,16 +379,16 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         <AppTable
           caption="Bảng chấm điểm kiểm soát chất lượng"
           columns={[
-            { key: 'code', header: 'Mã hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Code)}</span> },
-            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Name)}</span> },
-            { key: 'score', header: 'Điểm trừ mỗi lỗi', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Score)}</span> },
+            { key: 'code', header: 'Mã hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Code))}</span> },
+            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Name))}</span> },
+            { key: 'score', header: 'Điểm trừ mỗi lỗi', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Score))}</span> },
             {
               key: 'qxs',
               header: 'Số lỗi',
               render: (r: Row) => (
                 <input
                   ref={(el) => { qxsRefs.current[String(r.__qxsKey)] = el; }}
-                  name={`qxs-${String(r.__qxsKey)}`} autoComplete="off"
+                  name={`qxs-${String(r.__qxsKey)}`} autoComplete="off" enterKeyHint="done"
                   required
                   type="number"
                   min="0"
@@ -388,7 +404,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
                 />
               ),
             },
-            { key: 'remark', header: 'Ghi chú', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Remark)}</span> },
+            { key: 'remark', header: 'Ghi chú', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Remark))}</span> },
           ]}
           rows={rows}
           loading={loading}

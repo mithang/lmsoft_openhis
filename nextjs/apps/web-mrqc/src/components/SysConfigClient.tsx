@@ -111,14 +111,14 @@ export function SysConfigClient() {
 
   return (
     <section className="mt-4 min-w-0 max-w-full" data-testid="sys-config">
-      <form role="search" aria-label="Tìm kiếm cấu hình hệ thống" className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
+      <form role="search" aria-label="Tìm kiếm cấu hình hệ thống" className="mb-3 grid min-w-0 max-w-full grid-cols-1 gap-2 sm:grid-cols-3"
         onSubmit={(e) => { e.preventDefault(); if (loading) return; void load(keyword); }}>
         {/* MRQC r42 S2: nhãn chiếm 2/3 cột — lưới 3 cột chỉ có
             nhãn + nút nên trống 1/3, ô từ khóa bị bóp còn 1/3. */}
         <label className="min-w-0 text-sm text-slate-700 sm:col-span-2">Từ khóa (Mã/Tên cấu hình)
           <input type="search" name="keyword" enterKeyHint="search" autoComplete="off" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
-        <div className="flex items-end">
+        <div className="flex min-w-0 max-w-full items-end">
           <button className={`${btnCls}${loading ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-label={loading ? 'Đang tải… danh sách cấu hình' : undefined}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
         </div>
       </form>
@@ -184,7 +184,7 @@ export function SysConfigClient() {
                     onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); valueRef.current?.focus(); }}
                     className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-sm px-1 text-left font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
-                    {text(row.Code)}
+                    {trimmedCode(row.Code) || '(không rõ mã cấu hình)'}
                   </button>
                 </td>
                 <td className="break-words px-3 py-2">{cellValueNode(text(row.Name))}</td>
@@ -204,13 +204,13 @@ export function SysConfigClient() {
           </tbody>
         </table>
       </div>
-      <section className="mt-4 rounded-md border border-slate-200 bg-white p-3">
+      <section className="mt-4 min-w-0 max-w-full rounded-md border border-slate-200 bg-white p-3">
         <h2 className="font-semibold">Cập nhật giá trị cấu hình</h2>
         <p className="mt-1 text-sm text-slate-600">
           Chỉ sửa Giá trị của dòng đã có (theo Mã, đúng tổ chức); đảo ngược bằng cách ghi lại giá trị cũ.
           Mã không tồn tại sẽ báo lỗi rõ, không tạo dòng mới. Bấm mã cấu hình ở bảng (hoặc cả dòng) để điền sẵn.
         </p>
-        <form noValidate className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"
+        <form noValidate className="mt-2 grid min-w-0 max-w-full grid-cols-1 gap-2 sm:grid-cols-3"
           onSubmit={async (e) => {
             e.preventDefault();
             if (busy) return;
@@ -235,14 +235,14 @@ export function SysConfigClient() {
             } finally { setBusy(false); }
           }}>
           <label className="min-w-0 text-sm text-slate-700">Mã cấu hình<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input ref={codeRef} name="code" autoComplete="off" className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
+            <input ref={codeRef} name="code" autoComplete="off" enterKeyHint="done" className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
           </label>
           {/* MRQC r42 S2: giá trị cấu hình thường dài (đường
               dẫn/JSON) nên nhãn chiếm 2/3 cột, nút xuống hàng dưới. */}
           <label className="min-w-0 text-sm text-slate-700 sm:col-span-2">Giá trị mới<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input ref={valueRef} name="value" autoComplete="off" className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
+            <input ref={valueRef} name="value" autoComplete="off" enterKeyHint="done" className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
           </label>
-          <div className="flex items-end">
+          <div className="flex min-w-0 max-w-full items-end">
             <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined} aria-label={busy ? 'Đang lưu… cấu hình' : undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
           </div>
         </form>
