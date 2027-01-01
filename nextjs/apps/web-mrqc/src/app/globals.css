@@ -200,6 +200,14 @@ main[tabindex='-1']:focus {
 .bg-slate-50 {
   background-color: var(--his-mau3-bg);
 }
+/* Vòng 25 S5: hover:bg-slate-50 (hàng AppTable, nút In hồ sơ
+   ToanVanHoSo) chưa nhuộm về token như hover:bg-slate-100 ở
+   dưới và hover:bg-teal-50 ở trên nên nền hover là xám ngoài
+   bảng mẫu 3; khối hover-none phía dưới vẫn trung hòa nền
+   dính sau chạm vì đứng sau quy tắc này. */
+.hover\:bg-slate-50:hover {
+  background-color: var(--his-mau3-bg);
+}
 .bg-slate-100,
 .hover\:bg-slate-100:hover {
   background-color: var(--his-mau3-header-grey);
@@ -534,6 +542,19 @@ summary {
   .min-h-\[160px\] {
     min-height: 0;
   }
+  /* Vòng 25 S5: khung danh mục itemDetails của DonXinClient
+     chặn max-h-64 (256px), hơn nửa khung nhìn xoay ngang nên
+     thu theo chiều cao khung nhìn như khung cây 560px ở trên;
+     khoảng mt-6 quanh form và khối SSO của thẻ đăng nhập
+     (main.min-h-screen duy nhất là LoginForm) thu về 1rem như
+     đệm py-8/p-6 vòng 7/10, mục tiêu chạm 44px giữ nguyên. */
+  .max-h-64 {
+    max-height: calc(100vh - 9rem);
+    max-height: calc(100dvh - 9rem);
+  }
+  main.min-h-screen .mt-6 {
+    margin-top: 1rem;
+  }
 }
 
 /* Người dùng xin tương phản cao hơn: chữ phụ và viền thường đậm
@@ -603,6 +624,16 @@ summary {
     border-width: 2px;
     border-style: solid;
     border-color: currentColor;
+  }
+  /* Vòng 25 S5: bề dày 2px ở trên ghi đè border-l-4 của thanh
+     nhấn trái hộp role (thông báo chuyển cơ sở OrgSwitchList,
+     ghi chú toàn văn ToanVanHoSo) nên cạnh nhấn mạnh bị thu
+     mỏng đúng lúc người dùng xin tương phản cao hơn; trả cạnh
+     trái về 4px, ba cạnh còn lại giữ 2px. */
+  [role='alert'][class*='border-l-4'],
+  [role='status'][class*='border-l-4'],
+  [role='note'][class*='border-l-4'] {
+    border-left-width: 4px;
   }
   /* Vòng 22 S5: hộp lỗi dạng div bọc span role=alert và nút thử
      lại (11 chỗ trong src) không có role trên chính div và không
@@ -921,6 +952,14 @@ summary {
   [role='note'] {
     border: 1px solid CanvasText;
     color: CanvasText;
+  }
+  /* Vòng 25 S5: shorthand 1px ở trên cũng thu mỏng thanh nhấn
+     trái border-l-4 của hộp role như ở prefers-contrast; trả
+     cạnh trái về 4px CanvasText, ba cạnh còn lại giữ 1px. */
+  [role='alert'][class*='border-l-4'],
+  [role='status'][class*='border-l-4'],
+  [role='note'][class*='border-l-4'] {
+    border-left-width: 4px;
   }
   /* Vòng 22 S5: hộp lỗi div không role như ở prefers-contrast,
      nền ngữ nghĩa bị hệ thống loại bỏ ở chế độ này nên viền
@@ -1324,6 +1363,36 @@ summary {
     color: var(--his-mau3-text);
     font-weight: 700;
   }
+  /* Vòng 25 S5: nút gạch chân duy nhất trong src là nút mang
+     dữ liệu — tên loại/mẫu của BllxTree và mã cấu hình của
+     SysConfigClient — bị ẩn cùng mọi nút ở trên nên bản in mất
+     hẳn tên loại/mẫu và mã cấu hình; hiện lại như chữ thường,
+     nút đang chọn đậm chữ. Nút aria-pressed đang chọn trong ô
+     bảng (Đang chọn của PatientSearch, Xem của ManageBrowse)
+     cũng hiện đậm để bản in còn dấu dòng đang chọn, nút chưa
+     chọn trong bảng vẫn ẩn. */
+  main button.underline {
+    display: inline !important;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+    color: var(--his-mau3-text);
+    text-decoration: none;
+  }
+  main button.underline[aria-pressed='true'] {
+    font-weight: 700;
+  }
+  main td button[aria-pressed='true'] {
+    display: inline-block !important;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+    color: var(--his-mau3-text);
+    font-weight: 700;
+  }
   /* Vòng 24 S5: trạng thái tải/rỗng/lỗi dùng chung chặn
      min-h-[160px] như ở màn thấp; trên giấy chiều cao tối thiểu
      đó chỉ để khoảng trắng lớn quanh một nhãn ngắn. */
@@ -1387,6 +1456,19 @@ summary {
     padding: 2pt 3pt !important;
     white-space: normal !important;
     overflow-wrap: anywhere;
+    /* Vòng 25 S5: viền ô bảng theo token viền thường quá nhạt
+       trên giấy khi nền economy đã bỏ; đậm về viền điều khiển
+       như ở prefers-contrast, ô không có viền không bị thêm. */
+    border-color: var(--his-mau3-control-border);
+  }
+  /* Vòng 25 S5: nền ngữ nghĩa bị economy bỏ khi in, viền
+     border-red-300/border-amber-200/300 nhạt còn lại gần như
+     không thấy trên giấy nên hộp lỗi/cảnh báo mất ranh giới;
+     về màu chữ ngữ nghĩa sẵn có như prefers-contrast vòng 21.
+     Nút thử lại/xóa cùng class vẫn ẩn theo quy tắc button. */
+  .border-red-300,
+  [class*='border-ambe'] {
+    border-color: currentColor;
   }
   /* Vòng 5 S5: chữ truncate trên màn bị cắt bằng dấu ba chấm;
      trên giấy phải hiện đủ. Hộp alert/status không tách đôi trang. */
