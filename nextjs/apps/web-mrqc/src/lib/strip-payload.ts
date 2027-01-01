@@ -6490,17 +6490,57 @@ function isSaltedOsCryptBlob(bytes: Uint8Array): boolean {
   return false;
 }
 
+/**
+ * mrqc r54 s4: token Fernet trần (residual vòng 45) — Python
+ * cryptography mã hóa thành base64url của 0x80 + timestamp
+ * 8 byte + IV 16 byte + ciphertext AES-CBC bội khối 16 +
+ * HMAC-SHA256 32 byte, không magic chữ như Salted__/os_crypt
+ * nên nằm dưới khóa lành tính/giữa văn xuôi từng lọt nguyên
+ * vẹn. Chặn theo version 0x80 + timestamp từ năm 2000 (từ cao
+ * bằng 0, đúng tiền tố base64 gAAAAA/hex 8000000000) + đúng
+ * cấu trúc thân (tối thiểu 73 byte, phần ciphertext bội 16)
+ * + đuôi IV/ciphertext/HMAC là vật liệu nhị phân thật như
+ * vòng 45; sai version, timestamp trước 2000, thân cắt cụt/
+ * lệch khối, placeholder x lặp/đuôi toàn 0 giữ nguyên.
+ * Residual: khóa Fernet 32 byte trần (mơ hồ base64 thường),
+ * token timestamp trước 2000/cắt cụt/nhóm khoảng trắng,
+ * mnemonic BIP39, PASETO trần, authority user:pass@host
+ * thiếu scheme.
+ */
+function isFernetBlob(bytes: Uint8Array): boolean {
+  if (bytes.length < 73 || (bytes.length - 57) % 16 !== 0) {
+    return false;
+  }
+  if (bytes[0] !== 0x80) return false;
+  // Timestamp 64-bit big-endian: từ cao bằng 0 (trước 2106)
+  // và từ thấp từ 2000-01-01 UTC trở đi.
+  if (
+    bytes[1] !== 0 || bytes[2] !== 0 ||
+    bytes[3] !== 0 || bytes[4] !== 0
+  ) {
+    return false;
+  }
+  const timestamp =
+    bytes[5] * 2 ** 24 + bytes[6] * 2 ** 16 +
+    bytes[7] * 256 + bytes[8];
+  if (timestamp < 946684800) return false;
+  return encryptedBlobTailMaterial(bytes.subarray(9));
+}
+
 // Tiền tố base64/hex đặc trưng từng họ blob vòng 44 (JKS/JCEKS/
-// KDBX/keytab v1-v2/DPAPI; PKCS#12 dùng tiền tố M/30 như DER)
-// và vòng 45 (Salted__/os_crypt v10-v11-v20).
+// KDBX/keytab v1-v2/DPAPI; PKCS#12 dùng tiền tố M/30 như DER),
+// vòng 45 (Salted__/os_crypt v10-v11-v20) và vòng 54 (Fernet
+// gAAAAA/8000000000).
 const KEYSTORE_B64_PREFIXES = [
   '/u3+7Q', 'zs7Ozg', 'A9mim', 'BQI', 'BQE', 'BQL/', 'BQH/',
   'AQAAANCMnd8B', 'U2FsdGVkX1', 'djEw', 'djEx', 'djIw',
+  'gAAAAA',
 ];
 const KEYSTORE_HEX_PREFIXES = [
   'feedfeed', 'cececece', '03d9a29a', '0501', '0502',
   '01000000d08c9ddf', '53616c7465645f5f',
   '763130', '763131', '763230',
+  '8000000000',
 ];
 
 function privateKeyContainerSecretSpans(
@@ -6515,10 +6555,11 @@ function privateKeyContainerSecretSpans(
   // mrqc r44 s4: ứng viên keystore/vault blob + Bitwarden;
   // mrqc r45 s4: thêm ứng viên Salted__/os_crypt (token ngắn
   // hơn họ vòng 44 nên ngưỡng đuôi ứng viên hạ tương ứng,
-  // validator cấu trúc thân quyết định chặn hay giữ).
+  // validator cấu trúc thân quyết định chặn hay giữ);
+  // mrqc r54 s4: thêm ứng viên Fernet gAAAAA/8000000000.
   const hasKeystoreCandidate =
-    /(?:^|[^A-Za-z0-9+/_-])(?:\/u3\+7Q|zs7Ozg|A9mim|BQ[IE]|BQ[LH]\/|AQAAANCMnd8B|U2FsdGVkX1|djE[wx]|djIw)[A-Za-z0-9+/_-]{24,}/.test(text) ||
-    /(?:^|[^0-9A-Fa-f])(?:feedfeed|cececece|03d9a29a|050[12]|01000000d08c9ddf|53616c7465645f5f|7631(?:30|31)|763230)[0-9A-Fa-f]{48,}/i.test(text) ||
+    /(?:^|[^A-Za-z0-9+/_-])(?:\/u3\+7Q|zs7Ozg|A9mim|BQ[IE]|BQ[LH]\/|AQAAANCMnd8B|U2FsdGVkX1|djE[wx]|djIw|gAAAAA)[A-Za-z0-9+/_-]{24,}/.test(text) ||
+    /(?:^|[^0-9A-Fa-f])(?:feedfeed|cececece|03d9a29a|050[12]|01000000d08c9ddf|53616c7465645f5f|7631(?:30|31)|763230|8000000000)[0-9A-Fa-f]{48,}/i.test(text) ||
     /(?<![A-Za-z0-9+/.|])[1256]\.[A-Za-z0-9+/]{16,}={0,2}\|/.test(text);
   if (!hasHeader && !hasDerCandidate && !hasKeystoreCandidate) return [];
 
@@ -6669,14 +6710,15 @@ function privateKeyContainerSecretSpans(
     }
   }
 
-  // Blob OpenSSH/DER/keystore/Salted__/os_crypt trần một token
-  // base64 hoặc hex.
+  // Blob OpenSSH/DER/keystore/Salted__/os_crypt/Fernet trần
+  // một token base64 hoặc hex (Fernet vòng 54).
   const materialBytes = (bytes: Uint8Array | null): boolean =>
     bytes !== null &&
     (isOpenSshPrivateBlob(bytes) ||
       isDerPrivateKey(bytes) ||
       isKeystoreVaultBlob(bytes) ||
-      isSaltedOsCryptBlob(bytes));
+      isSaltedOsCryptBlob(bytes) ||
+      isFernetBlob(bytes));
   const hasMaterialB64Prefix = (token: string): boolean => {
     const normalized = token.replace(/-/g, '+').replace(/_/g, '/');
     return (
@@ -8740,7 +8782,8 @@ function structuredSecretSpansUncached(
     ...windowsDumpSecretSpans(text),
     // mrqc r42 s4: khóa riêng ví crypto định dạng cố định trần.
     ...cryptoWalletSecretSpans(text),
-    // mrqc r43/r44 s4: container khóa riêng/keystore blob trần.
+    // mrqc r43/r44/r45/r54 s4: container khóa riêng/keystore/
+    // blob mã hóa đối xứng/Fernet trần.
     ...privateKeyContainerSecretSpans(text),
     ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
     ...mappingBlockSpans(text, 0, false, altState),

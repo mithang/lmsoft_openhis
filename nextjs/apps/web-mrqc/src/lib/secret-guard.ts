@@ -356,6 +356,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * primaryKeyName, khóa null/placeholder, GetAppToken Token
  * JWT, lưới người dùng limit=100, nhật ký lành tính và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r54 s4: residual vòng 45 — token Fernet trần (Python
+ * cryptography: base64url của 0x80 + timestamp 8 byte + IV 16
+ * byte + ciphertext bội khối 16 + HMAC 32 byte, cả dạng
+ * base64 chuẩn/hex/xuống dòng) nay fail-closed theo version +
+ * timestamp từ năm 2000 + cấu trúc thân trong strip-payload.ts
+ * (URL kết nối scheme://user:pass@host đã bao phủ vòng 24);
+ * nhắc tên Fernet, sai version, timestamp trước 2000, cắt cụt/
+ * lệch khối, placeholder x lặp/toàn 0, base64 văn bản lành
+ * tính, CCCD/mã bệnh nhân, GetAppToken Token JWT, lưới người
+ * dùng limit=100, nhật ký lành tính và []/0/null/false giữ
+ * nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
