@@ -13,7 +13,8 @@ import {
  * dot-193 — callSsoAdmin RÚT GỌN cho portal MRQC (mẫu web-sso
  * lib/sso-admin.ts dot-142, chỉ 2 action ĐỌC): nhật ký hệ thống
  * GetSysLogGridJson (BaseAPI api/ssoadmin, Sys_Log lọc TopOrganizeId) +
- * vai trò GetRoleGridJson (chỉ đọc; CRUD vai trò ở cổng SSO).
+ * vai trò GetRoleGridJson; vòng 18 S2 thêm ghi UpdateUserRole
+ * (callSsoAdminUpdateUserRole, ngoài allowlist đọc).
  * JWT theo user thật; danh tính + topOrganizeId từ session server-side,
  * KHÔNG nhận từ browser (params bị identity ghi đè).
  */
@@ -80,6 +81,44 @@ export async function callSsoAdmin<T = unknown>(
     z.unknown() as z.ZodType<T, z.ZodTypeDef, unknown>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
+}
+
+/**
+ * Vòng 18 S2 (mục 35 SysUser/UpdateUserRole): action GHI duy nhất
+ * của BFF ssoadmin MRQC, tách khỏi allowlist đọc ở trên. Backend đã
+ * có sẵn SsoAdminController.UpdateUserRole (port từ
+ * SysUserBaseController.UpdateUserRole gốc: keyValue=userId đích,
+ * organizeId, roleList, userCode người thao tác) nên không cần
+ * endpoint backend mới. organizeId + userCode lấy từ session
+ * server-side, browser không khai được; roleList phải qua
+ * validateRoleAssignment ở route trước khi gọi (service gốc lọc
+ * thầm id lạ). Ack gốc là chuỗi thành công; rỗng/sai kiểu là lệch
+ * spec -> ném lỗi, không success giả.
+ */
+export async function callSsoAdminUpdateUserRole(
+  operator: OperatorModel,
+  args: { targetUserId: string; roleIds: string[] },
+): Promise<string> {
+  const identity = ssoAdminIdentity(operator);
+  if (!identity.topOrganizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức cấp cao nhất');
+  if (!identity.userCode) throw new Error('Phiên đăng nhập thiếu mã người thao tác');
+  const token = await getUserToken(operator);
+  const data = {
+    ...identity,
+    keyValue: args.targetUserId,
+    organizeId: identity.topOrganizeId,
+    roleList: args.roleIds,
+  };
+  const ack = await baseApi().post(
+    '/api/ssoadmin/UpdateUserRole',
+    { AppId: BFF_APP_ID, OrganizeId: identity.topOrganizeId, Timestamp: formatDotNetTimestamp(), Data: data },
+    z.unknown() as z.ZodType<unknown, z.ZodTypeDef, unknown>,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (typeof ack !== 'string' || !ack.trim()) {
+    throw new Error('Hệ thống gốc không xác nhận kết quả cập nhật vai trò');
+  }
+  return ack.trim();
 }
 
 /* ---- Chuẩn hóa lưới {rows,total,page,records} (thuần, test được) ---- */

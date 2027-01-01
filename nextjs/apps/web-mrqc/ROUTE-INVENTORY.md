@@ -193,11 +193,11 @@ View: không có view vendor nào — cả 4 action view đều trả
 |---|---|---|---|---|
 | 40 | `GET SysUser/Index` | `/nguoi-dung` | **SHELL** | Trang người dùng hệ thống. Dữ liệu qua `GetSysUserPage` → BLOCKED-JWT; trang hiển thị probe live của endpoint đó. |
 | 41 | `GET SysUser/PersonalInfo` | `/nguoi-dung/ca-nhan` (gộp vào `/nguoi-dung`) | **SHELL** | Thông tin cá nhân. Gốc chỉ trả notice (không có form). **Không** port form đổi mật khẩu — `RevisePassword` không có trong MRQC (ghi chú .NET D-NX28-AUDIT-003). |
-| 42 | `GET SysUser/Roles` | `/nguoi-dung` (tab vai trò, gộp) | **SHELL** | Vai trò người dùng. Dữ liệu vai trò cần JWT → BLOCKED-JWT. |
+| 42 | `GET SysUser/Roles` | `/nguoi-dung/[account]` (vai trò đang giữ + Gán vai trò) | **DONE-code (vòng 18 S2, chờ live-check ZZFAKE)** | Đọc vai trò thật qua `GetRoleList`; phần ghi gán/đổi vai trò ở mục 46. |
 | 43 | `GET SysUser/Selector` | (picker nội bộ, khi mở khóa) | **BLOCKED-JWT** | Chọn người dùng (cây org + user). Cần `GetOrgUserTreeWithDeptAsync` (BaseAPI, JWT). |
 | 44 | `GET SysUser/GetPagintionGridJson?pagination&keyword&organizeId` | BFF `GET /api/connection-status` (probe) | **BLOCKED-JWT** | Gọi BaseAPI `POST api/sysuser/GetSysUserPage` → 401 không JWT. Probe live ở dashboard + `/nguoi-dung`. |
 | 45 | `GET SysUser/GetSysUserSelectorTree?...` | (khi mở khóa) | **BLOCKED-JWT** | Như #43. |
-| 46 | `POST SysUser/UpdateUserRole` | (không có nút — chưa làm) | **BLOCKED-JWT** | Đổi vai trò user (cần `UserIdentity` + JWT + antiforgery). Không làm nút giả. |
+| 46 | `POST SysUser/UpdateUserRole` | `/nguoi-dung/[account]` mục Gán vai trò + BFF `GET/POST /api/nguoi-dung/[account]/vai-tro` | **DONE-code (vòng 18 S2, chờ live-check ZZFAKE)** | Gán/đổi vai trò qua SsoAdmin `UpdateUserRole`/`GetRoleList` đã có ở backend; xác nhận hai bước + `confirm:true`, roleId phải thuộc tổ chức phiên, ghi xong đọc lại đối chiếu. |
 
 ## 3.3 WebAPI.Manage — DRGGrouper (central API, cổng 8016, dot-86 #90)
 

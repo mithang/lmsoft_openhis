@@ -4,7 +4,8 @@
  * trả cây vai trò của tổ chức, checkstate/selected đánh dấu vai trò user
  * đang giữ. BFF POST /api/sso-admin {action:'GetRoleList', targetUserId}
  * (OrganizeId + danh tính từ session, targetUserId là người dùng đích).
- * Chỉ đọc; gán/bỏ vai trò là ghi ở cổng SSO/quản trị, không mở tại đây.
+ * Vòng 18 S2: gán/đổi vai trò mở tại chi tiết người dùng qua BFF
+ * /api/nguoi-dung/[account]/vai-tro (UpdateUserRole gốc).
  */
 import { hasNonNullSecretField } from './strip-payload';
 
@@ -108,4 +109,99 @@ export function heldRolesOf(data: unknown, count: unknown): HeldRole[] | null {
     out.push({ id, name, code });
   }
   return out;
+}
+
+/** Vòng 18 S2 (mục 35 + phần ghi mục 31): một vai trò của tổ chức
+ * kèm cờ người dùng đích đang giữ — nguồn cho UI gán/đổi vai trò. */
+export interface RoleOption extends HeldRole {
+  held: boolean;
+}
+
+/**
+ * Vòng 18 S2: parse TOÀN BỘ cây vai trò GetRoleList (không chỉ vai
+ * trò đang giữ như parseHeldRoles) cho màn gán vai trò. Fail-closed
+ * chặt hơn parseHeldRoles: MỌI dòng phải đúng spec RoleTreeNode
+ * {id, text không rỗng, code/value chuỗi|null, checkstate/selected}
+ * và không trùng id — dòng rác bị bỏ qua thầm sẽ làm danh sách chọn
+ * thiếu vai trò, người dùng lưu tập thiếu và vô tình gỡ vai trò thật
+ * (UpdateUserRole thay toàn bộ tập). Lệch spec -> null (502).
+ */
+export function parseRoleOptions(data: unknown): RoleOption[] | null {
+  if (hasNonNullSecretField(data)) return null;
+  const rows: unknown[] | null = Array.isArray(data)
+    ? data
+    : isPlainRecord(data) && Array.isArray(data.rows)
+      ? data.rows
+      : null;
+  if (!rows) return null;
+  const seen = new Set<string>();
+  const out: RoleOption[] = [];
+  for (const r of rows) {
+    if (!isPlainRecord(r)) return null;
+    const id = typeof r.id === 'string' ? r.id.trim() : '';
+    const name = typeof r.text === 'string' ? r.text.trim() : '';
+    if (!id || !name || seen.has(id)) return null;
+    if ((r.code != null && typeof r.code !== 'string') ||
+        (r.value != null && typeof r.value !== 'string')) return null;
+    seen.add(id);
+    const rawCode = typeof r.code === 'string' ? r.code : typeof r.value === 'string' ? r.value : '';
+    out.push({
+      id, name, code: rawCode.trim() || null,
+      held: isHeldCheckstate(r.checkstate) || r.selected === true,
+    });
+  }
+  return out;
+}
+
+/** Vòng 18 S2: phía client, BFF vai-tro ok:true trả data=RoleOption[]
+ * + count=data.length; lệch shape -> null, không set trần thành
+ * danh sách rỗng/thiếu giả. */
+export function roleOptionsOf(data: unknown, count: unknown): RoleOption[] | null {
+  if (hasNonNullSecretField(data)) return null;
+  if (!Array.isArray(data)) return null;
+  if (typeof count !== 'number' || !Number.isSafeInteger(count) || count !== data.length) {
+    return null;
+  }
+  const seen = new Set<string>();
+  const out: RoleOption[] = [];
+  for (const r of data) {
+    if (!isPlainRecord(r)) return null;
+    const id = typeof r.id === 'string' ? r.id.trim() : '';
+    const name = typeof r.name === 'string' ? r.name.trim() : '';
+    const code =
+      r.code === null ? null : typeof r.code === 'string' && r.code.trim() ? r.code.trim() : undefined;
+    if (!id || !name || code === undefined || typeof r.held !== 'boolean' || seen.has(id)) return null;
+    seen.add(id);
+    out.push({ id, name, code, held: r.held });
+  }
+  return out;
+}
+
+/**
+ * Vòng 18 S2: kiểm tra tập vai trò sắp ghi TRƯỚC khi gọi backend.
+ * Service gốc UpdateUserRole (Center UserRoleAuthDmnService) lọc
+ * thầm roleId không thuộc tổ chức rồi vẫn trả thành công — gửi id
+ * lạ sẽ thành success giả và tập thật lệch ý người dùng. Vì vậy
+ * BFF chặn: id rỗng/đệm khoảng trắng, trùng, hoặc không nằm trong
+ * danh sách vai trò của tổ chức phiên đều lỗi. Tập rỗng hợp lệ
+ * (gỡ hết vai trò, đúng gốc).
+ */
+export function validateRoleAssignment(
+  roleIds: unknown,
+  options: readonly RoleOption[],
+): { ok: true; roleIds: string[] } | { ok: false; error: string } {
+  if (!Array.isArray(roleIds)) return { ok: false, error: 'Danh sách vai trò không hợp lệ' };
+  const known = new Set(options.map((o) => o.id));
+  const seen = new Set<string>();
+  for (const v of roleIds) {
+    if (typeof v !== 'string' || !v || v !== v.trim()) {
+      return { ok: false, error: 'Danh sách vai trò không hợp lệ' };
+    }
+    if (seen.has(v)) return { ok: false, error: 'Danh sách vai trò bị trùng' };
+    if (!known.has(v)) {
+      return { ok: false, error: 'Có vai trò không thuộc tổ chức hiện tại, vui lòng tải lại danh sách vai trò' };
+    }
+    seen.add(v);
+  }
+  return { ok: true, roleIds: [...seen] };
 }

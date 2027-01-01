@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
-import { heldRolesOf, type HeldRole } from '@/lib/user-roles';
+import { heldRolesOf, roleOptionsOf, type HeldRole, type RoleOption } from '@/lib/user-roles';
 
 interface DetailResponse {
   ok?: boolean;
@@ -53,8 +53,10 @@ export function languageTypeLabel(v: unknown): string {
 }
 
 /**
- * Chi tiết người dùng chỉ-đọc (dot-111 #120, MRQC — copy mẫu dot-56 #61): hồ sơ đầy đủ từ row thật qua
+ * Chi tiết người dùng (dot-111 #120, MRQC — copy mẫu dot-56 #61): hồ sơ đầy đủ từ row thật qua
  * BFF GET /api/nguoi-dung/[account]. Mục Vai trò đọc thật qua GetRoleList (dot-2026);
+ * vòng 18 S2 thêm gán/đổi vai trò (mục 35 UpdateUserRole + phần ghi mục 31)
+ * qua BFF /api/nguoi-dung/[account]/vai-tro với xác nhận hai bước.
  * Session vẫn ghi rõ chưa có dữ liệu — KHÔNG bịa session.
  */
 export function UserDetailClient({ account }: { account: string }) {
@@ -209,6 +211,8 @@ export function UserDetailClient({ account }: { account: string }) {
         </div>
       </section>
 
+      <RoleAssignSection account={account} onSaved={setRoles} />
+
       <section className="mt-6" aria-labelledby="sessions-heading">
         <h2 id="sessions-heading" className="text-lg font-semibold text-slate-900">
           Phiên đang mở
@@ -230,5 +234,173 @@ export function UserDetailClient({ account }: { account: string }) {
         </Link>
       </p>
     </div>
+  );
+}
+
+/**
+ * Vòng 18 S2 (mục 35 + phần ghi mục 31): gán/đổi vai trò ngay trong
+ * chi tiết người dùng. Danh sách vai trò của tổ chức + cờ đang giữ từ
+ * GET /api/nguoi-dung/[account]/vai-tro; lưu theo hai bước — bấm
+ * "Cập nhật vai trò" chỉ hiện tóm tắt thêm/gỡ để xác nhận, xác nhận
+ * mới POST {roleIds, confirm:true}. Mẫu 3: trắng, một xanh #003087.
+ */
+function RoleAssignSection({
+  account, onSaved,
+}: {
+  account: string;
+  onSaved: (roles: HeldRole[]) => void;
+}) {
+  const [options, setOptions] = useState<RoleOption[] | null>(null);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const seqRef = useRef(0);
+
+  const load = useCallback(async () => {
+    const seq = ++seqRef.current;
+    setOptions(null);
+    setLoadError(null);
+    setConfirming(false);
+    try {
+      const r = await fetch(`/api/nguoi-dung/${encodeURIComponent(account)}/vai-tro`, {
+        credentials: 'same-origin',
+      });
+      const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; count?: unknown; error?: string } | null;
+      if (!r.ok || body?.ok !== true) {
+        throw new Error(typeof body?.error === 'string' && body.error.trim() ? body.error.trim() : `Không tải được danh sách vai trò (HTTP ${r.status})`);
+      }
+      const data = roleOptionsOf(body.data, body.count);
+      if (!data) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
+      if (seq !== seqRef.current) return;
+      setOptions(data);
+      setChecked(new Set(data.filter((o) => o.held).map((o) => o.id)));
+    } catch (e: unknown) {
+      if (seq !== seqRef.current) return;
+      setLoadError(friendlyErrorMessage(e, 'Không tải được danh sách vai trò'));
+    }
+  }, [account]);
+
+  useEffect(() => {
+    void load();
+    return () => { seqRef.current += 1; };
+  }, [load]);
+
+  const added = (options ?? []).filter((o) => checked.has(o.id) && !o.held);
+  const removed = (options ?? []).filter((o) => !checked.has(o.id) && o.held);
+  const dirty = added.length > 0 || removed.length > 0;
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    setMsg(null);
+    try {
+      const r = await fetch(`/api/nguoi-dung/${encodeURIComponent(account)}/vai-tro`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ roleIds: [...checked], confirm: true }),
+      });
+      const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; count?: unknown; message?: string; error?: string } | null;
+      if (!r.ok || body?.ok !== true) {
+        throw new Error(typeof body?.error === 'string' && body.error.trim() ? body.error.trim() : `Không cập nhật được vai trò (HTTP ${r.status})`);
+      }
+      const held = heldRolesOf(body.data, body.count);
+      if (!held) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
+      onSaved(held);
+      setMsg(typeof body.message === 'string' && body.message.trim() ? body.message.trim() : 'Đã cập nhật vai trò người dùng');
+      await load();
+    } catch (e: unknown) {
+      setError(friendlyErrorMessage(e, 'Không cập nhật được vai trò'));
+      setConfirming(false);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const btnPrimary = 'inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 text-sm font-medium text-white hover:bg-[#00215C] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+  const btnGhost = 'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+
+  return (
+    <section className="mt-6" aria-labelledby="role-assign-heading">
+      <h2 id="role-assign-heading" className="text-lg font-semibold text-slate-900">
+        Gán vai trò
+      </h2>
+      <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-3" data-testid="nguoi-dung-role-assign">
+        {msg ? (
+          <p role="status" className="mb-3 rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800" data-testid="role-assign-msg">{msg}</p>
+        ) : null}
+        {error ? (
+          <p role="alert" className="mb-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="role-assign-error">{error}</p>
+        ) : null}
+        {loadError ? (
+          <div>
+            <p role="alert" className="text-sm text-slate-700">Chưa tải được danh sách vai trò: {loadError}</p>
+            <button type="button" className={`${btnGhost} mt-2`} onClick={() => void load()}>Thử lại</button>
+          </div>
+        ) : options === null ? (
+          <p role="status" className="text-sm text-slate-700">Đang tải danh sách vai trò…</p>
+        ) : options.length === 0 ? (
+          <p className="text-sm text-slate-700">Tổ chức hiện tại chưa có vai trò nào để gán.</p>
+        ) : (
+          <>
+            <p className="text-sm text-slate-600">
+              Chọn các vai trò người dùng sẽ giữ trong tổ chức hiện tại — đã chọn {checked.size}/{options.length}. Thay đổi có hiệu lực khi người dùng đăng nhập lại.
+            </p>
+            <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
+              {options.map((o) => (
+                <li key={o.id}>
+                  <label className="flex min-h-[44px] items-center gap-2 break-words text-sm text-slate-800">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 shrink-0 accent-[#003087]"
+                      data-testid={`role-assign-check-${o.id}`}
+                      checked={checked.has(o.id)}
+                      disabled={saving || confirming}
+                      onChange={(e) => {
+                        const next = new Set(checked);
+                        if (e.target.checked) next.add(o.id); else next.delete(o.id);
+                        setChecked(next);
+                        setMsg(null);
+                      }}
+                    />
+                    <span>{o.name}{o.code ? <span className="text-slate-500"> ({o.code})</span> : null}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {confirming ? (
+              <div className="mt-3 rounded-md border border-slate-300 bg-slate-50 px-3 py-3" data-testid="role-assign-confirm">
+                <p className="text-sm font-medium text-slate-900">Xác nhận cập nhật vai trò?</p>
+                <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
+                  {added.map((o) => <li key={`add-${o.id}`}>Gán thêm: {o.name}</li>)}
+                  {removed.map((o) => <li key={`rm-${o.id}`}>Gỡ bỏ: {o.name}</li>)}
+                </ul>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" className={btnPrimary} disabled={saving} data-testid="role-assign-confirm-save" onClick={() => void save()}>
+                    {saving ? 'Đang cập nhật…' : 'Xác nhận cập nhật'}
+                  </button>
+                  <button type="button" className={btnGhost} disabled={saving} onClick={() => setConfirming(false)}>
+                    Hủy
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className={`${btnPrimary} mt-3`}
+                disabled={!dirty || saving}
+                data-testid="role-assign-save"
+                onClick={() => { setError(null); setConfirming(true); }}
+              >
+                Cập nhật vai trò
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </section>
   );
 }
