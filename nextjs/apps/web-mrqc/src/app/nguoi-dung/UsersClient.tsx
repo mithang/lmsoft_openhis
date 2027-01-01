@@ -460,7 +460,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span className="break-words [overflow-wrap:anywhere]">
                   {lockText(r.locked)}
-                  {r.zt?.trim() ? ` (${r.zt.trim() === '1' ? 'Đang dùng' : r.zt.trim() === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {r.zt?.trim() ? ` (${r.zt.trim() === '1' ? 'Đang dùng' : r.zt.trim() === '0' ? 'Ngừng dùng' : `Mã trạng thái ${r.zt}`})` : ''}
                 </span>
               ),
             },
