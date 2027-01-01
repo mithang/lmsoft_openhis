@@ -114,7 +114,7 @@ describe('mrqc-r7-s1 danh tính phiên fail-closed', () => {
         JSON.stringify({ UserId: '   ', UserCode: '\u200b', TopOrganizeId: 'org' }),
       expire,
     };
-    expect(await validateSsoToken('token-r7s1', blankClient)).toBeNull();
+    expect(await validateSsoToken('22222222-3333-4444-8555-666666666666', blankClient)).toBeNull();
     expect(expire).not.toHaveBeenCalled();
 
     const realClient = {
@@ -128,7 +128,7 @@ describe('mrqc-r7-s1 danh tính phiên fail-closed', () => {
         }),
       expire,
     };
-    const operator = await validateSsoToken('token-r7s1', realClient);
+    const operator = await validateSsoToken('22222222-3333-4444-8555-666666666666', realClient);
     expect(operator?.userCode).toBe('000000');
     expect(operator?.isHospAdministrator).toBe(false);
     expect(operator?.roleIdList).toEqual([]);

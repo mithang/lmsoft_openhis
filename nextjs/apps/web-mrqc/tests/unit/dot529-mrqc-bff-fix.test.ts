@@ -116,7 +116,7 @@ describe('dot529 normalizeOperator strip token/access_token', () => {
 
   it('validateSsoToken (fake Redis) trả operator đã strip, flow adopt không đổi', async () => {
     const expire = vi.fn().mockResolvedValue(1);
-    const op = await validateSsoToken('tok-1', {
+    const op = await validateSsoToken('88888888-9999-4aaa-8bbb-cccccccccccc', {
       get: vi.fn().mockResolvedValue(JSON.stringify(rawWithTokens)),
       expire,
     });

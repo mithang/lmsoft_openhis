@@ -62,7 +62,7 @@ describe('mrqc-r17-s1 rygh bẩn ký tự vô hình giữa chuỗi: chốt mint/
       },
     };
     await expect(
-      validateSsoToken('token-r17', fakeRedis as never),
+      validateSsoToken('44444444-5555-4666-8777-888888888888', fakeRedis as never),
     ).resolves.toBeNull();
     expect(expireCalls).toBe(0);
   });
