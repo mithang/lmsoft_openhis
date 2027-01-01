@@ -1013,6 +1013,33 @@ summary {
   div.h-2 {
     outline: 1px solid var(--his-mau3-control-border);
   }
+  /* Vòng 59 S5: residual của vòng 58 ở chế độ này — năm chỗ
+     nhãn bọc ô kiểm không mang cursor-pointer (ba nhãn tùy chọn
+     và nhãn người dùng trong cây của UserSelectorClient, nhãn
+     vai trò của UserDetailClient) vòng 58 mới phủ viền
+     hover/focus Highlight ở forced-colors, vòng 57 phủ viền
+     :active khi chạm; ở prefers-contrast nhãn không mang
+     utility hover nền như nút/liên kết nên rê chuột vào cả dòng
+     44px bấm được không đổi gì, focus bàn phím chỉ sáng viền
+     4px trên ô kiểm con 20px. Viền hover 2px và viền focus 4px
+     vẽ vào trong nhãn theo token xanh mẫu 3, cùng selector loại
+     trừ nhãn cursor-pointer và ô khóa aria-disabled/disabled
+     như vòng 57/58, focus đứng sau hover nên lúc vừa focus vừa
+     rê chuột viền focus thắng. Khối forced-colors đứng sau khối
+     này với cùng selector nên khi cả hai cùng bật viền
+     Highlight vòng 58 vẫn thắng; khối hover-none vòng 15/58
+     đứng sau cả hai nên máy chỉ chạm không dính viền hover mới,
+     viền :active vòng 57 vẫn thắng lúc ngón tay đang giữ. Ô
+     khóa aria-disabled vẫn Tab tới được nên giữ viền focus của
+     chính ô kiểm, chỉ nhãn không sáng như dòng bấm được. */
+  label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled)):hover {
+    outline: 2px solid var(--his-mau3-blue);
+    outline-offset: -2px;
+  }
+  label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled):focus-visible) {
+    outline: 4px solid var(--his-mau3-blue);
+    outline-offset: -4px;
+  }
 }
 
 /* Giảm chuyển động theo cài đặt hệ điều hành: gần như tắt hẳn
