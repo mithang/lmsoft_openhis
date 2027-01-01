@@ -223,7 +223,6 @@ export function UserSelectorClient({
             autoComplete="off"
             enterKeyHint="search"
             type="search"
-            enterKeyHint="search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: Nguyễn Văn An hoặc BS01"
