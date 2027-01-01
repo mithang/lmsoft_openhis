@@ -260,12 +260,12 @@ export function BllxTree() {
                       setSelectedType(selectedType === node.type ? null : node.type);
                       setSelectedTemplate(null);
                     }}
-                    className="min-h-[44px] text-left text-base font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="min-h-[44px] min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-left text-base font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {/* dot-1969: tên loại trắng hiện '—' dù mã loại có sẵn. */}
                     {fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}
                   </button>
-                  <span className="text-sm text-slate-600">
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
                     Mã loại {fmt(node.type.Bllx)} ·{' '}
                     {q !== ''
                       ? `${node.templates.length}/${node.totalTemplates} mẫu khớp tìm kiếm`
@@ -289,7 +289,7 @@ export function BllxTree() {
                               setSelectedTemplate(selectedTemplate === tpl ? null : tpl);
                               setSelectedType(null);
                             }}
-                            className="min-h-[44px] text-left text-sm text-slate-800 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                            className="min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] text-left text-sm text-slate-800 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                           >
                             <span aria-hidden="true">↳ </span>{fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} ({fmt(tpl.Mbbm)})
                           </button>
@@ -328,7 +328,7 @@ export function BllxTree() {
                       setSelectedTemplate(selectedTemplate === tpl ? null : tpl);
                       setSelectedType(null);
                     }}
-                    className="min-h-[44px] text-left text-sm text-amber-900 underline decoration-amber-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] text-left text-sm text-amber-900 underline decoration-amber-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     <span aria-hidden="true">↳ </span>{fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} ({fmt(tpl.Mbbm)})
                   </button>
@@ -347,9 +347,10 @@ export function BllxTree() {
           className="mt-4 rounded-md border border-slate-200 bg-white p-4"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 id="mrqc-bllx-detail-heading" className="text-lg font-semibold text-slate-900">{selected.title}</h2>
+            <h2 id="mrqc-bllx-detail-heading" className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">{selected.title}</h2>
             <AppButton
               variant="secondary"
+              className="shrink-0"
               aria-label={`Đóng ${selected.title.toLowerCase()}`}
               onClick={() => {
                 setSelectedType(null);
@@ -362,9 +363,9 @@ export function BllxTree() {
           </div>
           <dl className="mt-3 grid gap-2 md:grid-cols-2">
             {selected.rows.map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
+              <div key={label} className="flex min-w-0 flex-col gap-0.5 border-b border-slate-100 pb-2">
                 <dt className="text-sm font-semibold uppercase tracking-wide text-slate-500">{label}</dt>
-                <dd className="break-words text-sm text-slate-800">
+                <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-800">
                   {value === '—' ? (
                       <>
                         <span aria-hidden="true">—</span>

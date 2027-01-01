@@ -489,16 +489,16 @@ export function ManageBrowse({
           className="mt-4 rounded-md border border-slate-200 bg-white p-4"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">Chi tiết</h2>
-            <AppButton variant="secondary" aria-label={`Đóng chi tiết dòng đã chọn trong ${caption}`} onClick={() => { setSelected(null); detailTriggerRef.current?.focus(); }}>
+            <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">Chi tiết</h2>
+            <AppButton variant="secondary" className="shrink-0" aria-label={`Đóng chi tiết dòng đã chọn trong ${caption}`} onClick={() => { setSelected(null); detailTriggerRef.current?.focus(); }}>
               Đóng
             </AppButton>
           </div>
           <dl className="mt-3 grid gap-2 md:grid-cols-2">
             {details.map((d) => (
-              <div key={d.key} className="flex flex-col gap-0.5 border-b border-slate-100 pb-2">
+              <div key={d.key} className="flex min-w-0 flex-col gap-0.5 border-b border-slate-100 pb-2">
                 <dt className="text-sm font-semibold uppercase tracking-wide text-slate-500">{d.label}</dt>
-                <dd className="break-words text-sm text-slate-800">{cellValueNode(cellText(selected, d))}</dd>
+                <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-800">{cellValueNode(cellText(selected, d))}</dd>
               </div>
             ))}
           </dl>

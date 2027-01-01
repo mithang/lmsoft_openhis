@@ -68,35 +68,37 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
       className="mt-6 rounded-md border border-slate-200 bg-white"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-        <h2 className="text-lg font-semibold text-[#003087]">
+        <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-[#003087]">
           Toàn văn hồ sơ{data?.meta.blmc ? `: ${data.meta.blmc}` : ''}
         </h2>
         <button
           type="button"
-          className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-[#003087] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] print:hidden"
+          className="inline-flex min-h-[44px] shrink-0 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-[#003087] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] print:hidden"
           aria-label="In toàn văn hồ sơ"
           onClick={() => window.print()}
         >
           In hồ sơ
         </button>
       </div>
+      {/* Vòng 21 S2: ô meta min-w-0 + dd bẻ chuỗi liền, giá trị dài
+          không khoảng trắng không tràn ngang mobile. */}
       {data ? (
         <dl className="grid gap-2 border-b border-slate-100 px-4 py-3 text-sm md:grid-cols-4">
-          <div>
+          <div className="min-w-0">
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Số nhập viện</dt>
-            <dd className="text-slate-800">{data.meta.zyh || zyh}</dd>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{data.meta.zyh || zyh}</dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Mã loại mẫu</dt>
-            <dd className="text-slate-800">{data.meta.bllx || bllx || '—'}</dd>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{data.meta.bllx || bllx || '—'}</dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Người lập</dt>
-            <dd className="text-slate-800">{data.meta.ysxm || '—'}</dd>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{data.meta.ysxm || '—'}</dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Ngày lập</dt>
-            <dd className="text-slate-800">{data.meta.blrq || '—'}</dd>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{data.meta.blrq || '—'}</dd>
           </div>
         </dl>
       ) : null}
