@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { hasNonNullSecretField } from './strip-payload';
+import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
 
 /**
  * mrqc r5 s4 — chặn field bí mật non-null mọi cấp, fail-closed,
@@ -37,9 +37,14 @@ export function rejectSecretFields<S extends z.ZodTypeAny>(
   // là pipe kiểm input gốc rồi mới parse bằng schema thật.
   // mrqc r11 s4: kiểm lại OUTPUT sau parse — getter đổi giá trị
   // giữa lần kiểm input (thấy null/lành tính) và lần zod đọc để
-  // passthrough (lấy bí mật) từng lọt vào output; bí mật chỉ lộ
-  // khi nằm trong output nên quét output cùng allowTopKeys đóng
-  // đường lật giá trị mà không đổi hợp đồng field khai báo.
+  // passthrough (lấy bí mật) từng lọt vào output.
+  // mrqc r12 s4: kiểm output chưa đủ với Proxy get-trap đếm lần
+  // đọc (lành tính suốt guard/zod/guard-output, lộ bí mật khi
+  // consumer đọc sau) — output được chốt snapshot dữ liệu đọc một
+  // lần mỗi key rồi mới kiểm bản snapshot cùng allowTopKeys;
+  // snapshot lỗi (Proxy revoked/bọc built-in, lồng quá sâu) là
+  // lỗi tường minh fail-closed, consumer không còn giữ tham
+  // chiếu proxy/getter gốc.
   const issue = (ctx: z.RefinementCtx) => {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -52,6 +57,14 @@ export function rejectSecretFields<S extends z.ZodTypeAny>(
       if (hasNonNullSecretField(v, allowTopKeys)) issue(ctx);
     })
     .pipe(schema)
+    .transform((v, ctx) => {
+      try {
+        return snapshotPayloadValue(v);
+      } catch {
+        issue(ctx);
+        return z.NEVER;
+      }
+    })
     .superRefine((v, ctx) => {
       if (hasNonNullSecretField(v, allowTopKeys)) issue(ctx);
     }) as unknown as S;
