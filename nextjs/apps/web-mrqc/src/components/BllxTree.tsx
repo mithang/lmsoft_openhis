@@ -220,7 +220,9 @@ export function BllxTree() {
       </p>
 
       {visibleNodes.length === 0 && visibleUnmatched.length === 0 ? (
-        <p className="rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-700" role="status">
+        // MRQC r40 S2: khung rỗng chèn nguyên từ khóa tìm kiếm —
+        // bẻ chuỗi liền như dòng đếm vòng 38, không tràn mobile.
+        <p className="min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-700" role="status">
           {q !== ''
             ? `Không có mẫu bệnh án nào khớp từ khóa “${query.trim()}” trong dữ liệu đã tải (kể cả mẫu chưa ghép được vào loại).`
             : tree.counts.types === 0 && totalTemplates === 0
