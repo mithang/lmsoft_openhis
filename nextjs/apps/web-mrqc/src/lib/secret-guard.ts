@@ -91,6 +91,14 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * thành chuỗi rỗng rồi lọt qua; metadata 密码长度/令牌类型,
  * khóa nghiệp vụ 姓名/科室 và []/0/null/false giữ nguyên,
  * schema ở đây tự hưởng như trên.
+ *
+ * mrqc r28 s4: họ JWK/JWKS/COSE_Key — thành viên khóa riêng
+ * tên một ký tự (d/p/q/dp/dq/qi/k/oth/priv) nay fail-closed
+ * theo ngữ cảnh kty/hình dạng JWK mạnh/nhãn COSE trong
+ * strip-payload.ts; JWK công khai, d/p/q nghiệp vụ ngoài ngữ
+ * cảnh, GetAppToken Token JWT, lưới người dùng limit=100,
+ * nhật ký lành tính và []/0/null/false giữ nguyên, schema ở
+ * đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
