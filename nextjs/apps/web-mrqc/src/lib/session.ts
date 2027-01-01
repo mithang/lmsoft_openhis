@@ -143,6 +143,13 @@ import type { OperatorModel } from '@his-next/shared-types';
  * cloneOperatorValue bỏ mọi khóa chứa mảnh bí mật theo
  * SECRET_KEY_PARTS dùng chung với strip-payload ở mọi cấp
  * lồng; trường nghiệp vụ/passthrough thật giữ nguyên.
+ *
+ * Vòng 26 S1: secret đủ 32 ký tự nhưng entropy thấp (một ký
+ * tự/mẫu ngắn lặp cho đủ dài, từ yếu lặp) không còn là secret
+ * mạnh — trước đây qua fail-closed production và ký cookie
+ * bằng secret đoán được qua oracle brute-force offline, giả
+ * được chữ ký cho id phiên lộ. Nay strongSessionSecret còn
+ * đòi ít nhất 8 ký tự khác nhau và không lặp mẫu <= 16 ký tự.
  */
 import { SESSION_COOKIE } from './cookies';
 import { normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
@@ -210,7 +217,19 @@ function isProductionEnv(): boolean {
   return folded === 'production';
 }
 
-/** Secret đủ mạnh để ký cookie / bật signed-only (>=32, không dev). */
+/**
+ * Secret đủ mạnh để ký cookie / bật signed-only (>=32, không dev).
+ * Vòng 26 S1: đủ dài chưa đủ mạnh — một ký tự lặp 32 lần, mẫu
+ * ngắn lặp cho đủ dài ('0123456789abcdef' x2, 'Password123!' x3)
+ * hay từ yếu lặp ('password' x4) trước đây qua chốt này và ký
+ * cookie ở production, trong khi chữ ký HMAC là oracle
+ * brute-force offline đúng như lý do vòng 1 không ký bằng mặc
+ * định dev: đoán được secret yếu từ một cookie ký của chính
+ * mình rồi giả chữ ký cho id phiên lộ từ log/cache. Nay secret
+ * mạnh còn phải có ít nhất 8 ký tự khác nhau và không phải một
+ * mẫu ngắn (<= 16 ký tự) lặp lại; secret ngẫu nhiên hex/base64
+ * hay cụm mật khẩu thật không chạm hai chốt này.
+ */
 function strongSessionSecret(): string | null {
   const secret = process.env.BFF_SESSION_SECRET?.trim() ?? '';
   if (secret.length < BFF_SESSION_SECRET_MIN_LENGTH) return null;
@@ -218,6 +237,12 @@ function strongSessionSecret(): string | null {
   // chuẩn hóa bỏ mọi ký tự không phải chữ-số rồi tìm mẫu mặc định.
   const normalized = secret.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (normalized.includes('devonlychangeme')) return null;
+  const chars = [...secret];
+  if (new Set(chars).size < 8) return null;
+  const maxPeriod = Math.min(16, Math.floor(chars.length / 2));
+  for (let period = 1; period <= maxPeriod; period++) {
+    if (chars.every((ch, i) => ch === chars[i % period])) return null;
+  }
   return secret;
 }
 
@@ -226,7 +251,8 @@ export function productionSessionSecretError(): string | null {
   if (!isProductionEnv() || strongSessionSecret()) return null;
   return (
     'Thiếu cấu hình BFF_SESSION_SECRET riêng cho môi trường vận hành thật ' +
-    `(tối thiểu ${BFF_SESSION_SECRET_MIN_LENGTH} ký tự, không dùng giá trị mặc định phát triển)`
+    `(tối thiểu ${BFF_SESSION_SECRET_MIN_LENGTH} ký tự, không dùng giá trị mặc định phát triển, ` +
+    'không lặp một mẫu ngắn cho đủ dài)'
   );
 }
 
