@@ -196,11 +196,12 @@ function GridChrome<T>({
             description={`${error} Danh sách trống ở đây không có nghĩa là chưa có dữ liệu; thử lại sẽ tải đúng từ khóa và trang của lần yêu cầu trước.`}
             onRetry={() => void load()}
           />
-          {loading ? (
-            <p role="status" className="pb-4 text-center text-sm text-slate-600">
-              Đang tải lại {gridLabel}…
-            </p>
-          ) : null}
+          {/* MRQC r47 S3: vùng status luôn mounted trong khối
+              lỗi, trống sr-only — trước đây chỉ mount kèm chữ
+              khi bắt đầu thử lại nên không thông báo tin cậy. */}
+          <p role="status" className={loading ? 'pb-4 text-center text-sm text-slate-600' : 'sr-only'}>
+            {loading ? <>Đang tải lại {gridLabel}…</> : ''}
+          </p>
         </div>
       ) : !grid ? (
         <div data-testid={`${testId}-loading`}>
@@ -208,11 +209,11 @@ function GridChrome<T>({
         </div>
       ) : (
         <div ref={gridRef}>
-          {loading ? (
-            <p className="mb-2 text-sm text-slate-600" role="status" data-testid={`${testId}-reloading`}>
-              Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.
-            </p>
-          ) : null}
+          {/* MRQC r47 S3: vùng status luôn mounted trong lưới,
+              trống sr-only như dòng trong khối lỗi ở trên. */}
+          <p className={loading ? 'mb-2 text-sm text-slate-600' : 'sr-only'} role="status" data-testid={`${testId}-reloading`}>
+            {loading ? 'Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.' : ''}
+          </p>
           {/* MRQC r30 S3: aria-busy khi đang tải lại như hai dòng
               đếm TinNhanClient vòng 29 — dòng đếm đổi chữ hai lần
               (ghi chú đang tải rồi số/trang mới), chỉ thông báo

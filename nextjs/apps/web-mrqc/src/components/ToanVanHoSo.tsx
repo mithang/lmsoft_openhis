@@ -180,6 +180,15 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
         </dl>
       ) : null}
       <div className="px-4 py-4">
+        {/* MRQC r47 S3: vùng status văn bản rỗng luôn mounted,
+            trống sr-only — trước đây là nhánh điều kiện mount
+            kèm chữ khi tải xong nên không thông báo tin cậy;
+            chỉ hiện chữ khi không lỗi/không đang tải và toàn
+            văn thật sự rỗng, giữ thứ tự ưu tiên lỗi > tải > rỗng
+            như nhánh cũ. */}
+        <p className={!error && !loading && data && isEmptyRecordHtml(data.html) ? 'text-sm text-slate-600' : 'sr-only'} role="status">
+          {!error && !loading && data && isEmptyRecordHtml(data.html) ? 'Văn bản hồ sơ này không có nội dung hiển thị được. Nếu cần kiểm tra bản gốc, vui lòng liên hệ quản trị hệ thống.' : ''}
+        </p>
         {error ? (
           // MRQC r28 S3: khối lỗi render trước nhánh loading để còn
           // mounted suốt lúc thử lại (nút Thử lại đang focus không
@@ -190,20 +199,16 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
               description={error}
               onRetry={() => void load()}
             />
-            {loading ? (
-              <p role="status" className="pb-4 text-center text-sm text-slate-600">
-                Đang tải lại toàn văn hồ sơ…
-              </p>
-            ) : null}
+            {/* MRQC r47 S3: vùng status luôn mounted trong khối
+                lỗi, trống sr-only — trước đây chỉ mount kèm chữ
+                khi bắt đầu thử lại. */}
+            <p role="status" className={loading ? 'pb-4 text-center text-sm text-slate-600' : 'sr-only'}>
+              {loading ? 'Đang tải lại toàn văn hồ sơ…' : ''}
+            </p>
           </div>
         ) : loading ? (
           <LoadingState label="Đang tải toàn văn hồ sơ…" />
-        ) : data && isEmptyRecordHtml(data.html) ? (
-          <p className="text-sm text-slate-600" role="status">
-            Văn bản hồ sơ này không có nội dung hiển thị được. Nếu cần kiểm tra bản gốc, vui lòng
-            liên hệ quản trị hệ thống.
-          </p>
-        ) : data ? (
+        ) : data && !isEmptyRecordHtml(data.html) ? (
           <div
             ref={contentRef}
             // MRQC r21 S3: vùng cuộn ngang (bảng văn bản rộng) phải
