@@ -42,6 +42,10 @@ export function UserSelectorClient({
   const [isExpand, setIsExpand] = useState(true);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
+  // MRQC r58 S3: số thứ tự lần xác nhận thành công — chữ vùng
+  // status kết quả kèm số này (sr-only) để xác nhận lại cùng
+  // lựa chọn vẫn đổi nội dung vùng sống và thông báo lại.
+  const [resultSeq, setResultSeq] = useState(0);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   // Vòng 22 S3 (a11y): đích trả focus khi nút "Bỏ chọn" đang
@@ -187,11 +191,21 @@ export function UserSelectorClient({
     }
     setCopied(false);
     setCopyError(false);
-    setResult(err ? null : selectorResultText(flat, checked, callbackType));
+    if (err) setResult(null);
+    else {
+      setResult(selectorResultText(flat, checked, callbackType));
+      setResultSeq((n) => n + 1);
+    }
   };
 
   const copyResult = async () => {
     if (result === null) return;
+    // MRQC r58 S3: xóa trạng thái sao chép cũ ngay lúc bắt đầu
+    // — bấm Sao chép lần hai khi chữ "Đã sao chép."/lỗi chưa
+    // đổi thì vùng sống không đổi nội dung, trình đọc màn hình
+    // không thông báo lại kết quả lần sao chép này.
+    setCopied(false);
+    setCopyError(false);
     try {
       await navigator.clipboard.writeText(result);
       setCopied(true);
@@ -368,6 +382,14 @@ export function UserSelectorClient({
           {acceptError ?? ''}
         </p>
       </div>
+
+      {/* MRQC r58 S3: vùng status kết quả LUÔN mounted, trống
+          sr-only — khối kết quả bên dưới chỉ mount kèm nội
+          dung khi xác nhận thành công nên trình đọc màn hình
+          không được thông báo kết quả đã xuất hiện. */}
+      <p className="sr-only" role="status" data-testid="selector-result-status">
+        {result !== null ? `Đã tạo kết quả lựa chọn cho ${selected.length} người dùng (lần xác nhận thứ ${resultSeq}). Kết quả nằm dưới nút Xác nhận lựa chọn, kèm nút Sao chép kết quả.` : ''}
+      </p>
 
       {result !== null ? (
         <div className="mt-4 min-w-0 max-w-full" data-testid="selector-result">
