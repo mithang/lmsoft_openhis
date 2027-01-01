@@ -415,10 +415,26 @@ export function SysUserSvcPageSchema(offset: number, limit: number) {
   );
 }
 
-let _client: ApiClient | null = null;
+let _client: { baseUrl: string; api: ApiClient } | null = null;
 export function baseApi(): ApiClient {
-  _client ??= new ApiClient({ baseUrl: baseApiUrl(), timeoutMs: 15000, maxRetries: 1 });
-  return _client;
+  // Vòng 55 S1 (residual vòng 52): ApiClient khóa theo
+  // BASE_API_URL hiện tại như client AuthCenter vòng 42 và
+  // Redis SSO vòng 52 — singleton `??=` cũ giữ baseUrl lần đầu
+  // nên đổi host BaseAPI trong lúc tiến trình còn chạy thì mọi
+  // gọi vẫn đi host cũ (gồm CheckPwd mang MD5 mật khẩu và các
+  // gọi kèm JWT dịch vụ/JWT user thật), gỡ hẳn BASE_API_URL
+  // cũng không fail-closed vì đường cache-hit không đọc env.
+  // Nay đọc cấu hình trước khi xét client đã tạo (thiếu thì
+  // baseApiUrl() ném, fail-closed); đổi host thì tạo client
+  // mới, cùng host dùng lại một client.
+  const baseUrl = baseApiUrl();
+  if (_client?.baseUrl !== baseUrl) {
+    _client = {
+      baseUrl,
+      api: new ApiClient({ baseUrl, timeoutMs: 15000, maxRetries: 1 }),
+    };
+  }
+  return _client.api;
 }
 
 /**
