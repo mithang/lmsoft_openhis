@@ -421,6 +421,17 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GUID, GetAppToken Token JWT, lưới người dùng limit=100,
  * nhật ký lành tính và []/0/null/false giữ nguyên, schema ở
  * đây tự hưởng như trên.
+ *
+ * mrqc r60 s4: khóa bí mật Stellar StrKey trần (secret seed
+ * 56 ký tự base32, byte phiên bản 0x90 nên bắt đầu S+A–D,
+ * payload 32 byte + CRC16-XModem) nay fail-closed theo đặc
+ * tả StrKey trong strip-payload.ts, kể cả hoa/thường, nhóm
+ * khoảng trắng/gạch, zero-width/fullwidth; khóa công khai
+ * G... hợp lệ, phiên bản khác 0x90, sai CRC, payload toàn
+ * 0/placeholder, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
