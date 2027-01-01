@@ -49,6 +49,10 @@ function text(v: unknown): string {
 // MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
 // "gạch ngang" hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc,
 // như cellValueNode của ManageBrowse (vòng 4).
+// MRQC r37 S2: giá trị thật bọc span bẻ chuỗi liền như ManageBrowse
+// vòng 29 — trước đây trả chuỗi thô vào AppTable (ô td dùng chung
+// không có lớp bẻ chuỗi), tài khoản/mô tả chuỗi liền dài ép cột,
+// đẩy cột còn lại ra ngoài màn mobile.
 function cellValueNode(s: string) {
   return s === '—' ? (
     <>
@@ -56,7 +60,7 @@ function cellValueNode(s: string) {
       <span className="sr-only">Không có dữ liệu</span>
     </>
   ) : (
-    s
+    <span className="break-words [overflow-wrap:anywhere]">{s}</span>
   );
 }
 
