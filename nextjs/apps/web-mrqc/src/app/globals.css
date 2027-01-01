@@ -860,6 +860,25 @@ summary {
     outline: 2px dashed currentColor;
     outline-offset: -2px;
   }
+  /* Vòng 48 S5: ô kiểm vai trò bị khóa bằng aria-disabled
+     (UserDetailClient khi đang lưu/xác nhận) được vòng 27 trả
+     accent-color về token chữ phụ để khác ô bấm được, nhưng ở
+     chế độ này token chữ phụ đã nâng lên mức chữ chính ở đầu
+     khối nên dấu tích ô khóa gần đen, đậm hơn cả xanh mẫu 3 của
+     ô bấm được, nhãn đi kèm vẫn chữ chính đầy đủ — ô khóa trông
+     mạnh hơn ô thường, chỉ còn cursor not-allowed khi rê chuột;
+     forced-colors đã có GrayText nên không mắc cảnh này. Viền
+     đứt nét theo màu chữ của chính ô làm dấu hiệu hình dạng như
+     nút khóa ở trên, tách ra ngoài 2px vì hộp ô kiểm chỉ 20px
+     (vẽ vào trong như nút sẽ đè mặt hộp/dấu tích), nhãn chạm
+     44px và khoảng gap-2 quanh ô đủ chỗ cho viền. Loại trừ lúc
+     focus bàn phím để viền focus liền 4px vòng 8 giữ nguyên;
+     bật kèm forced-colors thì currentColor là GrayText của danh
+     sách khóa nên viền vẫn theo màu hệ thống. */
+  input[type='checkbox'][aria-disabled='true']:not(:focus-visible) {
+    outline: 2px dashed currentColor;
+    outline-offset: 2px;
+  }
   [class*='D0D7DE'] {
     border-top-color: var(--his-mau3-control-border);
     border-right-color: var(--his-mau3-control-border);
