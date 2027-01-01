@@ -6,9 +6,11 @@ import { hasUnexpectedBody } from '@/lib/request-body';
 import { normalizedIdentityText } from '@/lib/user-token';
 import {
   getRecordContent,
+  normalizeRecordContentQuery,
   recordContentErrorMessage,
   recordMetaDateText,
   recordMetaText,
+  resolveRecordContentIdentity,
   sanitizeRecordHtml,
 } from '@/lib/emr-record-content';
 
@@ -49,11 +51,23 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) {
     return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
+  // Vòng 21 S1: chuẩn hóa tham số cùng luật danh tính (gỡ kẹp vô
+  // hình hai đầu, bẩn giữa chuỗi thành rỗng) — blid/zyh rỗng sau
+  // chuẩn hóa là 400 rõ, không gửi mã lookalike xuống EMR.API để
+  // nhận "Không tìm thấy bệnh án." giả; bllx rỗng để backend lùi
+  // loại mẫu thật của quan hệ hồ sơ.
+  const query = normalizeRecordContentQuery(parsed.data);
+  if (!query.blid || !query.zyh) {
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
+  }
   try {
-    const userCode = (operator.userCode ?? operator.rygh ?? '').trim();
     // Vòng 20 S1: thiếu mã người dùng trong phiên là lỗi rõ, không
     // gửi identity rỗng xuống EMR.API để nhận lỗi khó hiểu.
-    if (!userCode) throw new Error('Phiên đăng nhập thiếu mã người dùng');
+    // Vòng 21 S1: identity chuẩn hóa + fallback hai chiều như tổ
+    // chức (userCode trắng không chặn rygh thật, rygh trắng lùi
+    // userCode, không gửi mã kẹp/bẩn ký tự vô hình).
+    const identity = resolveRecordContentIdentity(operator);
+    if (!identity) throw new Error('Phiên đăng nhập thiếu mã người dùng');
     // Vòng 19 S2: tổ chức phải từ phiên (chuẩn hóa như clients-data
     // vòng 18) — thiếu/trắng thì lỗi rõ, không fallback lặng sang
     // tổ chức demo để đọc hồ sơ của tổ chức khác.
@@ -61,11 +75,7 @@ export async function GET(req: NextRequest) {
       normalizedIdentityText(operator.topOrganizeId) ||
       normalizedIdentityText(operator.organizeId);
     if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
-    const data = await getRecordContent(
-      parsed.data,
-      { userCode, rygh: (operator.rygh ?? userCode).trim() },
-      organizeId,
-    );
+    const data = await getRecordContent(query, identity, organizeId);
     const meta = data.meta as Record<string, unknown>;
     // Vòng 20 S1: meta rỗng/toàn khoảng trắng thành null (giao diện
     // fallback thay vì ô trống); ngày lập ISO hiện dd/MM/yyyy HH:mm.
