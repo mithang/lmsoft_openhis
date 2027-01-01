@@ -1397,14 +1397,35 @@ summary {
      của chính thẻ (thẻ đang chọn là HighlightText trên Highlight).
      Hàng bảng bấm được (SysConfigClient) và nhãn ô kiểm
      (DonXinClient) mất nền hover như liên kết/nút vòng 10 nên
-     cũng viền Highlight vẽ vào trong làm dấu hiệu rê chuột. */
+     cũng viền Highlight vẽ vào trong làm dấu hiệu rê chuột.
+     Vòng 58 S5: residual của quy tắc này với vòng 57 — năm chỗ
+     nhãn bọc ô kiểm không mang cursor-pointer (ba nhãn tùy chọn
+     và nhãn người dùng trong cây của UserSelectorClient, nhãn
+     vai trò của UserDetailClient) vòng 57 mới phủ viền :active
+     khi chạm, ở chế độ này rê chuột vào cả dòng 44px bấm được
+     vẫn không có dấu hiệu nào như nhãn DonXin. Thêm đúng các
+     nhãn đó vào cùng quy tắc, loại trừ nhãn cursor-pointer đã
+     có viền và ô khóa aria-disabled/disabled như vòng 57. */
   [role='tab'] {
     border: 1px solid currentColor;
   }
+  label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled)):hover,
   tr.cursor-pointer:hover,
   label.cursor-pointer:hover {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+  /* Vòng 58 S5: cùng các nhãn trên, focus bàn phím chỉ sáng
+     viền Highlight trên ô kiểm con 20px trong khi cả dòng là
+     đích bấm; viền 3px vẽ vào trong nhãn khi ô kiểm con
+     focus-visible, đứng sau quy tắc hover nên lúc vừa focus vừa
+     rê chuột viền focus thắng viền hover 2px. Ô khóa
+     aria-disabled vẫn Tab tới được để kiểm chứng trạng thái
+     nên giữ viền focus của chính ô kiểm, chỉ nhãn không sáng
+     như dòng bấm được. */
+  label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled):focus-visible) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
   }
   /* Vòng 34 S5: viền hover Highlight vòng 10 áp cho mọi
      button:hover kể cả nút khóa aria-disabled (phân trang ở
@@ -1473,6 +1494,13 @@ summary {
   /* Vòng 19 S5b: khung cây overflow-auto vòng 18 lùi đủ 4px khi
      cả hai chế độ cùng bật như khung cuộn ngang ở trên. */
   .overflow-auto :focus-visible:focus-visible {
+    outline-offset: -4px;
+  }
+  /* Vòng 58 S5: viền focus nhãn ô kiểm vòng 58 cũng dày 4px
+     khi cả hai chế độ cùng bật như viền focus ở trên, lùi vào
+     trong đủ 4px để không bị mép khung cuộn cắt. */
+  label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled):focus-visible) {
+    outline-width: 4px;
     outline-offset: -4px;
   }
   /* Vòng 14 S5: selector trần ở đây (0,2,0) thua selector có
@@ -1553,6 +1581,13 @@ summary {
   .hover\:text-slate-200:hover {
     color: var(--his-mau3-surface);
   }
+  /* Vòng 58 S5: viền hover Highlight của nhãn ô kiểm không
+     cursor-pointer ở forced-colors cũng không dính sau chạm như
+     các viền hover vòng 10/11 ở danh sách này; selector cùng độ
+     ưu tiên và khối này đứng sau khối forced-colors nên thắng,
+     quy tắc :active vòng 57 đứng sau nên lúc ngón tay đang giữ
+     viền chạm vẫn hiện. */
+  label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled)):hover,
   a:hover,
   button:hover,
   summary:hover,
