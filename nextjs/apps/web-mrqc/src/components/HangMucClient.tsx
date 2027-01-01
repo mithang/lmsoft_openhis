@@ -23,6 +23,15 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r45 S2: tên trong nhãn dropdown loại mẫu — rỗng/toàn
+// khoảng trắng/sai kiểu hiện fallback tiếng Việt có dấu thay
+// vì "—"/mã thô trần, tên đệm khoảng trắng (cột char) trim
+// trước khi hiện để nhãn ô chọn không dài đệm trên mobile.
+function nameLabel(v: unknown, fallback: string): string {
+  const text = fmt(v);
+  return text === '—' ? fallback : text.trim();
+}
+
 interface TypeOption {
   value: string;
   label: string;
@@ -116,12 +125,12 @@ export function HangMucClient() {
       const opts: TypeOption[] = [];
       for (const t of typeRows) {
         const id = trimmedCode(t.Id); // dot-2053
-        if (id) opts.push({ value: id, label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
+        if (id) opts.push({ value: id, label: `${nameLabel(t.Bllxmc, '(không rõ tên loại mẫu)')} (${trimmedCode(firstNonBlank(t.Bllx, t.Id))})` });
       }
       for (const t of templateRows) {
         // dot-1960: Id trắng chặn MbId thật qua ??, mẫu mất khỏi dropdown.
         const id = firstNonBlank(t.Id, t.MbId);
-        if (trimmedCode(id)) opts.push({ value: trimmedCode(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` }); // dot-2053
+        if (trimmedCode(id)) opts.push({ value: trimmedCode(id), label: `Mẫu: ${nameLabel(firstNonBlank(t.Blmc, t.Mbmc), `(không rõ tên mẫu, mã ${trimmedCode(id)})`)}` }); // dot-2053
       }
       // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
       // trùng nhau thành option trùng; BFF hang-muc trim blmbId/BlmbId).
@@ -250,7 +259,7 @@ export function HangMucClient() {
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
       if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Lưu hạng mục thất bại');
-      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu hạng mục'} (loại mẫu ${saveBlmbId})`);
+      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu hạng mục'} (loại mẫu ${trimmedCode(saveBlmbId)})`);
       setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
       await load(saveBlmbId);
       messageRef.current?.focus();
@@ -325,7 +334,8 @@ export function HangMucClient() {
           Hoặc nhập mã loại mẫu trực tiếp
           <input name="blmbIdDirect" autoComplete="off" enterKeyHint="search" value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
         </label>
-        <div>
+        {/* MRQC r45 S2: khối bọc nút co theo bề ngang mobile như ChamDiemClient r31. */}
+        <div className="min-w-0 max-w-full">
           <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
             {loading ? 'Đang xử lý…' : 'Tải hạng mục'}
           </AppButton>
@@ -341,7 +351,7 @@ export function HangMucClient() {
       ) : null}
       {/* MRQC r35 S3: vùng sống luôn mounted, trống sr-only. */}
       <p className={loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800' : 'sr-only'} role="status">
-        {loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? `Ô loại mẫu đã thay đổi nhưng chưa tải lại; danh sách bên dưới và thao tác lưu/xóa vẫn thuộc loại mẫu ${loadedFor} đã tải.` : ''}
+        {loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? `Ô loại mẫu đã thay đổi nhưng chưa tải lại; danh sách bên dưới và thao tác lưu/xóa vẫn thuộc loại mẫu ${trimmedCode(loadedFor)} đã tải.` : ''}
       </p>
       {loadError ? (
         <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -358,7 +368,7 @@ export function HangMucClient() {
       </p>
 
       <p ref={resultCountRef} tabIndex={-1} className={loadedFor !== null && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
-        {loadedFor !== null && !loadError ? <>Số hạng mục kiểm soát chất lượng trong dữ liệu trả về{loadedFor.trim() ? ` cho loại mẫu ${loadedFor}` : ''}: {rows.length}{loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}</> : ''}
+        {loadedFor !== null && !loadError ? <>Số hạng mục kiểm soát chất lượng trong dữ liệu trả về{loadedFor.trim() ? ` cho loại mẫu ${trimmedCode(loadedFor)}` : ''}: {rows.length}{loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}</> : ''}
       </p>
 
       <div className="mt-4 min-w-0 max-w-full">
@@ -400,7 +410,7 @@ export function HangMucClient() {
                     <span className="sr-only">Hạng mục này không sửa hoặc xóa được</span>
                   </>
                 ) : (
-                <span className="flex flex-wrap gap-2">
+                <span className="flex min-w-0 max-w-full flex-wrap gap-2">
                   <button
                     type="button"
                     aria-label={`Sửa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}

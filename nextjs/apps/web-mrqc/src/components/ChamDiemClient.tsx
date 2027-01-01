@@ -23,6 +23,15 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r45 S2: tên trong nhãn dropdown loại mẫu — rỗng/toàn
+// khoảng trắng/sai kiểu hiện fallback tiếng Việt có dấu thay
+// vì "—"/mã thô trần, tên đệm khoảng trắng (cột char) trim
+// trước khi hiện để nhãn ô chọn không dài đệm trên mobile.
+function nameLabel(v: unknown, fallback: string): string {
+  const text = fmt(v);
+  return text === '—' ? fallback : text.trim();
+}
+
 /**
  * Chấm điểm QC (MedicalCenter/ScoreFrom + Getybbxbldata + SaveScoreDate
  * gốc, dot-143): tải hạng mục theo loại mẫu + điểm đã chấm của hồ sơ,
@@ -106,12 +115,12 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       for (const t of typeRows) {
         // dot-2053: Id object/bool không thành option '[object Object]'.
         const id = trimmedCode(t.Id);
-        if (id) opts.push({ value: id, label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
+        if (id) opts.push({ value: id, label: `${nameLabel(t.Bllxmc, '(không rõ tên loại mẫu)')} (${trimmedCode(firstNonBlank(t.Bllx, t.Id))})` });
       }
       for (const t of templateRows) {
         // dot-1960: Id trắng chặn MbId thật qua ??, mẫu mất khỏi dropdown.
         const id = firstNonBlank(t.Id, t.MbId);
-        if (trimmedCode(id)) opts.push({ value: trimmedCode(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` }); // dot-2053
+        if (trimmedCode(id)) opts.push({ value: trimmedCode(id), label: `Mẫu: ${nameLabel(firstNonBlank(t.Blmc, t.Mbmc), `(không rõ tên mẫu, mã ${trimmedCode(id)})`)}` }); // dot-2053
       }
       // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
       // trùng nhau thành option trùng; BFF cham-diem trim bllx).
@@ -295,15 +304,15 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Hoặc nhập mã loại mẫu trực tiếp
-            <input name="bllxDirect" autoComplete="off" value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
+            <input name="bllxDirect" autoComplete="off" enterKeyHint="search" value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Số nhập viện
-            <input ref={zyhRef} name="zyh" autoComplete="off" value={zyh} onChange={(e) => { setZyh(e.target.value); if (loadFieldError === 'zyh') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'zyh' ? true : undefined} aria-describedby={loadFieldError === 'zyh' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls} />
+            <input ref={zyhRef} name="zyh" autoComplete="off" enterKeyHint="search" value={zyh} onChange={(e) => { setZyh(e.target.value); if (loadFieldError === 'zyh') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'zyh' ? true : undefined} aria-describedby={loadFieldError === 'zyh' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên hồ sơ
-            <input name="blmc" autoComplete="off" value={blmc} onChange={(e) => setBlmc(e.target.value)} placeholder="Tên văn bản hồ sơ" className={inputCls} />
+            <input name="blmc" autoComplete="off" enterKeyHint="search" value={blmc} onChange={(e) => setBlmc(e.target.value)} placeholder="Tên văn bản hồ sơ" className={inputCls} />
           </label>
         </div>
         {/* MRQC r31 S2: khối bọc nút co theo bề ngang mobile. */}
@@ -336,11 +345,11 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         {message ?? ''}
       </p>
       <p className={loadedFor && (trimmedCode(loadedFor.bllx) !== trimmedCode(bllx) || trimmedCode(loadedFor.zyh) !== trimmedCode(zyh)) ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800' : 'sr-only'} role="status">
-        {loadedFor && (trimmedCode(loadedFor.bllx) !== trimmedCode(bllx) || trimmedCode(loadedFor.zyh) !== trimmedCode(zyh)) ? `Ô loại mẫu/số nhập viện đã thay đổi nhưng chưa tải lại; bảng bên dưới và nút Lưu vẫn thuộc loại mẫu ${loadedFor.bllx}, số nhập viện ${loadedFor.zyh} đã tải.` : ''}
+        {loadedFor && (trimmedCode(loadedFor.bllx) !== trimmedCode(bllx) || trimmedCode(loadedFor.zyh) !== trimmedCode(zyh)) ? `Ô loại mẫu/số nhập viện đã thay đổi nhưng chưa tải lại; bảng bên dưới và nút Lưu vẫn thuộc loại mẫu ${trimmedCode(loadedFor.bllx)}, số nhập viện ${trimmedCode(loadedFor.zyh)} đã tải.` : ''}
       </p>
 
       <p ref={resultCountRef} tabIndex={-1} className={loadedFor && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
-        {loadedFor && !loadError ? <>Số hạng mục chấm điểm trong dữ liệu trả về cho loại mẫu {loadedFor.bllx}, số nhập viện {loadedFor.zyh}: {rows.length}{loading ? ' — đang tải lại, bảng bên dưới là của lần tải trước' : ''}</> : ''}
+        {loadedFor && !loadError ? <>Số hạng mục chấm điểm trong dữ liệu trả về cho loại mẫu {trimmedCode(loadedFor.bllx)}, số nhập viện {trimmedCode(loadedFor.zyh)}: {rows.length}{loading ? ' — đang tải lại, bảng bên dưới là của lần tải trước' : ''}</> : ''}
       </p>
 
       {/* MRQC r9 S2: khung cuộn ngang riêng, bảng không đẩy trang tràn mobile. */}
