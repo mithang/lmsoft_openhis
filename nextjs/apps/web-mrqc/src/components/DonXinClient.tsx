@@ -226,6 +226,12 @@ export function DonXinClient() {
           <button
             key={s.value}
             type="button"
+            // MRQC r59 S3: tên truy cập kèm ngữ cảnh lọc như
+            // TinNhanClient vòng 29/39 — nhãn trạng thái trơ
+            // ("Tất cả"…) trong danh sách nút phẳng không nói
+            // lọc danh sách nào; tên bắt đầu bằng đúng chữ
+            // trạng thái đang hiện (Label-in-Name).
+            aria-label={`${s.label} — lọc đơn xin theo trạng thái phê duyệt`}
             aria-pressed={status === s.value}
             onClick={() => {
               setStatus(s.value);
