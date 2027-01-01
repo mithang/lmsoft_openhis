@@ -1029,7 +1029,32 @@ function textHasSecretKeyHint(text: string): boolean {
  * thì fail-closed. `then` dữ liệu không phải hàm (chuỗi/0/null/
  * []) không phải thenable nên giữ nguyên; đọc `then` ném lỗi
  * (Proxy/getter) để caller fail-closed như các trap khác.
+ *
+ * mrqc r15 s4: cùng họ mờ qua giao thức iterator — generator/
+ * async-generator object, iterator tự khai {next()}, iterable tự
+ * khai {[Symbol.iterator]/[Symbol.asyncIterator]}, iterator
+ * built-in (Map.entries()/Array iterator...) và container mờ
+ * iterable (URLSearchParams/FormData...) chứa bí mật trong
+ * closure/internal slot, không own-key nào để quét, chỉ lộ khi
+ * consumer iterate/next() sau kiểm; snapshot từng sao chép nguyên
+ * `next`/Symbol.iterator nên schema passthrough cũng lọt. Không
+ * tiêu thụ (consume có side-effect, iterator một-lần) để kiểm
+ * được nên fail-closed như thenable. Ngoại lệ duy nhất: iterator
+ * built-in của container đã được quét phần tử (Array/Map/Set/
+ * String wrapper/TypedArray, kể cả subclass không override và
+ * arguments mượn Array iterator — phần tử là own-key đã quét);
+ * mảng/Map gắn đè Symbol.iterator hoặc gắn `next` hàm, subclass
+ * override iterator đều mờ. `next` dữ liệu không phải hàm
+ * (chuỗi/0/null/false/[]) giữ nguyên như `then` dữ liệu.
  */
+const BUILTIN_ITERATORS: ReadonlySet<unknown> = new Set([
+  Array.prototype[Symbol.iterator],
+  Map.prototype[Symbol.iterator],
+  Set.prototype[Symbol.iterator],
+  String.prototype[Symbol.iterator],
+  Object.getPrototypeOf(Uint8Array.prototype)[Symbol.iterator],
+]);
+
 function isOpaqueContainerOrThenable(value: object): boolean {
   if (
     value instanceof Promise ||
@@ -1041,7 +1066,13 @@ function isOpaqueContainerOrThenable(value: object): boolean {
   ) {
     return true;
   }
-  return typeof (value as { then?: unknown }).then === 'function';
+  const record = value as Record<PropertyKey, unknown>;
+  if (typeof record.then === 'function') return true;
+  // mrqc r15 s4: giao thức iterator mờ (xem khối chú thích trên).
+  if (typeof record.next === 'function') return true;
+  if (typeof record[Symbol.asyncIterator] === 'function') return true;
+  const iterator = record[Symbol.iterator];
+  return typeof iterator === 'function' && !BUILTIN_ITERATORS.has(iterator);
 }
 
 /**
@@ -1527,6 +1558,14 @@ export function snapshotPayloadValue(value: unknown): unknown {
       return out;
     };
 
+    // mrqc r14/r15 s4: container mờ (Promise/thenable/Weak*/iterator/
+    // generator) không snapshot được nội dung — ném lỗi fail-closed
+    // thay vì sao chép nguyên `then`/`next`/Symbol.iterator cho
+    // consumer await/iterate ra bí mật sau kiểm; đặt trước mọi
+    // nhánh built-in để mảng/Map gắn đè iterator/next cũng bị chặn.
+    if (isOpaqueContainerOrThenable(v)) {
+      throw new Error('dữ liệu không snapshot được');
+    }
     if (v instanceof Date) {
       const out = register(new Date(Date.prototype.getTime.call(v)));
       copyOwn(out, true);
