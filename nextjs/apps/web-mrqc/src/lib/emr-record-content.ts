@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { ApiClient } from '@his-next/api-client';
+import { ApiClient, ApiError } from '@his-next/api-client';
 import { emrApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { formatMrqcTimestamp } from './mrqc-api';
 import { rejectSecretFields } from './secret-guard';
@@ -288,8 +288,18 @@ const tokenStore: EmrRecordTokenStore = (() => {
   return g[key];
 })();
 
-/** Lỗi backend báo token không hợp lệ/hết hạn (để xin token mới + retry 1 lần). */
+/**
+ * Lỗi backend báo token không hợp lệ/hết hạn (để xin token mới
+ * + retry 1 lần). Vòng 58 S1 (residual vòng 19 S2): chốt
+ * chính theo sub_code máy đọc TOKEN_IS_EXPIRED của envelope
+ * EMR.API như wrapper token MRQC.API vòng 51 — trước đây chỉ
+ * regex message nên message đổi wording/không còn chữ token
+ * là token chết nằm cache 100 phút, mọi lần đọc hỏng lặp lại.
+ * Regex message giữ làm dự phòng cho backend cũ chỉ trả
+ * message; sub_code khác không tự thành lỗi token chết.
+ */
 export function isEmrRecordTokenInvalidError(e: unknown): boolean {
+  if (e instanceof ApiError && e.subCode === 'TOKEN_IS_EXPIRED') return true;
   const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
   return /token/i.test(msg) && /(không hợp lệ|hết hạn|invalid|expired)/i.test(msg);
 }
@@ -449,6 +459,13 @@ function invalidateEmrRecordToken(token: string): void {
  * bật lại, Redis bị xóa) — backend báo token không hợp lệ thì bỏ
  * cache, xin token mới và retry đúng 1 lần (đọc thuần, request cũ
  * chưa được backend thực thi nên an toàn); lỗi khác ném nguyên.
+ * Vòng 58 S1: thử lại bằng token mới vẫn bị từ chối token chết
+ * thì hủy luôn token mới khỏi cache như wrapper Manage vòng
+ * 40/MRQC.API vòng 51/JWT BaseAPI vòng 53 — trước đây token
+ * mới hỏng còn nằm cache nên lần đọc sau lại gửi token chết
+ * đó trước, tốn thêm một vòng từ chối mới xin token khác.
+ * Lỗi khác ở lần thử lại giữ cache như cũ (token có thể còn
+ * sống, lỗi là nghiệp vụ/hệ thống).
  */
 export async function getRecordContent(
   q: RecordContentQuery,
@@ -466,10 +483,17 @@ export async function getRecordContent(
     if (!isEmrRecordTokenInvalidError(e)) throw e;
     invalidateEmrRecordToken(token);
     const fresh = await getEmrRecordToken();
-    return client().post(
-      '/api/Emr/GetRecordContent',
-      buildRecordContentEnvelope(q, fresh, identity, organizeId),
-      RecordContentSchema,
-    );
+    try {
+      return await client().post(
+        '/api/Emr/GetRecordContent',
+        buildRecordContentEnvelope(q, fresh, identity, organizeId),
+        RecordContentSchema,
+      );
+    } catch (retryError) {
+      if (isEmrRecordTokenInvalidError(retryError)) {
+        invalidateEmrRecordToken(fresh);
+      }
+      throw retryError;
+    }
   }
 }
