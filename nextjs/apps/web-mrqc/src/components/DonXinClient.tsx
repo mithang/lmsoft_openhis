@@ -277,13 +277,16 @@ export function DonXinClient() {
             <button
               type="button"
               ref={itemDetailsRetryRef}
-              aria-label="Thử lại tải chi tiết hạng mục kiểm soát"
+              // MRQC r60 S3: Label-in-Name khi bận như vòng 53 —
+              // đang thử lại chữ hiện + tên truy cập cùng bắt đầu
+              // "Đang xử lý…", không còn "Thử lại" như còn bấm được.
+              aria-label={itemDetailsLoading ? 'Đang xử lý… thử lại tải chi tiết hạng mục kiểm soát' : 'Thử lại tải chi tiết hạng mục kiểm soát'}
               aria-disabled={itemDetailsLoading || undefined}
               aria-busy={itemDetailsLoading || undefined}
               className={`min-h-[44px] rounded-md border border-slate-300 px-3 font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere]${itemDetailsLoading ? ' cursor-not-allowed opacity-50' : ''}`}
               onClick={() => { if (!itemDetailsLoading) void loadItemDetails(); }}
             >
-              Thử lại
+              {itemDetailsLoading ? 'Đang xử lý…' : 'Thử lại'}
             </button>
           ) : null}
         </div>
@@ -336,8 +339,9 @@ export function DonXinClient() {
       <div className={loadError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.` : ''}</span>
         {loadError ? (
-          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách đơn xin" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
-            onClick={() => { if (!loading) void load(requestedStatus); }}>Thử lại</button>
+          {/* MRQC r60 S3: Label-in-Name khi bận như vòng 53. */}
+          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách đơn xin' : 'Thử lại tải danh sách đơn xin'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loading) void load(requestedStatus); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
       {/* MRQC r42 S3: lỗi phê duyệt/thông báo/dòng đếm luôn
@@ -446,6 +450,15 @@ export function DonXinClient() {
           {approving ? 'Đang xử lý…' : `Phê duyệt đơn đã chọn (${checked.size})`}
         </AppButton>
         <span id="mrqc-don-xin-approve-hint" className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
+          {/* MRQC r60 S3: gợi ý describedby nói lý do nút đang
+              khóa theo đúng trạng thái (mẫu nút In vòng 59),
+              trước câu luồng gốc — aria-disabled trơ không cho
+              biết phải chọn đơn hay chờ phê duyệt xong. */}
+          {approving
+            ? 'Chưa phê duyệt được vì đang phê duyệt các đơn đã chọn; vui lòng chờ kết quả. '
+            : checked.size === 0
+              ? 'Chưa phê duyệt được vì chưa chọn đơn nào; hãy tích chọn ít nhất một đơn chưa phê duyệt trong bảng. '
+              : ''}
           Phê duyệt qua hệ thống trung tâm trước rồi cập nhật trạng thái cục bộ, đúng luồng gốc.
         </span>
       </div>
