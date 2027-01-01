@@ -268,6 +268,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * placeholder, GetAppToken Token JWT, lưới người dùng
  * limit=100, nhật ký lành tính và []/0/null/false giữ nguyên,
  * schema ở đây tự hưởng như trên.
+ *
+ * mrqc r45 s4: residual vòng 44 — blob mã hóa đối xứng trần
+ * có magic (OpenSSL/CryptoJS Salted__ + salt + thân bội khối
+ * 16, Chromium os_crypt v10/v11/v20 + nonce + thân AES-GCM
+ * kèm tag, base64/base64url/hex/X'...'/xuống dòng) nay
+ * fail-closed theo magic + cấu trúc thân trong
+ * strip-payload.ts; nhắc tên định dạng, magic/phiên bản sai,
+ * thân cắt cụt/lệch khối, salt/đuôi toàn 0, placeholder x
+ * lặp, base64 văn bản lành tính mở đầu v10/Salted__,
+ * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

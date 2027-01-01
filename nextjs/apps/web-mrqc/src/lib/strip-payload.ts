@@ -5347,15 +5347,78 @@ function isKeystoreVaultBlob(bytes: Uint8Array): boolean {
   );
 }
 
+/**
+ * mrqc r45 s4: blob mã hóa đối xứng trần có magic (residual
+ * vòng 44) — OpenSSL/CryptoJS Salted__ (magic 8 byte + salt 8
+ * byte + thân mã hóa khối bội 16) và Chromium os_crypt
+ * v10/v11/v20 (tiền tố 3 byte + nonce 12 byte + thân AES-GCM
+ * kèm tag 16 byte, plaintext ít nhất 8 byte) dạng
+ * base64/base64url/hex (kể cả literal X'...' kiểu dump
+ * SQLite) hoặc base64 xuống dòng, nằm dưới khóa lành tính/
+ * giữa văn xuôi từng lọt nguyên vẹn vì không kèm tên
+ * credential và không dùng armor PEM. Chặn theo magic + cấu
+ * trúc thân: đuôi mã hóa không toàn 0, không toàn ký tự in
+ * được (base64 của văn bản lành tính mở đầu v10/Salted__),
+ * không chu kỳ ngắn kiểu placeholder x lặp; salt toàn 0,
+ * magic/phiên bản sai, thân cắt cụt/lệch khối 16 giữ nguyên.
+ * Residual: mnemonic BIP39 trần, khóa hex trần mơ hồ
+ * (ETH/Monero), WireGuard/nsec trần, KDB 1.x, BKS/UBER,
+ * Bitwarden type 0/3/4 một khối mơ hồ, Salted thân
+ * stream-cipher không bội 16, os_crypt plaintext dưới 8 byte.
+ */
+function encryptedBlobTailMaterial(tail: Uint8Array): boolean {
+  if (tail.length < 16) return false;
+  if (tail.every((byte) => byte === 0)) return false;
+  // Toàn ký tự in được là văn bản mã hóa base64/hex, không
+  // phải thân mã hóa nhị phân.
+  if (tail.every((byte) => byte >= 32 && byte <= 126)) return false;
+  // Placeholder lặp (x lặp giải mã thành chu kỳ 3 byte) và
+  // thân một byte lặp không phải vật liệu thật.
+  for (let period = 1; period <= 4; period += 1) {
+    if (tail.every((byte, i) => byte === tail[i % period])) return false;
+  }
+  return true;
+}
+
+function isSaltedOsCryptBlob(bytes: Uint8Array): boolean {
+  // OpenSSL/CryptoJS: "Salted__" + salt 8 + thân bội khối 16.
+  const saltedMagic = 'Salted__';
+  if (
+    bytes.length >= 32 &&
+    (bytes.length - 16) % 16 === 0 &&
+    [...saltedMagic].every(
+      (ch, i) => bytes[i] === ch.charCodeAt(0),
+    )
+  ) {
+    const salt = bytes.subarray(8, 16);
+    return (
+      !salt.every((byte) => byte === 0) &&
+      encryptedBlobTailMaterial(bytes.subarray(16))
+    );
+  }
+  // Chromium os_crypt: v10/v11/v20 + nonce 12 + thân + tag 16.
+  if (
+    bytes.length >= 39 &&
+    bytes[0] === 0x76 && // 'v'
+    ((bytes[1] === 0x31 && (bytes[2] === 0x30 || bytes[2] === 0x31)) ||
+      (bytes[1] === 0x32 && bytes[2] === 0x30))
+  ) {
+    return encryptedBlobTailMaterial(bytes.subarray(3));
+  }
+  return false;
+}
+
 // Tiền tố base64/hex đặc trưng từng họ blob vòng 44 (JKS/JCEKS/
-// KDBX/keytab v1-v2/DPAPI; PKCS#12 dùng tiền tố M/30 như DER).
+// KDBX/keytab v1-v2/DPAPI; PKCS#12 dùng tiền tố M/30 như DER)
+// và vòng 45 (Salted__/os_crypt v10-v11-v20).
 const KEYSTORE_B64_PREFIXES = [
   '/u3+7Q', 'zs7Ozg', 'A9mim', 'BQI', 'BQE', 'BQL/', 'BQH/',
-  'AQAAANCMnd8B',
+  'AQAAANCMnd8B', 'U2FsdGVkX1', 'djEw', 'djEx', 'djIw',
 ];
 const KEYSTORE_HEX_PREFIXES = [
   'feedfeed', 'cececece', '03d9a29a', '0501', '0502',
-  '01000000d08c9ddf',
+  '01000000d08c9ddf', '53616c7465645f5f',
+  '763130', '763131', '763230',
 ];
 
 function privateKeyContainerSecretSpans(
@@ -5367,10 +5430,13 @@ function privateKeyContainerSecretSpans(
   const hasDerCandidate =
     /(?:^|[^A-Za-z0-9+/_-])M[A-Za-z0-9+/_-]{55,}/.test(text) ||
     /(?:^|[^0-9A-Fa-f])30[0-9A-Fa-f]{94,}/.test(text);
-  // mrqc r44 s4: ứng viên keystore/vault blob + Bitwarden.
+  // mrqc r44 s4: ứng viên keystore/vault blob + Bitwarden;
+  // mrqc r45 s4: thêm ứng viên Salted__/os_crypt (token ngắn
+  // hơn họ vòng 44 nên ngưỡng đuôi ứng viên hạ tương ứng,
+  // validator cấu trúc thân quyết định chặn hay giữ).
   const hasKeystoreCandidate =
-    /(?:^|[^A-Za-z0-9+/_-])(?:\/u3\+7Q|zs7Ozg|A9mim|BQ[IE]|BQ[LH]\/|AQAAANCMnd8B)[A-Za-z0-9+/_-]{32,}/.test(text) ||
-    /(?:^|[^0-9A-Fa-f])(?:feedfeed|cececece|03d9a29a|050[12]|01000000d08c9ddf)[0-9A-Fa-f]{64,}/i.test(text) ||
+    /(?:^|[^A-Za-z0-9+/_-])(?:\/u3\+7Q|zs7Ozg|A9mim|BQ[IE]|BQ[LH]\/|AQAAANCMnd8B|U2FsdGVkX1|djE[wx]|djIw)[A-Za-z0-9+/_-]{24,}/.test(text) ||
+    /(?:^|[^0-9A-Fa-f])(?:feedfeed|cececece|03d9a29a|050[12]|01000000d08c9ddf|53616c7465645f5f|7631(?:30|31)|763230)[0-9A-Fa-f]{48,}/i.test(text) ||
     /(?<![A-Za-z0-9+/.|])[1256]\.[A-Za-z0-9+/]{16,}={0,2}\|/.test(text);
   if (!hasHeader && !hasDerCandidate && !hasKeystoreCandidate) return [];
 
@@ -5521,12 +5587,14 @@ function privateKeyContainerSecretSpans(
     }
   }
 
-  // Blob OpenSSH/DER/keystore trần một token base64 hoặc hex.
+  // Blob OpenSSH/DER/keystore/Salted__/os_crypt trần một token
+  // base64 hoặc hex.
   const materialBytes = (bytes: Uint8Array | null): boolean =>
     bytes !== null &&
     (isOpenSshPrivateBlob(bytes) ||
       isDerPrivateKey(bytes) ||
-      isKeystoreVaultBlob(bytes));
+      isKeystoreVaultBlob(bytes) ||
+      isSaltedOsCryptBlob(bytes));
   const hasMaterialB64Prefix = (token: string): boolean => {
     const normalized = token.replace(/-/g, '+').replace(/_/g, '/');
     return (
@@ -5536,7 +5604,10 @@ function privateKeyContainerSecretSpans(
     );
   };
   const b64Token =
-    /(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{56,}={0,2}(?![A-Za-z0-9+/_-])/g;
+    // mrqc r45 s4: ngưỡng 40 (Salted tối thiểu 43 ký tự dữ
+    // liệu + đệm, os_crypt tối thiểu 52); tiền tố đặc trưng +
+    // validator cấu trúc thân giữ token lành tính ngắn lại.
+    /(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_-])/g;
   let tokenMatch: RegExpExecArray | null;
   while ((tokenMatch = b64Token.exec(text)) !== null) {
     const token = tokenMatch[0];
@@ -5545,7 +5616,8 @@ function privateKeyContainerSecretSpans(
       push(tokenMatch.index, tokenMatch.index + token.length);
     }
   }
-  const hexToken = /(?<![0-9A-Fa-f])[0-9A-Fa-f]{96,}(?![0-9A-Fa-f])/g;
+  // mrqc r45 s4: ngưỡng 64 (Salted hex tối thiểu 64 ký tự).
+  const hexToken = /(?<![0-9A-Fa-f])[0-9A-Fa-f]{64,}(?![0-9A-Fa-f])/g;
   while ((tokenMatch = hexToken.exec(text)) !== null) {
     const token = tokenMatch[0];
     const lower = token.toLowerCase();
@@ -5628,7 +5700,19 @@ function privateKeyContainerSecretSpans(
     }
   }
 
-  return spans;
+  // mrqc r45 s4: cùng điểm bắt đầu giữ span dài nhất trong họ
+  // container — dòng đầu base64 xuống dòng của Salted tự nó đã
+  // là blob ngắn hợp lệ (thân bội 16) nên span một dòng từng
+  // che span nhiều dòng ở dedupe span ngắn nhất toàn cục, để
+  // sót đuôi vật liệu sau strip.
+  const byStart = new Map<number, StructuredSecretSpan>();
+  for (const span of spans) {
+    const existing = byStart.get(span.start);
+    if (existing === undefined || span.end > existing.end) {
+      byStart.set(span.start, span);
+    }
+  }
+  return [...byStart.values()];
 }
 
 /**
