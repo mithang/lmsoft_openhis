@@ -398,6 +398,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * tiếng Anh/tiếng Việt, GetAppToken Token JWT, lưới người
  * dùng limit=100, nhật ký lành tính và []/0/null/false giữ
  * nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r58 s4: residual vòng 56 — authority thiếu scheme
+ * user:password@host trần (kể cả DOMAIN\user, email làm user,
+ * user rỗng host mạnh, dấu phân cách percent/entity/fullwidth,
+ * host nội bộ một nhãn/IPv4/IPv6/cổng/đường dẫn) nay fail-closed
+ * trong strip-payload.ts; email/mailto, giờ, tỉ lệ, mã hồ sơ/
+ * CCCD/GUID, SCP git@host:path, host:cổng, mật khẩu null/
+ * placeholder/$VAR, GetAppToken Token JWT, lưới người dùng
+ * limit=100, nhật ký lành tính và []/0/null/false giữ nguyên,
+ * schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

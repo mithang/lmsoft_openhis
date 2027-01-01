@@ -5934,6 +5934,326 @@ function webhookUrlSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r58 s4: authority thiếu scheme user:password@host trần
+ * (residual ghi từ vòng 56) — scanner userinfo vòng 24 chỉ xét
+ * authority sau scheme:// hoặc // toàn chuỗi/href nên chuỗi kết
+ * nối dán thiếu scheme vào ghi chú/nhật ký/khóa lành tính lọt
+ * nguyên vẹn. Nay xét hình authority ở mọi vị trí văn bản:
+ * user thường/DOMAIN\user/email làm user (hai @)/user rỗng khi
+ * host mạnh, dấu phân cách percent/entity/fullwidth, mật khẩu
+ * chứa @/hai chấm, host tên miền/host nội bộ một nhãn/IPv4/
+ * IPv6/localhost kèm cổng/đường dẫn tùy chọn; strip thay đúng
+ * mật khẩu, giữ user/host/phần văn còn lại. Ngữ cảnh mạnh
+ * (host có dấu chấm/IP/cổng/đường dẫn///) chặn mật khẩu ngắn,
+ * host một nhãn trơ đòi mật khẩu vật liệu >=4 ký tự để email/
+ * mailto/nhãn email, giờ (08:30@phòng), tỉ lệ (1:10, 3:2@K01),
+ * mã hồ sơ (BN:2026@K01), CCCD/GUID, SCP git@host:path,
+ * host:cổng, ảnh container localhost:5000/app@sha256:... và
+ * mật khẩu null/placeholder/$VAR giữ nguyên. Rot13 giữ nguyên
+ * hình authority nên bản thường đã chặn, quét thêm ở cách đọc
+ * rot13 chỉ mất exemption nhãn/placeholder (như Fernet vòng
+ * 56); cách đọc đảo ngược xét chặt (user đảo ngược là host có
+ * dấu chấm hoặc còn đoạn :user/@ sau host) vì SCP/host:cổng
+ * lành tính đảo ngược cũng thành hình authority gương, và span
+ * đảo ngược phủ toàn authority để bản strip mã hóa ngược không
+ * còn mật khẩu. Residual: mật khẩu chứa ;/&/,/ngoặc/nháy/gạch
+ * chéo ngược (đụng phân cách cặp/đường dẫn), user Unicode,
+ * authority đảo ngược host một nhãn không cổng/đường dẫn.
+ */
+const BARE_AUTHORITY_COLON =
+  '(?::|%3[aA]|&#0*58;|&#[xX]0*3[aA];|&colon;|：)';
+const BARE_AUTHORITY_AT = '(?:@|%40|&#0*64;|&#[xX]0*40;|&commat;|＠)';
+const BARE_AUTHORITY_LABEL =
+  '[\\p{L}\\p{N}](?:[\\p{L}\\p{N}_-]{0,61}[\\p{L}\\p{N}])?';
+const BARE_AUTHORITY_PATTERN = new RegExp(
+  '(?<![\\p{L}\\p{N}._%+\\-\\\\@])' +
+    '([A-Za-z0-9][A-Za-z0-9._%+\\-]{0,63}' +
+    BARE_AUTHORITY_AT +
+    '[A-Za-z0-9][A-Za-z0-9.\\-]{0,127}' +
+    '|[A-Za-z0-9][A-Za-z0-9.\\-]{0,63}\\\\{1,2}' +
+    '[A-Za-z0-9][A-Za-z0-9._%+\\-]{0,63}' +
+    '|[A-Za-z0-9_][A-Za-z0-9._%+\\-]{0,63})?' +
+    `(${BARE_AUTHORITY_COLON})` +
+    '([^\\s<>"\'`|/;,&()\\[\\]{}\\\\]{1,256})' +
+    `(${BARE_AUTHORITY_AT})` +
+    `(\\[[0-9A-Fa-f:.%]{2,45}\\]|${BARE_AUTHORITY_LABEL}` +
+    `(?:\\.${BARE_AUTHORITY_LABEL})*\\.?)`,
+  'gu',
+);
+const BARE_AUTHORITY_LABEL_USERS = new Set([
+  'mailto', 'email', 'e-mail', 'mail', 'contact',
+  'username', 'user-name', 'account', 'login', 'lienhe',
+]);
+
+function bareAuthorityDecodeSeparators(value: string): string {
+  return decodeHtmlEntities(value)
+    .replace(/%3a/gi, ':')
+    .replace(/%40/gi, '@')
+    .replace(/：/g, ':')
+    .replace(/＠/g, '@');
+}
+
+function bareAuthorityPasswordBenign(
+  decoded: string,
+  altState: AltTextState,
+): boolean {
+  if (structuredValueNullish(decoded, altState)) return true;
+  if (/^\$[A-Za-z_][A-Za-z0-9_]*$/.test(decoded)) return true;
+  const normalized = decoded
+    .replace(/[\s_\-.\[\]{}()<>$*]+/g, '')
+    .toLowerCase();
+  return (
+    EMBEDDED_PAIR_PLACEHOLDER_VALUES.has(normalized) ||
+    /^x{3,}$/.test(normalized) ||
+    /^your.*here$/.test(normalized)
+  );
+}
+
+/** Host hợp lệ + mạnh (dấu chấm/IP) hay yếu (một nhãn nội bộ). */
+function bareAuthorityHostKind(
+  host: string,
+  passwordLength: number,
+): 'strong' | 'weak' | null {
+  if (host.startsWith('[')) {
+    const inner = host.slice(1, -1);
+    return inner.includes(':') && /[0-9A-Fa-f]/.test(inner)
+      ? 'strong'
+      : null;
+  }
+  const labels = host.replace(/\.$/, '').split('.');
+  if (labels.some((label) => label.length === 0 || label.length > 63)) {
+    return null;
+  }
+  if (labels.length > 1) {
+    if (labels.every((label) => /^\d+$/.test(label))) {
+      // Dạng số thuần chỉ là IPv4 đúng 4 octet, còn lại là
+      // phiên bản/tỉ lệ/mã số, không phải host.
+      return labels.length === 4 &&
+        labels.every((label) => Number(label) <= 255)
+        ? 'strong'
+        : null;
+    }
+    const tld = labels[labels.length - 1];
+    return /^xn--/i.test(tld) ||
+      (/^[\p{L}]+$/u.test(tld) && tld.length >= 2)
+      ? 'strong'
+      : null;
+  }
+  const label = labels[0];
+  if (/^\d+$/.test(label)) return null;
+  if (label.length < 2 && passwordLength < 8) return null;
+  return 'weak';
+}
+
+function bareAuthoritySecretSpans(
+  text: string,
+  altState: AltTextState = null,
+): StructuredSecretSpan[] {
+  // Rot13 bất biến hình authority: bản thường đã chặn, quét ở
+  // cách đọc rot13 chỉ làm mất exemption nhãn/placeholder.
+  if (altState === 'rot13') return [];
+  if (!/@|%40|&#0*64;|&#[xX]0*40;|&commat;|＠/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const pattern = BARE_AUTHORITY_PATTERN;
+  pattern.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const [whole, rawUser, colonSep, rawPassword, , rawHost] = match;
+    const matchEnd = match.index + whole.length;
+    const reject = () => {
+      // Quét tiếp từ ký tự sau đầu ứng viên để authority lồng
+      // sau nhãn/giờ lành tính vẫn được xét; boundary lookbehind
+      // ngăn ứng viên hậu tố trong cùng token lành tính.
+      pattern.lastIndex = match!.index + 1;
+    };
+    const user = bareAuthorityDecodeSeparators(rawUser ?? '');
+    let password = bareAuthorityDecodeSeparators(rawPassword);
+    try {
+      password = decodeURIComponent(password);
+    } catch {
+      // Mật khẩu nguyên văn.
+    }
+    const hostKind = bareAuthorityHostKind(rawHost, password.length);
+    if (hostKind === null) {
+      reject();
+      continue;
+    }
+    // Ngữ cảnh sau host: cổng hợp lệ/đường dẫn/query/fragment
+    // làm authority mạnh kể cả host một nhãn.
+    const after = text.slice(matchEnd, matchEnd + 16);
+    const portMatch = /^:(\d{1,5})(?!\d)/.exec(after);
+    const hasPort =
+      portMatch !== null &&
+      Number(portMatch[1]) >= 1 &&
+      Number(portMatch[1]) <= 65535;
+    const afterPort = hasPort ? after.slice(portMatch[0].length) : after;
+    const hasPath = /^[/?#]/.test(afterPort);
+    const strong =
+      hostKind === 'strong' ||
+      hasPort ||
+      hasPath ||
+      text.slice(Math.max(0, match.index - 2), match.index) === '//';
+    // Phần còn lại của token sau host + đoạn đuôi :user (không
+    // chứa / — đoạn sau / là đường dẫn gương lành tính).
+    const remainder = /^[^\s<>"'`|;,&()[\]{}]*/.exec(
+      text.slice(matchEnd),
+    )![0];
+    const trailingSegment =
+      /^[^/\s<>"'`|;,&()[\]{}]*:[A-Za-z0-9._%+\-]{1,64}$/.test(
+        remainder,
+      ) || remainder.startsWith('@');
+    const passwordDottedHost =
+      /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\.?$/.test(password);
+
+    if (altState === 'reversed' || altState === 'both') {
+      // Cách đọc đảo ngược: user/mật khẩu/host là bản đảo của
+      // host/mật khẩu/user gốc. Placeholder gốc hiện thành bản
+      // đảo của nó (example -> elpmaxe) nên xét cả hai chiều.
+      const unreversed = [...password].reverse().join('');
+      const originalPassword =
+        altState === 'both' ? rot13Text(unreversed) : unreversed;
+      if (
+        bareAuthorityPasswordBenign(password, altState) ||
+        bareAuthorityPasswordBenign(originalPassword, null) ||
+        password.length < 4 ||
+        (/^\d+$/.test(password) && password.length <= 5)
+      ) {
+        reject();
+        continue;
+      }
+      // Authority gốc có cổng/đường dẫn: mật khẩu gốc là bản đảo
+      // của host gương + phần đuôi trước đoạn :user (null ->
+      // llun, example -> elpmaxe, $VAR -> RAV$); placeholder ở
+      // đó là vắng mặt, kể cả bản đã strip admin:null@host.
+      const remainderHead = remainder.startsWith('@')
+        ? ''
+        : remainder.replace(/:[A-Za-z0-9._%+\-]{1,64}$/, '');
+      const hostOriginalPassword = [...(rawHost + remainderHead)]
+        .reverse()
+        .join('');
+      if (
+        bareAuthorityPasswordBenign(
+          altState === 'both'
+            ? rot13Text(hostOriginalPassword)
+            : hostOriginalPassword,
+          null,
+        )
+      ) {
+        reject();
+        continue;
+      }
+      // SCP/host:cổng lành tính đảo ngược cho mật khẩu gương là
+      // host có dấu chấm và không còn đoạn :user sau host; chỉ
+      // chặn khi user đảo ngược là host có dấu chấm (authority
+      // gốc host mạnh không cổng/đường dẫn) hoặc còn đoạn đuôi
+      // (authority gốc có cổng/đường dẫn/user email).
+      if (
+        (passwordDottedHost && !trailingSegment) ||
+        (!user.includes('.') && !trailingSegment)
+      ) {
+        reject();
+        continue;
+      }
+      spans.push({
+        start: match.index,
+        end: matchEnd + remainder.length,
+        replacement: 'null',
+      });
+      pattern.lastIndex = matchEnd + remainder.length;
+      continue;
+    }
+
+    // Nhãn email/mailto + giá trị dạng email là liên hệ lành
+    // tính; nhãn khác mailto đòi host có dấu chấm như email
+    // thật, host một nhãn vẫn fail-closed.
+    if (
+      BARE_AUTHORITY_LABEL_USERS.has(user.toLowerCase()) &&
+      /^[A-Za-z0-9._%+\-]+$/.test(password) &&
+      (user.toLowerCase() === 'mailto' || hostKind === 'strong')
+    ) {
+      reject();
+      continue;
+    }
+    if (bareAuthorityPasswordBenign(password, altState)) {
+      reject();
+      continue;
+    }
+    const userDigits = /^\d+$/.test(user);
+    const passwordDigits = /^\d+$/.test(password);
+    if (
+      // Giờ 08:30(:45)@nơi và tỉ lệ số nhỏ không phải authority.
+      (userDigits && /^\d{1,2}(?::\d{2}){0,2}$/.test(password)) ||
+      (userDigits &&
+        passwordDigits &&
+        user.length <= 3 &&
+        password.length <= 5) ||
+      // Số thập phân/phiên bản (Hb:12.5@K01, app:v1.2.3@registry),
+      // giờ/ngày (K01:08:30@phòng, ngay:2027-01-01@K01) và mã
+      // số ngắn (BN:2026@K01) không kèm cổng/đường dẫn là chỉ
+      // số/mã hồ sơ lành tính.
+      (/^v?\d+(?:\.\d+)+$/i.test(password) && !hasPort && !hasPath) ||
+      (/^\d{1,2}:\d{2}(?::\d{2})?$/.test(password) &&
+        !hasPort &&
+        !hasPath) ||
+      (/^\d{4}-\d{2}-\d{2}$/.test(password) && !hasPort && !hasPath) ||
+      (passwordDigits && password.length <= 5 && !strong) ||
+      (passwordDigits && password.length <= 3 && !hasPort && !hasPath) ||
+      (password.length === 1 && !hasPort && !hasPath)
+    ) {
+      reject();
+      continue;
+    }
+    // User rỗng/host một nhãn trơ đòi ngữ cảnh mạnh/mật khẩu
+    // vật liệu >=4; host mạnh chặn cả mật khẩu ngắn.
+    if (
+      (user === '' && !strong) ||
+      (!strong && password.length < 4)
+    ) {
+      reject();
+      continue;
+    }
+    // Authority đảo ngược có cổng/đường dẫn tự nó cũng khớp hình
+    // thường (cổng đảo ngược : host đảo ngược @ mảnh mật khẩu
+    // đảo ngược : user đảo ngược) — thay toàn token như nhánh
+    // đảo ngược, thay một phần sẽ để lại mảnh mật khẩu; mật khẩu
+    // gốc placeholder (host gương llun/elpmaxe) thì lành tính.
+    if (
+      userDigits &&
+      passwordDottedHost &&
+      /^[^/\s<>"'`|;,&()[\]{}]*:[A-Za-z0-9._%+\-]{1,64}$/.test(remainder)
+    ) {
+      const remainderHead = remainder.replace(
+        /:[A-Za-z0-9._%+\-]{1,64}$/,
+        '',
+      );
+      const originalPassword = [...(rawHost + remainderHead)]
+        .reverse()
+        .join('');
+      if (bareAuthorityPasswordBenign(originalPassword, null)) {
+        reject();
+        continue;
+      }
+      spans.push({
+        start: match.index,
+        end: matchEnd + remainder.length,
+        replacement: 'null',
+      });
+      pattern.lastIndex = matchEnd + remainder.length;
+      continue;
+    }
+    const passwordStart =
+      match.index + (rawUser?.length ?? 0) + colonSep.length;
+    spans.push({
+      start: passwordStart,
+      end: passwordStart + rawPassword.length,
+      replacement: 'null',
+    });
+    pattern.lastIndex = matchEnd;
+  }
+  return spans;
+}
+
+/**
  * mrqc r40 s4: hash mật khẩu định dạng cố định trần — bcrypt
  * $2b$12$<53>, argon2/scrypt PHC, Unix crypt $1$/$5$/$6$/
  * $apr1$/$y$ (yescrypt), phpass $P$/$H$, Drupal $S$, Django
@@ -9322,6 +9642,8 @@ function structuredSecretSpansUncached(
     ...fernetKeySecretSpans(text, altState),
     // mrqc r57 s4: mnemonic BIP39 12-24 từ checksum hợp lệ trần.
     ...bip39MnemonicSecretSpans(text),
+    // mrqc r58 s4: authority user:password@host thiếu scheme trần.
+    ...bareAuthoritySecretSpans(text, altState),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -12130,6 +12452,8 @@ export function hasNonNullSecretField(
             fernetKeySecretSpans(text).length > 0 ||
             // mrqc r57 s4: mnemonic BIP39 bị khóa trùng che.
             bip39MnemonicSecretSpans(text).length > 0 ||
+            // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
+            bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -12193,6 +12517,8 @@ export function hasNonNullSecretField(
             fernetKeySecretSpans(text).length > 0 ||
             // mrqc r57 s4: mnemonic BIP39 bị khóa trùng che.
             bip39MnemonicSecretSpans(text).length > 0 ||
+            // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
+            bareAuthoritySecretSpans(text, altState).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
