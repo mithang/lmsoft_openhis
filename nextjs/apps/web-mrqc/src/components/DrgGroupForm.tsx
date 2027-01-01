@@ -417,7 +417,9 @@ export function DrgGroupForm() {
             <tbody>
               {batch.results.map((r, i) => (
                 <tr key={uniqueRowKey(r.Index, i)} className="border-t border-slate-200 align-top">
-                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2 font-medium">{r.Index}</td>
+                  {/* MRQC r38 S2: ô Thứ tự qua cellText như trạng
+                      thái/mã — Index rỗng hiện "—", không ô trống. */}
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2 font-medium">{cellText(r.Index)}</td>
                   <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{cellText(r.status)}</td>
                   <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{cellText(r.mdc)}</td>
                   <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{cellText(r.adrg)}</td>
@@ -437,7 +439,7 @@ export function DrgGroupForm() {
         {batchPhase === 'success' && batch?.results && (
           <div className="mt-4">
             {batch.results.map((r, i) => (
-              <EngineMessages key={uniqueRowKey(r.Index, i)} messages={r.messages} label={`hồ sơ ${r.Index}`} />
+              <EngineMessages key={uniqueRowKey(r.Index, i)} messages={r.messages} label={`hồ sơ ${cellText(r.Index)}`} />
             ))}
           </div>
         )}

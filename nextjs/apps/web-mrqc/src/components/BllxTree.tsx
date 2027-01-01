@@ -207,7 +207,10 @@ export function BllxTree() {
         </div>
       </div>
 
-      <p className="mb-2 mt-4 text-sm text-slate-600" role="status" data-testid="bllx-tree-count">
+      {/* MRQC r38 S2: dòng đếm chèn nguyên từ khóa người dùng gõ —
+          mã/đường dẫn dài không khoảng trắng phải bẻ dòng như mọi
+          dòng đếm anh em, không ép tràn ngang mobile. */}
+      <p className="mb-2 mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600" role="status" data-testid="bllx-tree-count">
         {`Tìm thấy ${tree.counts.types} loại bệnh án, ${totalTemplates} mẫu bệnh án thật.`}
         {q !== ''
           ? ` Khớp tìm kiếm “${query.trim()}”: ${shownTemplates} mẫu trong ${visibleNodes.length} loại${
@@ -260,7 +263,13 @@ export function BllxTree() {
                       setSelectedType(selectedType === node.type ? null : node.type);
                       setSelectedTemplate(null);
                     }}
-                    className="min-h-[44px] min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-left text-base font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    // MRQC r38 S2: đích chạm ngang tối thiểu 44px —
+                    // loại không tên/mã hiện "—", tên/mã một ký tự
+                    // ngắn thì nút chỉ rộng bằng chữ. min-w-[44px]
+                    // thêm cuối className: CSS Tailwind xếp nó sau
+                    // .min-w-0 nên sàn 44px thắng, tên dài vẫn co
+                    // bẻ dòng nhờ break-anywhere + max-w-full.
+                    className="min-h-[44px] min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-left text-base font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]"
                   >
                     {/* dot-1969: tên loại trắng hiện '—' dù mã loại có sẵn. */}
                     {fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}
