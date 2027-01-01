@@ -141,9 +141,23 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <h2 id="toan-van-heading" className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-[#003087]">          Toàn văn hồ sơ{data?.meta.blmc ? `: ${data.meta.blmc}` : ''}
         </h2>
+        {/* MRQC r59 S3: gợi ý sr-only luôn mounted nói lý do nút
+            In đang khóa theo đúng trạng thái — aria-disabled
+            trơ không cho trình đọc màn hình biết vì sao bấm
+            không phản hồi (mẫu gợi ý describedby BllxTree). */}
+        <span id="mrqc-toan-van-print-hint" className="sr-only">
+          {loading
+            ? 'Chưa in được vì đang tải toàn văn hồ sơ.'
+            : error
+              ? 'Chưa in được vì chưa tải được toàn văn hồ sơ; bấm Thử lại ở khối lỗi bên dưới.'
+              : !data
+                ? 'Chưa in được vì chưa có toàn văn hồ sơ để in.'
+                : ''}
+        </span>
         <button
           type="button"
           aria-disabled={printUnavailable || undefined}
+          aria-describedby={printUnavailable ? 'mrqc-toan-van-print-hint' : undefined}
           className={`inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-[#003087] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] print:hidden max-w-full${printUnavailable ? ' cursor-not-allowed opacity-50' : ''}`}
           aria-label={`In hồ sơ — toàn văn${data?.meta.blmc ? ` ${data.meta.blmc}` : ''}`}
           onClick={() => { if (!printUnavailable) window.print(); }}
