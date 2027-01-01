@@ -1036,6 +1036,21 @@ summary {
     background: Highlight;
     color: HighlightText;
   }
+  /* Vòng 46 S5: nút chính AppButton (biến thể mặc định khắp
+     portal) mang hover:bg-teal-800 trần; utility đó (độ ưu tiên
+     0,2,0) thắng quy tắc .bg-teal-700 ở trên (0,1,0) nên khi rê
+     chuột thật, hoặc hover dính sau chạm trên máy chỉ chạm, nền
+     nút bị hệ thống ép về ButtonFace trong khi chữ HighlightText
+     vẫn giữ nguyên — cặp màu hệ thống bị tách, chữ sáng trên nền
+     nút sáng gần như vô hình ở chủ đề tương phản cao tối, cùng
+     cảnh vòng 31 đã xử lý cho nút aria-pressed đang chọn. Selector
+     ghép thắng utility hover và đứng sau nên cặp Highlight giữ
+     nguyên; loại trừ nút khóa disabled/aria-disabled để chữ
+     GrayText ở dưới vẫn phân biệt nút khóa khi rê chuột. */
+  .bg-teal-700:not(:disabled):not([aria-disabled='true']):hover {
+    background: Highlight;
+    color: HighlightText;
+  }
   /* Vòng 2 S5: mục điều hướng đang chọn theo ngữ nghĩa aria-current
      (không chỉ dựa vào class nền), phần tử bị khóa và chữ gợi ý về
      GrayText, ô chọn và đoạn đánh dấu theo Highlight. */
