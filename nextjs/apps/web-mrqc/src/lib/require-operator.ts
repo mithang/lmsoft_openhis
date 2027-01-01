@@ -1,7 +1,8 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { OperatorModel } from '@his-next/shared-types';
-import { SSO_COOKIE } from './cookies';
+import { CURRENT_PATH_HEADER, SSO_COOKIE } from './cookies';
+import { resolveAdoptTarget } from './redirect-target';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
 
 /**
@@ -27,16 +28,22 @@ import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
  * (Sec-Fetch-Dest empty/image..., mode khác navigate) giữ
  * nguyên về /login — không mint phiên trên response phụ.
  * Thiếu cookie SSO, hoặc thiếu cookie BFF (middleware đã lo
- * nhánh vắng cookie), cũng về /login như cũ. Đích sau adopt là
- * trang chủ: middleware cổng này chưa ghi đường trang hiện
- * tại vào header (ngoài phạm vi lib vòng này) nên deep link
- * chưa giữ được — residual ghi tại đây, vẫn hơn đá về form
- * đăng nhập khi SSO còn sống.
+ * nhánh vắng cookie), cũng về /login như cũ.
+ *
+ * Vòng 35 S1 (residual vòng 34): đích sau adopt là deep link
+ * trang hiện tại do middleware ghi đè vào CURRENT_PATH_HEADER
+ * (mẫu web-base-web vòng 46 S1), qua resolveAdoptTarget nên
+ * chỉ path nội bộ — chặn open-redirect `//`/backslash/scheme,
+ * ký tự điều khiển và vòng lặp adopt/login; thiếu header hoặc
+ * đích bẩn/không chắc chắn thì fail-closed về trang chủ như
+ * vòng 34. SSO cũng chết thì adopt về /login?next=<deep link>
+ * nên đăng nhập trực tiếp xong vẫn về đúng trang đang mở.
  */
 export function loginOrSsoAdoptTarget(input: {
   hasSessionCookie: boolean;
   hasSsoCookie: boolean;
   requestHeaders: Pick<Headers, 'get'>;
+  currentPath?: string | null;
 }): string {
   const dest = input.requestHeaders.get('sec-fetch-dest');
   const mode = input.requestHeaders.get('sec-fetch-mode');
@@ -45,7 +52,8 @@ export function loginOrSsoAdoptTarget(input: {
       ['document', 'iframe'].includes(dest.trim().toLowerCase())) &&
     (mode === null || mode.trim().toLowerCase() === 'navigate');
   if (input.hasSessionCookie && input.hasSsoCookie && isNavigation) {
-    return `/api/auth/sso-adopt?next=${encodeURIComponent('/')}`;
+    const target = resolveAdoptTarget(input.currentPath);
+    return `/api/auth/sso-adopt?next=${encodeURIComponent(target)}`;
   }
   return '/login';
 }
@@ -55,12 +63,16 @@ export async function requireOperator(): Promise<OperatorModel> {
   const cookieStore = await cookies();
   const operator = getSession(cookieStore.get(SESSION_COOKIE)?.value);
   if (!operator) {
+    const headerStore = await headers();
     redirect(
       loginOrSsoAdoptTarget({
         hasSessionCookie: Boolean(cookieStore.get(SESSION_COOKIE)?.value),
         // Cookie SSO toàn khoảng trắng tính như thiếu cookie.
         hasSsoCookie: Boolean(cookieStore.get(SSO_COOKIE)?.value?.trim()),
-        requestHeaders: await headers(),
+        requestHeaders: headerStore,
+        // Deep link do middleware ghi đè (vòng 35 S1); giá trị
+        // client tự khai đã bị middleware xóa/ghi đè trước đó.
+        currentPath: headerStore.get(CURRENT_PATH_HEADER),
       }),
     );
   }
