@@ -451,7 +451,11 @@ export function ManageBrowse({
                 className="mt-3 flex flex-wrap items-center gap-2"
                 data-testid="manage-pagination"
               >
-                {/* MRQC r10 S3: aria-disabled thay disabled — nút đang
+                {/* MRQC r21 S3: đổi trang đóng chi tiết dòng cũ —
+                    dòng rời trang đang hiện thì nút Xem đã mở bị
+                    tháo, Đóng trả focus về nút đã tháo sẽ rơi về
+                    body (cùng lý do lọc client-side dot-1608).
+                    MRQC r10 S3: aria-disabled thay disabled — nút đang
                     focus tới trang đầu/cuối không bị disabled làm
                     focus rơi về body; onClick chặn khi đã khóa. */}
                 <AppButton
@@ -459,7 +463,7 @@ export function ManageBrowse({
                   aria-disabled={page <= 1 || undefined}
                   className={page <= 1 ? 'cursor-not-allowed opacity-50' : undefined}
                   aria-label={page > 1 ? `Trang trước ${caption}, tới trang ${page - 1}` : `Trang trước ${caption}`}
-                  onClick={() => { if (page > 1) setPage(page - 1); }}
+                  onClick={() => { if (page > 1) { setPage(page - 1); setSelected(null); } }}
                 >
                   Trang trước
                 </AppButton>
@@ -471,7 +475,7 @@ export function ManageBrowse({
                   aria-disabled={page >= totalPages || undefined}
                   className={page >= totalPages ? 'cursor-not-allowed opacity-50' : undefined}
                   aria-label={page < totalPages ? `Trang sau ${caption}, tới trang ${page + 1}` : `Trang sau ${caption}`}
-                  onClick={() => { if (page < totalPages) setPage(page + 1); }}
+                  onClick={() => { if (page < totalPages) { setPage(page + 1); setSelected(null); } }}
                 >
                   Trang sau
                 </AppButton>
@@ -489,9 +493,8 @@ export function ManageBrowse({
           className="mt-4 rounded-md border border-slate-200 bg-white p-4"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">Chi tiết</h2>
-            <AppButton variant="secondary" className="shrink-0" aria-label={`Đóng chi tiết dòng đã chọn trong ${caption}`} onClick={() => { setSelected(null); detailTriggerRef.current?.focus(); }}>
-              Đóng
+            <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">Chi tiết{columns[0] ? `: ${cellText(selected, columns[0])}` : ''}</h2>
+            <AppButton variant="secondary" className="shrink-0" aria-label={`Đóng chi tiết dòng đã chọn trong ${caption}`} onClick={() => { setSelected(null); detailTriggerRef.current?.focus(); }}>              Đóng
             </AppButton>
           </div>
           <dl className="mt-3 grid gap-2 md:grid-cols-2">
@@ -516,6 +519,7 @@ export function ManageBrowse({
                 <p className="mt-3">
                   <a
                     href={href}
+                    aria-label={`${detailLink.label}${columns[0] ? `: ${cellText(selected, columns[0])}` : ''}`}
                     className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {detailLink.label}

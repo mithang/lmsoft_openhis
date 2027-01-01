@@ -95,8 +95,8 @@ describe('MRQC r10 S3 a11y — focus không rơi về body', () => {
     expect(manageBrowse).not.toContain(' disabled={page >= totalPages}');
     expect(manageBrowse).toContain('aria-disabled={page <= 1 || undefined}');
     expect(manageBrowse).toContain('aria-disabled={page >= totalPages || undefined}');
-    expect(manageBrowse).toContain('onClick={() => { if (page > 1) setPage(page - 1); }}');
-    expect(manageBrowse).toContain('onClick={() => { if (page < totalPages) setPage(page + 1); }}');
+    expect(manageBrowse).toContain('onClick={() => { if (page > 1) { setPage(page - 1); setSelected(null); } }}'); // r21 S3: đổi trang đóng chi tiết mồ côi
+    expect(manageBrowse).toContain('onClick={() => { if (page < totalPages) { setPage(page + 1); setSelected(null); } }}'); // r21 S3
     expect(ssoGrids).not.toContain(' disabled={loading || page');
     expect(ssoGrids).toContain('aria-disabled={loading || page <= 1 || undefined}');
     expect(ssoGrids).toContain('aria-disabled={loading || page >= Math.max(1, grid.total) || undefined}');
