@@ -145,13 +145,36 @@ async function callManage<T>(
   organizeId: string,
   appId: string = MANAGE_APP_ID,
 ): Promise<T> {
+  const attempt = (token: string): Promise<T> =>
+    manageClient().post(
+      path,
+      { AppId: appId, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data },
+      schema,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
   const token = await getAppToken();
-  return manageClient().post(
-    path,
-    { AppId: appId, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data },
-    schema,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
+  try {
+    return await attempt(token);
+  } catch (e) {
+    // Vòng 40 S1 (residual vòng 39): app-token bị thu hồi phía
+    // Manage trước hạn cache thì mọi gọi hỏng 401 tới khi cache
+    // tự hết hạn. 401 là từ chối xác thực (action chưa chạy)
+    // nên hủy đúng token hỏng trong cache, xin lại 1 lần (gộp
+    // inflight sẵn có) và thử lại đúng 1 lần — không vòng lặp.
+    // Thử lại vẫn 401 thì hủy luôn token mới hỏng và ném lỗi
+    // tường minh; lỗi khác 401 giữ nguyên, không hủy cache.
+    if (!(e instanceof ApiError && e.status === 401)) throw e;
+    if (cachedAppToken?.token === token) cachedAppToken = null;
+    const fresh = await getAppToken();
+    try {
+      return await attempt(fresh);
+    } catch (retryError) {
+      if (retryError instanceof ApiError && retryError.status === 401 && cachedAppToken?.token === fresh) {
+        cachedAppToken = null;
+      }
+      throw retryError;
+    }
+  }
 }
 
 /**
