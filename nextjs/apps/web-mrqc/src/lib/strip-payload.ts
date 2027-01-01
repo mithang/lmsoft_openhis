@@ -537,6 +537,9 @@ const INDIRECT_NAME_KEYS = new Set([
 const INDIRECT_VALUE_KEYS = new Set([
   'value', 'values', 'content', 'val', 'data', 'text',
   'default', 'defaultvalue', 'settingvalue',
+  // mrqc r29 s4: plist typed object {key:'token', string:bí mật}
+  // — phía giá trị mang tên kiểu plist thay vì value/content.
+  'string', 'integer', 'real', 'bool', 'boolean', 'array', 'dict',
 ]);
 
 const indirectKeyKindCache = new Map<string, 'name' | 'value' | null>();
@@ -930,6 +933,320 @@ function isCredentialKey(key: string): boolean {
 }
 
 /**
+ * mrqc r29 s4: bảng cột–hàng dạng object (residual vòng 28) —
+ * tên credential nằm ở mảng tiêu đề (headers/columns/fields/
+ * schema.fields/DataTable Columns) và bí mật ở ô hàng theo chỉ
+ * số (rows/data/values/records), hoặc hàng tiêu đề đầu tiên của
+ * Sheets values/data, hoặc cặp song song keys/values, nên không
+ * khóa object nào mang tên credential và cả guard/strip/schema
+ * từng cho qua nguyên vẹn. Nhận diện theo bố cục: chỉ số cột
+ * credential ánh xạ sang ô hàng, ô non-null (kể cả 0/false/[]
+ * như khóa credential) fail-closed, ô null giữ nguyên. Cột
+ * metadata pinLength/tokenLength (hậu tố lành tính như bảng văn
+ * bản vòng 25), bảng xm/px, GUID/số liệu và object anh em
+ * headers/rows tách rời giữ nguyên, không ghép bố cục oan.
+ */
+const COLUMNAR_HEADER_KEYS = new Set([
+  'headers', 'header', 'columns', 'columnnames', 'fields',
+  'fieldnames', 'columndefs', 'columndefinitions',
+]);
+const COLUMNAR_ROW_KEYS = new Set([
+  'rows', 'data', 'values', 'records',
+  // mrqc r29 s4: plist typed song song {key:[...], string:[...]}.
+  'string', 'strings', 'integer', 'real', 'bool', 'boolean',
+  'array', 'dict',
+]);
+const COLUMNAR_PARALLEL_NAME_KEYS = new Set([
+  'keys', 'names', 'key', 'name',
+]);
+
+type ColumnarKeyKind = 'header' | 'row' | 'parallel' | 'schema' | null;
+const columnarKeyKindCache = new Map<string, ColumnarKeyKind>();
+
+function columnarKeyKind(key: string): ColumnarKeyKind {
+  const cached = columnarKeyKindCache.get(key);
+  if (cached !== undefined) return cached;
+  const norm = normalizeSecretKey(key);
+  const result: ColumnarKeyKind = COLUMNAR_HEADER_KEYS.has(norm)
+    ? 'header'
+    : COLUMNAR_ROW_KEYS.has(norm)
+      ? 'row'
+      : COLUMNAR_PARALLEL_NAME_KEYS.has(norm)
+        ? 'parallel'
+        : norm === 'schema'
+          ? 'schema'
+          : null;
+  if (columnarKeyKindCache.size >= 10_000) columnarKeyKindCache.clear();
+  columnarKeyKindCache.set(key, result);
+  return result;
+}
+
+/** Tên cột credential, trừ metadata hậu tố lành tính (tokenLength). */
+function columnarNameCredential(name: unknown): boolean {
+  if (typeof name !== 'string') return false;
+  const trimmed = name.trim().replace(/^["']|["']$/g, '');
+  const segment = trimmed.split(/[/.\[\]]+/).filter(Boolean).pop() ?? '';
+  if (segment === '') return false;
+  const segments = structuredNameSegments(segment);
+  if (
+    segments.length > 1 &&
+    (BENIGN_NAME_SUFFIXES as readonly string[]).includes(
+      segments[segments.length - 1],
+    )
+  ) {
+    return false;
+  }
+  return isCredentialNameValue(name) || isStructuredCredentialName(segment);
+}
+
+/** Danh sách tên cột từ mảng chuỗi hoặc mảng object định nghĩa cột. */
+function columnarHeaderNames(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  const nameProps = [
+    'name', 'field', 'header', 'key', 'title', 'label', 'caption',
+    'columnName', 'dataIndex', 'id', 'code', 'path', 'fieldName',
+    'column',
+  ];
+  const names: string[] = [];
+  for (const entry of value) {
+    if (typeof entry === 'string') {
+      names.push(entry);
+      continue;
+    }
+    let found: string | null = null;
+    if (entry !== null && typeof entry === 'object') {
+      // Prop định nghĩa cột không phân biệt hoa/thường (DataTable
+      // .NET dùng ColumnName, Frictionless dùng name).
+      const wanted = new Set(nameProps.map(normalizeSecretKey));
+      const entryPairs: Array<[string, unknown]> =
+        entry instanceof Map
+          ? [...entry.entries()].filter(
+              (pair): pair is [string, unknown] =>
+                typeof pair[0] === 'string',
+            )
+          : Object.entries(entry as Record<string, unknown>);
+      for (const [prop, propValue] of entryPairs) {
+        if (
+          wanted.has(normalizeSecretKey(prop)) &&
+          typeof propValue === 'string' &&
+          propValue !== ''
+        ) {
+          found = propValue;
+          break;
+        }
+      }
+    }
+    if (found === null) return null;
+    names.push(found);
+  }
+  return names;
+}
+
+interface ColumnarLayout {
+  rowsKey: string;
+  rowsValue: unknown;
+  credIndexes: number[];
+  kind: 'rows' | 'parallel' | 'headerFirst';
+}
+
+function columnarLayouts(
+  entries: readonly (readonly [string, unknown])[],
+): ColumnarLayout[] {
+  const headerSets: string[][] = [];
+  const rowEntries: Array<[string, unknown]> = [];
+  let relevant = false;
+  for (const [key, value] of entries) {
+    const kind = columnarKeyKind(key);
+    if (kind === null) continue;
+    relevant = true;
+    if (kind === 'header' || kind === 'parallel') {
+      const names = columnarHeaderNames(value);
+      if (names !== null) headerSets.push(names);
+    } else if (kind === 'schema') {
+      const schemaNames = Array.isArray(value)
+        ? columnarHeaderNames(value)
+        : value !== null && typeof value === 'object'
+          ? columnarHeaderNames(
+              (value as Record<string, unknown>).fields ??
+                (value as Record<string, unknown>).columns,
+            )
+          : null;
+      if (schemaNames !== null) headerSets.push(schemaNames);
+    } else {
+      rowEntries.push([key, value]);
+    }
+  }
+  if (!relevant || rowEntries.length === 0) return [];
+  const layouts: ColumnarLayout[] = [];
+  const credIndexesOf = (names: readonly string[]): number[] =>
+    names
+      .map((name, index) => (columnarNameCredential(name) ? index : -1))
+      .filter((index) => index !== -1);
+  for (const [rowsKey, rowsValue] of rowEntries) {
+    if (!Array.isArray(rowsValue)) continue;
+    for (const names of headerSets) {
+      const credIndexes = credIndexesOf(names);
+      if (credIndexes.length === 0) continue;
+      const rowsLike =
+        rowsValue.length > 0 &&
+        rowsValue.every(
+          (row) =>
+            Array.isArray(row) ||
+            row instanceof Map ||
+            isPlainObject(row),
+        );
+      if (rowsLike) {
+        layouts.push({ rowsKey, rowsValue, credIndexes, kind: 'rows' });
+      } else if (rowsValue.length === names.length) {
+        // Hàng phẳng song song với tiêu đề (keys/values, columns/data).
+        layouts.push({ rowsKey, rowsValue, credIndexes, kind: 'parallel' });
+      }
+    }
+    // Hàng tiêu đề đầu tiên chỉ ở Sheets values: hàng đầu toàn
+    // chuỗi tên field, các hàng sau là dữ liệu theo chỉ số cột.
+    // Không áp cho data/rows/records vì danh sách tuple
+    // [['token', bí mật], ['xm','A']] vòng 26 cùng hình dạng mà
+    // hàng đầu là cặp tên–giá trị, không phải tiêu đề cột.
+    if (
+      normalizeSecretKey(rowsKey) === 'values' &&
+      rowsValue.length >= 2 &&
+      Array.isArray(rowsValue[0])
+    ) {
+      const headerRow = rowsValue[0] as unknown[];
+      if (
+        headerRow.length >= 2 &&
+        headerRow.every(
+          (cell) =>
+            typeof cell === 'string' &&
+            /^[\p{L}][\p{L}\p{N} _.\-/]*$/u.test(cell.trim()),
+        )
+      ) {
+        const credIndexes = credIndexesOf(headerRow as string[]);
+        if (credIndexes.length > 0) {
+          layouts.push({
+            rowsKey, rowsValue, credIndexes, kind: 'headerFirst',
+          });
+        }
+      }
+    }
+  }
+  return layouts;
+}
+
+function columnarCellPresent(
+  row: unknown,
+  index: number,
+): { present: boolean; value: unknown } {
+  if (Array.isArray(row)) {
+    return index < row.length
+      ? { present: true, value: row[index] }
+      : { present: false, value: undefined };
+  }
+  if (row instanceof Map) {
+    if (row.has(index)) return { present: true, value: row.get(index) };
+    if (row.has(String(index))) {
+      return { present: true, value: row.get(String(index)) };
+    }
+    return { present: false, value: undefined };
+  }
+  if (isPlainObject(row) && String(index) in row) {
+    return { present: true, value: row[String(index)] };
+  }
+  return { present: false, value: undefined };
+}
+
+function columnarSecret(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  for (const layout of columnarLayouts(entries)) {
+    const rows = layout.rowsValue as unknown[];
+    if (rows.length > MAX_ARRAY_LENGTH) return true;
+    const start = layout.kind === 'headerFirst' ? 1 : 0;
+    if (layout.kind === 'parallel') {
+      for (const index of layout.credIndexes) {
+        const value = rows[index];
+        if (
+          value !== null &&
+          value !== undefined &&
+          !isAltNullish(value)
+        ) {
+          return true;
+        }
+      }
+      continue;
+    }
+    for (let r = start; r < rows.length; r += 1) {
+      for (const index of layout.credIndexes) {
+        const cell = columnarCellPresent(rows[r], index);
+        if (
+          cell.present &&
+          cell.value !== null &&
+          cell.value !== undefined &&
+          !isAltNullish(cell.value)
+        ) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/** Cặp key/value có nhóm object (JSON trùng khóa): xét từng object riêng. */
+function columnarGroupedSecret(
+  groups: Iterable<readonly (readonly [string, unknown])[]>,
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  for (const group of groups) {
+    if (columnarSecret(group, isAltNullish)) return true;
+  }
+  return false;
+}
+
+/**
+ * Null ô cột credential trong bản đã strip (kể cả tiêu đề/hàng
+ * xuất hiện ở đợt khóa thêm muộn hoặc bị khóa trùng che trên văn
+ * bản gốc — entries là mọi cặp đã thấy, bố cục bí mật đã chứng
+ * minh nên null hồi tố đúng ô, phần lành tính giữ nguyên).
+ */
+function applyColumnarStrip(
+  out: unknown,
+  entries: readonly (readonly [string, unknown])[],
+): unknown {
+  if (!isPlainObject(out)) return out;
+  for (const layout of columnarLayouts(entries)) {
+    const target = out[layout.rowsKey];
+    if (!Array.isArray(target)) continue;
+    if (layout.kind === 'parallel') {
+      for (const index of layout.credIndexes) {
+        if (index < target.length) target[index] = null;
+      }
+      continue;
+    }
+    const start = layout.kind === 'headerFirst' ? 1 : 0;
+    for (let r = start; r < target.length; r += 1) {
+      const row = target[r];
+      for (const index of layout.credIndexes) {
+        if (Array.isArray(row)) {
+          if (index < row.length) row[index] = null;
+        } else if (isPlainObject(row)) {
+          if (String(index) in row) row[String(index)] = null;
+        } else if (row instanceof Map) {
+          // Map lành tính được strip giữ nguyên tham chiếu — sao
+          // chép trước khi null ô để không sửa input gốc.
+          const clone = new Map(row);
+          if (clone.has(index)) clone.set(index, null);
+          if (clone.has(String(index))) clone.set(String(index), null);
+          target[r] = clone;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * Số lớp chuỗi JSON lồng tối đa được parse/strip đệ quy (ContentData là
  * lớp 1, double-encoded là lớp 2...). 5 lớp thừa xa hợp đồng thật
  * (MsgSendVo là field scalar); chuỗi JSON hợp lệ lồng sâu hơn bị null hóa
@@ -1034,7 +1351,17 @@ function jsonTextHasSecretKey(text: string): boolean {
   }
   return (
     indirectPairSecret(entries) ||
-    jwkGroupedSecret(grouped.values())
+    jwkGroupedSecret(grouped.values()) ||
+    // mrqc r29 s4: columnar bị khóa trùng che tiêu đề/hàng — cặp
+    // văn bản ở đây chỉ có placeholder cho mảng nên parse lỏng lấy
+    // giá trị thật rồi xét theo từng object; chỉ khi có dấu hiệu
+    // bố cục cột để JSON thường không tốn thêm lượt parse.
+    (/"(?:headers?|columns?|columnNames|fields?|fieldNames|schema|keys|names|rows|data|values|records)"/i.test(
+      text,
+    ) &&
+      columnarGroupedSecret(
+        jwkPairGroups(parseLooseJsonWhole(text)?.pairs ?? []),
+      ))
   );
 }
 
@@ -1309,7 +1636,9 @@ function loosePairsHaveSecret(pairs: LooseJsonParse['pairs']): boolean {
     // mrqc r26 s4: cặp gián tiếp trong JSON lỏng/trùng khóa.
     indirectPairSecret(pairs.map((p) => [p.key, p.value] as [string, unknown])) ||
     // mrqc r28 s4: JWK trong JSON lỏng/trùng khóa theo từng object.
-    jwkGroupedSecret(jwkPairGroups(pairs))
+    jwkGroupedSecret(jwkPairGroups(pairs)) ||
+    // mrqc r29 s4: columnar trong JSON lỏng/trùng khóa theo object.
+    columnarGroupedSecret(jwkPairGroups(pairs))
   );
 }
 
@@ -2983,6 +3312,469 @@ function jwkTextSpans(
   return spans;
 }
 
+/**
+ * mrqc r29 s4: plist tổng quát (residual vòng 28) — cặp
+ * <key>token</key><string>bí mật</string> ngoài dict JWK từng qua
+ * vì scanner XML chỉ xét phần tử/thuộc tính mang tên credential,
+ * còn plist tách tên vào phần tử key và giá trị vào phần tử typed
+ * kề sau (string/data/integer/date/array/dict/true/false). Tên
+ * credential (kể cả entity/phi-Anh/exact ngắn, trừ metadata
+ * pinLength/tokenLength) + giá trị non-null fail-closed như khóa
+ * object; trùng khóa xét từng cặp trên văn bản gốc, giá trị
+ * null/rỗng và plist lành tính xm/px/flag/d giữ nguyên. Strip
+ * thay nội dung scalar bằng null, container/true/false bằng
+ * <string>null</string> để bản đã strip vẫn lành tính.
+ */
+function plistTextSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (!/<key[\s>]/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const keyPattern = /<key\b[^>]*>([\s\S]*?)<\/key\s*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = keyPattern.exec(text)) !== null) {
+    const name = decodeHtmlEntities(
+      match[1].replace(/<[^>]*>/g, ''),
+    ).trim();
+    if (!columnarNameCredential(name)) continue;
+    let i = match.index + match[0].length;
+    while (i < text.length && /\s/.test(text[i])) i += 1;
+    const elem = /^<([A-Za-z][\w.-]*)\b[^>]*?(\/?)>/.exec(text.slice(i));
+    if (!elem) continue;
+    const tag = elem[1].toLowerCase();
+    if (tag === 'key') continue;
+    const elemEnd = i + elem[0].length;
+    if (elem[2] === '/') {
+      // <string/>/<data/> rỗng là vắng mặt; <true/>/<false/>/
+      // <array/>/<dict/> dưới khóa credential là giá trị non-null
+      // như object {token:false}/{token:[]}.
+      if (tag !== 'string' && tag !== 'data') {
+        spans.push({
+          start: i, end: elemEnd, replacement: '<string>null</string>',
+        });
+      }
+      continue;
+    }
+    if (tag === 'array' || tag === 'dict') {
+      // Quét khớp đóng theo độ sâu để bí mật sau container lồng
+      // không còn sót sau strip; thiếu đóng thì fail-closed tới
+      // cuối văn bản (chỉ dưới khóa credential).
+      const tagPattern = /<\/?(array|dict)\b[^>]*?(\/?)>/gi;
+      tagPattern.lastIndex = elemEnd;
+      let depth = 1;
+      let end = text.length;
+      let tagMatch: RegExpExecArray | null;
+      while ((tagMatch = tagPattern.exec(text)) !== null) {
+        if (tagMatch[0].startsWith('</')) {
+          depth -= 1;
+          if (depth === 0) {
+            end = tagMatch.index + tagMatch[0].length;
+            break;
+          }
+        } else if (tagMatch[2] !== '/') {
+          depth += 1;
+        }
+      }
+      spans.push({
+        start: i, end, replacement: '<string>null</string>',
+      });
+      continue;
+    }
+    const closePattern = new RegExp(`</${tag}\\s*>`, 'i');
+    const close = closePattern.exec(text.slice(elemEnd));
+    if (!close) continue;
+    const content = text.slice(elemEnd, elemEnd + close.index);
+    if (!structuredValueNullish(content, altState)) {
+      spans.push({
+        start: elemEnd,
+        end: elemEnd + content.length,
+        replacement: 'null',
+      });
+    }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r29 s4: bảng cột–hàng dạng YAML flow — headers: [xm,
+ * token] + rows: - [A, bí mật] / data: [[bí mật, A]] từng qua vì
+ * mapping scanner chỉ xét khóa headers/rows lành tính. Chỉ nhận
+ * flow list rõ ràng của tiêu đề và hàng; ô credential null/rỗng
+ * và bảng lành tính giữ nguyên, strip thay đúng ô bằng null.
+ */
+function yamlColumnarSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (!text.includes('[')) return [];
+  interface FlowCell { value: string; start: number; end: number }
+  const splitFlowCells = (inner: string, offset: number): FlowCell[] => {
+    const cells: FlowCell[] = [];
+    let depth = 0;
+    let quote = '';
+    let start = 0;
+    const push = (end: number) => {
+      const raw = inner.slice(start, end);
+      const lead = raw.length - raw.trimStart().length;
+      const core = raw.trim();
+      cells.push({
+        value: core.replace(/^["']|["']$/g, ''),
+        start: offset + start + lead,
+        end: offset + start + lead + core.length,
+      });
+    };
+    for (let i = 0; i < inner.length; i += 1) {
+      const ch = inner[i];
+      if (quote !== '') {
+        if (ch === quote) quote = '';
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '[' || ch === '{') {
+        depth += 1;
+      } else if (ch === ']' || ch === '}') {
+        depth -= 1;
+      } else if (ch === ',' && depth === 0) {
+        push(i);
+        start = i + 1;
+      }
+    }
+    push(inner.length);
+    return cells;
+  };
+  const spans: StructuredSecretSpan[] = [];
+  // Tiêu đề flow (headers: [xm, token]) và block (headers: rồi
+  // các dòng - xm / - token) đều là danh sách tên cột.
+  const headerSets: string[][] = [];
+  const headerPattern =
+    /(?:^|[\r\n\u2028\u2029\u0085])[ \t]*(?:-[ \t]+)?(headers?|columns?|columnNames|fields?|fieldNames)[ \t]*[:=][ \t]*\[([^\]]*)\]/gi;
+  let headerMatch: RegExpExecArray | null;
+  while ((headerMatch = headerPattern.exec(text)) !== null) {
+    headerSets.push(
+      splitFlowCells(headerMatch[2], 0).map((cell) => cell.value),
+    );
+  }
+  const blockHeaderPattern =
+    /(?:^|[\r\n\u2028\u2029\u0085])[ \t]*(?:headers?|columns?|columnNames|fields?|fieldNames)[ \t]*:[ \t]*(?=[\r\n\u2028\u2029\u0085]|$)/gi;
+  while ((headerMatch = blockHeaderPattern.exec(text)) !== null) {
+    const names: string[] = [];
+    const rest = text.slice(headerMatch.index + headerMatch[0].length);
+    const itemPattern =
+      /^[\r\n\u2028\u2029\u0085][ \t]*-[ \t]+([^\[\r\n\u2028\u2029\u0085]+?)[ \t]*(?=[\r\n\u2028\u2029\u0085]|$)/;
+    let consumed = 0;
+    for (;;) {
+      const item = itemPattern.exec(rest.slice(consumed));
+      if (!item) break;
+      names.push(item[1].trim().replace(/^["']|["']$/g, ''));
+      consumed += item[0].length;
+    }
+    if (names.length > 0) headerSets.push(names);
+  }
+  for (const names of headerSets) {
+    const credIndexes = names
+      .map((name, index) => (columnarNameCredential(name) ? index : -1))
+      .filter((index) => index !== -1);
+    if (credIndexes.length === 0) continue;
+    const addRowCells = (cells: FlowCell[]) => {
+      for (const index of credIndexes) {
+        const cell = cells[index];
+        if (cell && !structuredValueNullish(cell.value, altState)) {
+          spans.push({
+            start: cell.start, end: cell.end, replacement: 'null',
+          });
+        }
+      }
+    };
+    const rowsPattern =
+      /(?:^|[\r\n\u2028\u2029\u0085])[ \t]*(?:-[ \t]+)?(rows|data|values|records)[ \t]*[:=][ \t]*/gi;
+    let rowsMatch: RegExpExecArray | null;
+    while ((rowsMatch = rowsPattern.exec(text)) !== null) {
+      const valueStart = rowsMatch.index + rowsMatch[0].length;
+      if (text[valueStart] === '[') {
+        // Flow một dòng: [[hàng],[hàng]] hoặc hàng phẳng song song.
+        const lineEnd = text.indexOf('\n', valueStart);
+        const line = text.slice(
+          valueStart,
+          lineEnd === -1 ? text.length : lineEnd,
+        );
+        const innerLists = [...line.matchAll(/\[([^\[\]]*)\]/g)];
+        if (line.startsWith('[[') && innerLists.length > 0) {
+          for (const innerList of innerLists) {
+            addRowCells(
+              splitFlowCells(
+                innerList[1],
+                valueStart + (innerList.index ?? 0) + 1,
+              ),
+            );
+          }
+        } else if (innerLists.length > 0) {
+          const cells = splitFlowCells(
+            innerLists[0][1],
+            valueStart + (innerLists[0].index ?? 0) + 1,
+          );
+          if (cells.length === names.length) addRowCells(cells);
+        }
+      } else {
+        // Block list: các dòng - [ô, ô] ngay sau khóa hàng.
+        const rest = text.slice(valueStart);
+        const itemPattern =
+          /^[\r\n\u2028\u2029\u0085][ \t]*-[ \t]*\[([^\]]*)\][ \t]*/;
+        let consumed = 0;
+        for (;;) {
+          const item = itemPattern.exec(rest.slice(consumed));
+          if (!item) break;
+          const itemInnerOffset =
+            valueStart + consumed + item[0].lastIndexOf(item[1]);
+          addRowCells(splitFlowCells(item[1], itemInnerOffset));
+          consumed += item[0].length;
+        }
+      }
+    }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r29 s4: bảng cột–hàng dạng XML — <headers><header>token
+ * </header></headers><rows><row><cell>bí mật</cell></row></rows>
+ * từng qua vì scanner thẻ chỉ xét phần tử mang tên credential.
+ * Chỉ nhận khối tiêu đề/hàng rõ ràng; ô credential null/rỗng và
+ * bảng lành tính giữ nguyên, strip thay đúng ô bằng null.
+ */
+function xmlColumnarSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (!/<(?:headers|columns|fields)\b/i.test(text)) return [];
+  const stripTags = (raw: string): string =>
+    decodeHtmlEntities(raw.replace(/<[^>]*>/g, '')).trim();
+  const headerSets: string[][] = [];
+  const blockPattern =
+    /<(headers|columns|fields)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = blockPattern.exec(text)) !== null) {
+    const names: string[] = [];
+    const namePattern =
+      /<(?:header|column|field|th|name)\b[^>]*>([\s\S]*?)<\/(?:header|column|field|th|name)\s*>/gi;
+    let nameMatch: RegExpExecArray | null;
+    while ((nameMatch = namePattern.exec(match[2])) !== null) {
+      names.push(stripTags(nameMatch[1]));
+    }
+    if (names.length > 0) headerSets.push(names);
+  }
+  if (headerSets.length === 0) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const rowsPattern = /<(rows|records)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+  while ((match = rowsPattern.exec(text)) !== null) {
+    const rowsInner = match[2];
+    const rowsOffset = match.index + match[0].indexOf(rowsInner);
+    const rowPattern = /<(?:row|record|tr)\b[^>]*>([\s\S]*?)<\/(?:row|record|tr)\s*>/gi;
+    let rowMatch: RegExpExecArray | null;
+    while ((rowMatch = rowPattern.exec(rowsInner)) !== null) {
+      const rowInner = rowMatch[1];
+      const rowOffset =
+        rowsOffset + rowMatch.index + rowMatch[0].indexOf(rowInner);
+      const cells: Array<{ value: string; start: number; end: number }> = [];
+      const cellPattern =
+        /<(?:cell|td|value|field)\b[^>]*>([\s\S]*?)<\/(?:cell|td|value|field)\s*>/gi;
+      let cellMatch: RegExpExecArray | null;
+      while ((cellMatch = cellPattern.exec(rowInner)) !== null) {
+        const raw = cellMatch[1];
+        const rawOffset =
+          rowOffset + cellMatch.index + cellMatch[0].indexOf(raw);
+        const lead = raw.length - raw.trimStart().length;
+        cells.push({
+          value: stripTags(raw),
+          start: rawOffset + lead,
+          end: rawOffset + lead + raw.trim().length,
+        });
+      }
+      for (const names of headerSets) {
+        names.forEach((name, index) => {
+          const cell = cells[index];
+          if (
+            cell &&
+            columnarNameCredential(name) &&
+            !structuredValueNullish(cell.value, altState)
+          ) {
+            spans.push({
+              start: cell.start, end: cell.end, replacement: 'null',
+            });
+          }
+        });
+      }
+    }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r29 s4: binary plist (bplist00) — plist nhị phân qua
+ * base64/hex/TypedArray từng không giải được thành text nên
+ * guard/strip giữ nguyên dù dict chứa token. Parser tối thiểu có
+ * trần (số object/độ sâu/offset) chuyển object graph thành dữ
+ * liệu thường rồi quét như object; bplist lành tính/token null
+ * giữ nguyên, bplist hỏng sau magic fail-closed. Chỉ xét khi
+ * magic bplist ở đầu đoạn byte, mã/ảnh lành tính không bị đụng.
+ */
+function parseBinaryPlist(bytes: Uint8Array): unknown {
+  const fail = (): never => {
+    throw new Error('bplist không hợp lệ');
+  };
+  if (bytes.length < 40) fail();
+  const trailer = bytes.length - 32;
+  const offsetIntSize = bytes[trailer + 6];
+  const refSize = bytes[trailer + 7];
+  const readUint = (offset: number, size: number): number => {
+    if (offset < 0 || size <= 0 || size > 8 || offset + size > bytes.length) {
+      fail();
+    }
+    let value = 0;
+    for (let i = 0; i < size; i += 1) {
+      value = value * 256 + bytes[offset + i];
+      if (!Number.isSafeInteger(value)) fail();
+    }
+    return value;
+  };
+  const numObjects = readUint(trailer + 8, 8);
+  const topObject = readUint(trailer + 16, 8);
+  const offsetTableOffset = readUint(trailer + 24, 8);
+  if (
+    offsetIntSize === 0 || offsetIntSize > 8 ||
+    refSize === 0 || refSize > 8 ||
+    numObjects === 0 || numObjects > 1_000_000 ||
+    topObject >= numObjects ||
+    offsetTableOffset >= trailer ||
+    offsetTableOffset + numObjects * offsetIntSize > trailer
+  ) {
+    fail();
+  }
+  const offsets: number[] = [];
+  for (let i = 0; i < numObjects; i += 1) {
+    offsets.push(
+      readUint(offsetTableOffset + i * offsetIntSize, offsetIntSize),
+    );
+  }
+  let visited = 0;
+  const parseObject = (ref: number, depth: number): unknown => {
+    visited += 1;
+    if (visited > 100_000 || depth > 64 || ref >= numObjects) fail();
+    let pos = offsets[ref];
+    if (pos < 8 || pos >= offsetTableOffset) fail();
+    const marker = bytes[pos];
+    pos += 1;
+    const type = marker >> 4;
+    let length = marker & 0x0f;
+    if (length === 0x0f && type !== 0x0) {
+      const lengthMarker = bytes[pos];
+      if (lengthMarker >> 4 !== 0x1) fail();
+      const lengthSize = 2 ** (lengthMarker & 0x0f);
+      length = readUint(pos + 1, lengthSize);
+      pos += 1 + lengthSize;
+    }
+    const need = (count: number) => {
+      if (count < 0 || pos + count > offsetTableOffset) fail();
+    };
+    switch (type) {
+      case 0x0:
+        return marker === 0x09 ? true : marker === 0x08 ? false : null;
+      case 0x1: {
+        const size = 2 ** (marker & 0x0f);
+        const value = readUint(pos, size);
+        return value;
+      }
+      case 0x2: {
+        const size = 2 ** (marker & 0x0f);
+        need(size);
+        const view = new DataView(
+          bytes.buffer, bytes.byteOffset + pos, size,
+        );
+        return size === 4 ? view.getFloat32(0) : view.getFloat64(0);
+      }
+      case 0x3: {
+        need(8);
+        const view = new DataView(bytes.buffer, bytes.byteOffset + pos, 8);
+        return view.getFloat64(0);
+      }
+      case 0x4:
+        need(length);
+        return bytes.slice(pos, pos + length);
+      case 0x5: {
+        need(length);
+        return [...bytes.slice(pos, pos + length)]
+          .map((byte) => String.fromCharCode(byte))
+          .join('');
+      }
+      case 0x6: {
+        need(length * 2);
+        let out = '';
+        for (let i = 0; i < length; i += 1) {
+          out += String.fromCharCode(readUint(pos + i * 2, 2));
+        }
+        return out;
+      }
+      case 0x7: {
+        need(length);
+        const decoded = bytesToUtf8(bytes.slice(pos, pos + length));
+        if (decoded === null) fail();
+        return decoded;
+      }
+      case 0x8:
+        return readUint(pos, (marker & 0x0f) + 1);
+      case 0xa:
+      case 0xc: {
+        need(length * refSize);
+        const items: unknown[] = [];
+        for (let i = 0; i < length; i += 1) {
+          items.push(
+            parseObject(readUint(pos + i * refSize, refSize), depth + 1),
+          );
+        }
+        return items;
+      }
+      case 0xd: {
+        need(length * refSize * 2);
+        const obj: Record<string, unknown> = {};
+        for (let i = 0; i < length; i += 1) {
+          const key = parseObject(
+            readUint(pos + i * refSize, refSize), depth + 1,
+          );
+          const value = parseObject(
+            readUint(pos + (length + i) * refSize, refSize), depth + 1,
+          );
+          if (typeof key !== 'string') fail();
+          Object.defineProperty(obj, key as string, {
+            value, writable: true, enumerable: true, configurable: true,
+          });
+        }
+        return obj;
+      }
+      default:
+        return fail();
+    }
+  };
+  return parseObject(topObject, 0);
+}
+
+function binaryPlistSpans(text: string): StructuredSecretSpan[] {
+  const match = /bplist\d\d/.exec(text);
+  if (!match) return [];
+  const start = match.index;
+  const bytes = Uint8Array.from(
+    [...text.slice(start)].map((ch) => ch.charCodeAt(0) & 0xff),
+  );
+  let parsed: unknown;
+  try {
+    parsed = parseBinaryPlist(bytes);
+  } catch {
+    // Magic bplist nhưng hỏng/cắt cụt: fail-closed như nén hỏng.
+    return [{ start, end: text.length, replacement: 'null' }];
+  }
+  return hasNonNullSecretField(parsed)
+    ? [{ start, end: text.length, replacement: 'null' }]
+    : [];
+}
+
 function structuredSecretSpans(
   text: string,
   altState: AltTextState = null,
@@ -3017,6 +3809,11 @@ function structuredSecretSpans(
     ...indirectTextSpans(text, altState),
     // mrqc r28 s4: JWK dạng văn bản cấu trúc (YAML/query/XML/plist).
     ...jwkTextSpans(text, altState),
+    // mrqc r29 s4: plist tổng quát + bảng cột–hàng YAML flow.
+    ...plistTextSpans(text, altState),
+    ...yamlColumnarSpans(text, altState),
+    ...xmlColumnarSpans(text, altState),
+    ...binaryPlistSpans(text),
   ];
   // mrqc r24 s4: span cùng start giữ span ngắn nhất — hợp các
   // cách đọc cặp cho span giá trị dài ngắn khác nhau (token=X,px=0
@@ -3925,6 +4722,28 @@ function decodeByteCandidates(bytes: Uint8Array, depth = 0): ByteDecoding[] {
       partCorroborates(compressed.data, budget) ||
       partCorroborates(compressed.trailing, budget));
   const pushText = (inner: Uint8Array, encodeInner: (b: Uint8Array) => Uint8Array) => {
+    // mrqc r29 s4: binary plist không phải UTF-8 hợp lệ nên ứng
+    // viên text thường không sinh — đọc latin1 khi có magic
+    // bplist và nội dung chứa bí mật, bản strip mã hóa lại cùng
+    // dạng bọc ngoài; bplist lành tính không sinh ứng viên.
+    if (
+      inner.length >= 40 &&
+      inner[0] === 0x62 && inner[1] === 0x70 && inner[2] === 0x6c &&
+      inner[3] === 0x69 && inner[4] === 0x73 && inner[5] === 0x74 &&
+      inner[6] >= 0x30 && inner[6] <= 0x39 &&
+      inner[7] >= 0x30 && inner[7] <= 0x39
+    ) {
+      const latin1 = [...inner]
+        .map((byte) => String.fromCharCode(byte))
+        .join('');
+      if (hasStructuredSecret(latin1)) {
+        out.push({
+          text: latin1,
+          encode: (s) => encodeInner(new TextEncoder().encode(s)),
+        });
+        return;
+      }
+    }
     let utf16Found = false;
     for (const littleEndian of [true, false]) {
       const decoded = bytesToUtf16(inner, littleEndian);
@@ -5018,6 +5837,8 @@ const HIDDEN_CONTAINER_PROBE_BASE_KEYS: readonly string[] = [
   'auth', 'user', 'account', 'info', 'information', 'detail', 'details',
   'extra', 'extras', 'props', 'state', 'value', 'values', 'content',
   'body', 'header', 'headers', 'settings', 'options', 'params',
+  // mrqc r29 s4: phía hàng/cột của bảng cột–hàng bị giấu.
+  'rows', 'columns', 'records', 'columnNames', 'fieldNames',
   'attributes', 'fields', 'record', 'row', 'item', 'result', 'response',
   'request', 'context', 'env', 'environment', 'private', 'internal',
   'hidden', 'cache', 'store', 'vault', 'key', 'keys', 'code', 'login',
@@ -5177,6 +5998,44 @@ function enumerationHidesSecret(
         }
         if (jwkPrivateSecret(probed, opts.isAltNullish)) return true;
       }
+    }
+  }
+  // mrqc r29 s4: ownKeys giấu một phía của bảng cột–hàng (giấu
+  // rows khi headers hiện, hoặc giấu headers khi rows hiện) —
+  // probe trực tiếp phía còn thiếu như JWK vòng 28; bảng lành
+  // tính liệt kê trung thực và headers/rows đơn lẻ giữ nguyên.
+  {
+    const visible: Array<[string, unknown]> = [];
+    for (const key of enumerated) {
+      if (typeof key !== 'string' || columnarKeyKind(key) === null) {
+        continue;
+      }
+      try {
+        visible.push([key, record[key]]);
+      } catch {
+        return true;
+      }
+    }
+    if (visible.length > 0) {
+      const probed: Array<[string, unknown]> = [...visible];
+      for (const name of [
+        'headers', 'header', 'columns', 'columnNames', 'fields',
+        'fieldNames', 'schema', 'keys', 'names', 'rows', 'data',
+        'values', 'records', 'Headers', 'Columns', 'Fields',
+        'Rows', 'Data', 'Values', 'Records',
+      ]) {
+        if (enumerated.has(name)) continue;
+        try {
+          const desc = Object.getOwnPropertyDescriptor(value, name);
+          const val = record[name];
+          if (desc || (val !== null && val !== undefined)) {
+            probed.push([name, val]);
+          }
+        } catch {
+          return true;
+        }
+      }
+      if (columnarSecret(probed, opts.isAltNullish)) return true;
     }
   }
   const known = new Set<string | symbol>(enumerated);
@@ -5452,7 +6311,9 @@ export function hasNonNullSecretField(
         isAltNullish,
       ) ||
       // mrqc r28 s4: JWK trong cặp lỏng/trùng khóa theo từng object.
-      jwkGroupedSecret(jwkPairGroups(pairs), isAltNullish);
+      jwkGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
+      // mrqc r29 s4: columnar trong cặp lỏng/trùng khóa theo object.
+      columnarGroupedSecret(jwkPairGroups(pairs), isAltNullish);
     if (typeof v === 'string') {
       // mrqc r13 s4: chuỗi đã là tổ tiên thì khung ngoài đang xét
       // chính nó — không đệ quy lại (tránh tăng lớp giả).
@@ -5659,6 +6520,8 @@ export function hasNonNullSecretField(
         if (indirectPairSecret(fnEntries, isAltNullish)) return true;
         // mrqc r28 s4: JWK gắn trên function (fn.kty/fn.k).
         if (jwkPrivateSecret(fnEntries, isAltNullish)) return true;
+        // mrqc r29 s4: columnar gắn trên function (fn.headers/fn.rows).
+        if (columnarSecret(fnEntries, isAltNullish)) return true;
         return enumerationHidesSecret(v, scanned.enumerated, { isAltNullish });
       } catch {
         return true;
@@ -5732,6 +6595,8 @@ export function hasNonNullSecretField(
     if (indirectPairSecret(ownEntries, isAltNullish)) return true;
     // mrqc r28 s4: JWK/JWKS/COSE thành viên riêng trong object.
     if (jwkPrivateSecret(ownEntries, isAltNullish)) return true;
+    // mrqc r29 s4: bảng cột–hàng headers/rows trong object.
+    if (columnarSecret(ownEntries, isAltNullish)) return true;
     if (
       Array.isArray(v) &&
       ownEntries.some(
@@ -5806,6 +6671,12 @@ export function hasNonNullSecretField(
     // mrqc r28 s4: ngữ cảnh/thành viên JWK kế thừa qua prototype.
     if (
       jwkPrivateSecret([...ownEntries, ...protoEntries], isAltNullish)
+    ) {
+      return true;
+    }
+    // mrqc r29 s4: tiêu đề/hàng columnar kế thừa qua prototype.
+    if (
+      columnarSecret([...ownEntries, ...protoEntries], isAltNullish)
     ) {
       return true;
     }
@@ -5889,6 +6760,17 @@ export function hasNonNullSecretField(
               ([key]) => typeof key === 'string' || typeof key === 'number',
             )
             .map(([key, val]) => [String(key), val] as [string, unknown]),
+          isAltNullish,
+        )
+      ) {
+        return true;
+      }
+      // mrqc r29 s4: Map headers/rows cũng là bảng cột–hàng.
+      if (
+        columnarSecret(
+          mapEntries
+            .filter(([key]) => typeof key === 'string')
+            .map(([key, val]) => [key as string, val] as [string, unknown]),
           isAltNullish,
         )
       ) {
@@ -6417,12 +7299,16 @@ function createStripper(preserve: readonly string[]) {
           const loosePairs = parseLooseJsonWhole(value.trimStart())?.pairs ?? [];
           return JSON.stringify(
             // mrqc r28 s4: JWK trùng khóa che ngữ cảnh gỡ sâu.
-            applyJwkStripDeep(
-              applyIndirectStrip(
-                stripped,
-                loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
+            // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
+            applyColumnarStrip(
+              applyJwkStripDeep(
+                applyIndirectStrip(
+                  stripped,
+                  loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
+                ),
+                loosePairs,
               ),
-              loosePairs,
+              loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
             ),
           );
         }
@@ -6450,12 +7336,16 @@ function createStripper(preserve: readonly string[]) {
           JSON.stringify(stripped) !== JSON.stringify(loose.value)
         ) {
           return JSON.stringify(
-            applyJwkStripDeep(
-              applyIndirectStrip(
-                stripped,
-                loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
+            applyColumnarStrip(
+              applyJwkStripDeep(
+                applyIndirectStrip(
+                  stripped,
+                  loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+                ),
+                loose.pairs,
               ),
-              loose.pairs,
+              loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
             ),
           );
         }
@@ -6555,12 +7445,16 @@ function createStripper(preserve: readonly string[]) {
           }
         } else {
           out += JSON.stringify(
-            applyJwkStripDeep(
-              applyIndirectStrip(
-                stripped,
-                segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
+            applyColumnarStrip(
+              applyJwkStripDeep(
+                applyIndirectStrip(
+                  stripped,
+                  segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+                ),
+                segment.pairs,
               ),
-              segment.pairs,
+              segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
             ),
           );
           changed = true;
@@ -6692,6 +7586,9 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r28 s4: ngữ cảnh kty xuất hiện ở đợt thêm muộn sau
       // khi thành viên riêng đã strip — gỡ hồi tố.
       applyJwkStrip(out, allEntries);
+      // mrqc r29 s4: tiêu đề/hàng columnar xuất hiện ở đợt thêm
+      // muộn sau khi ô bí mật đã strip — null ô hồi tố.
+      applyColumnarStrip(out, allEntries);
       return out;
     }
     // mrqc r10 s4: container không plain (Map/Set/Date/String

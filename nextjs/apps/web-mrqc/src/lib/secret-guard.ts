@@ -99,6 +99,17 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * cảnh, GetAppToken Token JWT, lưới người dùng limit=100,
  * nhật ký lành tính và []/0/null/false giữ nguyên, schema ở
  * đây tự hưởng như trên.
+ *
+ * mrqc r29 s4: residual vòng 28 — bảng cột–hàng dạng object
+ * (headers/columns/fields/schema.fields/DataTable Columns +
+ * rows/data/values, Sheets values hàng tiêu đề, cặp song song
+ * keys/values, YAML flow) và plist tổng quát (<key>token</key>
+ * <string>...</string>) nay fail-closed theo bố cục/cặp key-
+ * value trong strip-payload.ts; cột metadata pinLength/
+ * tokenLength, ô null, bảng/plist lành tính, GUID/số liệu,
+ * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
