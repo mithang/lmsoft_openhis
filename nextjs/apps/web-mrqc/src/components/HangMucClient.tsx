@@ -347,7 +347,7 @@ export function HangMucClient() {
         </label>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã loại mẫu trực tiếp
-          <input name="blmbIdDirect" autoComplete="off" enterKeyHint="search" value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
+          <input name="blmbIdDirect" autoComplete="off" enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
         </label>
         {/* MRQC r45 S2: khối bọc nút co theo bề ngang mobile như ChamDiemClient r31. */}
         <div className="min-w-0 max-w-full">
