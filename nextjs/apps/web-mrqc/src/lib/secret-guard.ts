@@ -68,6 +68,14 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * giá trị quote/brace) và mật khẩu URL userinfo trong
  * strip-payload.ts; credential null/rỗng, URL không mật khẩu và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r25 s4: quét thuần nay xét cả container bảng cột-hàng
+ * (CSV/TSV/PSV/markdown/bảng HTML/SQL INSERT), multipart
+ * form-data, SQL gán literal cho cột credential, YAML giá trị
+ * dòng sau/block scalar, header gấp dòng, tiền tố diff/quote/
+ * bullet và cặp pipe/khóa:giá trị trong strip-payload.ts;
+ * credential null/rỗng/không có và []/0/null/false giữ nguyên,
+ * schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

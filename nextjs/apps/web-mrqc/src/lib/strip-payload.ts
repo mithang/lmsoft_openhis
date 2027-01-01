@@ -836,7 +836,12 @@ function structuredValueNullish(raw: string, altState: AltTextState): boolean {
   const lower = value.toLowerCase();
   if (
     ['', 'null', 'undefined', 'none', 'nil', '~', '[]', '{}', '***',
-      '[redacted]', '<redacted>'].includes(lower)
+      '[redacted]', '<redacted>',
+      // mrqc r25 s4: cụm "không có" tiếng Việt/dấu gạch trong văn
+      // xuôi cấu trúc (session: không có) là vắng mặt, không phải
+      // giá trị bí mật.
+      'không có', 'khong co', 'không ghi', 'chưa có', '—', '–', '-',
+      'n/a'].includes(lower)
   ) {
     return true;
   }
@@ -874,7 +879,20 @@ function splitStructuredLines(
   return lines;
 }
 
-/** Khối mapping nhiều dòng YAML/TOML/INI/env/header. */
+/**
+ * Khối mapping nhiều dòng YAML/TOML/INI/env/header.
+ *
+ * mrqc r25 s4: giá trị tiếp nối còn sót — YAML khóa credential
+ * rỗng rồi giá trị ở dòng thụt lề sau/block scalar |/>/danh sách
+ * không thụt lề (strip vòng 24 chỉ thay dấu |, thân bí mật còn
+ * nguyên), HTTP header gấp dòng (Authorization: Bearer rồi dòng
+ * thụt lề chứa bí mật), dòng tiền tố diff (+/-)/quote (>)/bullet
+ * (*) từng làm cả khối không khớp mapping. Nay tiền tố được nhận
+ * diện và dòng tiếp nối thuộc về khóa trước: span credential bao
+ * trọn giá trị + phần tiếp nối, strip thay bằng null giữ nguyên
+ * tiền tố/ngắt dòng; khóa lành tính lồng nhau vẫn xét riêng từng
+ * dòng nên token lồng dưới khóa lành tính không sót.
+ */
 function mappingBlockSpans(
   text: string,
   baseOffset: number,
@@ -886,7 +904,10 @@ function mappingBlockSpans(
   if (nonEmpty.length < (allowSingle ? 1 : 2)) return [];
   const spans: StructuredSecretSpan[] = [];
   let mappingLines = 0;
-  for (const { line, start } of lines) {
+  const linePattern =
+    /^(\s*(?:[+>]\s?|[-*]\s+)?)(["']?)([\p{L}\p{N}_.\-/ ]+?)\2\s*([:=])\s*(.*)$/u;
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    const { line, start } = lines[idx];
     const lineStart = baseOffset + start;
     const trimmed = line.trim();
     if (trimmed === '') continue;
@@ -899,8 +920,7 @@ function mappingBlockSpans(
     ) {
       continue;
     }
-    const match =
-      /^(\s*(?:-\s+)?)(["']?)([\p{L}\p{N}_.\-/ ]+?)\2\s*([:=])\s*(.*)$/u.exec(line);
+    const match = linePattern.exec(line);
     if (!match) {
       // Dòng tiếp nối thụt lề của YAML hoặc mục danh sách scalar.
       if (/^\s+\S/.test(line) || /^-\s+\S/.test(trimmed)) continue;
@@ -909,8 +929,80 @@ function mappingBlockSpans(
     mappingLines += 1;
     const key = match[3].trim();
     const rawValue = match[5];
-    if (rawValue.trim() === '' || !isStructuredCredentialName(key)) continue;
+    const credential = isStructuredCredentialName(key);
+    const blockScalar = /^[|>][+-]?\d?\s*(?:#.*)?$/.test(rawValue.trim());
+    // Dòng tiếp nối: thụt lề (giá trị dòng sau/block scalar/gấp
+    // dòng) hoặc mục danh sách không thụt lề của khóa rỗng. Dòng
+    // mapping lồng dưới khóa lành tính không bị nuốt — nó được xét
+    // riêng ở vòng lặp chính.
+    const contLines: Array<{ line: string; start: number }> = [];
+    let contEnd = idx;
+    for (let j = idx + 1; j < lines.length; j += 1) {
+      const next = lines[j];
+      const nextTrimmed = next.line.trim();
+      if (nextTrimmed === '') {
+        // Dòng trống trong block scalar/khóa rỗng: chỉ tiếp tục
+        // khi dòng không trống kế tiếp vẫn thụt lề.
+        if (!blockScalar && rawValue.trim() !== '') break;
+        let k = j + 1;
+        while (k < lines.length && lines[k].line.trim() === '') k += 1;
+        if (k < lines.length && /^\s+\S/.test(lines[k].line)) {
+          contEnd = j;
+          continue;
+        }
+        break;
+      }
+      if (/^\s+\S/.test(next.line)) {
+        if (nextTrimmed.startsWith('#') && !blockScalar) break;
+        const nestedMapping = linePattern.test(next.line);
+        if (
+          nestedMapping &&
+          !blockScalar &&
+          (rawValue.trim() !== '' || !credential)
+        ) {
+          break;
+        }
+        contLines.push(next);
+        contEnd = j;
+        continue;
+      }
+      if (
+        rawValue.trim() === '' &&
+        /^-\s+\S/.test(nextTrimmed) &&
+        !linePattern.test(nextTrimmed.slice(2))
+      ) {
+        contLines.push(next);
+        contEnd = j;
+        continue;
+      }
+      break;
+    }
+    idx = contEnd;
+    if (!credential) continue;
+    const contText = contLines.map(({ line: l }) => l.trim()).join(' ');
+    const contSpanEnd =
+      contLines.length > 0
+        ? baseOffset +
+          contLines[contLines.length - 1].start +
+          contLines[contLines.length - 1].line.trimEnd().length
+        : -1;
     const valueStartInLine = line.length - rawValue.length;
+    if (blockScalar || rawValue.trim() === '') {
+      if (contLines.length === 0) continue;
+      if (structuredValueNullish(contText, altState)) continue;
+      const first = contLines[0];
+      const firstTrimmedStart =
+        first.line.length - first.line.trimStart().length;
+      spans.push({
+        start: blockScalar
+          ? lineStart + valueStartInLine +
+            (rawValue.length - rawValue.trimStart().length)
+          : baseOffset + first.start + firstTrimmedStart,
+        end: contSpanEnd,
+        replacement: 'null',
+      });
+      continue;
+    }
     const quoted = /^(\s*)(["'])([\s\S]*?)\2\s*(?:#.*)?$/.exec(rawValue);
     let value = rawValue;
     let spanStart = lineStart + valueStartInLine;
@@ -925,6 +1017,11 @@ function mappingBlockSpans(
       value = core.trim();
       spanStart += core.length - core.trimStart().length;
       spanEnd = spanStart + value.length;
+    }
+    if (contLines.length > 0) {
+      value = `${value} ${contText}`;
+      if (quoted) spanStart -= 1; // bao cả dấu nháy mở
+      spanEnd = contSpanEnd;
     }
     if (!structuredValueNullish(value, altState)) {
       spans.push({ start: spanStart, end: spanEnd, replacement: 'null' });
@@ -1132,12 +1229,114 @@ function whitespacePairSpans(
 }
 
 /**
+ * mrqc r25 s4: danh sách cặp khóa:giá trị — phân cách ;/, hoặc
+ * khoảng trắng (xm: A, token: ..., px: 0). Khóa bắt buộc dạng
+ * tên field ASCII không khoảng trắng ở mọi đoạn nên văn xuôi
+ * tiếng Việt có dấu hai chấm/phẩy không thành danh sách cặp;
+ * giá trị credential null/không có giữ nguyên.
+ */
+function colonPairSpans(
+  text: string,
+  baseOffset: number,
+  allowSingle: boolean,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (/[\r\n\u2028\u2029\u0085]/.test(text)) return [];
+  const minPairs = allowSingle ? 1 : 2;
+  const parseSegment = (
+    part: string,
+    start: number,
+  ): { span: StructuredSecretSpan | null } | null => {
+    const match = /^(\s*)([A-Za-z][A-Za-z0-9_.\-]*)\s*:\s*(\S[\s\S]*?)\s*$/.exec(part);
+    if (!match) return null;
+    const key = match[2];
+    let value = match[3];
+    let valueStart = start + part.trimEnd().length - value.length;
+    let valueEnd = valueStart + value.length;
+    if (
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+      valueStart += 1;
+      valueEnd -= 1;
+    }
+    if (
+      isStructuredCredentialName(key) &&
+      !structuredValueNullish(value, altState)
+    ) {
+      return {
+        span: {
+          start: baseOffset + valueStart,
+          end: baseOffset + valueEnd,
+          replacement: 'null',
+        },
+      };
+    }
+    return { span: null };
+  };
+  const spans: StructuredSecretSpan[] = [];
+  for (const separators of [new Set([';']), new Set([','])]) {
+    const segments = splitPairSegments(text, separators).filter(
+      ({ part }) => part.trim() !== '',
+    );
+    if (segments.length < minPairs) continue;
+    const reading: StructuredSecretSpan[] = [];
+    let ok = true;
+    for (const segment of segments) {
+      const parsed = parseSegment(segment.part, segment.start);
+      if (parsed === null) {
+        ok = false;
+        break;
+      }
+      if (parsed.span !== null) reading.push(parsed.span);
+    }
+    if (ok) spans.push(...reading);
+  }
+  // Cách đọc khoảng trắng: khóa: giá-trị-một-token lặp lại, phải
+  // tiêu thụ trọn chuỗi (xm: A token: ... px: 0).
+  const trimmed = text.trim();
+  const trimOffset = text.length - text.trimStart().length;
+  const spacePattern = /([A-Za-z][A-Za-z0-9_.\-]*):\s+(\S+)(?:\s+|$)/g;
+  const spaceSpans: StructuredSecretSpan[] = [];
+  let pairs = 0;
+  let consumed = 0;
+  let match: RegExpExecArray | null;
+  while ((match = spacePattern.exec(trimmed)) !== null) {
+    if (match.index !== consumed) break;
+    consumed = match.index + match[0].length;
+    pairs += 1;
+    // Giá trị dính dấu phân cách của cách đọc ;/, (token: X,) —
+    // dấu cuối không thuộc giá trị, span/nullish xét phần lõi.
+    const value = match[2].replace(/[,;]+$/, '');
+    if (
+      isStructuredCredentialName(match[1]) &&
+      !structuredValueNullish(value, altState)
+    ) {
+      const valueStart = trimOffset + match.index + match[0].indexOf(value);
+      spaceSpans.push({
+        start: baseOffset + valueStart,
+        end: baseOffset + valueStart + value.length,
+        replacement: 'null',
+      });
+    }
+  }
+  if (pairs >= minPairs && consumed >= trimmed.length) {
+    spans.push(...spaceSpans);
+  }
+  return spans;
+}
+
+/**
  * Danh sách cặp query/form/cookie/connection-string/logfmt toàn
  * chuỗi (hoặc đoạn query). mrqc r24 s4: hợp của ba cách đọc phân
  * cách — ;/& như cũ, thêm phẩy, khoảng trắng — mỗi cách phải parse
  * trọn chuỗi mới tính, nên giá trị lành tính chứa phẩy trong query
  * (q=a,b&token=...) vẫn theo cách đọc ;/& và văn xuôi không lọt
  * thành cặp; trùng span giữa các cách được dedupe ở caller.
+ * mrqc r25 s4: thêm phân cách pipe (a=b|token=...|px=0) và cặp
+ * khóa:giá trị (colonPairSpans).
  */
 function pairListSpans(
   text: string,
@@ -1153,7 +1352,14 @@ function pairListSpans(
     ...delimitedPairSpans(
       text, baseOffset, allowSingle, altState, new Set([';', '&', ',']),
     ),
+    ...delimitedPairSpans(
+      text, baseOffset, allowSingle, altState, new Set(['|']),
+    ),
+    ...delimitedPairSpans(
+      text, baseOffset, allowSingle, altState, new Set([';', '&', '|']),
+    ),
     ...whitespacePairSpans(text, baseOffset, allowSingle, altState),
+    ...colonPairSpans(text, baseOffset, allowSingle, altState),
   ];
 }
 
@@ -1329,6 +1535,322 @@ function jwtAndPemSpans(text: string): StructuredSecretSpan[] {
   return spans;
 }
 
+/**
+ * mrqc r25 s4: container bảng cột-hàng còn sót — CSV/TSV/PSV
+ * (kể cả CSV dấu ; kiểu Excel châu Âu, ô quote chứa dấu phân
+ * cách), markdown table, bảng HTML th/td và SQL INSERT danh sách
+ * cột + VALUES: cột credential nằm ở hàng tiêu đề, bí mật ở ô dữ
+ * liệu nên scanner khóa:giá trị không thấy cặp nào. Hàng tiêu đề
+ * phải toàn tên field và có ít nhất một cột credential, hàng dữ
+ * liệu cùng số ô; ô credential null/rỗng và cột metadata
+ * pinLength/shipping giữ nguyên. Strip thay đúng ô bí mật.
+ */
+interface TableCell {
+  value: string;
+  start: number;
+  end: number;
+}
+
+function splitTableLine(
+  line: string,
+  lineStart: number,
+  delimiter: string,
+): TableCell[] {
+  const cells: TableCell[] = [];
+  let start = 0;
+  let inQuotes = false;
+  const push = (end: number) => {
+    const raw = line.slice(start, end);
+    const lead = raw.length - raw.trimStart().length;
+    const core = raw.trim();
+    let value = core;
+    let cellStart = lineStart + start + lead;
+    let cellEnd = cellStart + core.length;
+    if (
+      core.length >= 2 &&
+      ((core.startsWith('"') && core.endsWith('"')) ||
+        (core.startsWith("'") && core.endsWith("'")))
+    ) {
+      value = core.slice(1, -1).replace(/""/g, '"');
+      cellStart += 1;
+      cellEnd -= 1;
+    }
+    cells.push({ value, start: cellStart, end: cellEnd });
+  };
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"' && (delimiter === ',' || delimiter === ';')) {
+      if (inQuotes && line[i + 1] === '"') {
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+    if (ch === delimiter && !inQuotes) {
+      push(i);
+      start = i + 1;
+    }
+  }
+  push(line.length);
+  // Markdown/PSV: bỏ ô rỗng do pipe ở hai đầu dòng.
+  if (delimiter === '|') {
+    if (cells.length > 0 && cells[0].value === '' && line.trimStart().startsWith('|')) {
+      cells.shift();
+    }
+    if (
+      cells.length > 0 &&
+      cells[cells.length - 1].value === '' &&
+      line.trimEnd().endsWith('|')
+    ) {
+      cells.pop();
+    }
+  }
+  return cells;
+}
+
+function tabularSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  const lines = splitStructuredLines(text);
+  if (lines.length < 2) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const fieldName = /^[\p{L}][\p{L}\p{N} _.\-/]*$/u;
+  for (const delimiter of [',', ';', '\t', '|']) {
+    for (let h = 0; h < lines.length - 1; h += 1) {
+      const headerLine = lines[h];
+      if (!headerLine.line.includes(delimiter)) continue;
+      const header = splitTableLine(headerLine.line, headerLine.start, delimiter);
+      if (header.length < 2) continue;
+      if (!header.every((cell) => fieldName.test(cell.value))) continue;
+      const credentialCols = header
+        .map((cell, index) =>
+          isStructuredCredentialName(cell.value) ? index : -1,
+        )
+        .filter((index) => index !== -1);
+      if (credentialCols.length === 0) continue;
+      let dataAt = h + 1;
+      // Hàng phân cách markdown | --- | --- |.
+      if (delimiter === '|' && dataAt < lines.length) {
+        const sep = splitTableLine(lines[dataAt].line, lines[dataAt].start, '|');
+        if (
+          sep.length === header.length &&
+          sep.every((cell) => /^:?-{3,}:?$/.test(cell.value))
+        ) {
+          dataAt += 1;
+        }
+      }
+      let rows = 0;
+      for (let r = dataAt; r < lines.length; r += 1) {
+        if (lines[r].line.trim() === '') break;
+        const row = splitTableLine(lines[r].line, lines[r].start, delimiter);
+        if (row.length !== header.length) break;
+        rows += 1;
+        for (const col of credentialCols) {
+          const cell = row[col];
+          if (!structuredValueNullish(cell.value, altState)) {
+            spans.push({ start: cell.start, end: cell.end, replacement: 'null' });
+          }
+        }
+      }
+      if (rows === 0) continue;
+    }
+  }
+  return spans;
+}
+
+/** Bảng HTML: hàng th/td tiêu đề chứa cột credential, ô td dữ liệu. */
+function htmlTableSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  const spans: StructuredSecretSpan[] = [];
+  const fieldName = /^[\p{L}][\p{L}\p{N} _.\-/]*$/u;
+  interface HtmlCell { value: string; start: number; end: number }
+  const rows: HtmlCell[][] = [];
+  const rowPattern = /<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi;
+  let rowMatch: RegExpExecArray | null;
+  while ((rowMatch = rowPattern.exec(text)) !== null) {
+    const inner = rowMatch[1];
+    const innerOffset = rowMatch.index + rowMatch[0].indexOf(inner);
+    const cells: HtmlCell[] = [];
+    const cellPattern = /<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]\s*>/gi;
+    let cellMatch: RegExpExecArray | null;
+    while ((cellMatch = cellPattern.exec(inner)) !== null) {
+      const raw = cellMatch[1];
+      const rawOffset = innerOffset + cellMatch.index + cellMatch[0].indexOf(raw);
+      const lead = raw.length - raw.trimStart().length;
+      const core = raw.trim();
+      const value = decodeHtmlEntities(core.replace(/<[^>]*>/g, '')).trim();
+      cells.push({
+        value,
+        start: rawOffset + lead,
+        end: rawOffset + lead + core.length,
+      });
+    }
+    if (cells.length > 0) rows.push(cells);
+  }
+  for (let h = 0; h < rows.length - 1; h += 1) {
+    const header = rows[h];
+    if (header.length < 2) continue;
+    if (!header.every((cell) => fieldName.test(cell.value))) continue;
+    const credentialCols = header
+      .map((cell, index) =>
+        isStructuredCredentialName(cell.value) ? index : -1,
+      )
+      .filter((index) => index !== -1);
+    if (credentialCols.length === 0) continue;
+    for (let r = h + 1; r < rows.length; r += 1) {
+      const row = rows[r];
+      for (const col of credentialCols) {
+        const cell = row[col];
+        if (cell && !structuredValueNullish(cell.value, altState)) {
+          spans.push({ start: cell.start, end: cell.end, replacement: 'null' });
+        }
+      }
+    }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r25 s4: multipart form-data — part name credential, bí mật
+ * ở thân part sau dòng trống; scanner thuộc tính thẻ không áp cho
+ * header part dạng văn bản. Thân null/rỗng giữ nguyên.
+ */
+function multipartSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  const spans: StructuredSecretSpan[] = [];
+  const disposition =
+    /content-disposition:[^\r\n]*?\bname\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s;]+))[^\r\n]*/gi;
+  let match: RegExpExecArray | null;
+  while ((match = disposition.exec(text)) !== null) {
+    const name = match[1] ?? match[2] ?? match[3] ?? '';
+    const headersEnd = match.index + match[0].length;
+    const blank = /\r\n\r\n|\n\n|\r\r|\r\n\n|\n\r\n/.exec(
+      text.slice(headersEnd),
+    );
+    if (!blank) continue;
+    const bodyStart = headersEnd + blank.index + blank[0].length;
+    const boundary = /\r\n--|\n--|\r--/.exec(text.slice(bodyStart));
+    const bodyEnd = boundary ? bodyStart + boundary.index : text.length;
+    const body = text.slice(bodyStart, bodyEnd);
+    const lead = body.length - body.trimStart().length;
+    const core = body.trim();
+    if (
+      isStructuredCredentialName(name) &&
+      !structuredValueNullish(core, altState)
+    ) {
+      spans.push({
+        start: bodyStart + lead,
+        end: bodyStart + lead + core.length,
+        replacement: 'null',
+      });
+    }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r25 s4: SQL — INSERT danh sách cột + VALUES nhiều tuple và
+ * gán/so sánh literal cho cột credential trong UPDATE/WHERE/SET.
+ * Literal NULL/rỗng và token IS NULL giữ nguyên; strip thay
+ * literal bí mật bằng NULL.
+ */
+function sqlSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  const spans: StructuredSecretSpan[] = [];
+  const cleanIdent = (raw: string): string =>
+    raw.trim().replace(/^\[|\]$|^"|"$|^`|`$/g, '').split('.').pop() ?? '';
+  const insertPattern =
+    /\binsert\s+into\s+[\w.\[\]"`]+\s*\(([^)]*)\)\s*values\s*/gi;
+  let match: RegExpExecArray | null;
+  while ((match = insertPattern.exec(text)) !== null) {
+    const cols = match[1].split(',').map(cleanIdent);
+    const credentialCols = new Set(
+      cols
+        .map((col, index) => (isStructuredCredentialName(col) ? index : -1))
+        .filter((index) => index !== -1),
+    );
+    if (credentialCols.size === 0) continue;
+    let i = match.index + match[0].length;
+    for (;;) {
+      while (i < text.length && /[\s,]/.test(text[i])) i += 1;
+      if (text[i] !== '(') break;
+      i += 1;
+      let col = 0;
+      for (;;) {
+        while (i < text.length && /\s/.test(text[i])) i += 1;
+        const valueStart = i;
+        let value = '';
+        if (/^N?'/i.test(text.slice(i, i + 2))) {
+          i += text[i] === "'" ? 1 : 2;
+          const contentStart = i;
+          while (i < text.length) {
+            if (text[i] === "'") {
+              if (text[i + 1] === "'") {
+                i += 2;
+                continue;
+              }
+              break;
+            }
+            i += 1;
+          }
+          value = text.slice(contentStart, i).replace(/''/g, "'");
+          if (i < text.length) i += 1;
+        } else {
+          const bare = /^[^\s,)]+/.exec(text.slice(i));
+          if (!bare) break;
+          value = bare[0];
+          i += bare[0].length;
+        }
+        if (
+          credentialCols.has(col) &&
+          !structuredValueNullish(value, altState)
+        ) {
+          spans.push({ start: valueStart, end: i, replacement: 'NULL' });
+        }
+        col += 1;
+        while (i < text.length && /\s/.test(text[i])) i += 1;
+        if (text[i] === ',') {
+          i += 1;
+          continue;
+        }
+        break;
+      }
+      while (i < text.length && /\s/.test(text[i])) i += 1;
+      if (text[i] === ')') i += 1;
+      while (i < text.length && /\s/.test(text[i])) i += 1;
+      if (text[i] !== ',') break;
+    }
+  }
+  if (/\b(?:select|update|delete)\b/i.test(text)) {
+    const assignPattern =
+      /(?:^|[\s(,.])(\[[^\]]+\]|"[^"]+"|`[^`]+`|[\p{L}_][\p{L}\p{N}_]*)\s*(?:=|<>|!=|\blike\b)\s*(N?'(?:[^']|'')*'|\d+(?:\.\d+)?)/giu;
+    while ((match = assignPattern.exec(text)) !== null) {
+      const ident = cleanIdent(match[1]);
+      if (!isStructuredCredentialName(ident)) continue;
+      const literal = match[2];
+      const content = literal.startsWith("'") || /^N'/i.test(literal)
+        ? literal.replace(/^N?'/i, '').replace(/'$/, '').replace(/''/g, "'")
+        : literal;
+      if (structuredValueNullish(content, altState)) continue;
+      const literalStart = match.index + match[0].length - literal.length;
+      spans.push({
+        start: literalStart,
+        end: literalStart + literal.length,
+        replacement: 'NULL',
+      });
+    }
+  }
+  return spans;
+}
+
 interface TagAttribute {
   name: string;
   value: string;
@@ -1498,6 +2020,20 @@ function structuredSecretSpans(
     // urlQuerySpans/tagSpans được dedupe theo coveredUntil dưới.
     ...(text.includes('://') ? urlUserinfoSpans(text, altState) : []),
     ...(text.includes('s:') ? phpSerializeSpans(text, altState) : []),
+    // mrqc r25 s4: bảng cột-hàng/multipart/SQL — chỉ quét khi có
+    // dấu hiệu cấu trúc để văn xuôi thường không tốn chi phí.
+    ...(/[\r\n\u2028\u2029\u0085]/.test(text) && /[,;\t|]/.test(text)
+      ? tabularSpans(text, altState)
+      : []),
+    ...(text.includes('<') && /<t[rd]\b/i.test(text)
+      ? htmlTableSpans(text, altState)
+      : []),
+    ...(/content-disposition:/i.test(text)
+      ? multipartSpans(text, altState)
+      : []),
+    ...(/\b(?:insert|select|update|delete)\b/i.test(text)
+      ? sqlSpans(text, altState)
+      : []),
   ];
   // mrqc r24 s4: span cùng start giữ span ngắn nhất — hợp các
   // cách đọc cặp cho span giá trị dài ngắn khác nhau (token=X,px=0
