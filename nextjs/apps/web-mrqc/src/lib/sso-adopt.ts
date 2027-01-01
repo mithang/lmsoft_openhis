@@ -2,7 +2,14 @@ import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
 import { resolveAdoptTarget } from './redirect-target';
-import { hasOperatorIdentity } from './session';
+import {
+  createSession,
+  destroySession,
+  getSession,
+  hasInvisibleIdentityCharMidString,
+  hasOperatorIdentity,
+  isBlankIdentityText,
+} from './session';
 
 export { resolveAdoptTarget } from './redirect-target';
 
@@ -212,6 +219,122 @@ export async function validateSsoToken(
   }
   if (confirm !== raw) return null;
   return operator;
+}
+
+/**
+ * Vòng 32 S1 (gợi ý vòng 31, mẫu web-base-web vòng 31 S5 /
+ * web-base-hosp dot-2515): đối chiếu danh tính SSO hiện tại
+ * trước khi giữ phiên BFF cũ. Trước đây route sso-adopt thấy
+ * phiên BFF còn sống là về đích ngay, không đọc cookie SSO —
+ * đổi người ở SSO trên máy dùng chung (đăng xuất/đăng nhập
+ * tài khoản khác ở cổng SSO) mà cookie BFF cũ còn sống thì
+ * portal giữ danh tính cũ theo trượt tới trần tuyệt đối
+ * 12 giờ, dữ liệu/chức năng của người cũ hiện cho người mới.
+ * Chốt quyết định nằm ở lib này (phạm vi vòng 32 chỉ lib):
+ * route nối resolveSsoAdoptSession thay nhánh tắt
+ * "có phiên là về đích" thì hành vi production mới đổi.
+ *
+ * Cùng một người? userId quyết định khi cả hai phía có mã
+ * thật (khác userId là người khác dù trùng userCode), thiếu
+ * userId một phía mới đối chiếu userCode. Chuẩn hóa hai đầu
+ * + không phân biệt hoa-thường như updateSessionOperator
+ * vòng 19 (GUID/tài khoản backend có thể khác hoa); mã
+ * trắng/toàn ký tự vô hình coi như vắng, mã bẩn ký tự vô
+ * hình giữa chuỗi coi như vắng chứ không strip-gộp lookalike
+ * thành tài khoản sạch (luật vòng 15). Không đủ cặp trường
+ * để chứng minh cùng người thì false — fail-closed thay
+ * phiên theo danh tính SSO đã validate.
+ */
+function normalizedSsoIdentityText(value: unknown): string {
+  if (isBlankIdentityText(value)) return '';
+  if (hasInvisibleIdentityCharMidString(value)) return '';
+  return (value as string)
+    .replace(
+      /^[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+|[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+$/gu,
+      '',
+    )
+    .toLowerCase();
+}
+
+export function sameSsoIdentity(
+  a: { userId?: string | null; userCode?: string | null },
+  b: { userId?: string | null; userCode?: string | null },
+): boolean {
+  const aId = normalizedSsoIdentityText(a.userId);
+  const bId = normalizedSsoIdentityText(b.userId);
+  if (aId && bId) return aId === bId;
+  const aCode = normalizedSsoIdentityText(a.userCode);
+  const bCode = normalizedSsoIdentityText(b.userCode);
+  return Boolean(aCode && bCode && aCode === bCode);
+}
+
+/**
+ * Quyết định adopt vòng 32 S1 cho route sso-adopt:
+ * - `keep`: giữ nguyên phiên BFF hiện tại (cùng người với
+ *   SSO, hoặc không có cookie SSO/SSO hết hạn-bị đá-lỗi Redis
+ *   mà phiên trực tiếp còn sống — không đá oan đăng nhập
+ *   trực tiếp vì cookie SSO cũ). Route về đích kèm
+ *   refreshSessionCookieHeader(sessionId) như nhánh cũ.
+ * - `adopted`: đã hủy phiên cũ (nếu có) và mint phiên mới
+ *   đúng operator SSO — người khác, không chứng minh được
+ *   cùng người, chưa có phiên, hoặc phiên cũ chết song song
+ *   trong lúc validate. Route về đích kèm
+ *   sessionCookieHeader(sessionId, expiresAt).
+ * - `login`: không phiên BFF dùng được và SSO không
+ *   validate được. Route về /login?next=... như cũ.
+ * Mint lỗi (production thiếu secret mạnh) ném ra cho route
+ * catch về login; phiên cũ khác người đã hủy trước mint nên
+ * không giữ lại danh tính đã biết là khác người SSO.
+ * `client` chỉ để test chích fake Redis như validateSsoToken.
+ */
+export type SsoAdoptResolution =
+  | { kind: 'keep'; operator: OperatorModel }
+  | {
+      kind: 'adopted';
+      operator: OperatorModel;
+      sessionId: string;
+      expiresAt: number;
+    }
+  | { kind: 'login' };
+
+export async function resolveSsoAdoptSession(input: {
+  sessionId: string | undefined | null;
+  ssoToken: string | undefined | null;
+  client?: RedisReader;
+}): Promise<SsoAdoptResolution> {
+  const current = getSession(input.sessionId);
+  // Token toàn khoảng trắng tính như thiếu cookie SSO —
+  // không chạm Redis, giữ phiên trực tiếp như cũ.
+  if (!input.ssoToken?.trim()) {
+    return current ? { kind: 'keep', operator: current } : { kind: 'login' };
+  }
+  const ssoOperator = await validateSsoToken(input.ssoToken, input.client);
+  if (!ssoOperator) {
+    // SSO chết/bị đá/lỗi: chỉ keep khi record còn sống tại
+    // thời điểm trả quyết định (bị hủy song song trong lúc
+    // validate thì về login, không keep cookie chết).
+    const alive = current ? getSession(input.sessionId) : null;
+    return alive ? { kind: 'keep', operator: alive } : { kind: 'login' };
+  }
+  if (current && sameSsoIdentity(current, ssoOperator)) {
+    // Cùng một người: giữ nguyên phiên cũ, kể cả cơ sở đã
+    // chuyển bằng switch-org (operator SSO mang cơ sở gốc,
+    // ghi đè sẽ mất lựa chọn). Record chết song song thì rơi
+    // xuống mint lại từ token SSO đã trình, không keep chết.
+    const alive = getSession(input.sessionId);
+    if (alive) return { kind: 'keep', operator: alive };
+  }
+  // Người khác / không chứng minh được cùng người / chưa có
+  // phiên: hủy phiên cũ TRƯỚC khi mint để id cũ không sống
+  // song song với danh tính mới.
+  if (current) destroySession(input.sessionId);
+  const session = createSession(ssoOperator);
+  return {
+    kind: 'adopted',
+    operator: ssoOperator,
+    sessionId: session.id,
+    expiresAt: session.expiresAt,
+  };
 }
 
 /**
