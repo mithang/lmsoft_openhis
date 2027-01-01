@@ -246,6 +246,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * khai, placeholder/thân lặp/cắt cụt/checksum sai, GetAppToken
  * Token JWT, lưới người dùng limit=100, nhật ký lành tính và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r43 s4: container khóa riêng/bí mật mã hóa không armor
+ * PEM trần (PuTTY PPK Private-Lines, Ansible Vault thân hex,
+ * age encrypted file, minisign/signify encrypted secret key,
+ * blob OpenSSH private key và DER PKCS#8/Encrypted PKCS#8/
+ * SEC1/PKCS#1 base64/hex mất armor) dưới khóa lành tính/giữa
+ * văn xuôi nay fail-closed theo header/magic + cấu trúc thân
+ * trong strip-payload.ts; nhắc tên định dạng, header trần/
+ * placeholder, PPK chỉ Public-Lines, khóa công khai
+ * minisign/OpenSSH, DER chứng chỉ/SPKI/RSA public, GetAppToken
+ * Token JWT, lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

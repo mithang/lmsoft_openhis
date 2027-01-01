@@ -4769,6 +4769,521 @@ function cryptoWalletSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r43 s4: container khóa riêng/bí mật mã hóa không armor
+ * PEM trần — PuTTY PPK (PuTTY-User-Key-File-2/3 + Private-Lines,
+ * kể cả mảnh Private-Lines đứng riêng), Ansible Vault
+ * ($ANSIBLE_VAULT;1.x;AES256 + thân hex), age encrypted file
+ * (BEGIN AGE ENCRYPTED FILE, kể cả cắt cụt thiếu END),
+ * minisign/signify encrypted secret key, blob OpenSSH private
+ * key base64/hex trần mất armor (magic openssh-key-v1) và DER
+ * khóa riêng base64/hex trần mất armor (PKCS#8/Encrypted
+ * PKCS#8/SEC1/PKCS#1) nằm dưới khóa lành tính/giữa văn xuôi
+ * từng lọt nguyên vẹn vì không kèm tên credential và armor
+ * PEM/PGP vòng 34/35 không khớp các định dạng không dùng armor
+ * PEM này. Chặn theo header/magic + cấu trúc thân từng họ:
+ * DER phải parse ASN.1 đúng hình khóa riêng và OID thuật toán
+ * khóa riêng/mã hóa khóa, OpenSSH phải đúng magic + cipher/kdf
+ * đã biết + bố cục string, nên DER chứng chỉ/SPKI/RSA public,
+ * khóa công khai minisign/OpenSSH, nhắc tên định dạng, header
+ * trần/thân placeholder x lặp/chu kỳ ngắn và PPK chỉ có
+ * Public-Lines giữ nguyên. Residual: mnemonic BIP39 trần,
+ * khóa hex trần mơ hồ (ETH/Monero), WireGuard/nsec trần,
+ * PKCS#12/JKS/KeePass/keytab/DPAPI/Bitwarden blob trần.
+ */
+const CONTAINER_NL = String.raw`(?:\r\n|\r|\n|\\r\\n|\\n|\\r)`;
+
+function containerBodyPlaceholder(body: string): boolean {
+  if (/example|placeholder|redacted/i.test(body)) return true;
+  if (/x{16,}/i.test(body)) return true;
+  for (let period = 1; period <= 8; period += 1) {
+    if ([...body].every((ch, i) => ch === body[i % period])) return true;
+  }
+  return false;
+}
+
+/**
+ * Đọc tối đa maxLines dòng thân sau pos (mỗi dòng cách nhau một
+ * ngắt dòng thật hoặc escape \n trong JSON thô, cho phép thụt
+ * lề YAML block scalar). Trả vị trí cuối dòng thân cuối + các
+ * dòng đã đọc; dừng ở dòng đầu không khớp hình thân.
+ */
+function containerBodyLines(
+  text: string,
+  pos: number,
+  lineSource: string,
+  maxLines: number,
+): { end: number; lines: string[] } {
+  const linePattern = new RegExp(
+    `^${CONTAINER_NL}[ \\t]*(${lineSource})`,
+  );
+  const lines: string[] = [];
+  let end = pos;
+  while (lines.length < maxLines) {
+    const match = linePattern.exec(text.slice(end, end + 512));
+    if (match === null) break;
+    lines.push(match[1]);
+    end += match[0].length;
+  }
+  return { end, lines };
+}
+
+function decodeBase64Token(token: string): Uint8Array | null {
+  if (token.length % 4 === 1) return null;
+  if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(token)) return null;
+  try {
+    const normalized = token.replace(/-/g, '+').replace(/_/g, '/');
+    const binary = atob(
+      normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='),
+    );
+    return Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+function decodeHexToken(token: string): Uint8Array | null {
+  if (token.length % 2 !== 0) return null;
+  const bytes = new Uint8Array(token.length / 2);
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = Number.parseInt(token.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+/** Blob OpenSSH private key: magic + cipher/kdf + string bố cục. */
+function isOpenSshPrivateBlob(bytes: Uint8Array): boolean {
+  const magic = 'openssh-key-v1\0';
+  if (bytes.length < 128) return false;
+  for (let i = 0; i < magic.length; i += 1) {
+    if (bytes[i] !== magic.charCodeAt(i)) return false;
+  }
+  let offset = magic.length;
+  const readString = (): Uint8Array | null => {
+    if (offset + 4 > bytes.length) return null;
+    const length =
+      bytes[offset] * 2 ** 24 + bytes[offset + 1] * 2 ** 16 +
+      bytes[offset + 2] * 256 + bytes[offset + 3];
+    offset += 4;
+    if (length > bytes.length - offset) return null;
+    const value = bytes.subarray(offset, offset + length);
+    offset += length;
+    return value;
+  };
+  const readText = (): string | null => {
+    const value = readString();
+    return value === null
+      ? null
+      : [...value].map((byte) => String.fromCharCode(byte)).join('');
+  };
+  const cipher = readText();
+  const kdf = readText();
+  if (cipher === null || kdf === null) return false;
+  const ciphers = new Set([
+    'none', '3des-cbc', 'aes128-cbc', 'aes192-cbc', 'aes256-cbc',
+    'aes128-ctr', 'aes192-ctr', 'aes256-ctr',
+    'aes128-gcm@openssh.com', 'aes256-gcm@openssh.com',
+    'chacha20-poly1305@openssh.com',
+  ]);
+  if (!ciphers.has(cipher) || (kdf !== 'none' && kdf !== 'bcrypt')) {
+    return false;
+  }
+  if (readString() === null) return false;
+  if (offset + 4 > bytes.length) return false;
+  const nkeys =
+    bytes[offset] * 2 ** 24 + bytes[offset + 1] * 2 ** 16 +
+    bytes[offset + 2] * 256 + bytes[offset + 3];
+  offset += 4;
+  if (nkeys < 1 || nkeys > 32) return false;
+  for (let i = 0; i < nkeys; i += 1) {
+    if (readString() === null) return false;
+  }
+  const privateSection = readString();
+  return (
+    privateSection !== null &&
+    privateSection.length >= 32 &&
+    offset === bytes.length
+  );
+}
+
+interface DerNode {
+  tag: number;
+  contentStart: number;
+  contentEnd: number;
+  end: number;
+}
+
+function readDerNode(
+  bytes: Uint8Array,
+  offset: number,
+  limit: number,
+): DerNode | null {
+  if (offset + 2 > limit) return null;
+  const tag = bytes[offset];
+  if ((tag & 0x1f) === 0x1f) return null;
+  const lengthByte = bytes[offset + 1];
+  let length: number;
+  let contentStart: number;
+  if (lengthByte < 0x80) {
+    length = lengthByte;
+    contentStart = offset + 2;
+  } else {
+    const lengthBytes = lengthByte & 0x7f;
+    if (lengthBytes === 0 || lengthBytes > 4) return null;
+    if (offset + 2 + lengthBytes > limit) return null;
+    length = 0;
+    for (let i = 0; i < lengthBytes; i += 1) {
+      length = length * 256 + bytes[offset + 2 + i];
+    }
+    contentStart = offset + 2 + lengthBytes;
+  }
+  const end = contentStart + length;
+  if (end > limit) return null;
+  return { tag, contentStart, contentEnd: end, end };
+}
+
+function derChildren(bytes: Uint8Array, node: DerNode): DerNode[] | null {
+  const children: DerNode[] = [];
+  let offset = node.contentStart;
+  while (offset < node.contentEnd) {
+    const child = readDerNode(bytes, offset, node.contentEnd);
+    if (child === null) return null;
+    children.push(child);
+    offset = child.end;
+  }
+  return children.length > 0 ? children : null;
+}
+
+function derOid(bytes: Uint8Array, node: DerNode): string | null {
+  if (node.tag !== 0x06 || node.contentStart >= node.contentEnd) return null;
+  const first = bytes[node.contentStart];
+  const arcs = [Math.floor(first / 40), first % 40];
+  let value = 0;
+  let pending = false;
+  for (let i = node.contentStart + 1; i < node.contentEnd; i += 1) {
+    value = value * 128 + (bytes[i] & 0x7f);
+    pending = (bytes[i] & 0x80) !== 0;
+    if (!pending) {
+      arcs.push(value);
+      value = 0;
+    }
+  }
+  return pending ? null : arcs.join('.');
+}
+
+const DER_PRIVATE_KEY_OIDS = new Set([
+  '1.2.840.113549.1.1.1', // rsaEncryption
+  '1.2.840.113549.1.1.10', // RSASSA-PSS
+  '1.2.840.10045.2.1', // id-ecPublicKey
+  '1.2.840.10040.4.1', // DSA
+  '1.2.840.113549.1.3.1', // DH
+  '1.3.101.110', '1.3.101.111', // X25519/X448
+  '1.3.101.112', '1.3.101.113', // Ed25519/Ed448
+]);
+const DER_ENCRYPTED_KEY_OIDS = new Set([
+  '1.2.840.113549.1.5.1', '1.2.840.113549.1.5.3',
+  '1.2.840.113549.1.5.4', '1.2.840.113549.1.5.6',
+  '1.2.840.113549.1.5.10', '1.2.840.113549.1.5.11',
+  '1.2.840.113549.1.5.13', // PBES2
+]);
+
+/** DER khóa riêng: PKCS#8/Encrypted PKCS#8/SEC1/PKCS#1. */
+function isDerPrivateKey(bytes: Uint8Array): boolean {
+  if (bytes.length < 40) return false;
+  const top = readDerNode(bytes, 0, bytes.length);
+  if (top === null || top.tag !== 0x30 || top.end !== bytes.length) {
+    return false;
+  }
+  const kids = derChildren(bytes, top);
+  if (kids === null || kids.length < 2) return false;
+  const contentLength = (node: DerNode) => node.contentEnd - node.contentStart;
+  const isVersion = (node: DerNode, version: number) =>
+    node.tag === 0x02 &&
+    contentLength(node) === 1 &&
+    bytes[node.contentStart] === version;
+  const oidOf = (node: DerNode): string | null => {
+    if (node.tag !== 0x30) return null;
+    const algKids = derChildren(bytes, node);
+    return algKids === null ? null : derOid(bytes, algKids[0]);
+  };
+
+  // Encrypted PKCS#8: SEQUENCE{ SEQUENCE{OID mã hóa khóa},
+  // OCTET STRING } — SPKI công khai dùng BIT STRING nên không khớp.
+  if (kids.length === 2 && kids[1].tag === 0x04) {
+    const oid = oidOf(kids[0]);
+    if (
+      oid !== null &&
+      DER_ENCRYPTED_KEY_OIDS.has(oid) &&
+      contentLength(kids[1]) >= 32
+    ) {
+      return true;
+    }
+  }
+  // PKCS#8: INTEGER 0 + SEQUENCE{OID thuật toán khóa riêng} +
+  // OCTET STRING vật liệu, thuộc tính [0]/[1] tùy chọn.
+  if (
+    kids.length >= 3 &&
+    isVersion(kids[0], 0) &&
+    kids[2].tag === 0x04 &&
+    contentLength(kids[2]) >= 16 &&
+    kids.slice(3).every((kid) => kid.tag === 0xa0 || kid.tag === 0xa1)
+  ) {
+    const oid = oidOf(kids[1]);
+    if (oid !== null && DER_PRIVATE_KEY_OIDS.has(oid)) return true;
+  }
+  // SEC1 ECPrivateKey: INTEGER 1 + OCTET STRING scalar 24-66
+  // byte + [0] curve/[1] public key ít nhất một thẻ ngữ cảnh.
+  if (
+    kids.length >= 3 &&
+    isVersion(kids[0], 1) &&
+    kids[1].tag === 0x04 &&
+    contentLength(kids[1]) >= 24 &&
+    contentLength(kids[1]) <= 66 &&
+    kids.slice(2).every((kid) => kid.tag === 0xa0 || kid.tag === 0xa1)
+  ) {
+    return true;
+  }
+  // PKCS#1 RSAPrivateKey: version + ít nhất 8 INTEGER thành
+  // phần, modulus lớn — RSA public chỉ có 2 INTEGER nên không khớp.
+  if (
+    kids.length >= 9 &&
+    (isVersion(kids[0], 0) || isVersion(kids[0], 1)) &&
+    kids.slice(1, 9).every((kid) => kid.tag === 0x02) &&
+    contentLength(kids[1]) >= 64
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function privateKeyContainerSecretSpans(
+  text: string,
+): StructuredSecretSpan[] {
+  const hasHeader =
+    /PuTTY-User-Key-File|Private-Lines:|ANSIBLE_VAULT|AGE ENCRYPTED|encrypted secret key|signify secret key|b3BlbnNzaC1rZXktdjE|6f70656e737368/i
+      .test(text);
+  const hasDerCandidate =
+    /(?:^|[^A-Za-z0-9+/_-])M[A-Za-z0-9+/_-]{55,}/.test(text) ||
+    /(?:^|[^0-9A-Fa-f])30[0-9A-Fa-f]{94,}/.test(text);
+  if (!hasHeader && !hasDerCandidate) return [];
+
+  const spans: StructuredSecretSpan[] = [];
+  const push = (start: number, end: number) => {
+    spans.push({ start, end, replacement: 'null' });
+  };
+  const b64Line = String.raw`[A-Za-z0-9+/=_-]{8,128}`;
+
+  // PuTTY PPK: header + Private-Lines + thân base64 (+ MAC/Hash),
+  // và mảnh Private-Lines đứng riêng khi header bị cắt mất.
+  const ppkBodySpan = (
+    labelStart: number,
+    labelEnd: number,
+    declaredLines: number,
+  ): { start: number; end: number } | null => {
+    const { end, lines } = containerBodyLines(
+      text, labelEnd, b64Line, Math.min(declaredLines, 512),
+    );
+    const body = lines.join('');
+    if (lines.length === 0 || body.length < 32) return null;
+    if (containerBodyPlaceholder(body)) return null;
+    let spanEnd = end;
+    const mac = new RegExp(
+      `^${CONTAINER_NL}[ \\t]*Private-(?:MAC|Hash):[ \\t]*[0-9A-Fa-f]{16,}`,
+    ).exec(text.slice(spanEnd, spanEnd + 256));
+    if (mac !== null) spanEnd += mac[0].length;
+    return { start: labelStart, end: spanEnd };
+  };
+  const ppkHeader =
+    /PuTTY-User-Key-File-[23]:[ \t]*[A-Za-z0-9@._-]+/g;
+  let headerMatch: RegExpExecArray | null;
+  while ((headerMatch = ppkHeader.exec(text)) !== null) {
+    const searchFrom = headerMatch.index + headerMatch[0].length;
+    const label = /Private-Lines:[ \t]*(\d{1,3})/
+      .exec(text.slice(searchFrom, searchFrom + 8192));
+    if (label === null) continue;
+    const labelStart = searchFrom + label.index;
+    const body = ppkBodySpan(
+      headerMatch.index,
+      labelStart + label[0].length,
+      Number.parseInt(label[1], 10),
+    );
+    if (body !== null) push(body.start, body.end);
+  }
+  const ppkLabel = /Private-Lines:[ \t]*(\d{1,3})/g;
+  let labelMatch: RegExpExecArray | null;
+  while ((labelMatch = ppkLabel.exec(text)) !== null) {
+    const body = ppkBodySpan(
+      labelMatch.index,
+      labelMatch.index + labelMatch[0].length,
+      Number.parseInt(labelMatch[1], 10),
+    );
+    if (body !== null) push(body.start, body.end);
+  }
+
+  // Ansible Vault: header + thân hex (dòng 80 ký tự hoặc token
+  // hex cùng dòng khi log gộp khoảng trắng).
+  const ansibleHeader =
+    /\$ANSIBLE_VAULT;1\.\d;AES256(?:;[A-Za-z0-9._-]+)?/g;
+  let ansibleMatch: RegExpExecArray | null;
+  while ((ansibleMatch = ansibleHeader.exec(text)) !== null) {
+    const headerEnd = ansibleMatch.index + ansibleMatch[0].length;
+    const sameLine = /^[ \t]+([0-9A-Fa-f]{64,})/
+      .exec(text.slice(headerEnd, headerEnd + 8192));
+    let end = headerEnd;
+    let body = '';
+    if (sameLine !== null) {
+      end = headerEnd + sameLine[0].length;
+      body = sameLine[1];
+    } else {
+      const lines = containerBodyLines(
+        text, headerEnd, String.raw`[0-9A-Fa-f]{16,160}`, 512,
+      );
+      end = lines.end;
+      body = lines.lines.join('');
+    }
+    if (body.length >= 64 && !containerBodyPlaceholder(body)) {
+      push(ansibleMatch.index, end);
+    }
+  }
+
+  // age encrypted file: BEGIN + thân base64, END tùy chọn
+  // (cắt cụt thiếu END vẫn fail-closed như armor vòng 34).
+  const ageHeader = /-----BEGIN AGE ENCRYPTED FILE-----/g;
+  let ageMatch: RegExpExecArray | null;
+  while ((ageMatch = ageHeader.exec(text)) !== null) {
+    const headerEnd = ageMatch.index + ageMatch[0].length;
+    const { end, lines } = containerBodyLines(
+      text,
+      headerEnd,
+      String.raw`(?![-]{5}END)[A-Za-z0-9+/=_-]{8,128}`,
+      512,
+    );
+    const body = lines.join('');
+    if (body.length < 40 || containerBodyPlaceholder(body)) continue;
+    let spanEnd = end;
+    const endMarker = new RegExp(
+      `^${CONTAINER_NL}[ \\t]*-----END AGE ENCRYPTED FILE-----`,
+    ).exec(text.slice(spanEnd, spanEnd + 128));
+    if (endMarker !== null) spanEnd += endMarker[0].length;
+    push(ageMatch.index, spanEnd);
+  }
+
+  // minisign/signify encrypted secret key: comment + một dòng
+  // base64 vật liệu; comment khóa công khai không khớp.
+  const minisignHeader =
+    /untrusted comment:[ \t]*(?:minisign encrypted secret key|signify secret key)/g;
+  let minisignMatch: RegExpExecArray | null;
+  while ((minisignMatch = minisignHeader.exec(text)) !== null) {
+    const headerEnd = minisignMatch.index + minisignMatch[0].length;
+    const { end, lines } = containerBodyLines(
+      text, headerEnd, String.raw`[A-Za-z0-9+/=_-]{60,256}`, 1,
+    );
+    if (
+      lines.length === 1 &&
+      !containerBodyPlaceholder(lines[0])
+    ) {
+      push(minisignMatch.index, end);
+    }
+  }
+
+  // Blob OpenSSH/DER trần một token base64 hoặc hex.
+  const materialBytes = (bytes: Uint8Array | null): boolean =>
+    bytes !== null &&
+    (isOpenSshPrivateBlob(bytes) || isDerPrivateKey(bytes));
+  const b64Token =
+    /(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{56,}={0,2}(?![A-Za-z0-9+/_-])/g;
+  let tokenMatch: RegExpExecArray | null;
+  while ((tokenMatch = b64Token.exec(text)) !== null) {
+    const token = tokenMatch[0];
+    if (!token.startsWith('M') && !token.startsWith('b3BlbnNzaC1rZXktdjE')) {
+      continue;
+    }
+    if (materialBytes(decodeBase64Token(token))) {
+      push(tokenMatch.index, tokenMatch.index + token.length);
+    }
+  }
+  const hexToken = /(?<![0-9A-Fa-f])[0-9A-Fa-f]{96,}(?![0-9A-Fa-f])/g;
+  while ((tokenMatch = hexToken.exec(text)) !== null) {
+    const token = tokenMatch[0];
+    if (!token.startsWith('30') && !/^6f70656e737368/i.test(token)) {
+      continue;
+    }
+    if (materialBytes(decodeHexToken(token))) {
+      push(tokenMatch.index, tokenMatch.index + token.length);
+    }
+  }
+
+  // Blob OpenSSH/DER trần xuống dòng kiểu thân PEM mất armor:
+  // các dòng base64 liên tiếp bắt đầu bằng M/magic, thử từng
+  // tiền tố dòng tới khi cấu trúc khớp đúng toàn bộ byte.
+  const segments: Array<{ start: number; end: number; value: string }> = [];
+  const newlinePattern = new RegExp(CONTAINER_NL, 'g');
+  let segmentStart = 0;
+  let newlineMatch: RegExpExecArray | null;
+  while ((newlineMatch = newlinePattern.exec(text)) !== null) {
+    segments.push({
+      start: segmentStart,
+      end: newlineMatch.index,
+      value: text.slice(segmentStart, newlineMatch.index),
+    });
+    segmentStart = newlineMatch.index + newlineMatch[0].length;
+  }
+  segments.push({
+    start: segmentStart,
+    end: text.length,
+    value: text.slice(segmentStart),
+  });
+  // Token base64 trong một dòng: dòng thân thuần, hoặc dòng
+  // đầu/cuối kèm văn xuôi trước/sau token.
+  const segmentToken = (
+    segment: { start: number; value: string },
+  ): { token: string; start: number; end: number; pure: boolean } | null => {
+    const match = /[A-Za-z0-9+/_-]{8,}={0,2}/.exec(segment.value);
+    if (match === null) return null;
+    const start = segment.start + match.index;
+    return {
+      token: match[0],
+      start,
+      end: start + match[0].length,
+      pure: segment.value.trim() === match[0],
+    };
+  };
+  for (let i = 0; i < segments.length; i += 1) {
+    const first = segmentToken(segments[i]);
+    if (
+      first === null ||
+      first.token.length < 40 ||
+      first.token.length > 128 ||
+      (!first.token.startsWith('M') &&
+        !first.token.startsWith('b3BlbnNzaC1rZXktdjE'))
+    ) {
+      continue;
+    }
+    let joined = first.token;
+    for (let j = i + 1; j < segments.length && j - i <= 320; j += 1) {
+      const line = segmentToken(segments[j]);
+      if (
+        line === null ||
+        line.token.length < 8 ||
+        line.token.length > 128 ||
+        joined.length + line.token.length > 16384
+      ) {
+        break;
+      }
+      joined += line.token;
+      if (materialBytes(decodeBase64Token(joined))) {
+        push(first.start, line.end);
+        break;
+      }
+      // Dòng giữa phải thuần thân và đủ dài kiểu wrap 64 mới
+      // xét tiếp; dòng kèm văn xuôi chỉ có thể là dòng cuối.
+      if (!line.pure || line.token.length < 40) break;
+    }
+  }
+
+  return spans;
+}
+
+/**
  * mrqc r25 s4: container bảng cột-hàng còn sót — CSV/TSV/PSV
  * (kể cả CSV dấu ; kiểu Excel châu Âu, ô quote chứa dấu phân
  * cách), markdown table, bảng HTML th/td và SQL INSERT danh sách
@@ -6697,6 +7212,8 @@ function structuredSecretSpansUncached(
     ...windowsDumpSecretSpans(text),
     // mrqc r42 s4: khóa riêng ví crypto định dạng cố định trần.
     ...cryptoWalletSecretSpans(text),
+    // mrqc r43 s4: container khóa riêng không armor PEM trần.
+    ...privateKeyContainerSecretSpans(text),
     ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
     ...mappingBlockSpans(text, 0, false, altState),
     ...pairListSpans(text, 0, false, altState),
@@ -9470,6 +9987,8 @@ export function hasNonNullSecretField(
             windowsDumpSecretSpans(text).length > 0 ||
             // mrqc r42 s4: khóa riêng ví crypto bị khóa trùng che.
             cryptoWalletSecretSpans(text).length > 0 ||
+            // mrqc r43 s4: container khóa riêng bị khóa trùng che.
+            privateKeyContainerSecretSpans(text).length > 0 ||
             (altState === null
               ? jsonTextHasSecretKey(text)
               : looseSecret(parseLooseJsonWhole(text)?.pairs ?? [])) ||
@@ -9511,6 +10030,8 @@ export function hasNonNullSecretField(
               windowsDumpSecretSpans(text).length > 0 ||
               // mrqc r42 s4: khóa riêng ví crypto bị khóa trùng che.
               cryptoWalletSecretSpans(text).length > 0 ||
+              // mrqc r43 s4: container khóa riêng bị khóa trùng che.
+              privateKeyContainerSecretSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
               walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
               encodedCandidateSecret()
