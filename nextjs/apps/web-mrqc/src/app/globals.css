@@ -1090,6 +1090,18 @@ summary {
   [aria-expanded='true'] {
     border-bottom: 3px solid Highlight;
   }
+  /* Vòng 52 S5: nút nhóm menu của Shell đang chứa trang hiện
+     tại chỉ phân biệt bằng class viền dưới xanh mẫu 3 + chữ đậm
+     (không aria-current như mục đơn/mục thả xuống), nhưng hệ
+     thống ép cả viền xanh lẫn viền trong suốt của nhóm thường
+     về cùng màu hệ thống của nút và chữ/nền hai trạng thái cùng
+     về ButtonText/ButtonFace, nên nhóm hiện tại đang đóng chỉ
+     còn khác nhóm thường ở chữ đậm. Gạch chân Highlight như nút
+     đang mở ở trên, neo theo đoạn tên class viền xanh như vòng
+     11; nhóm thường và chế độ khác không bị đụng. */
+  nav button[aria-haspopup='true'][class*='border-[#003087]'] {
+    border-bottom: 3px solid Highlight;
+  }
   /* Vòng 31 S5: nút Xem đang chọn của ManageBrowse là nút
      aria-pressed duy nhất mang hover nền xám (AppButton
      secondary); rê chuột thật thì utility hover đó (độ ưu tiên
