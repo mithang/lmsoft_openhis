@@ -43,6 +43,12 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * mảng byte/ký tự, SharedArrayBuffer và container mờ WASM/
  * MessagePort trong strip-payload.ts; HTML toàn văn lành tính và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r22 s4: sửa hồi quy vòng 21 — giả thuyết XOR-nén suy khóa
+ * ép magic vòng 20 từng fail-closed oan trên GUID/mã định danh
+ * lành tính ở màn người dùng/nhật ký; nay undecodable của giả
+ * thuyết đó chỉ giữ khi nội dung giải nén kiểm chứng được, bí
+ * mật non-null thật vẫn chặn, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

@@ -1639,17 +1639,27 @@ function decompressBytes(
     (bytes[0] & 0x0f) === 8 &&
     ((bytes[0] << 8) | bytes[1]) % 31 === 0
   ) {
-    if (bytes[1] & 0x20) return 'undecodable'; // cần từ điển ngoài
-    const inflated = inflateDeflateWithEnd(bytes, 2);
-    if (inflated === null || bytes.length - inflated.end < 4) {
-      return 'undecodable';
+    // mrqc r22 s4: CINFO (nibble cao byte đầu) > 7 là header zlib
+    // không hợp lệ theo RFC 1950 — mã hex/base64 lành tính tình
+    // cờ khớp checksum từng bị coi là zlib hỏng fail-closed oan.
+    // Vẫn thử inflate (nội dung giải được vẫn xét như cũ), chỉ
+    // không fail-closed khi không giải được; header hợp lệ
+    // CINFO <= 7 giữ nguyên undecodable vòng 17/20.
+    const plausibleZlib = bytes[0] >> 4 <= 7;
+    if (bytes[1] & 0x20) {
+      if (plausibleZlib) return 'undecodable'; // cần từ điển ngoài
+    } else {
+      const inflated = inflateDeflateWithEnd(bytes, 2);
+      if (inflated !== null && bytes.length - inflated.end >= 4) {
+        return {
+          format: 'zlib',
+          data: inflated.data,
+          trailing: bytes.slice(inflated.end + 4),
+          headerText: '',
+        };
+      }
+      if (plausibleZlib) return 'undecodable';
     }
-    return {
-      format: 'zlib',
-      data: inflated.data,
-      trailing: bytes.slice(inflated.end + 4),
-      headerText: '',
-    };
   }
   if (ARCHIVE_MAGICS.some((magic) => magic.every((byte, i) => bytes[i] === byte))) {
     return 'undecodable';
@@ -1964,6 +1974,63 @@ function decodeByteCandidates(bytes: Uint8Array, depth = 0): ByteDecoding[] {
     // mrqc r21 s4: byte giải ra XML/YAML/query chứa bí mật cũng là
     // ứng viên (base64/gzip của container phi-JSON từng không giải).
     hasStructuredSecret(text);
+  // mrqc r22 s4: khóa XOR suy từ magic nén là giả thuyết ÉP hai
+  // byte đầu thành gzip/zlib cho mọi chuỗi byte đủ dài — mã định
+  // danh lành tính (GUID/hex/base64/mảng byte) tình cờ inflate
+  // được một đoạn rồi còn đuôi rác từng thành ứng viên
+  // undecodable, làm guard fail-closed oan cả màn người dùng/
+  // nhật ký (hồi quy vòng 21) và strip null hóa chính GUID. Chỉ
+  // giữ undecodable của giả thuyết XOR-nén khi nội dung giải nén/
+  // đuôi/header thật sự chứa JSON/container/lớp mã hóa kiểm
+  // chứng được (kể cả nén lồng nhận diện chắc chắn); không có
+  // nội dung như vậy thì không có bằng chứng đây là XOR-nén thật.
+  // Nén nhận diện trực tiếp từ magic gốc (không qua XOR) giữ
+  // nguyên fail-closed như vòng 17/20.
+  // Bằng chứng phải mạnh hơn acceptable() (chỉ xét ký tự mở đầu:
+  // bản inflate rác 1 byte "'" từng đủ "chứng thực" giả thuyết):
+  // JSON parse được thành container/chuỗi bọc container, đoạn
+  // JSON nhúng, hoặc container cấu trúc chứa bí mật.
+  const corroboratingText = (text: string, layers = 0): boolean => {
+    if (hasStructuredSecret(text)) return true;
+    if (embeddedJsonSegments(text).segments.length > 0) return true;
+    try {
+      const parsed: unknown = JSON.parse(text.trimStart());
+      if (parsed !== null && typeof parsed === 'object') return true;
+      return (
+        typeof parsed === 'string' &&
+        layers < 3 &&
+        corroboratingText(parsed, layers + 1)
+      );
+    } catch {
+      return false;
+    }
+  };
+  const partCorroborates = (part: Uint8Array, budget: number): boolean => {
+    if (part.length === 0 || budget < 0) return false;
+    const text = bytesToUtf8(part);
+    if (text !== null && corroboratingText(text)) return true;
+    const nested = decompressBytes(part);
+    if (
+      nested !== null &&
+      nested !== 'undecodable' &&
+      nested.format !== 'deflate' &&
+      compressedCorroborates(nested, budget - 1)
+    ) {
+      return true;
+    }
+    return decodeByteCandidates(part, depth + 1).some(
+      (candidate) =>
+        !candidate.undecodable && corroboratingText(candidate.text),
+    );
+  };
+  const compressedCorroborates = (
+    compressed: DecompressedBytes,
+    budget: number,
+  ): boolean =>
+    budget >= 0 &&
+    (corroboratingText(compressed.headerText) ||
+      partCorroborates(compressed.data, budget) ||
+      partCorroborates(compressed.trailing, budget));
   const pushText = (inner: Uint8Array, encodeInner: (b: Uint8Array) => Uint8Array) => {
     let utf16Found = false;
     for (const littleEndian of [true, false]) {
@@ -2135,7 +2202,17 @@ function decodeByteCandidates(bytes: Uint8Array, depth = 0): ByteDecoding[] {
         const candidates = generic
           ? decodeByteCandidates(plain, depth + 1)
           : decodeByteCandidates(innerCompressed.data, depth + 1);
+        // mrqc r22 s4: undecodable từ giả thuyết XOR-nén chỉ giữ
+        // khi nội dung kiểm chứng được (xem partCorroborates).
+        const corroborated =
+          !candidates.some((candidate) => candidate.undecodable) ||
+          candidates.some(
+            (candidate) =>
+              !candidate.undecodable && corroboratingText(candidate.text),
+          ) ||
+          compressedCorroborates(innerCompressed, 5);
         for (const candidate of candidates) {
+          if (candidate.undecodable && !corroborated) continue;
           out.push({
             text: candidate.text,
             undecodable: candidate.undecodable,
@@ -2198,7 +2275,21 @@ function decodeByteCandidates(bytes: Uint8Array, depth = 0): ByteDecoding[] {
       const plain = xorMultiByteArray(bytes, key);
       const innerCompressed = decompressBytes(plain);
       if (innerCompressed === null || innerCompressed === 'undecodable') continue;
-      for (const candidate of decodeByteCandidates(plain, depth + 1)) {
+      const candidates = decodeByteCandidates(plain, depth + 1);
+      // mrqc r22 s4: khóa ở đây ÉP magic nén nên undecodable
+      // (inflate được một đoạn + đuôi rác) chưa đủ bằng chứng —
+      // chỉ giữ khi nội dung giải nén/đuôi/header kiểm chứng
+      // được là JSON/container/mã hóa, tránh chặn oan GUID/mã
+      // định danh lành tính (hồi quy vòng 21).
+      const corroborated =
+        !candidates.some((candidate) => candidate.undecodable) ||
+        candidates.some(
+          (candidate) =>
+            !candidate.undecodable && corroboratingText(candidate.text),
+        ) ||
+        compressedCorroborates(innerCompressed, 5);
+      for (const candidate of candidates) {
+        if (candidate.undecodable && !corroborated) continue;
         out.push({
           text: candidate.text,
           undecodable: candidate.undecodable,
