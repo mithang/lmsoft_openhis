@@ -314,16 +314,20 @@ export function ManageBrowse({
         role="search"
         aria-label={`Biểu mẫu tìm kiếm: ${caption}`}
       >
+        {/* MRQC r24 S2: điều khiển w-full + min-w-0 + max-w-full và
+            nhãn bọc min-w-0 như ChamDiemClient vòng 9 — select lọc
+            client-side lấy nhãn từ dữ liệu đã tải (tên loại bệnh án
+            ở /mau-benh-an) dài nhất ép tràn ngang mobile. */}
         {fields.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
             {fields.map((f) => (
-              <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+              <label key={f.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
                 {f.label}
                 {f.options ? (
                   <select
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
-                    className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {f.options.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -337,7 +341,7 @@ export function ManageBrowse({
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     placeholder={f.placeholder}
-                    className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   />
                 )}
               </label>
@@ -357,7 +361,7 @@ export function ManageBrowse({
           data-testid="manage-client-filter"
         >
           {clientSearchFields && clientSearchFields.length > 0 ? (
-            <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
               {clientSearchLabel ?? 'Tìm kiếm trong danh sách đã tải'}
               <input
                 type="search"
@@ -367,18 +371,18 @@ export function ManageBrowse({
                 onChange={(e) => setClientQuery(e.target.value)}
                 placeholder="Nhập tên hoặc mã để lọc…"
                 aria-label={clientSearchLabel ?? 'Tìm kiếm trong danh sách đã tải'}
-                className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               />
             </label>
           ) : null}
           {clientFilter ? (
-            <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
               {clientFilter.label}
               <select
                 value={clientFilterValue}
                 onChange={(e) => setClientFilterValue(e.target.value)}
                 aria-label={clientFilter.label}
-                className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 <option value="">{clientFilter.allLabel ?? 'Tất cả'}</option>
                 {filterOptions.map((o) => (
