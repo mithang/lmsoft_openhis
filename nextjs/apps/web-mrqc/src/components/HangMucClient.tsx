@@ -405,7 +405,7 @@ export function HangMucClient() {
                   <button
                     type="button"
                     aria-label={`Sửa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}
-                    className="min-h-[44px] min-w-[44px] rounded-md border border-slate-300 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="min-h-[44px] min-w-[44px] rounded-md border border-slate-300 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]"
                     onClick={(e) => {
                       editTriggerRef.current = e.currentTarget;
                       setForm({
@@ -436,7 +436,7 @@ export function HangMucClient() {
                     type="button"
                     aria-label={`Xóa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}
                     aria-disabled={removingId !== null || undefined}
-                    className={`min-h-[44px] min-w-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${removingId !== null ? ' cursor-not-allowed opacity-50' : ''}`}
+                    className={`min-h-[44px] min-w-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]${removingId !== null ? ' cursor-not-allowed opacity-50' : ''}`}
                     onClick={() => void remove(r)}
                   >
                     {removingRow === r ? 'Đang xóa…' : 'Xóa'}
@@ -509,7 +509,7 @@ export function HangMucClient() {
             <button
               type="button"
               aria-label={`Hủy sửa hạng mục #${form.Id}`}
-              className="min-h-[44px] rounded-md border border-slate-300 px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className="min-h-[44px] rounded-md border border-slate-300 px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]"
               onClick={() => { setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' }); setFieldError(null); setError(null); editTriggerRef.current?.focus(); }}
             >
               Hủy sửa

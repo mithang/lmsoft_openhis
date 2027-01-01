@@ -209,7 +209,7 @@ export function DonXinClient() {
               setError(null);
               void load(s.value);
             }}
-            className={`min-h-[44px] min-w-[44px] break-words [overflow-wrap:anywhere] rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
+            className={`min-h-[44px] min-w-[44px] break-words [overflow-wrap:anywhere] rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full ${
               status === s.value ? 'border-[#003087] bg-[#003087] text-white' : 'border-slate-300 bg-white text-slate-700'
             }`}
           >
@@ -247,7 +247,7 @@ export function DonXinClient() {
               aria-label="Thử lại tải chi tiết hạng mục kiểm soát"
               aria-disabled={itemDetailsLoading || undefined}
               aria-busy={itemDetailsLoading || undefined}
-              className={`min-h-[44px] rounded-md border border-slate-300 px-3 font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]${itemDetailsLoading ? ' cursor-not-allowed opacity-50' : ''}`}
+              className={`min-h-[44px] rounded-md border border-slate-300 px-3 font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere]${itemDetailsLoading ? ' cursor-not-allowed opacity-50' : ''}`}
               onClick={() => { if (!itemDetailsLoading) void loadItemDetails(); }}
             >
               Thử lại
@@ -263,7 +263,7 @@ export function DonXinClient() {
             </p>
             {itemDetails.length > 0 ? (
               <details className="mt-1">
-                <summary ref={itemDetailsSummaryRef} className="min-h-[44px] cursor-pointer font-semibold text-[#003087] break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                <summary ref={itemDetailsSummaryRef} className="min-h-[44px] cursor-pointer font-semibold text-[#003087] break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full">
                   Xem danh mục hạng mục kiểm soát
                 </summary>
                 {/* MRQC r24 S3: khung cuộn chuyển sang div vùng

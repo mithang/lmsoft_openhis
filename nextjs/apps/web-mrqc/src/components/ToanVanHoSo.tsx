@@ -144,7 +144,7 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
         <button
           type="button"
           aria-disabled={printUnavailable || undefined}
-          className={`inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-[#003087] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] print:hidden${printUnavailable ? ' cursor-not-allowed opacity-50' : ''}`}
+          className={`inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-[#003087] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] print:hidden max-w-full${printUnavailable ? ' cursor-not-allowed opacity-50' : ''}`}
           aria-label={`In hồ sơ — toàn văn${data?.meta.blmc ? ` ${data.meta.blmc}` : ''}`}
           onClick={() => { if (!printUnavailable) window.print(); }}
         >
@@ -209,7 +209,7 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
             role="region"
             aria-label="Nội dung toàn văn hồ sơ"
             tabIndex={0}
-            className="max-w-none overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] text-sm leading-relaxed text-slate-900 [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-slate-300 [&_th]:px-2 [&_th]:py-1"
+            className="max-w-none overflow-x-auto [overflow-wrap:anywhere] [&_img]:max-w-full [&_img]:h-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] text-sm leading-relaxed text-slate-900 [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-slate-300 [&_th]:px-2 [&_th]:py-1"
             // HTML đã làm sạch phía server trong BFF (sanitizeRecordHtml).
             dangerouslySetInnerHTML={{ __html: data.html }}
           />

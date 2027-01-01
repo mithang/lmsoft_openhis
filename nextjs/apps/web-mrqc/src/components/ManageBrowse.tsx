@@ -587,7 +587,7 @@ export function ManageBrowse({
                   <a
                     href={href}
                     aria-label={`${detailLink.label}${columns[0] ? `: ${cellText(selected, columns[0])}` : ''}`}
-                    className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]"
                   >
                     {detailLink.label}
                   </a>
