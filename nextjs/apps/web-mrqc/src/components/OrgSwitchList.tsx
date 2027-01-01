@@ -41,11 +41,23 @@ export interface SwitchableOrg {
  * "Chưa có tên cơ sở" như chữ nhìn thấy (r35 S2) trong
  * aria-label và thông báo thành công, thay tên thô kết thúc
  * bằng ": " trơ không phân biệt được đích chuyển.
+ *
+ * Vòng 56 S3 (a11y): vùng status luôn mounted thông báo cả
+ * tiến trình đang chuyển tới cơ sở đích (trước đây trống
+ * suốt lúc bận — đổi tên nút đang giữ focus + aria-busy
+ * không được thông báo tin cậy); thành công giữ trạng thái
+ * bận tới khi trang tải lại thay vì finally gỡ bận ngay sau
+ * reload() làm nút lật chữ/tên và bấm đúp được; tên gạch
+ * trần "—"/"-" lùi về nhãn thay thế như tên rỗng, tên có
+ * chữ cắt khoảng trắng đệm.
  */
 const SWITCHED_ORG_KEY = 'mrqc-org-switched-name';
 
 function orgDisplayName(org: SwitchableOrg): string {
-  return org.name.trim() ? org.name : 'Chưa có tên cơ sở';
+  // MRQC r56 S3: gạch trần là placeholder chưa có tên, không
+  // phải tên — đọc lên không phân biệt được cơ sở đích.
+  const name = org.name.trim();
+  return name && name !== '—' && name !== '-' ? name : 'Chưa có tên cơ sở';
 }
 
 export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
@@ -92,14 +104,21 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
       } catch {
         // như trên: không giữ được thông báo vẫn tải lại trang.
       }
+      // MRQC r56 S3: thành công giữ nguyên trạng thái bận tới
+      // khi trang tải lại — gỡ bận ở đây làm nút đang giữ focus
+      // lật chữ/tên truy cập và bấm đúp được trong lúc chờ
+      // reload. Chỉ nhánh lỗi mới gỡ bận để thử lại; nút vẫn
+      // mounted (aria-disabled, không disabled) nên focus
+      // không rơi về body khi thử lại.
       window.location.reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không chuyển được cơ sở y tế');
-    } finally {
       busyRef.current = false;
       setBusyId(null);
     }
   }
+
+  const busyOrg = orgs.find((o) => o.organizeId === busyId) ?? null;
 
   return (
     <div className="mt-4 min-w-0 max-w-full">
@@ -161,9 +180,17 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
       </ul>
       ) : null}
       {/* MRQC r37 S3: vùng sống luôn mounted, trống sr-only —
-          chữ đổi trong vùng đã hiện diện mới được thông báo. */}
+          chữ đổi trong vùng đã hiện diện mới được thông báo.
+          MRQC r56 S3: lúc đang chuyển vùng này thông báo tiến
+          trình kèm cơ sở đích (sr-only vì nút đã hiện "Đang
+          chuyển…"); không aria-busy trên vùng sống để không
+          hoãn thông báo. Lỗi đi qua role="alert" ở dưới. */}
       <p role="status" className={doneName ? 'mt-3 border-l-4 border-l-[#003087] min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-slate-800' : 'sr-only'}>
-        {doneName ? `Đã chuyển sang cơ sở: ${doneName}. Dữ liệu các trang từ nay theo cơ sở này.` : ''}
+        {doneName
+          ? `Đã chuyển sang cơ sở: ${doneName}. Dữ liệu các trang từ nay theo cơ sở này.`
+          : busyOrg
+            ? `Đang chuyển tới cơ sở ${orgDisplayName(busyOrg)}${busyOrg.code?.trim() ? `, mã cơ sở ${busyOrg.code.trim()}` : ''}…`
+            : ''}
       </p>
       <p role="alert" className={error ? 'mt-3 border-l-4 border-l-red-700 min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-red-800' : 'sr-only'}>
         {error ?? ''}
