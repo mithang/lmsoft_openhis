@@ -105,6 +105,12 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
     void load();
   }, [load]);
 
+  // MRQC r30 S3 (residual vòng 28): chưa có toàn văn (đang tải/
+  // lỗi/chưa tải xong) thì nút In hồ sơ khóa bằng aria-disabled
+  // + chặn handler — không in trang chưa có toàn văn hay toàn
+  // văn cũ khi đang tải hồ sơ khác, focus không rơi về body.
+  const printUnavailable = loading || Boolean(error) || !data;
+
   // Vòng 22 S2: nội dung/meta/tham số chứa dấu ZZFAKE là dữ liệu mẫu
   // seed — gắn nhãn rõ ràng ngay dưới tiêu đề (trước meta + nội dung,
   // in cùng hồ sơ), không trình bày như hồ sơ bệnh nhân thật.
@@ -137,8 +143,10 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
         </h2>
         <button
           type="button"
-          className="inline-flex shrink-0 min-h-[44px] items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-[#003087] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] print:hidden"
-          aria-label={`In hồ sơ — toàn văn${data?.meta.blmc ? ` ${data.meta.blmc}` : ''}`}          onClick={() => window.print()}
+          aria-disabled={printUnavailable || undefined}
+          className={`inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-[#003087] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] print:hidden${printUnavailable ? ' cursor-not-allowed opacity-50' : ''}`}
+          aria-label={`In hồ sơ — toàn văn${data?.meta.blmc ? ` ${data.meta.blmc}` : ''}`}
+          onClick={() => { if (!printUnavailable) window.print(); }}
         >
           In hồ sơ
         </button>

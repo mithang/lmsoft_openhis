@@ -205,7 +205,11 @@ function GridChrome<T>({
               Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.
             </p>
           ) : null}
-          <p ref={countRef} tabIndex={-1} className="mb-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status" data-testid={`${testId}-count`}>
+          {/* MRQC r30 S3: aria-busy khi đang tải lại như hai dòng
+              đếm TinNhanClient vòng 29 — dòng đếm đổi chữ hai lần
+              (ghi chú đang tải rồi số/trang mới), chỉ thông báo
+              kết quả cuối thay vì cả trạng thái trung gian. */}
+          <p ref={countRef} tabIndex={-1} className="mb-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" aria-busy={loading || undefined} role="status" data-testid={`${testId}-count`}>
             Tổng số: {grid.records} dòng · trang {grid.page}/{Math.max(1, grid.total)}
             {loadedApplied ? ` — khớp từ khóa đã tải “${loadedApplied}”` : ''}
             {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
