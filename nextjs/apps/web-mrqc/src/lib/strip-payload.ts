@@ -4383,6 +4383,87 @@ function wifiQrSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r55 s4: token PASETO trần (residual vòng 54) —
+ * v1–v4.local (mã hóa) / .public (ký) + payload base64url +
+ * footer tùy chọn, không kèm tên credential và header
+ * v4.local không khớp scanner JWT/vendor/Fernet nên nằm dưới
+ * khóa lành tính/giữa văn xuôi từng lọt nguyên vẹn; token
+ * phiên dán vào ghi chú/nhật ký là bearer credential dùng lại
+ * được. Chặn theo header phiên bản/mục đích đúng đặc tả +
+ * payload giải mã đủ kích thước tối thiểu từng họ (local:
+ * nonce + ciphertext + tag — v1/v3 81, v2 41, v4 65 byte;
+ * public: message + chữ ký — v1 RSA 257, v3 ECDSA P-384 97,
+ * v2/v4 Ed25519 65 byte) + vật liệu nhị phân thật như vòng
+ * 45/54; dấu chấm percent/entity/fullwidth, payload xuống
+ * dòng thụt lề (YAML block) và footer đều thuộc span để strip
+ * thay toàn token. Nhắc tên PASETO/header trần, v5/private,
+ * payload ngắn/dưới ngưỡng từng họ, placeholder x lặp/
+ * EXAMPLE/toàn 0/chu kỳ và tên file v4.local.txt giữ nguyên.
+ * Residual: mnemonic BIP39, authority user:pass@host thiếu
+ * scheme, khóa Fernet 32 byte trần, PASETO payload nhóm
+ * khoảng trắng/cắt cụt dưới ngưỡng.
+ */
+const PASETO_MIN_PAYLOAD_BYTES: Record<string, number> = {
+  '1local': 81,
+  '1public': 257,
+  '2local': 41,
+  '2public': 65,
+  '3local': 81,
+  '3public': 97,
+  '4local': 65,
+  '4public': 65,
+};
+
+const PASETO_DOT = String.raw`(?:\.|%2e|&#46;|&#x2e;|&period;|．)`;
+const PASETO_GATE = new RegExp(
+  `v[1-4]${PASETO_DOT}(?:local|public)`,
+  'i',
+);
+const PASETO_PATTERN = new RegExp(
+  String.raw`(?<![A-Za-z0-9])v([1-4])${PASETO_DOT}(local|public)${PASETO_DOT}` +
+    String.raw`([A-Za-z0-9_-]{16,}={0,2}` +
+    String.raw`(?:(?:\r\n|[\r\n])[ \t]{2,}[A-Za-z0-9_-]{4,}={0,2})*)` +
+    String.raw`(?:${PASETO_DOT}[A-Za-z0-9_-]{4,}={0,2})?` +
+    String.raw`(?![A-Za-z0-9_-])`,
+  'gi',
+);
+
+function pasetoSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!PASETO_GATE.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const pattern = PASETO_PATTERN;
+  pattern.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const payload = match[3].replace(/\s+/g, '');
+    if (
+      containerBodyPlaceholder(payload) ||
+      new Set(payload).size < 10
+    ) {
+      continue;
+    }
+    const bytes = decodeBase64Token(payload);
+    const minBytes =
+      PASETO_MIN_PAYLOAD_BYTES[
+        `${match[1]}${match[2].toLowerCase()}`
+      ];
+    if (
+      bytes === null ||
+      bytes.length < minBytes ||
+      !encryptedBlobTailMaterial(bytes)
+    ) {
+      continue;
+    }
+    spans.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/**
  * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
  * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
  * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
@@ -8765,6 +8846,8 @@ function structuredSecretSpansUncached(
     ...otpMigrationSecretSpans(text),
     // mrqc r52 s4: mã QR Wi-Fi WIFI:...;P:...;; trần.
     ...wifiQrSecretSpans(text),
+    // mrqc r55 s4: token PASETO v1-v4 local/public trần.
+    ...pasetoSecretSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -11567,6 +11650,8 @@ export function hasNonNullSecretField(
             otpMigrationSecretSpans(text).length > 0 ||
             // mrqc r52 s4: mã QR Wi-Fi bị khóa trùng che.
             wifiQrSecretSpans(text).length > 0 ||
+            // mrqc r55 s4: token PASETO bị khóa trùng che.
+            pasetoSecretSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -11624,6 +11709,8 @@ export function hasNonNullSecretField(
             otpMigrationSecretSpans(text).length > 0 ||
             // mrqc r52 s4: mã QR Wi-Fi bị khóa trùng che.
             wifiQrSecretSpans(text).length > 0 ||
+            // mrqc r55 s4: token PASETO bị khóa trùng che.
+            pasetoSecretSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
