@@ -1437,6 +1437,24 @@ summary {
     color: var(--his-mau3-text);
     font-weight: 700;
   }
+  /* Vòng 29 S5: bốn thanh phân trang trong main (ManageBrowse,
+     UsersClient, SsoAdminGrids, cách dùng thuốc ở trang chủ) là
+     nav nên bị ẩn cùng menu ở trên, bản in chỉ còn dòng của trang
+     hiện tại mà mất chữ "Trang x / y — tổng …" nên dễ hiểu nhầm
+     danh sách đã đầy đủ; hiện lại chữ ngữ cảnh như nhãn tab vòng
+     23, nút chuyển trang vẫn ẩn theo danh sách ẩn nút và liên
+     kết Trước/Sau của trang chủ ẩn riêng ở đây. Nav chức năng
+     theo hồ sơ và menu Shell ngoài main vẫn ẩn như cũ. */
+  main nav[aria-label^='Phân trang'] {
+    display: block !important;
+    margin-top: 0.5rem;
+    color: var(--his-mau3-text);
+    font-weight: 700;
+  }
+  main nav[aria-label^='Phân trang'] button,
+  main nav[aria-label^='Phân trang'] a {
+    display: none !important;
+  }
   /* Vòng 24 S5: nhãn ô kiểm trong li là nội dung thật chứ không
      phải nhãn biểu mẫu — danh sách vai trò của UserDetailClient
      và tên người dùng trong cây chọn người dùng bị
