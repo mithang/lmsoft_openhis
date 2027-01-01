@@ -113,7 +113,7 @@ describe('mrqc-r16-s1 login danh tính bẩn giữa chuỗi -> 401 thay vì 502'
       expire,
     };
     await expect(
-      validateSsoToken('token-r16', dirty as never),
+      validateSsoToken('33333333-4444-4555-8666-777777777777', dirty as never),
     ).resolves.toBeNull();
     expect(expire).not.toHaveBeenCalled();
 
@@ -124,7 +124,7 @@ describe('mrqc-r16-s1 login danh tính bẩn giữa chuỗi -> 401 thay vì 502'
       expire,
     };
     await expect(
-      validateSsoToken('token-r16', dirtyCode as never),
+      validateSsoToken('33333333-4444-4555-8666-777777777777', dirtyCode as never),
     ).resolves.toBeNull();
     expect(expire).not.toHaveBeenCalled();
   });

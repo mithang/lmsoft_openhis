@@ -29,7 +29,7 @@ describe('mrqc-r25-s1 validateSsoToken không treo ở refresh TTL', () => {
   it('EXPIRE treo quá 5 giây -> vẫn trả operator đã xác thực', async () => {
     vi.useFakeTimers();
     const expire = vi.fn(() => new Promise<number>(() => {}));
-    const pending = validateSsoToken('tok-r25', {
+    const pending = validateSsoToken('55555555-6666-4777-8888-999999999999', {
       get: vi.fn(async () => REDIS_OPERATOR),
       expire,
     });
@@ -38,13 +38,13 @@ describe('mrqc-r25-s1 validateSsoToken không treo ở refresh TTL', () => {
       settled = true;
     });
     await vi.advanceTimersByTimeAsync(5_001);
-    expect(expire).toHaveBeenCalledWith('OHIS:tok-r25', 1800);
+    expect(expire).toHaveBeenCalledWith('OHIS:55555555-6666-4777-8888-999999999999', 1800);
     expect(settled).toBe(true);
     await expect(pending).resolves.toMatchObject({ userCode: 'acc-r25' });
   });
 
   it('EXPIRE lỗi -> vẫn trả operator (best-effort giữ nguyên)', async () => {
-    const operator = await validateSsoToken('tok-r25', {
+    const operator = await validateSsoToken('55555555-6666-4777-8888-999999999999', {
       get: vi.fn(async () => REDIS_OPERATOR),
       expire: vi.fn(async () => {
         throw new Error('Redis lỗi');
@@ -55,11 +55,11 @@ describe('mrqc-r25-s1 validateSsoToken không treo ở refresh TTL', () => {
 
   it('EXPIRE xong bình thường -> trả operator, refresh đúng key/TTL', async () => {
     const expire = vi.fn(async () => 1);
-    const operator = await validateSsoToken('tok-r25', {
+    const operator = await validateSsoToken('55555555-6666-4777-8888-999999999999', {
       get: vi.fn(async () => REDIS_OPERATOR),
       expire,
     });
-    expect(expire).toHaveBeenCalledWith('OHIS:tok-r25', 1800);
+    expect(expire).toHaveBeenCalledWith('OHIS:55555555-6666-4777-8888-999999999999', 1800);
     expect(operator).toMatchObject({ userCode: 'acc-r25' });
   });
 });

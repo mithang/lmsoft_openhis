@@ -645,18 +645,18 @@ describe('dot513 ngoại lệ login/logout/sso-adopt/health khóa riêng', () =>
     expect(normalizeOperator('chuoi')).toBeNull();
 
     const expire = vi.fn().mockResolvedValue(1);
-    const ok = await validateSsoToken('tok-1', {
+    const ok = await validateSsoToken('66666666-7777-4888-8999-aaaaaaaaaaaa', {
       get: vi.fn().mockResolvedValue(
         JSON.stringify({ UserId: 'u1', UserCode: '000000', TopOrganizeId: 'org-top' }),
       ),
       expire,
     });
     expect(ok?.userCode).toBe('000000');
-    expect(expire).toHaveBeenCalledWith('OHIS:tok-1', 1800);
+    expect(expire).toHaveBeenCalledWith('OHIS:66666666-7777-4888-8999-aaaaaaaaaaaa', 1800);
 
     const expire2 = vi.fn();
     expect(
-      await validateSsoToken('tok-2', {
+      await validateSsoToken('77777777-8888-4999-8aaa-bbbbbbbbbbbb', {
         get: vi.fn().mockResolvedValue('SIDELINED'),
         expire: expire2,
       }),

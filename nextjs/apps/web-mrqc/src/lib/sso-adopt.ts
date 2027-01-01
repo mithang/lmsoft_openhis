@@ -35,6 +35,24 @@ export { resolveAdoptTarget } from './redirect-target';
 
 /** TTL trượt của phiên SSO — OperatorProvider._LoginStatusKeepMinute = 30. */
 export const SSO_SESSION_TTL_SECONDS = 1800;
+/**
+ * Vòng 27 S1 (mẫu web-base-web vòng 30 S5): token SSO thật luôn
+ * là GUID có gạch nối (OperatorProvider.AddCurrent:
+ * Guid.NewGuid().ToString()). Trước đây mọi chuỗi cookie không
+ * rỗng đều thành hậu tố khóa `OHIS:<token>` nên cookie tự chế ở
+ * endpoint nhận phiên không cần xác thực trỏ được tới khóa OHIS
+ * ngoài họ phiên trong cùng namespace Redis dùng chung
+ * (Clinic:Token, list:Token_WithUser_..., TreatedRoom:<org>,
+ * Org_<org>:SSOAuthUser...): khóa chứa JSON giống operator là
+ * được nhận phiên, expire() còn gia hạn TTL của khóa lạ. Nay
+ * token sai dạng GUID bị từ chối như hết hạn trước khi chạm
+ * Redis; GUID hoa/thường đều qua cổng dạng nhưng tra khóa
+ * nguyên văn (khóa Redis phân biệt hoa-thường nên bản viết khác
+ * tự trượt như phía .NET). Không trim/gỡ ngoặc — GUID thật
+ * không chứa khoảng trắng hay ngoặc nhọn.
+ */
+const SSO_TOKEN_GUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Tiền tố key Redis của phiên — RedisKey.OriginKeyPrefix. */
 export const REDIS_KEY_PREFIX = 'OHIS';
 
@@ -125,7 +143,9 @@ export async function validateSsoToken(
   token: string | undefined | null,
   client?: RedisReader,
 ): Promise<OperatorModel | null> {
-  if (!token) return null;
+  // Vòng 27 S1: cổng dạng GUID trước mọi truy cập Redis —
+  // token sai dạng không được GET/EXPIRE khóa OHIS lạ.
+  if (!token || !SSO_TOKEN_GUID_RE.test(token)) return null;
   const redis = client ?? redisClient();
   let raw: string | null;
   try {
