@@ -3189,13 +3189,30 @@ function pemBodyTokenMaterial(token: string): boolean {
   return /^[A-Z]{8,}$/.test(token);
 }
 
-function privateKeyArmorSpans(text: string): StructuredSecretSpan[] {
-  if (!/private/i.test(text)) return [];
+/**
+ * mrqc r35 s4: PGP MESSAGE — residual vòng 34, armor thư mã hóa
+ * BEGIN PGP MESSAGE (đầy đủ/cắt cụt thiếu END/header Version-
+ * Comment + thân base64/checksum, END lệch nhãn) dùng chung
+ * logic vật liệu thân với khóa riêng vòng 34; marker trần, thân
+ * null/[]/0/false/placeholder/văn xuôi, PGP PUBLIC KEY BLOCK và
+ * PGP SIGNED MESSAGE/SIGNATURE công khai giữ nguyên.
+ */
+function armorSpans(
+  text: string,
+  kind: 'private-key' | 'pgp-message',
+): StructuredSecretSpan[] {
+  if (kind === 'private-key' ? !/private/i.test(text) : !/pgp/i.test(text)) {
+    return [];
+  }
   const spans: StructuredSecretSpan[] = [];
   const beginPattern =
-    /-{3,}BEGIN[ \t_-]+(?:[A-Za-z0-9]+[ \t_-]+){0,3}?PRIVATE[ \t_-]+KEY(?:[ \t_-]+BLOCK)?[ \t]*-*/gi;
+    kind === 'private-key'
+      ? /-{3,}BEGIN[ \t_-]+(?:[A-Za-z0-9]+[ \t_-]+){0,3}?PRIVATE[ \t_-]+KEY(?:[ \t_-]+BLOCK)?[ \t]*-*/gi
+      : /-{3,}BEGIN[ \t_-]+PGP[ \t_-]+MESSAGE[ \t]*-*/gi;
   const endPattern =
-    /^-{3,}END[ \t_-]+(?:[A-Za-z0-9]+[ \t_-]+){0,3}?(?:KEY|BLOCK|CERTIFICATE)(?:[ \t_-]+BLOCK)?[ \t]*-*/i;
+    kind === 'private-key'
+      ? /^-{3,}END[ \t_-]+(?:[A-Za-z0-9]+[ \t_-]+){0,3}?(?:KEY|BLOCK|CERTIFICATE)(?:[ \t_-]+BLOCK)?[ \t]*-*/i
+      : /^-{3,}END[ \t_-]+(?:[A-Za-z0-9]+[ \t_-]+){0,3}?(?:MESSAGE|KEY|BLOCK)(?:[ \t_-]+BLOCK)?[ \t]*-*/i;
   const headerPattern =
     /^(Proc-Type|DEK-Info|Version|Comment|Charset|Hash)[ \t]*:[^\r\n]*?(?=\\r\\n|\\n|\\r|\r|\n|$)/i;
   let match: RegExpExecArray | null;
@@ -3257,8 +3274,11 @@ function privateKeyArmorSpans(text: string): StructuredSecretSpan[] {
     if (!material) {
       // Thân placeholder/không parse được nhưng có END khớp phía
       // sau: giữ hành vi vòng 21, span trọn cặp BEGIN...END.
-      const pair =
-        /-----END [A-Z0-9 ]*PRIVATE KEY-----/.exec(text.slice(at));
+      const pair = (
+        kind === 'private-key'
+          ? /-----END [A-Z0-9 ]*PRIVATE KEY-----/
+          : /-----END PGP MESSAGE-----/
+      ).exec(text.slice(at));
       if (pair === null) continue;
       spanEnd = at + pair.index + pair[0].length;
     }
@@ -3272,8 +3292,20 @@ function privateKeyArmorSpans(text: string): StructuredSecretSpan[] {
   return spans;
 }
 
+function privateKeyArmorSpans(text: string): StructuredSecretSpan[] {
+  return armorSpans(text, 'private-key');
+}
+
+function pgpMessageArmorSpans(text: string): StructuredSecretSpan[] {
+  return armorSpans(text, 'pgp-message');
+}
+
 function jwtAndPemSpans(text: string): StructuredSecretSpan[] {
-  const spans: StructuredSecretSpan[] = [...privateKeyArmorSpans(text)];
+  const spans: StructuredSecretSpan[] = [
+    ...privateKeyArmorSpans(text),
+    // mrqc r35 s4: armor PGP MESSAGE như khóa riêng vòng 34.
+    ...pgpMessageArmorSpans(text),
+  ];
   let match: RegExpExecArray | null;
   const jwt = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g;
   while ((match = jwt.exec(text)) !== null) {
@@ -3481,6 +3513,196 @@ function embeddedAuthHeaderSpans(
       if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]+=/.test(text.slice(after))) break;
       at = after;
     }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r35 s4: cặp tên=giá trị trần + URL query/fragment
+ * credential giữa văn xuôi — residual vòng 33/34: scanner cặp
+ * vòng 21/24/25 đòi parse trọn chuỗi/khối nên "ghi chú
+ * token=... xong", dòng log có tiền tố thời gian, URL/markdown
+ * link chứa ?token=.../#access_token=... giữa câu từng lọt
+ * nguyên vẹn. Nay nhận diện tại chỗ: tên credential (kể cả
+ * exact otp/pin/csrf/matKhau, phi-Anh 密码/令牌, leet, percent-
+ * encoded %74oken, signature/sig của URL ký sẵn) + dấu = (có
+ * khoảng trắng quanh) + giá trị quote/brace/trần dừng ở dấu
+ * phân cách văn xuôi/URL (& ; , | # ? khoảng trắng, đóng
+ * ngoặc/quote/backtick, literal \n). Giá trị null/rỗng/
+ * placeholder (<token>/$TOKEN/${TOKEN}/{{token}}/dấu sao/REDACTED/
+ * your-token-here), từ trạng thái/mô tả (token=expired/missing
+ * như header vòng 33), metadata tokenLength/pinLength/
+ * tokenType/passwordPolicy, shipping/opinion, limit=100/code/
+ * key/auth trần giữ nguyên; giá trị 0/false/[]/{} trình diện
+ * vẫn fail-closed. Span là đúng giá trị để strip giữ văn xuôi
+ * + tham số lành tính quanh.
+ */
+const EMBEDDED_PAIR_PLACEHOLDER_VALUES = new Set([
+  'redacted', 'masked', 'hidden', 'placeholder', 'example',
+  'sample', 'todo', 'tbd', 'yourtoken', 'yourapikey',
+  'yourpassword', 'yoursecret', 'tokenhere', 'secrethere',
+  'passwordhere', 'apikeyhere', 'inserttokenhere',
+]);
+const EMBEDDED_PAIR_STATUS_VALUES = new Set([
+  'ok', 'success', 'failed', 'valid', 'present', 'absent',
+  'enabled', 'disabled', 'active', 'inactive', 'accepted',
+  'rejected', 'denied', 'granted', 'verified', 'unknown',
+]);
+
+function embeddedPairValueBenign(
+  rawValue: string,
+  altState: AltTextState,
+): boolean {
+  // Dấu câu cuối câu không thuộc giá trị; cắt cả khi nhận diện
+  // để bản đã strip (token=null.) không bị báo lại. Dấu = đệm
+  // base64 cuối giá trị được giữ.
+  const value = rawValue.replace(/[.:!-]+$/, '');
+  if (value === '') return true;
+  // Đệm base64 trần (chuỗi mã hóa kết thúc ==) không phải giá trị.
+  if (/^=+$/.test(value)) return true;
+  if (value.startsWith('$') || value.startsWith('<')) return true;
+  // {{...}} sau khi bóc lớp brace ngoài còn {inner} là template.
+  if (
+    (value.startsWith('{{') && value.endsWith('}}')) ||
+    (value.startsWith('{') && value.endsWith('}'))
+  ) {
+    return true;
+  }
+  let decoded = decodeHtmlEntities(value);
+  try {
+    decoded = decodeURIComponent(decoded.replace(/\+/g, ' '));
+  } catch {
+    // Giá trị nguyên văn.
+  }
+  // []/{} trình diện là giá trị non-null như khóa credential,
+  // không phải vắng mặt dù structuredValueNullish coi là rỗng.
+  if (decoded.trim() === '[]' || decoded.trim() === '{}') return false;
+  if (structuredValueNullish(decoded, altState)) return true;
+  const normalized = decoded
+    .replace(/[\s_\-.\[\]{}()<>$*]+/g, '')
+    .toLowerCase();
+  if (
+    EMBEDDED_PAIR_PLACEHOLDER_VALUES.has(normalized) ||
+    /^x{3,}$/.test(normalized) ||
+    /^your.*here$/.test(normalized)
+  ) {
+    return true;
+  }
+  const lower = decoded.trim().toLowerCase();
+  return (
+    EMBEDDED_AUTH_PROSE_WORDS.has(lower) ||
+    EMBEDDED_PAIR_STATUS_VALUES.has(lower)
+  );
+}
+
+const embeddedPairNameCache = new Map<string, boolean>();
+
+function embeddedPairNameCredential(name: string): boolean {
+  const cached = embeddedPairNameCache.get(name);
+  if (cached !== undefined) return cached;
+  const result = embeddedPairNameCredentialUncached(name);
+  if (embeddedPairNameCache.size >= 10_000) embeddedPairNameCache.clear();
+  embeddedPairNameCache.set(name, result);
+  return result;
+}
+
+function embeddedPairNameCredentialUncached(name: string): boolean {
+  if (isStructuredCredentialName(name)) return true;
+  // Chữ ký URL ký sẵn (X-Amz-Signature/sig) không chứa mảnh
+  // credential nào; auth/code/key trần vẫn lành tính như cũ.
+  let decoded = name;
+  try {
+    decoded = decodeURIComponent(name.replace(/\+/g, ' '));
+  } catch {
+    // Tên nguyên văn.
+  }
+  const lower = decoded.toLowerCase();
+  return (
+    lower === 'sig' ||
+    /(?:^|[-_])sig$/.test(lower) ||
+    normalizeSecretKey(decoded).endsWith('signature')
+  );
+}
+
+/**
+ * Dấu hiệu tên credential trong văn bản (kể cả leet/homoglyph
+ * còn hậu tố plain, phi-Anh, percent-encoded) để bỏ qua quét
+ * cặp trên ứng viên Caesar/Atbash của HTML dài không chứa tên
+ * credential nào; hint chỉ là lọc hiệu năng, nhận diện thật
+ * vẫn ở embeddedPairNameCredential.
+ */
+const EMBEDDED_PAIR_HINT =
+  /token|pass|secret|session|cookie|bearer|credential|authorization|private|api|access|signing|encryption|master|auth|csrf|xsrf|otp|totp|mfa|pin|salt|nonce|khau|signature|sig|jwt|hmac|derived|pwd|key|ken|ssw|oken|ecret|ession|ookie|okie|earer|cret|ssion|p[4@]ss|t[o0]k[e3]n|s[e3]cr[e3]t|c[o0]{2}k|s[e3]ss|b[e3][a4]r|hm[a4]c|[o0]tp|p[i1]n|s[a4]lt|n[o0]nc[e3]|%[0-9a-f]{2}|[\u0250-\u02af\u0370-\u058f\u13a0-\u13ff\u1d00-\u1d7f\u2070-\u209c\u2c80-\u2cff\uff01-\uff5e]|密码|密碼|口令|令牌|密钥|秘钥|密鑰|私钥|私鑰|凭证|憑證|会话|會話|验证码|驗證碼|认证码|認證碼|授权码|授權碼|秘密|パスワード|トークン|秘密鍵|暗号鍵|認証コード|セッション|クッキー|資格情報|비밀번호|토큰|비밀키|개인키|인증코드|세션|쿠키|자격증명|รหัสผ่าน|รหัสลับ|โทเค็น|เซสชัน|คุกกี้|كلمة|رمزالتحقق|مفتاح|סיסמה|אסימון|מפתח|पासवर्ड|टोकन|गुप्त|συνθηματικό|κωδικός|maxacthuc|khoabimat|chuoibimat|mabaomat/i;
+
+function embeddedPairSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (!text.includes('=') || !EMBEDDED_PAIR_HINT.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  // Tên credential thật ngắn (<=48): chuỗi base64 dài kết thúc
+  // đệm == không thành cặp tên=giá trị, kể cả dưới biến đổi
+  // Caesar/rot13 của lớp mã hóa (hồi quy r20).
+  const pattern =
+    /(^|[^A-Za-z0-9_.\-%+\u0080-\uffff])([A-Za-z%][A-Za-z0-9_.\-%+]{0,47}|[\p{L}][\p{L}\p{N}_.\-%+]{0,47})([ \t]*)=([ \t]*)(\\?"[^"\r\n]*\\?"|\\?'[^'\r\n]*\\?'|\{\{[^}\r\n]*\}\}|\{[^}\r\n]*\}|\[\]|\{\}|\\?"[^\r\n]*|\\?'[^\r\n]*|[^\s;&,)\]}>"'`|#<?\\]+)/gu;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const [, boundary, name, spaceBefore, spaceAfter, rawValue] = match;
+    const nameStart = match.index + boundary.length;
+    let value = rawValue;
+    let valueStart = match.index + match[0].length - rawValue.length;
+    // Giá trị rỗng logfmt (session= password=*** px=0): token
+    // sau khoảng trắng là cặp kế tiếp, không phải giá trị của
+    // cặp trước — quét lại từ cặp kế. Dạng gán có khoảng trắng
+    // hai phía (token = abc=def) vẫn là giá trị thật.
+    if (
+      spaceBefore === '' &&
+      spaceAfter !== '' &&
+      /^[\p{L}][\p{L}\p{N}_.\-%+]*=/u.test(rawValue)
+    ) {
+      pattern.lastIndex = valueStart;
+      continue;
+    }
+    if (!embeddedPairNameCredential(name)) {
+      // Cặp credential lồng trong giá trị của tên lành tính
+      // (note="token=...", href="https://...?token=...") không
+      // bị match ngoài nuốt mất: quét lại phần giá trị.
+      if (rawValue.includes('=')) {
+        pattern.lastIndex = nameStart + name.length + 1;
+      }
+      continue;
+    }
+    // Quote có thể escape trong JSON raw (token=\"...\" bị khóa
+    // trùng che): span là phần trong, giữ nguyên dấu escape.
+    const prefixLength =
+      rawValue.startsWith('\\"') || rawValue.startsWith("\\'")
+        ? 2
+        : 1;
+    const opener = rawValue[prefixLength - 1];
+    const quoted =
+      opener === '"' || opener === "'" || opener === '{';
+    if (quoted) {
+      const closer = opener === '{' ? '}' : opener;
+      const suffixLength = rawValue.endsWith(`\\${closer}`)
+        ? 2
+        : rawValue.endsWith(closer)
+          ? 1
+          : 0;
+      const closed = rawValue.length > prefixLength && suffixLength > 0;
+      value = closed
+        ? rawValue.slice(prefixLength, rawValue.length - suffixLength)
+        : rawValue.slice(prefixLength);
+      valueStart += prefixLength;
+    }
+    // Cắt dấu câu cuối câu khỏi span (token=<giá trị>. giữ dấu
+    // chấm); giá trị quote/brace giữ nguyên bên trong.
+    const core = quoted ? value : value.replace(/[.:!-]+$/, '');
+    if (embeddedPairValueBenign(core, altState)) continue;
+    spans.push({
+      start: valueStart,
+      end: valueStart + core.length,
+      replacement: 'null',
+    });
   }
   return spans;
 }
@@ -5368,7 +5590,29 @@ function descriptorTextSpans(
   return spans;
 }
 
+/**
+ * mrqc r35 s4: cache span cho chuỗi dài — guard/strip/schema
+ * quét cùng HTML toàn văn và các ứng viên giải mã của nó nhiều
+ * lượt; hàm thuần theo (text, altState) nên cache bounded an
+ * toàn, tránh test HTML r21 timeout khi chạy song song.
+ */
+const structuredSpansCache = new Map<string, StructuredSecretSpan[]>();
+
 function structuredSecretSpans(
+  text: string,
+  altState: AltTextState = null,
+): StructuredSecretSpan[] {
+  if (text.length < 512) return structuredSecretSpansUncached(text, altState);
+  const key = `${altState ?? ''}\0${text}`;
+  const cached = structuredSpansCache.get(key);
+  if (cached !== undefined) return cached;
+  const spans = structuredSecretSpansUncached(text, altState);
+  if (structuredSpansCache.size >= 256) structuredSpansCache.clear();
+  structuredSpansCache.set(key, spans);
+  return spans;
+}
+
+function structuredSecretSpansUncached(
   text: string,
   altState: AltTextState = null,
 ): StructuredSecretSpan[] {
@@ -5377,6 +5621,9 @@ function structuredSecretSpans(
     ...jwtAndPemSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
+    // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
+    // (PGP MESSAGE đã ở jwtAndPemSpans trên).
+    ...embeddedPairSpans(text, altState),
     ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
     ...mappingBlockSpans(text, 0, false, altState),
     ...pairListSpans(text, 0, false, altState),
@@ -8130,6 +8377,10 @@ export function hasNonNullSecretField(
             // mrqc r34 s4: armor khóa riêng thiếu END bị khóa
             // trùng che trong JSON strict như header vòng 33.
             privateKeyArmorSpans(text).length > 0 ||
+            // mrqc r35 s4: cặp trần/URL query/PGP MESSAGE bị khóa
+            // trùng che trong JSON strict như trên.
+            embeddedPairSpans(text, altState).length > 0 ||
+            pgpMessageArmorSpans(text).length > 0 ||
             (altState === null
               ? jsonTextHasSecretKey(text)
               : looseSecret(parseLooseJsonWhole(text)?.pairs ?? [])) ||
@@ -8157,6 +8408,10 @@ export function hasNonNullSecretField(
               // mrqc r34 s4: armor thiếu END bị khóa trùng che
               // trong JSON lỏng như nhánh strict trên.
               privateKeyArmorSpans(text).length > 0 ||
+              // mrqc r35 s4: cặp trần/URL query/PGP MESSAGE bị
+              // khóa trùng che trong JSON lỏng như trên.
+              embeddedPairSpans(text, altState).length > 0 ||
+              pgpMessageArmorSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
               walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
               encodedCandidateSecret()
@@ -9201,13 +9456,13 @@ function createStripper(preserve: readonly string[]) {
     // mrqc r27 s4: khóa credential phi-Latin (密码/令牌) cũng bất
     // biến theo rot13 nên cùng xử lý, nếu không strip YAML/CSV/XML
     // chứa 密码 cho ra 密码: ahyy và guard vẫn chặn bản đã strip.
-    if (
-      (/\/\/[^\s<>"'/?#]*:[^\s<>"'/?#]*@/.test(value) ||
-        ((/[^\x00-\x7f]/.test(value) ||
-          /maxacthuc|khoabimat|chuoibimat|mabaomat/i.test(value)) &&
-          hasNonEnglishCredentialTerm(value))) &&
-      hasStructuredSecret(value)
-    ) {
+    // mrqc r35 s4: tổng quát mọi structured secret đọc được ở
+    // bản plain (cặp trần/URL query giữa văn xuôi kèm limit=100/
+    // flag=false từng sinh ứng viên quoted-printable =10/=fa rồi
+    // strip mã hóa lại toàn chuỗi) — strip plain trước, phần còn
+    // lại xét tiếp ở bản đã strip qua đệ quy có tổ tiên; lớp mã
+    // hóa thật không đọc được ở plain nên vẫn qua ứng viên dưới.
+    if (hasStructuredSecret(value)) {
       const stripped = stripStructuredText(value);
       if (stripped !== value) {
         return walkString(

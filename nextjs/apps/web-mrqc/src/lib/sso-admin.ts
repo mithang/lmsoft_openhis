@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { formatDotNetTimestamp, type OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { hasNonNullSecretField } from './secret-guard';
+import { stripPayload } from './strip-payload';
 import {
   BFF_APP_ID,
   getUserToken,
@@ -258,8 +259,27 @@ export function normalizeGrid<T>(raw: unknown, mapRow: (r: unknown) => T): SsoAd
   // thành công giả; lệch spec ném lỗi như các shape hỏng khác.
   // Bí mật null/thiếu, [] rỗng thật và Description chứa token=...
   // (chuỗi không phải JSON, được redactLogDescription che) giữ.
-  if (hasNonNullSecretField(raw)) throw bad();
-  const r = raw as Record<string, unknown>;
+  // mrqc r35 s4: guard nay nhận diện cặp trần/URL query/PGP
+  // MESSAGE trong văn xuôi nên Description nhật ký chứa
+  // token=.../session=... bị chặn oan cả lưới trước khi kịp che
+  // như hợp đồng r6/r22 — che đúng field description/Description
+  // của từng dòng bằng stripPayload trước guard và mapRow nhận
+  // bản đã che; bí mật ở mọi field khác vẫn ném lỗi fail-closed.
+  const rawRecord = raw as Record<string, unknown>;
+  const rowsInput = Array.isArray(rawRecord.rows)
+    ? rawRecord.rows.map((row) => {
+        if (!row || typeof row !== 'object' || Array.isArray(row)) return row;
+        const copy = { ...(row as Record<string, unknown>) };
+        for (const key of ['description', 'Description']) {
+          if (typeof copy[key] === 'string') {
+            copy[key] = stripPayload(copy[key]);
+          }
+        }
+        return copy;
+      })
+    : rawRecord.rows;
+  if (hasNonNullSecretField({ ...rawRecord, rows: rowsInput })) throw bad();
+  const r: Record<string, unknown> = { ...rawRecord, rows: rowsInput };
   if (!Array.isArray(r.rows)) throw bad();
   const rowsRaw: Record<string, unknown>[] = [];
   for (const row of r.rows) {
