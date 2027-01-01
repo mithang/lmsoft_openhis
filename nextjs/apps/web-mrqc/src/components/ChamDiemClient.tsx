@@ -65,6 +65,11 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   // thành công chuyển focus tới dòng đếm thay vì rơi về body.
   const loadRetryRef = useRef<HTMLButtonElement | null>(null);
   const resultCountRef = useRef<HTMLParagraphElement | null>(null);
+  // MRQC r35 S3: ô số nhập viện + từng ô Số lỗi theo khóa dòng
+  // — lỗi nhập chuyển focus về ô sai đầu tiên thay vì để focus
+  // ở nút gửi; ô loại mẫu dùng chung typesSelectRef.
+  const zyhRef = useRef<HTMLInputElement | null>(null);
+  const qxsRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [loadedFor, setLoadedFor] = useState<{ bllx: string; zyh: string } | null>(null);
   const [requestedFor, setRequestedFor] = useState<{ bllx: string; zyh: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -140,6 +145,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       setLoadError('Vui lòng chọn loại mẫu bệnh án và nhập số nhập viện trước khi tải bảng chấm điểm');
       setLoadedFor(null);
       setRows([]);
+      requestAnimationFrame(() => (!requested.bllx.trim() ? typesSelectRef.current : zyhRef.current)?.focus());
       return;
     }
     const seq = ++seqRef.current;
@@ -208,7 +214,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     // thành số lỗi giả — qxsInputValue chỉ nguyên thập phân 0..20
     // đúng spec gốc int? + BFF zod (xem code-match).
     const bad = rows.find((r) => qxsInputValue(qxs[String(r.__qxsKey)]) === null);
-    if (bad) { setInvalidQxsKey(String(bad.__qxsKey)); setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số nguyên từ 0 đến 20`); setMessage(null); return; }
+    if (bad) { setInvalidQxsKey(String(bad.__qxsKey)); setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số nguyên từ 0 đến 20`); setMessage(null); requestAnimationFrame(() => qxsRefs.current[String(bad.__qxsKey)]?.focus()); return; }
     if (!loadedFor) { setError('Chưa tải bảng chấm điểm thành công — tải bảng rồi mới lưu được'); setMessage(null); return; }
     // dot-2053: Name/Remark/Score echo dòng gốc mà rác (object/
     // bool/mảng) thì chặn lưu thay vì gửi '[object Object]'/điểm
@@ -276,7 +282,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Loại mẫu bệnh án
-            <select ref={typesSelectRef} value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls}>
+            <select ref={typesSelectRef} name="bllx" autoComplete="off" value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls}>
               <option value="">— Chọn loại mẫu —</option>
               {types.map((t) => (
                 <option key={t.value} value={t.value}>
@@ -287,15 +293,15 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Hoặc nhập mã loại mẫu trực tiếp
-            <input value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
+            <input name="bllxDirect" autoComplete="off" value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Số nhập viện
-            <input value={zyh} onChange={(e) => { setZyh(e.target.value); if (loadFieldError === 'zyh') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'zyh' ? true : undefined} aria-describedby={loadFieldError === 'zyh' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls} />
+            <input ref={zyhRef} name="zyh" autoComplete="off" value={zyh} onChange={(e) => { setZyh(e.target.value); if (loadFieldError === 'zyh') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'zyh' ? true : undefined} aria-describedby={loadFieldError === 'zyh' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên hồ sơ
-            <input value={blmc} onChange={(e) => setBlmc(e.target.value)} placeholder="Tên văn bản hồ sơ" className={inputCls} />
+            <input name="blmc" autoComplete="off" value={blmc} onChange={(e) => setBlmc(e.target.value)} placeholder="Tên văn bản hồ sơ" className={inputCls} />
           </label>
         </div>
         {/* MRQC r31 S2: khối bọc nút co theo bề ngang mobile. */}
@@ -320,29 +326,20 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
             onClick={() => { if (!loading) void load(requestedFor ?? undefined); }}>Thử lại</button>
         </div>
       ) : null}
-      {error ? (
-        <p id="mrqc-cham-diem-error" className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {message ? (
-        <p className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">
-          {message}
-        </p>
-      ) : null}
-      {loadedFor && (trimmedCode(loadedFor.bllx) !== trimmedCode(bllx) || trimmedCode(loadedFor.zyh) !== trimmedCode(zyh)) ? (
-        <p className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800" role="status">
-          Ô loại mẫu/số nhập viện đã thay đổi nhưng chưa tải lại; bảng bên dưới và nút Lưu vẫn thuộc
-          loại mẫu {loadedFor.bllx}, số nhập viện {loadedFor.zyh} đã tải.
-        </p>
-      ) : null}
+      {/* MRQC r35 S3: vùng sống luôn mounted, trống sr-only. */}
+      <p id="mrqc-cham-diem-error" className={error ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'} role="alert">
+        {error ?? ''}
+      </p>
+      <p className={message ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800' : 'sr-only'} role="status">
+        {message ?? ''}
+      </p>
+      <p className={loadedFor && (trimmedCode(loadedFor.bllx) !== trimmedCode(bllx) || trimmedCode(loadedFor.zyh) !== trimmedCode(zyh)) ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800' : 'sr-only'} role="status">
+        {loadedFor && (trimmedCode(loadedFor.bllx) !== trimmedCode(bllx) || trimmedCode(loadedFor.zyh) !== trimmedCode(zyh)) ? `Ô loại mẫu/số nhập viện đã thay đổi nhưng chưa tải lại; bảng bên dưới và nút Lưu vẫn thuộc loại mẫu ${loadedFor.bllx}, số nhập viện ${loadedFor.zyh} đã tải.` : ''}
+      </p>
 
-      {loadedFor && !loadError ? (
-        <p ref={resultCountRef} tabIndex={-1} className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
-          Số hạng mục chấm điểm trong dữ liệu trả về cho loại mẫu {loadedFor.bllx}, số nhập viện {loadedFor.zyh}: {rows.length}
-          {loading ? ' — đang tải lại, bảng bên dưới là của lần tải trước' : ''}
-        </p>
-      ) : null}
+      <p ref={resultCountRef} tabIndex={-1} className={loadedFor && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
+        {loadedFor && !loadError ? <>Số hạng mục chấm điểm trong dữ liệu trả về cho loại mẫu {loadedFor.bllx}, số nhập viện {loadedFor.zyh}: {rows.length}{loading ? ' — đang tải lại, bảng bên dưới là của lần tải trước' : ''}</> : ''}
+      </p>
 
       {/* MRQC r9 S2: khung cuộn ngang riêng, bảng không đẩy trang tràn mobile. */}
       <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
@@ -357,6 +354,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
               header: 'Số lỗi',
               render: (r: Row) => (
                 <input
+                  ref={(el) => { qxsRefs.current[String(r.__qxsKey)] = el; }}
+                  name={`qxs-${String(r.__qxsKey)}`} autoComplete="off"
                   required
                   type="number"
                   min="0"

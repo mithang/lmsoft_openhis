@@ -81,6 +81,14 @@ export function HangMucClient() {
   // theo dòng đã xóa — chuyển focus tới thông báo kết quả.
   const messageRef = useRef<HTMLParagraphElement | null>(null);
   const editHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  // MRQC r35 S3: ref từng ô biểu mẫu + lỗi kiểm tra tại chỗ
+  // chuyển focus về ô sai đầu tiên (sau khi aria-invalid/
+  // describedby đã gắn) thay vì để focus ở nút gửi; ô loại mẫu
+  // dùng chung typesSelectRef của ô chọn ở biểu mẫu tải.
+  const fieldRefs = useRef<Record<string, HTMLInputElement | HTMLSelectElement | null>>({});
+  const focusField = (field: string) => {
+    requestAnimationFrame(() => (field === 'blmbId' ? typesSelectRef.current : fieldRefs.current[field])?.focus());
+  };
 
   const loadTypes = useCallback(async (fromRetry = false) => {
     // MRQC r25 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
@@ -181,13 +189,13 @@ export function HangMucClient() {
       ['Remark', form.Remark, 'Ghi chú'],
     ];
     const missing = required.find(([, v]) => !v.trim());
-    if (missing) { setFieldError(missing[0]); setError(`Vui lòng nhập ${missing[2]}`); setMessage(null); return; }
+    if (missing) { setFieldError(missing[0]); setError(`Vui lòng nhập ${missing[2]}`); setMessage(null); focusField(missing[0]); return; }
     // dot-2098: echo "0x10"->16 qua Number() trần thành điểm/thứ
     // tự giả (prefill/state sửa); chỉ thập phân thuần, 1e2=100 ô
     // type=number là giá trị thật giữ như SSO dot-2094.
     const badNum = ([['Score', form.Score, 'Điểm trừ'], ['Px', form.Px, 'Thứ tự hiển thị']] as [string, string, string][])
       .find(([, v]) => v.trim() !== '' && (!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(v.trim()) || !Number.isFinite(Number(v)) || Number(v) < 0));
-    if (badNum) { setFieldError(badNum[0]); setError(`Trường ${badNum[2]} phải là số không âm`); setMessage(null); return; }
+    if (badNum) { setFieldError(badNum[0]); setError(`Trường ${badNum[2]} phải là số không âm`); setMessage(null); focusField(badNum[0]); return; }
     // dot-1681: Px là thứ tự hiển thị (ô step=1, form noValidate nên
     // gõ 1.5 vẫn qua) — BFF nay đòi số nguyên, chặn tại client kèm
     // hướng dẫn thay vì lỗi 400 chung.
@@ -195,22 +203,22 @@ export function HangMucClient() {
     // decimal trần 7.9e28 như BFF dot-1804 — client finite/safe-
     // integer cho qua rồi BFF 400 chung; chặn tại client kèm nhãn.
     if (form.Px.trim() !== '' && (!Number.isSafeInteger(Number(form.Px)) || Number(form.Px) > 2147483647)) {
-      setFieldError('Px'); setError('Trường Thứ tự hiển thị phải là số nguyên không âm'); setMessage(null); return;
+      setFieldError('Px'); setError('Trường Thứ tự hiển thị phải là số nguyên không âm'); setMessage(null); focusField('Px'); return;
     }
     if (Number(form.Score) > 7.9e28) {
-      setFieldError('Score'); setError('Trường Điểm trừ vượt giới hạn số thập phân'); setMessage(null); return;
+      setFieldError('Score'); setError('Trường Điểm trừ vượt giới hạn số thập phân'); setMessage(null); focusField('Score'); return;
     }
     // dot-2123 (partial-fix77): Score decimal (ZkxmEntityVo.cs)
     // dưới trần 7.9e28 vẫn mất chính xác qua Number() ở payload
     // (9007199254740993 -> ...992) ghi điểm trừ sai lặng lẽ —
     // chặn kèm nhãn như decimal base-web dot-1914.
     if (isScorePrecisionLost(form.Score)) {
-      setFieldError('Score'); setError('Trường Điểm trừ có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập'); setMessage(null); return;
+      setFieldError('Score'); setError('Trường Điểm trừ có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập'); setMessage(null); focusField('Score'); return;
     }
     // dot-1659: chưa chọn/tải loại mẫu mà lưu thì BlmbId rỗng tạo hạng
     // mục mồ côi không hiện ở danh sách nào (gốc chỉ thêm từ dòng loại
     // mẫu đã chọn); chặn tại client kèm hướng dẫn, BFF cũng chặn 400.
-    if (!(loadedFor ?? blmbId).trim()) { setFieldError('blmbId'); setError('Vui lòng chọn loại mẫu bệnh án trước khi lưu hạng mục'); setMessage(null); return; }
+    if (!(loadedFor ?? blmbId).trim()) { setFieldError('blmbId'); setError('Vui lòng chọn loại mẫu bệnh án trước khi lưu hạng mục'); setMessage(null); focusField('blmbId'); return; }
     savingRef.current = true;
     setSaving(true);
     setFieldError(null);
@@ -304,7 +312,7 @@ export function HangMucClient() {
       >
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Loại mẫu bệnh án
-          <select ref={typesSelectRef} value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} className={inputCls}>
+          <select ref={typesSelectRef} name="blmbId" autoComplete="off" value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} className={inputCls}>
             <option value="">— Chọn loại mẫu —</option>
             {types.map((t) => (
               <option key={t.value} value={t.value}>
@@ -315,7 +323,7 @@ export function HangMucClient() {
         </label>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã loại mẫu trực tiếp
-          <input value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
+          <input name="blmbIdDirect" autoComplete="off" value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
         </label>
         <div>
           <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
@@ -331,12 +339,10 @@ export function HangMucClient() {
             onClick={() => { if (!typesLoading) void loadTypes(true); }}>Thử lại</button>
         </div>
       ) : null}
-      {loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? (
-        <p className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800" role="status">
-          Ô loại mẫu đã thay đổi nhưng chưa tải lại; danh sách bên dưới và thao tác lưu/xóa vẫn thuộc
-          loại mẫu {loadedFor} đã tải.
-        </p>
-      ) : null}
+      {/* MRQC r35 S3: vùng sống luôn mounted, trống sr-only. */}
+      <p className={loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800' : 'sr-only'} role="status">
+        {loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? `Ô loại mẫu đã thay đổi nhưng chưa tải lại; danh sách bên dưới và thao tác lưu/xóa vẫn thuộc loại mẫu ${loadedFor} đã tải.` : ''}
+      </p>
       {loadError ? (
         <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
@@ -344,23 +350,16 @@ export function HangMucClient() {
             onClick={() => { if (!loading) void load(requestedFor ?? blmbId); }}>Thử lại</button>
         </div>
       ) : null}
-      {error ? (
-        <p id="mrqc-hang-muc-error" className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {message ? (
-        <p ref={messageRef} tabIndex={-1} className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
-          {message}
-        </p>
-      ) : null}
+      <p id="mrqc-hang-muc-error" className={error ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'} role="alert">
+        {error ?? ''}
+      </p>
+      <p ref={messageRef} tabIndex={-1} className={message ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
+        {message ?? ''}
+      </p>
 
-      {loadedFor !== null && !loadError ? (
-        <p ref={resultCountRef} tabIndex={-1} className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
-          Số hạng mục kiểm soát chất lượng trong dữ liệu trả về{loadedFor.trim() ? ` cho loại mẫu ${loadedFor}` : ''}: {rows.length}
-          {loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
-        </p>
-      ) : null}
+      <p ref={resultCountRef} tabIndex={-1} className={loadedFor !== null && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
+        {loadedFor !== null && !loadError ? <>Số hạng mục kiểm soát chất lượng trong dữ liệu trả về{loadedFor.trim() ? ` cho loại mẫu ${loadedFor}` : ''}: {rows.length}{loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}</> : ''}
+      </p>
 
       <div className="mt-4 min-w-0 max-w-full">
         <AppTable
@@ -474,15 +473,15 @@ export function HangMucClient() {
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên hạng mục<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input required value={form.Name} onChange={(e) => { setForm({ ...form, Name: e.target.value }); if (fieldError === 'Name') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Name' ? true : undefined} aria-describedby={fieldError === 'Name' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input ref={(el) => { fieldRefs.current.Name = el; }} name="Name" autoComplete="off" required value={form.Name} onChange={(e) => { setForm({ ...form, Name: e.target.value }); if (fieldError === 'Name') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Name' ? true : undefined} aria-describedby={fieldError === 'Name' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên loại mẫu<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input required value={form.Bllmbmc} onChange={(e) => { setForm({ ...form, Bllmbmc: e.target.value }); if (fieldError === 'Bllmbmc') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Bllmbmc' ? true : undefined} aria-describedby={fieldError === 'Bllmbmc' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input ref={(el) => { fieldRefs.current.Bllmbmc = el; }} name="Bllmbmc" autoComplete="off" required value={form.Bllmbmc} onChange={(e) => { setForm({ ...form, Bllmbmc: e.target.value }); if (fieldError === 'Bllmbmc') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Bllmbmc' ? true : undefined} aria-describedby={fieldError === 'Bllmbmc' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Loại kiểm soát<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <select required value={form.zklx} onChange={(e) => { setForm({ ...form, zklx: e.target.value }); if (fieldError === 'zklx') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zklx' ? true : undefined} aria-describedby={fieldError === 'zklx' ? 'mrqc-hang-muc-error' : undefined} className={inputCls}>
+            <select ref={(el) => { fieldRefs.current.zklx = el; }} name="zklx" autoComplete="off" required value={form.zklx} onChange={(e) => { setForm({ ...form, zklx: e.target.value }); if (fieldError === 'zklx') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zklx' ? true : undefined} aria-describedby={fieldError === 'zklx' ? 'mrqc-hang-muc-error' : undefined} className={inputCls}>
               <option value="">— Chọn loại kiểm soát —</option>
               <option value="1">1 — Loại bệnh án</option>
               <option value="2">2 — Mẫu bệnh án</option>
@@ -490,15 +489,15 @@ export function HangMucClient() {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Điểm trừ<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input required type="number" min="0" step="0.01" value={form.Score} inputMode="decimal" onChange={(e) => { setForm({ ...form, Score: e.target.value }); if (fieldError === 'Score') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Score' ? true : undefined} aria-describedby={fieldError === 'Score' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input required type="number" min="0" step="0.01" value={form.Score} inputMode="decimal" ref={(el) => { fieldRefs.current.Score = el; }} name="Score" autoComplete="off" onChange={(e) => { setForm({ ...form, Score: e.target.value }); if (fieldError === 'Score') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Score' ? true : undefined} aria-describedby={fieldError === 'Score' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Thứ tự hiển thị
-            <input type="number" min="0" step="1" value={form.Px} inputMode="numeric" onChange={(e) => { setForm({ ...form, Px: e.target.value }); if (fieldError === 'Px') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Px' ? true : undefined} aria-describedby={fieldError === 'Px' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input type="number" min="0" step="1" value={form.Px} inputMode="numeric" ref={(el) => { fieldRefs.current.Px = el; }} name="Px" autoComplete="off" onChange={(e) => { setForm({ ...form, Px: e.target.value }); if (fieldError === 'Px') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Px' ? true : undefined} aria-describedby={fieldError === 'Px' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Ghi chú<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input required value={form.Remark} onChange={(e) => { setForm({ ...form, Remark: e.target.value }); if (fieldError === 'Remark') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Remark' ? true : undefined} aria-describedby={fieldError === 'Remark' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input ref={(el) => { fieldRefs.current.Remark = el; }} name="Remark" autoComplete="off" required value={form.Remark} onChange={(e) => { setForm({ ...form, Remark: e.target.value }); if (fieldError === 'Remark') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Remark' ? true : undefined} aria-describedby={fieldError === 'Remark' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
         </div>
         <div className="flex min-w-0 max-w-full flex-wrap gap-2">
