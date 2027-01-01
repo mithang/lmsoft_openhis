@@ -300,6 +300,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * X/EXAMPLE/toàn 0, GetAppToken Token JWT, lưới người dùng
  * limit=100, nhật ký lành tính và []/0/null/false giữ nguyên,
  * schema ở đây tự hưởng như trên.
+ *
+ * mrqc r48 s4: số thẻ thanh toán trần (PAN 13–19 số, dải IIN
+ * theo độ dài từng hãng gồm Napas 9704 trong nước + checksum
+ * Luhn, dạng liền/nhóm 4-4-4-4/4-6-5/4-6-4 ngăn khoảng trắng/
+ * gạch ngang/xuống dòng) nay fail-closed trong
+ * strip-payload.ts; sai Luhn, IIN lạ, placeholder thẻ test ít
+ * chữ số phân biệt, số che một phần, GUID/CCCD/điện thoại,
+ * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
