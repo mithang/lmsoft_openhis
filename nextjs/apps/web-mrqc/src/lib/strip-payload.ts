@@ -191,6 +191,125 @@ function foldSecretKey(key: string): string {
   ).replace(/[^a-z0-9]+/g, '');
 }
 
+/**
+ * mrqc r27 s4: tên credential không phải tiếng Anh — fold ở trên
+ * xóa mọi ký tự ngoài a-z0-9 nên khóa 密码/令牌/密钥 (vendor gốc
+ * Trung Quốc), パスワード/トークン, 비밀번호/토큰, пароль/токен,
+ * รหัสผ่าน, كلمة المرور chuẩn hóa thành chuỗi rỗng, và cụm tiếng
+ * Việt maXacThuc/khoaBiMat (mã xác thực/khóa bí mật) không khớp
+ * mảnh SECRET_KEY_PARTS/exact nào, nên qua guard/strip/schema
+ * nguyên vẹn ở mọi dạng bọc. Nhận diện theo cụm credential phi-
+ * Anh đã biết trên dạng compact (NFKC, bỏ khoảng trắng/dấu nối/
+ * ký tự vô hình: 密 码/密-码/密\u200b码) và dạng fold Latin (cụm
+ * tiếng Việt có dấu/không dấu/camel đều về một dạng). Hậu tố
+ * metadata lành tính (密码长度/令牌类型/会话状态/비밀번호길이/
+ * maXacThucTrangThai) và khóa nghiệp vụ phi-Latin (姓名/科室/
+ * 病案号) giữ nguyên như pinLength/shipping vòng 23.
+ */
+const NON_ENGLISH_CREDENTIAL_TERMS = [
+  // Trung giản/phồn: mật khẩu/mã khẩu lệnh/token/khóa bí mật/
+  // khóa riêng/chứng chỉ credential/phiên/mã xác thực/mã ủy quyền.
+  '密码', '密碼', '口令', '令牌', '密钥', '秘钥', '密鑰', '私钥',
+  '私鑰', '凭证', '憑證', '会话', '會話', '验证码', '驗證碼',
+  '认证码', '認證碼', '授权码', '授權碼', '秘密',
+  // Nhật/Hàn.
+  'パスワード', 'トークン', '秘密鍵', '暗号鍵', '認証コード',
+  'セッション', 'クッキー', '資格情報',
+  '비밀번호', '토큰', '비밀키', '개인키', '인증코드', '세션',
+  '쿠키', '자격증명',
+  // Nga/Ukraina.
+  'пароль', 'токен', 'сессия', 'сесія', 'секретныйключ',
+  'секретнийключ', 'секрет', 'куки',
+  // Thái/Ả Rập/Do Thái/Hindi/Hy Lạp.
+  'รหัสผ่าน', 'รหัสลับ', 'โทเค็น', 'เซสชัน', 'คุกกี้',
+  'كلمةالمرور', 'كلمةالسر', 'رمزالتحقق', 'مفتاحسري',
+  'סיסמה', 'אסימון', 'מפתחפרטי',
+  'पासवर्ड', 'टोकन', 'गुप्तकुंजी',
+  'συνθηματικό', 'κωδικόςπρόσβασης',
+  // Cụm tiếng Việt dạng fold (mã xác thực/khóa bí mật/chuỗi bí
+  // mật/mã bảo mật); matKhau đã có ở exact vòng 23.
+  'maxacthuc', 'khoabimat', 'chuoibimat', 'mabaomat',
+] as const;
+
+/** Hậu tố metadata lành tính sau cụm credential phi-Anh. */
+const NON_ENGLISH_BENIGN_SUFFIXES = [
+  '有效期限', '输入框', '輸入框', '复杂度', '複雜度', '사용여부',
+  'length', 'placeholder', 'algorithm', 'required', 'visible',
+  'enabled', 'disabled', 'expired', 'expires', 'expiry', 'policy',
+  'status', 'state', 'count', 'total', 'label', 'format', 'hint',
+  'strength', 'history', 'management', 'type', 'name', 'mode',
+  'trangthai', 'chinhsach', 'thoigian', 'soluong', 'batbuoc',
+  'hienthi', 'dinhdang', 'thuattoan', 'quanly', 'thaydoi',
+  'lichsu', 'ketqua', 'thoihan', 'dodai', 'solan', 'quytac',
+  'domanh', 'loai', 'ngay', 'ten',
+  '长度', '長度', '策略', '政策', '状态', '狀態', '类型', '類型',
+  '名称', '名稱', '提示', '格式', '算法', '过期', '過期', '到期',
+  '失效', '有效期', '期限', '必填', '可见', '可見', '启用', '啟用',
+  '禁用', '数量', '數量', '次数', '次數', '时间', '時間', '日期',
+  '修改', '管理', '页面', '頁面', '字段', '标签', '標籤', '是否',
+  '要求', '规则', '規則', '强度', '強度', '历史', '歷史', '记录',
+  '記錄', '日志', '日誌', '错误', '錯誤', '失败', '失敗', '成功',
+  '验证', '驗證', '结果', '結果', '方式', '模式', '框',
+  '長さ', 'ポリシー', '種別', 'タイプ', '状態', '形式',
+  'アルゴリズム', '回数', '個数', '日時', '変更', '画面', '項目',
+  '表示', '必須', '強度', '履歴',
+  '길이', '정책', '상태', '유형', '이름', '만료', '형식',
+  '알고리즘', '횟수', '개수', '시간', '날짜', '관리', '변경',
+  '화면', '항목', '표시', '필수', '강도', '기록', '여부',
+  'длина', 'тип', 'статус', 'политика', 'срок', 'формат',
+  'алгоритм', 'история', 'управление', 'изменение',
+  'ความยาว', 'ประเภท', 'สถานะ', 'นโยบาย', 'รูปแบบ', 'จำนวน',
+  'เวลา', 'วันที่', 'การจัดการ',
+  'طول', 'نوع', 'حالة', 'سياسة', 'مدة', 'تاريخ', 'إدارة', 'تغيير',
+  'אורך', 'סוג', 'מצב', 'מדיניות',
+  'लंबाई', 'प्रकार', 'स्थिति', 'नीति',
+] as const;
+
+/** Tiền tố metadata đứng trước cụm (длинапароля = độ dài mật khẩu). */
+const NON_ENGLISH_BENIGN_PREFIXES = [
+  'длина', 'тип', 'статус', 'политика',
+  'طول', 'نوع', 'حالة', 'سياسة',
+  'אורך', 'סוג', 'מצב',
+] as const;
+
+function isBenignSuffixChain(suffix: string): boolean {
+  let rest = suffix;
+  while (rest !== '') {
+    const hit = NON_ENGLISH_BENIGN_SUFFIXES.find((s) => rest.startsWith(s));
+    if (!hit) return false;
+    rest = rest.slice(hit.length);
+  }
+  return suffix !== '';
+}
+
+function hasNonEnglishCredentialTerm(key: string): boolean {
+  const compact = key
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s_\-./\\:;,+\u00ad\u0640\u200b-\u200f\u202a-\u202e\u2060\ufeff]+/g, '');
+  const forms = compact === '' ? [] : [compact, foldSecretKey(key)];
+  for (const form of forms) {
+    if (form === '') continue;
+    for (const term of NON_ENGLISH_CREDENTIAL_TERMS) {
+      let from = 0;
+      for (;;) {
+        const idx = form.indexOf(term, from);
+        if (idx === -1) break;
+        const prefix = form.slice(0, idx);
+        const suffix = form.slice(idx + term.length);
+        const benignMeta =
+          // Tiền tố metadata + biến cách ngắn (длинапароля).
+          (suffix.length <= 2 &&
+            (NON_ENGLISH_BENIGN_PREFIXES as readonly string[]).includes(prefix)) ||
+          isBenignSuffixChain(suffix);
+        if (!benignMeta) return true;
+        from = idx + term.length;
+      }
+    }
+  }
+  return false;
+}
+
 /** mrqc r13 s4: HTML entity named/numeric, kể cả thiếu dấu ; cuối. */
 const HTML_ENTITY_NAMED: Record<string, string> = {
   quot: '"', amp: '&', lt: '<', gt: '>', apos: "'",
@@ -250,7 +369,9 @@ function decodedKeyVariants(key: string): string[] {
     out.push(decodeEscapes(key));
   }
   const compact = key.trim();
-  const fieldName = /^[A-Za-z][A-Za-z0-9 _-]*$/;
+  // mrqc r27 s4: tên field giải mã được còn có thể phi-Latin
+  // (base64 của 密码) nên nhận mọi chữ Unicode, không chỉ Latin.
+  const fieldName = /^[\p{L}][\p{L}\p{N} _-]*$/u;
   // mrqc r17 s4: byte của khóa mã hóa còn có thể là gzip/zlib/
   // deflate hoặc XOR 1 byte của tên field (base64(gzip(token)),
   // base85(token), XOR(token)...) — giải mọi cách đọc rồi mới so
@@ -518,11 +639,15 @@ function isCredentialKey(key: string): boolean {
   const result =
     SECRET_KEY_PARTS.some((p) => norm.includes(p)) ||
     isExactCredentialName(key) ||
+    // mrqc r27 s4: cụm credential phi-Anh (密码/令牌/maXacThuc...),
+    // kể cả khi chính tên khóa bị mã hóa (base64 của 密码).
+    hasNonEnglishCredentialTerm(key) ||
     decodedKeyVariants(key).some((variant) => {
       const folded = foldSecretKey(variant);
       return (
         SECRET_KEY_PARTS.some((p) => folded.includes(p)) ||
-        isExactCredentialName(variant)
+        isExactCredentialName(variant) ||
+        hasNonEnglishCredentialTerm(variant)
       );
     });
   if (credentialKeyCache.size >= 10_000) credentialKeyCache.clear();
@@ -941,19 +1066,6 @@ function structuredNameSegments(name: string): string[] {
 function isStructuredCredentialName(name: string): boolean {
   const trimmed = name.trim();
   if (/^aria-/i.test(trimmed)) return false;
-  const segments = structuredNameSegments(trimmed);
-  if (segments.length === 0) return false;
-  const joined = segments.join('');
-  if (STRUCTURED_EXACT_CREDENTIALS.has(joined)) return true;
-  // mrqc r23 s4: compound exact (otpCode/userPin/matKhauMoi) ở
-  // container cấu trúc cũng là credential như khóa object thường.
-  if (isExactCredentialName(trimmed)) return true;
-  if (
-    segments.length > 1 &&
-    STRUCTURED_BENIGN_SUFFIXES.has(segments[segments.length - 1])
-  ) {
-    return false;
-  }
   // Chỉ nhận diện credential ở dạng plain (fold leet/homoglyph,
   // entity/percent/escape trong tên): biến thể rot13/đảo ngược của
   // khóa là cách đọc thay thế của cả chuỗi, xét ở lớp mã hóa —
@@ -969,6 +1081,28 @@ function isStructuredCredentialName(name: string): boolean {
   }
   if (/\\(u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})/.test(decoded)) {
     decoded = decodeEscapes(decoded);
+  }
+  // mrqc r27 s4: cụm credential phi-Anh không có segment Latin
+  // nào (密码/令牌) nên phải xét trước khi segments rỗng trả
+  // false; metadata 密码长度/令牌类型 vẫn lành tính qua helper.
+  if (
+    hasNonEnglishCredentialTerm(trimmed) ||
+    hasNonEnglishCredentialTerm(decoded)
+  ) {
+    return true;
+  }
+  const segments = structuredNameSegments(trimmed);
+  if (segments.length === 0) return false;
+  const joined = segments.join('');
+  if (STRUCTURED_EXACT_CREDENTIALS.has(joined)) return true;
+  // mrqc r23 s4: compound exact (otpCode/userPin/matKhauMoi) ở
+  // container cấu trúc cũng là credential như khóa object thường.
+  if (isExactCredentialName(trimmed)) return true;
+  if (
+    segments.length > 1 &&
+    STRUCTURED_BENIGN_SUFFIXES.has(segments[segments.length - 1])
+  ) {
+    return false;
   }
   const folded = foldSecretKey(decoded);
   return SECRET_KEY_PARTS.some((part) => folded.includes(part));
@@ -4294,6 +4428,11 @@ const HIDDEN_CREDENTIAL_PROBE_BASE = [
   // là credential như token, không còn chỉ probe dạng container.
   'otp', 'otpCode', 'pin', 'pinCode', 'csrf', 'xsrf', 'totp',
   'mfa', 'salt', 'nonce', 'matKhau',
+  // mrqc r27 s4: tên credential phi-Anh giấu khỏi ownKeys cũng
+  // là credential như token (密码/令牌/비밀번호/пароль...).
+  '密码', '令牌', '密钥', '私钥', '验证码', '会话', '凭证',
+  'パスワード', 'トークン', '비밀번호', '토큰', 'пароль', 'токен',
+  'รหัสผ่าน', 'كلمة المرور', 'كلمةالمرور', 'maXacThuc', 'khoaBiMat',
 ] as const;
 
 const HIDDEN_CREDENTIAL_PROBE_BASE_KEYS: readonly (string | symbol)[] = (() => {
@@ -5755,8 +5894,14 @@ function createStripper(preserve: readonly string[]) {
     // ứng viên rot13 biến mật khẩu thành ahyy rồi guard vẫn báo;
     // phần còn lại (lớp mã hóa/JSON nhúng cùng chuỗi) xét tiếp ở
     // bản đã strip qua đệ quy có tổ tiên.
+    // mrqc r27 s4: khóa credential phi-Latin (密码/令牌) cũng bất
+    // biến theo rot13 nên cùng xử lý, nếu không strip YAML/CSV/XML
+    // chứa 密码 cho ra 密码: ahyy và guard vẫn chặn bản đã strip.
     if (
-      /\/\/[^\s<>"'/?#]*:[^\s<>"'/?#]*@/.test(value) &&
+      (/\/\/[^\s<>"'/?#]*:[^\s<>"'/?#]*@/.test(value) ||
+        ((/[^\x00-\x7f]/.test(value) ||
+          /maxacthuc|khoabimat|chuoibimat|mabaomat/i.test(value)) &&
+          hasNonEnglishCredentialTerm(value))) &&
       hasStructuredSecret(value)
     ) {
       const stripped = stripStructuredText(value);

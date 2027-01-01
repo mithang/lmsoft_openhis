@@ -83,6 +83,14 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * value) nay fail-closed trong strip-payload.ts; tên credential
  * giá trị null, metadata pinLength/shipping và []/0/null/false
  * nghiệp vụ giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r27 s4: tên credential không phải tiếng Anh (密码/令牌/
+ * 密钥 vendor gốc Trung Quốc, パスワード, 비밀번호, пароль,
+ * รหัสผ่าน, كلمة المرور, cụm tiếng Việt maXacThuc/khoaBiMat)
+ * nay được nhận diện trong strip-payload.ts thay vì chuẩn hóa
+ * thành chuỗi rỗng rồi lọt qua; metadata 密码长度/令牌类型,
+ * khóa nghiệp vụ 姓名/科室 và []/0/null/false giữ nguyên,
+ * schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
