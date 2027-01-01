@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
+import { qcIndicatorBars } from '@/lib/home-default';
+import { DEMO_ORGANIZE_ID, getNoticeUnReadProc } from '@/lib/manage-api';
+import { getBlApplyList, getSysConfigList } from '@/lib/mrqc-api';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 import { normalizeSearchText } from '@/lib/browse-filter';
@@ -19,10 +22,14 @@ interface PageProps {
  * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
  *   (dữ liệu tham chiếu, không phải số liệu kiểm soát chất lượng — ghi rõ nhãn).
  * - Trạng thái kết nối: probe LIVE từng endpoint cần JWT (401 thật thì ghi 401).
- * - Mô-đun QC (hồ sơ, chấm điểm, tin nhắn, đơn xin, hạng mục): KHÔNG có số liệu
- *   thật trong P1 hạn chế (BLOCKED-JWT / BLOCKED-NO-API) nên chỉ liệt kê trạng
- *   thái + link tới trang shell — tuyệt đối không copy số KPI demo của
- *   Home/Default .NET (268, 12, 8…) sang đây.
+ * - Mô-đun QC (hồ sơ, chấm điểm, tin nhắn, đơn xin, hạng mục): liệt kê trạng
+ *   thái + link tới trang thật — tuyệt đối không copy số KPI demo của
+ *   Home/Default .NET sang đây.
+ * Vòng 18 S6 (mục 43): đối chiếu từng khối Default.cshtml gốc (thẻ chỉ số
+ * cứng, biểu đồ số ngẫu nhiên, danh sách cứng 2016) trong
+ * docs/doi-chieu-muc-30-43-vong-18.md; khối chỉ số/biểu đồ/thông báo thay
+ * bằng chỉ số QC dữ liệu thật (đơn xin chưa/đã phê duyệt, thông báo chưa
+ * đọc, cấu hình hệ thống), nguồn lỗi hiện lỗi tường minh thay vì 0.
  * dot-1592: khi bảng dưới lọc theo loại thuốc (yplx), thẻ đếm phải nói rõ
  * đang đếm theo loại đã lọc (lọc thuốc tây không còn hiện "Thuốc đông y: 0");
  * trang vượt tổng bị kẹp về trang cuối thay vì bảng rỗng kèm "chưa có dữ
@@ -46,7 +53,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 
-  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes] = await Promise.allSettled([
+  const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
+  // Khoảng ngày mặc định cùng trang đơn xin (toàn bộ đơn hiện có).
+  const applyRange = { page: 1, rows: 1, ksrq: '2020-01-01 00:00:00', jsrq: '2030-12-31 23:59:59' };
+  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, pendingRes, approvedRes, unreadRes, configRes] = await Promise.allSettled([
     getMediUsageList(undefined, yplx),
     getDrugFormulationUsageList(),
     getOrgList(operator),
@@ -54,7 +64,20 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     getSysUserPage(1, 1, undefined, operator),
     getMenuList(operator),
     getRegAppList(operator),
+    getBlApplyList({ ...applyRange, applyStutas: '0' }, organizeId),
+    getBlApplyList({ ...applyRange, applyStutas: '1' }, organizeId),
+    getNoticeUnReadProc(organizeId),
+    getSysConfigList('', organizeId),
   ]);
+
+  // Chỉ số QC thật thay khối trình diễn Home/Default: nguồn lỗi là
+  // null (hiện "Chưa tải được"), không bao giờ thành 0 giả.
+  const qcBars = qcIndicatorBars({
+    pendingApplies: pendingRes.status === 'fulfilled' ? pendingRes.value.records : null,
+    approvedApplies: approvedRes.status === 'fulfilled' ? approvedRes.value.records : null,
+    unreadNotices: unreadRes.status === 'fulfilled' ? unreadRes.value.length : null,
+    sysConfigs: configRes.status === 'fulfilled' ? configRes.value.length : null,
+  });
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
   const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
@@ -124,7 +147,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/don-xin', name: 'Đơn xin bệnh án', desc: 'Danh sách đơn xin bệnh án và phê duyệt.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/tin-nhan', name: 'Tin nhắn kiểm soát chất lượng', desc: 'Gửi phản hồi thiếu sót cho bác sĩ điều trị, tra cứu tin nhắn đã gửi.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/hang-muc', name: 'Bảo trì hạng mục kiểm soát chất lượng', desc: 'Bảo trì cây loại mẫu bệnh án và hạng mục chấm điểm.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT' },
+    { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống và vai trò đang giữ.', status: 'DỮ LIỆU THẬT' },
+    { href: '/thong-tin-ca-nhan', name: 'Thông tin cá nhân', desc: 'Hồ sơ, vai trò và phiên của chính tài khoản đang đăng nhập.', status: 'DỮ LIỆU THẬT' },
   ];
 
   const greetingName = operator.userName?.trim() || operator.userCode?.trim() || '';
@@ -153,6 +177,48 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           </AppAlert>
         </div>
       ) : null}
+
+      {/* Vòng 18 S6 (mục 43): khối chỉ số + biểu đồ của Home/Default
+          gốc là số cứng/số ngẫu nhiên — thay bằng chỉ số QC thật,
+          thanh tỉ lệ theo giá trị lớn nhất, nguồn lỗi ghi rõ. */}
+      <section className="mb-6" data-testid="qc-indicators">
+        <AppCard
+          title="Chỉ số kiểm soát chất lượng (dữ liệu thật)"
+          subtitle="Đếm trực tiếp khi tải trang từ hệ thống gốc trong cơ sở hiện tại. Nguồn nào chưa tải được sẽ ghi rõ, không hiện số 0 thay thế."
+        >
+          <ul className="divide-y divide-slate-100">
+            {qcBars.map((b) => (
+              <li key={b.key} className="py-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <Link prefetch={false} href={b.href} className="inline-flex min-h-[44px] max-w-full items-center break-words font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                    {b.label}
+                  </Link>
+                  {b.value === null ? (
+                    <span role="alert" className="text-sm font-medium text-red-800">
+                      Chưa tải được từ hệ thống gốc
+                    </span>
+                  ) : (
+                    <span className="text-2xl font-bold text-[#003087]">{formatNumber(b.value)}</span>
+                  )}
+                </div>
+                {b.widthPercent !== null ? (
+                  <div
+                    className="mt-1 h-2 w-full rounded-sm bg-[#F0F4F5]"
+                    role="img"
+                    aria-label={`${b.label}: ${formatNumber(b.value ?? 0)}`}
+                  >
+                    <div className="h-2 rounded-sm bg-[#003087]" style={{ width: `${b.widthPercent}%` }} />
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-slate-600">
+            Đơn xin đếm toàn bộ đơn hiện có theo trạng thái phê duyệt; thông báo chưa đọc là tin đã
+            gửi quá 1 giờ chưa được đọc; cấu hình là số cấu hình hệ thống đang hiệu lực của cơ sở.
+          </p>
+        </AppCard>
+      </section>
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <AppCard

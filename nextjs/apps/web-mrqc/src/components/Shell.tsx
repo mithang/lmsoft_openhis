@@ -45,6 +45,7 @@ const NAV: { href: string; label: string; group: string }[] = [
   { href: '/thong-bao-chua-doc', label: 'Thông báo chưa đọc', group: 'Thông báo' },
   { href: '/nguoi-dung', label: 'Người dùng', group: 'Hệ thống' },
   { href: '/nguoi-dung/chon', label: 'Chọn người dùng', group: 'Hệ thống' },
+  { href: '/thong-tin-ca-nhan', label: 'Thông tin cá nhân', group: 'Hệ thống' },
   { href: '/cai-dat', label: 'Cài đặt hệ thống', group: 'Hệ thống' },
   { href: '/nhat-ky', label: 'Nhật ký hệ thống', group: 'Hệ thống' },
   { href: '/chon-co-so', label: 'Chọn cơ sở y tế', group: 'Hệ thống' },
@@ -159,7 +160,17 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           </div>
           <div className="flex items-center gap-3">
             <p className="text-sm">
-              Đã đăng nhập: <strong>{userCode}</strong>
+              Đã đăng nhập:{' '}
+              {/* Vòng 18 S6 (mục 30): header gốc có liên kết "Thông
+                  tin cá nhân" tới PersonalInfo của chính tài khoản. */}
+              <Link
+                href="/thong-tin-ca-nhan"
+                prefetch={false}
+                aria-label={`Thông tin cá nhân của tài khoản ${userCode}`}
+                className="inline-flex min-h-[44px] items-center font-bold text-white underline hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                {userCode}
+              </Link>
             </p>
             <LogoutButton />
           </div>
