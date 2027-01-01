@@ -79,6 +79,11 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
   const [sentError, setSentError] = useState<string | null>(null);
   const [dclError, setDclError] = useState<string | null>(null);
   const [doctorsError, setDoctorsError] = useState<string | null>(null);
+  // MRQC r25 S3: trạng thái đang tải danh sách bác sĩ + ref chặn
+  // gửi trùng và ô chọn để trả focus khi thử lại thành công.
+  const [doctorsLoading, setDoctorsLoading] = useState(false);
+  const doctorsLoadingRef = useRef(false);
+  const doctorsSelectRef = useRef<HTMLSelectElement | null>(null);
   const [loadingLists, setLoadingLists] = useState(false);
   const [loadedStatus, setLoadedStatus] = useState<string | null>(null);
   const [dclLoaded, setDclLoaded] = useState(false);
@@ -127,9 +132,14 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     setLoadingLists(false);
   }, []);
 
-  const loadDoctors = useCallback(async () => {
+  const loadDoctors = useCallback(async (fromRetry = false) => {
+    // MRQC r25 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
+    if (doctorsLoadingRef.current) return;
+    doctorsLoadingRef.current = true;
+    setDoctorsLoading(true);
     const seq = ++doctorsSeqRef.current;
-    setDoctorsError(null);
     try {
       const res = await fetch('/api/qc/bac-si');
       const json = (await res.json().catch(() => null)) as
@@ -140,10 +150,20 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách bác sĩ (HTTP ${res.status})`);
       setDoctors(dataRows);
+      setDoctorsError(null);
+      // MRQC r25 S3: thử lại thành công thì nút Thử lại biến mất
+      // theo khối lỗi — chuyển focus tới ô chọn vừa có dữ liệu
+      // thay vì rơi về body; lần tải đầu không chuyển focus.
+      if (fromRetry) requestAnimationFrame(() => doctorsSelectRef.current?.focus());
     } catch (e) {
       if (seq !== doctorsSeqRef.current) return;
       setDoctors([]);
       setDoctorsError(friendlyErrorMessage(e, 'Không tải được danh sách bác sĩ'));
+    } finally {
+      if (seq === doctorsSeqRef.current) {
+        doctorsLoadingRef.current = false;
+        setDoctorsLoading(false);
+      }
     }
   }, []);
 
@@ -213,7 +233,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <h2 className="text-base font-semibold text-slate-900">Gửi tin kiểm soát chất lượng</h2>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Người nhận — bác sĩ điều trị<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-          <select required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={fieldError === 'zyysgh' ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
+          <select ref={doctorsSelectRef} required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={fieldError === 'zyysgh' ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
             {/* dot-1912: dedupe RYDM đã trim — bác sĩ mã đệm char trùng
                 dòng thành option trùng, BFF gui trim zyysgh nên cùng
@@ -242,8 +262,8 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         {doctorsError ? (
           <div className="flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
             <span role="alert">{doctorsError} Danh sách bác sĩ trống ở đây không có nghĩa là chưa có bác sĩ nào — vẫn nhập mã người nhận trực tiếp được.</span>
-            <button type="button" aria-label="Thử lại tải danh sách bác sĩ" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
-              onClick={() => void loadDoctors()}>Thử lại</button>
+            <button type="button" aria-label="Thử lại tải danh sách bác sĩ" aria-disabled={doctorsLoading || undefined} aria-busy={doctorsLoading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${doctorsLoading ? ' cursor-not-allowed opacity-50' : ''}`}
+              onClick={() => { if (!doctorsLoading) void loadDoctors(true); }}>Thử lại</button>
           </div>
         ) : null}
         <div className="grid gap-4 md:grid-cols-2">

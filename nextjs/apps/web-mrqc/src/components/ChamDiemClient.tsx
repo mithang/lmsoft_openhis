@@ -56,15 +56,25 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   const [loadFieldError, setLoadFieldError] = useState<'bllx' | 'zyh' | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [typesError, setTypesError] = useState<string | null>(null);
+  // MRQC r25 S3: trạng thái đang tải danh mục loại mẫu + ref chặn
+  // gửi trùng và ô chọn để trả focus khi thử lại thành công.
+  const [typesLoading, setTypesLoading] = useState(false);
+  const typesLoadingRef = useRef(false);
+  const typesSelectRef = useRef<HTMLSelectElement | null>(null);
   const [loadedFor, setLoadedFor] = useState<{ bllx: string; zyh: string } | null>(null);
   const [requestedFor, setRequestedFor] = useState<{ bllx: string; zyh: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const seqRef = useRef(0);
   const typesSeqRef = useRef(0);
 
-  const loadTypes = useCallback(async () => {
+  const loadTypes = useCallback(async (fromRetry = false) => {
+    // MRQC r25 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
+    if (typesLoadingRef.current) return;
+    typesLoadingRef.current = true;
+    setTypesLoading(true);
     const seq = ++typesSeqRef.current;
-    setTypesError(null);
     try {
       const res = await fetch('/api/qc/cay-loai-mau');
       const json = (await res.json().catch(() => null)) as {
@@ -95,10 +105,20 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
       // trùng nhau thành option trùng; BFF cham-diem trim bllx).
       setTypes(dedupeDropdownOptions(opts));
+      setTypesError(null);
+      // MRQC r25 S3: thử lại thành công thì nút Thử lại biến mất
+      // theo khối lỗi — chuyển focus tới ô chọn vừa có dữ liệu
+      // thay vì rơi về body; lần tải đầu không chuyển focus.
+      if (fromRetry) requestAnimationFrame(() => typesSelectRef.current?.focus());
     } catch (e) {
       if (seq !== typesSeqRef.current) return;
       setTypesError(friendlyErrorMessage(e, 'Không tải được danh sách loại mẫu bệnh án'));
       setTypes([]);
+    } finally {
+      if (seq === typesSeqRef.current) {
+        typesLoadingRef.current = false;
+        setTypesLoading(false);
+      }
     }
   }, []);
 
@@ -242,7 +262,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Loại mẫu bệnh án
-            <select value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls}>
+            <select ref={typesSelectRef} value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls}>
               <option value="">— Chọn loại mẫu —</option>
               {types.map((t) => (
                 <option key={t.value} value={t.value}>
@@ -274,8 +294,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       {typesError ? (
         <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
-          <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
-            onClick={() => void loadTypes()}>Thử lại</button>
+          <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!typesLoading) void loadTypes(true); }}>Thử lại</button>
         </div>
       ) : null}
       {loadError ? (

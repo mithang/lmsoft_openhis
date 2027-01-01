@@ -53,6 +53,11 @@ export function HangMucClient() {
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [requestedFor, setRequestedFor] = useState<string | null>(null);
   const [typesError, setTypesError] = useState<string | null>(null);
+  // MRQC r25 S3: trạng thái đang tải danh mục loại mẫu + ref chặn
+  // gửi trùng và ô chọn để trả focus khi thử lại thành công.
+  const [typesLoading, setTypesLoading] = useState(false);
+  const typesLoadingRef = useRef(false);
+  const typesSelectRef = useRef<HTMLSelectElement | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   // dot-1969: dòng đang xóa theo identity — hai dòng trùng Id trước
   // đây cùng hiện 'Đang xóa…' dù chỉ một dòng bị xóa.
@@ -73,9 +78,14 @@ export function HangMucClient() {
   const messageRef = useRef<HTMLParagraphElement | null>(null);
   const editHeadingRef = useRef<HTMLHeadingElement | null>(null);
 
-  const loadTypes = useCallback(async () => {
+  const loadTypes = useCallback(async (fromRetry = false) => {
+    // MRQC r25 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
+    if (typesLoadingRef.current) return;
+    typesLoadingRef.current = true;
+    setTypesLoading(true);
     const seq = ++typesSeqRef.current;
-    setTypesError(null);
     try {
       const res = await fetch('/api/qc/cay-loai-mau');
       const json = (await res.json().catch(() => null)) as {
@@ -104,10 +114,20 @@ export function HangMucClient() {
       // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
       // trùng nhau thành option trùng; BFF hang-muc trim blmbId/BlmbId).
       setTypes(dedupeDropdownOptions(opts));
+      setTypesError(null);
+      // MRQC r25 S3: thử lại thành công thì nút Thử lại biến mất
+      // theo khối lỗi — chuyển focus tới ô chọn vừa có dữ liệu
+      // thay vì rơi về body; lần tải đầu không chuyển focus.
+      if (fromRetry) requestAnimationFrame(() => typesSelectRef.current?.focus());
     } catch (e) {
       if (seq !== typesSeqRef.current) return;
       setTypesError(friendlyErrorMessage(e, 'Không tải được danh sách loại mẫu bệnh án'));
       setTypes([]);
+    } finally {
+      if (seq === typesSeqRef.current) {
+        typesLoadingRef.current = false;
+        setTypesLoading(false);
+      }
     }
   }, []);
 
@@ -270,7 +290,7 @@ export function HangMucClient() {
       >
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Loại mẫu bệnh án
-          <select value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} className={inputCls}>
+          <select ref={typesSelectRef} value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} className={inputCls}>
             <option value="">— Chọn loại mẫu —</option>
             {types.map((t) => (
               <option key={t.value} value={t.value}>
@@ -293,8 +313,8 @@ export function HangMucClient() {
       {typesError ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
-          <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
-            onClick={() => void loadTypes()}>Thử lại</button>
+          <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!typesLoading) void loadTypes(true); }}>Thử lại</button>
         </div>
       ) : null}
       {loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? (
