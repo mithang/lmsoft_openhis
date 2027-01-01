@@ -65,8 +65,18 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   const effectivePage = Math.min(page, totalPages);
+  // vòng 15 S2: cột char đệm hệ gốc cho ''/'   '/mã đệm ' 1' qua
+  // schema — trim trước khi hiển thị, rỗng thành '—' thay vì ô
+  // trống/'Mã loại    ', mã đệm khớp đúng nhãn đã xác minh.
   const pageRows = filtered
-    ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage)
+    ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage).map((r) => ({
+        ...r,
+        yfCode: r.yfCode.trim() || '—',
+        yfmc: r.yfmc.trim() || '—',
+        py: r.py?.trim() || undefined,
+        yplx: r.yplx?.trim() || undefined,
+        zt: r.zt?.trim() || undefined,
+      }))
     : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
@@ -168,7 +178,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         >
           {drugs ? (
             <p className="text-3xl font-bold text-[#003087]">
-              {yplx === 1 ? '—' : formatNumber(drugs.filter((d) => d.yplx === '2').length)}
+              {yplx === 1 ? (
+                <>
+                  <span aria-hidden="true">—</span>
+                  <span className="sr-only">Không áp dụng khi đang lọc thuốc tây</span>
+                </>
+              ) : (
+                formatNumber(drugs.filter((d) => d.yplx?.trim() === '2').length)
+              )}
             </p>
           ) : (
             <ErrorState title="Không tải được số thuốc đông y" description="Chưa lấy được số liệu từ hệ thống gốc; thẻ trống này không có nghĩa là 0. Tải lại trang để thử lại." />
