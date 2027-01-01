@@ -21,7 +21,7 @@ interface SysConfigRow {
 }
 
 const inputCls = 'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
-const btnCls = 'min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50';
+const btnCls = 'min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
 // dot-1884: ô toàn khoảng trắng/rỗng/vắng (cột char đệm) hiện '—' như
 // text() ở SsoAdminGrids/Users, không hiện ô trắng; giá trị thật kể cả
@@ -197,7 +197,7 @@ export function SysConfigClient() {
             <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
           </div>
         </form>
-        {msg ? <p className="mt-2 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900" role="status">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</p> : null}
+        {msg ? <p className="mt-2 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</p> : null}
       </section>
     </section>
   );

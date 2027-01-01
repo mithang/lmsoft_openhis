@@ -96,6 +96,7 @@ export function PatientSearch() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (loading) return;
           void load(filters);
         }}
         className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
@@ -162,8 +163,8 @@ export function PatientSearch() {
           </p>
         ) : null}
         <div>
-          <AppButton type="submit" loading={loading}>
-            Tìm hồ sơ
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+            {loading ? 'Đang xử lý…' : 'Tìm hồ sơ'}
           </AppButton>
         </div>
       </form>

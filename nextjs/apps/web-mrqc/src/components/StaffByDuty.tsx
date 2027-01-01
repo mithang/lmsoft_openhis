@@ -79,6 +79,7 @@ export function StaffByDuty() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (loading) return;
           void load({ dutyCode, keyword });
         }}
         className="mt-2 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search" aria-label="Biểu mẫu tìm kiếm nhân viên theo chức vụ" aria-busy={loading}>
@@ -93,8 +94,8 @@ export function StaffByDuty() {
           </label>
         </div>
         <div>
-          <AppButton type="submit" loading={loading}>
-            Tìm nhân viên
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+            {loading ? 'Đang xử lý…' : 'Tìm nhân viên'}
           </AppButton>
         </div>
       </form>
