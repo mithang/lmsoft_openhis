@@ -199,17 +199,23 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                   {b.value === null ? (
                     <span role="alert" className="text-sm font-medium text-red-800">
+                      {/* MRQC r20 S3: alert lặp cùng một câu cho từng
+                          chỉ số hỏng — kèm tên chỉ số cho trình đọc
+                          màn hình, mắt thấy nguyên văn. */}
                       Chưa tải được từ hệ thống gốc
+                      <span className="sr-only"> (chỉ số {b.label})</span>
                     </span>
                   ) : (
                     <span className="text-2xl font-bold text-[#003087]">{formatNumber(b.value)}</span>
                   )}
                 </div>
                 {b.widthPercent !== null ? (
+                  // MRQC r20 S3: thanh tỉ lệ là mã hóa thị giác của
+                  // giá trị đã có dạng chữ ngay trên (nhãn + số) —
+                  // trang trí aria-hidden, không đọc trùng lần ba.
                   <div
                     className="mt-1 h-2 w-full rounded-sm bg-[#F0F4F5]"
-                    role="img"
-                    aria-label={`${b.label}: ${formatNumber(b.value ?? 0)}`}
+                    aria-hidden="true"
                   >
                     <div className="h-2 rounded-sm bg-[#003087]" style={{ width: `${b.widthPercent}%` }} />
                   </div>
