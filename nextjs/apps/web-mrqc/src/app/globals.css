@@ -1313,6 +1313,29 @@ button[aria-disabled='true'].hover\:bg-slate-100:not(.bg-white):not([aria-presse
   background-color: transparent;
 }
 
+/* Vòng 35 S5: hai họ hover của nút khóa aria-disabled còn sót
+   sau vòng 34 — nút chính Xác nhận lựa chọn của
+   UserSelectorClient (gốc xanh mẫu 3, hover:bg-[#00215C] trần,
+   khóa khi đang tải; màn chi tiết người dùng đã khóa hover họ
+   này tại component từ vòng 33 S2, OrgSwitchList gỡ class hover
+   khi bận) và nút In hồ sơ của ToanVanHoSo (gốc bg-white,
+   hover:bg-slate-50, khóa khi chưa tải xong/lỗi) vẫn đổi nền
+   khi rê chuột thật như nút bấm được, khối hover-none vòng
+   15/23 chỉ phủ cảnh dính hover sau chạm. Trả nền hover về
+   đúng nền gốc; trừ nút aria-pressed đang chọn để nền chọn
+   vòng 23/30/31 giữ nguyên, nút dùng được và liên kết hover
+   cùng họ không bị đụng. Selector theo đoạn mã trong tên class
+   như vòng 11/15 để không đưa mã màu ngoài bảng mẫu 3 vào CSS;
+   độ ưu tiên 0,5,1 thắng utility hover 0,2,0 và quy tắc giữ
+   trắng hover-none 0,3,0 ở mọi chế độ, forced-colors vẫn theo
+   màu hệ thống và tắt viền hover vòng 34. */
+button[aria-disabled='true'][class*='hover:bg-'][class*='00215C']:not([aria-pressed='true']):hover {
+  background-color: var(--his-mau3-blue);
+}
+button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true']):hover {
+  background-color: var(--his-mau3-surface);
+}
+
 /* dot-320: in trang chỉ in nội dung chính — ẩn menu Shell, nút bấm, form;
    bảng hiện đủ cột, không cắt khung cuộn (cùng mẫu CIS/EMR/MRMS). */
 @media print {
