@@ -133,7 +133,9 @@ export function BllxTree() {
     visibleNodes.length > 0 && visibleNodes.every((n) => expanded[nodeId(n.type, n.nodeIndex)] || q !== '');
 
   function toggleAll() {
-    if (!tree) return;
+    // MRQC r13 S3: nút giữ focus bằng aria-disabled khi đang tìm
+    // (gợi ý aria-describedby tới được) nên chặn tại đây thay disabled.
+    if (!tree || q !== '') return;
     const next: Record<string, boolean> = {};
     if (!allExpanded) {
       tree.nodes.forEach((n, i) => {
@@ -194,7 +196,7 @@ export function BllxTree() {
           />
         </label>
         <div>
-          <AppButton variant="secondary" onClick={toggleAll} disabled={q !== ''} aria-expanded={allExpanded} aria-describedby={q !== '' ? 'mrqc-bllx-toggle-hint' : undefined}>
+          <AppButton variant="secondary" onClick={toggleAll} aria-disabled={q !== '' || undefined} aria-expanded={allExpanded} aria-describedby={q !== '' ? 'mrqc-bllx-toggle-hint' : undefined} className={q !== '' ? 'cursor-not-allowed opacity-50' : ''}>
             {allExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả'}
           </AppButton>
           {q !== '' ? (
@@ -238,11 +240,11 @@ export function BllxTree() {
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={`mrqc-bllx-templates-${node.nodeIndex}`}
-                    disabled={q !== ''}
+                    aria-disabled={q !== '' || undefined}
                     aria-describedby={q !== '' ? 'mrqc-bllx-toggle-hint' : undefined}
                     aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
-                    onClick={() => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
+                    onClick={() => { if (q !== '') return; setExpanded((prev) => ({ ...prev, [id]: !prev[id] })); }}
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                   >
                     <span aria-hidden="true">{isOpen ? '−' : '+'}</span>
                   </button>

@@ -59,9 +59,12 @@ export function DonXinClient() {
   const [requestedStatus, setRequestedStatus] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const seqRef = useRef(0);
-  // MRQC r10 S3: phê duyệt xong nút bị disabled (hết đơn đã chọn)
-  // nên focus rơi về body — chuyển focus tới thông báo kết quả.
+  // MRQC r10 S3: phê duyệt xong chuyển focus tới thông báo kết quả.
+  // MRQC r13 S3: nút phê duyệt dùng aria-disabled (không disabled/
+  // loading tự khóa) để giữ focus + gợi ý tới được khi chưa chọn
+  // đơn; approvingRef chặn gửi trùng thay cho disabled.
   const messageRef = useRef<HTMLParagraphElement | null>(null);
+  const approvingRef = useRef(false);
 
   const load = useCallback(async (st: string) => {
     const seq = ++seqRef.current;
@@ -93,8 +96,10 @@ export function DonXinClient() {
   }, [load]);
 
   async function approve() {
+    if (approvingRef.current) return;
     const shbhlist = [...checked].join(',');
     if (!shbhlist) return;
+    approvingRef.current = true;
     setApproving(true);
     setError(null);
     setMessage(null);
@@ -113,6 +118,7 @@ export function DonXinClient() {
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Phê duyệt thất bại'));
     } finally {
+      approvingRef.current = false;
       setApproving(false);
     }
   }
@@ -267,8 +273,8 @@ export function DonXinClient() {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <AppButton type="button" loading={approving} disabled={checked.size === 0} aria-describedby="mrqc-don-xin-approve-hint" onClick={() => void approve()}>
-          Phê duyệt đơn đã chọn ({checked.size})
+        <AppButton type="button" aria-disabled={approving || checked.size === 0 || undefined} aria-busy={approving || undefined} aria-describedby="mrqc-don-xin-approve-hint" className={`${approving || checked.size === 0 ? 'cursor-not-allowed opacity-50' : ''}`} onClick={() => void approve()}>
+          {approving ? 'Đang xử lý…' : `Phê duyệt đơn đã chọn (${checked.size})`}
         </AppButton>
         <span id="mrqc-don-xin-approve-hint" className="text-sm text-slate-600">
           Phê duyệt qua hệ thống trung tâm trước rồi cập nhật trạng thái cục bộ, đúng luồng gốc.
