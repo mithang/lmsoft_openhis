@@ -146,9 +146,17 @@ export async function validateSsoToken(
   // Vòng 27 S1: cổng dạng GUID trước mọi truy cập Redis —
   // token sai dạng không được GET/EXPIRE khóa OHIS lạ.
   if (!token || !SSO_TOKEN_GUID_RE.test(token)) return null;
-  const redis = client ?? redisClient();
+  let redis: RedisReader;
   let raw: string | null;
   try {
+    // Vòng 28 S1: lấy client thật cũng phải nằm trong try —
+    // thiếu REDIS_URL thì redisUrl() ném, REDIS_URL sai dạng
+    // thì constructor ioredis ném Invalid URL, đều đồng bộ
+    // trước GET. Ngoài try, hai lỗi cấu hình này vỡ hợp đồng
+    // "null khi lỗi" của hàm (route về form login) và chỉ còn
+    // try/catch của route đỡ; nay adopt thất bại êm như Redis
+    // lỗi lệnh. Client chích vào (test) không chạm cấu hình.
+    redis = client ?? redisClient();
     raw = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
   } catch {
     return null;
