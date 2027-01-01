@@ -866,6 +866,18 @@ summary {
     background: var(--his-mau3-surface);
     color: var(--his-mau3-blue);
   }
+  /* Vòng 42 S5: ba nút aria-pressed đang chọn nằm trong khung
+     cuộn ngang (Chọn hồ sơ và Xem qua khung AppTable, mã cấu
+     hình SysConfigClient) có viền focus vẽ vào trong nút
+     (offset -4px ở trên) nên viền xanh mẫu 3 nằm trọn trên nền
+     chọn xanh mẫu 3 của chính nút, tương phản 1:1; nút Chọn hồ
+     sơ và nút mã cấu hình là nút trần không ring nên mất hẳn dấu
+     focus bàn phím. Trả màu viền về token trắng mẫu 3 như chữ
+     trên nền chọn, selector ghép thắng shorthand viền xanh vòng
+     12, bề dày và offset giữ nguyên. */
+  .overflow-x-auto [aria-pressed='true']:focus-visible {
+    outline-color: var(--his-mau3-surface);
+  }
   /* Vòng 24 S5: nút aria-expanded đang mở (nhóm menu Shell khi
      nhóm không phải trang hiện tại nên viền dưới còn trong suốt,
      nút đóng/mở và Mở rộng tất cả của BllxTree) chỉ khác nút
@@ -1095,6 +1107,17 @@ summary {
      thắng. */
   a[href='#mrqc-main-content']:focus:focus {
     outline-color: Highlight;
+  }
+  /* Vòng 42 S5: cùng cảnh ở prefers-contrast — nút aria-pressed
+     đang chọn trong khung cuộn ngang nền Highlight, viền focus
+     Highlight vẽ vào trong nút nên trùng nền, còn ring
+     box-shadow của AppButton bị hệ thống loại bỏ ở chế độ này.
+     Trả màu viền về HighlightText, đúng cặp màu chữ/nền chọn
+     của hệ thống; nhân đôi pseudo-class thắng shorthand
+     Highlight ở trên và quy tắc trắng prefers-contrast khi cả
+     hai chế độ cùng bật. */
+  .overflow-x-auto [aria-pressed='true']:focus-visible:focus-visible {
+    outline-color: HighlightText;
   }
   /* Vòng 9 S5: 5 ô outline-none + focus:ring-2 trong src dựa vào
      box-shadow làm dấu focus, nhưng hệ thống loại bỏ box-shadow ở
