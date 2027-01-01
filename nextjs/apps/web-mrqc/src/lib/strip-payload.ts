@@ -753,6 +753,18 @@ function loosePairsHaveSecret(pairs: LooseJsonParse['pairs']): boolean {
  * lành tính; []/0/null/false của field nghiệp vụ giữ nguyên.
  * Strip thay đúng span giá trị bí mật bằng null, phần còn lại của
  * tài liệu giữ nguyên văn.
+ *
+ * mrqc r24 s4: họ dòng/cặp/URL còn sót của scanner trên — mapping
+ * chỉ tách LF nên YAML/INI/env/HTTP header CRLF (chuẩn HTTP, config
+ * Windows/.NET) và CR/LS/PS/NEL lọt nguyên vẹn; danh sách cặp chỉ
+ * nhận ;/& không rỗng nên connection string .NET thật (khóa có
+ * khoảng trắng Data Source/User Id, ; cuối, giá trị quote/brace),
+ * cặp phẩy và logfmt/conninfo cách nhau khoảng trắng lách được;
+ * mật khẩu URL userinfo (scheme://user:pass@host) chưa được xét.
+ * Nay tách mọi ngắt dòng YAML, xét hợp của ba cách đọc cặp
+ * (; /& , thêm phẩy, khoảng trắng — mỗi cách phải parse trọn chuỗi
+ * nên văn xuôi/HTML không thành cặp), và quét userinfo theo
+ * authority; credential null/rỗng và URL không mật khẩu giữ nguyên.
  */
 type AltTextState = 'rot13' | 'reversed' | 'both' | null;
 
@@ -840,6 +852,28 @@ function structuredValueNullish(raw: string, altState: AltTextState): boolean {
   );
 }
 
+/**
+ * mrqc r24 s4: tách dòng theo mọi ngắt dòng YAML/HTTP — CRLF, CR,
+ * LF, LS/PS (U+2028/U+2029), NEL (U+0085) — giữ offset gốc để
+ * strip thay đúng span và giữ nguyên ngắt dòng lành tính. Trước
+ * đây split('\n') để lại \r cuối dòng làm regex mapping không khớp
+ * (`.` không ăn ký tự ngắt dòng) nên cả khối CRLF lọt nguyên vẹn.
+ */
+function splitStructuredLines(
+  text: string,
+): Array<{ line: string; start: number }> {
+  const lines: Array<{ line: string; start: number }> = [];
+  const breaks = /\r\n|\r|\n|\u2028|\u2029|\u0085/g;
+  let start = 0;
+  let match: RegExpExecArray | null;
+  while ((match = breaks.exec(text)) !== null) {
+    lines.push({ line: text.slice(start, match.index), start });
+    start = match.index + match[0].length;
+  }
+  lines.push({ line: text.slice(start), start });
+  return lines;
+}
+
 /** Khối mapping nhiều dòng YAML/TOML/INI/env/header. */
 function mappingBlockSpans(
   text: string,
@@ -847,15 +881,13 @@ function mappingBlockSpans(
   allowSingle: boolean,
   altState: AltTextState,
 ): StructuredSecretSpan[] {
-  const lines = text.split('\n');
-  const nonEmpty = lines.filter((line) => line.trim() !== '');
+  const lines = splitStructuredLines(text);
+  const nonEmpty = lines.filter(({ line }) => line.trim() !== '');
   if (nonEmpty.length < (allowSingle ? 1 : 2)) return [];
   const spans: StructuredSecretSpan[] = [];
   let mappingLines = 0;
-  let offset = baseOffset;
-  for (const line of lines) {
-    const lineStart = offset;
-    offset += line.length + 1;
+  for (const { line, start } of lines) {
+    const lineStart = baseOffset + start;
     const trimmed = line.trim();
     if (trimmed === '') continue;
     if (
@@ -901,50 +933,279 @@ function mappingBlockSpans(
   return mappingLines > 0 ? spans : [];
 }
 
-/** Danh sách cặp query/form/cookie toàn chuỗi (hoặc đoạn query). */
+interface PairSegment {
+  part: string;
+  start: number;
+}
+
+/**
+ * mrqc r24 s4: tách đoạn cặp theo dấu phân cách, tôn trọng giá trị
+ * quote/brace ngay sau `=` (connection string Password="a;b"/
+ * Password={a;b} của ADO.NET) — dấu phân cách trong quote/brace
+ * không tách đoạn. Đoạn rỗng (phân cách đầu/cuối/liên tiếp, dạng
+ * thật của connection string/query) được caller bỏ qua.
+ */
+function splitPairSegments(
+  text: string,
+  separators: ReadonlySet<string>,
+): PairSegment[] {
+  const parts: PairSegment[] = [];
+  let start = 0;
+  let quote: string | null = null;
+  let braceDepth = 0;
+  let afterEquals = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote !== null) {
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (braceDepth > 0) {
+      if (ch === '{') braceDepth += 1;
+      else if (ch === '}') braceDepth -= 1;
+      continue;
+    }
+    if (separators.has(ch)) {
+      parts.push({ part: text.slice(start, i), start });
+      start = i + 1;
+      afterEquals = false;
+      continue;
+    }
+    if (ch === '=') {
+      afterEquals = true;
+      continue;
+    }
+    if (afterEquals && (ch === ' ' || ch === '\t')) continue;
+    if (afterEquals && (ch === '"' || ch === "'")) {
+      quote = ch;
+      afterEquals = false;
+      continue;
+    }
+    if (afterEquals && ch === '{') {
+      braceDepth = 1;
+      afterEquals = false;
+      continue;
+    }
+    afterEquals = false;
+  }
+  parts.push({ part: text.slice(start), start });
+  return parts;
+}
+
+/**
+ * Một đoạn `khóa=giá trị` của danh sách cặp; null nếu không đúng
+ * dạng cặp. Khóa được có khoảng trắng đơn giữa các từ (Data
+ * Source/User Id của connection string .NET, Access Token);
+ * giá trị quote/brace lấy span bên trong, giá trị trần trim hai
+ * đầu (được chứa khoảng trắng trong cách đọc phân cách ;/&/,).
+ */
+function pairSegmentSpan(
+  { part, start }: PairSegment,
+  baseOffset: number,
+  altState: AltTextState,
+): { span: StructuredSecretSpan | null } | null {
+  const eq = part.indexOf('=');
+  if (eq <= 0) return null;
+  const rawKey = part.slice(0, eq).trim();
+  if (
+    !/^[\p{L}\p{N}_.\-/%+]+(?: [\p{L}\p{N}_.\-/%+]+)*$/u.test(rawKey)
+  ) {
+    return null;
+  }
+  let key = rawKey;
+  try {
+    key = decodeURIComponent(key.replace(/\+/g, ' '));
+  } catch {
+    // Khóa không phải percent-encoding hợp lệ: xét nguyên văn.
+  }
+  const rawValue = part.slice(eq + 1);
+  const lead = rawValue.length - rawValue.trimStart().length;
+  const core = rawValue.trim();
+  let value = core;
+  let valueStart = start + eq + 1 + lead;
+  let valueEnd = valueStart + core.length;
+  if (
+    core.length >= 2 &&
+    ((core.startsWith('"') && core.endsWith('"')) ||
+      (core.startsWith("'") && core.endsWith("'")) ||
+      (core.startsWith('{') && core.endsWith('}')))
+  ) {
+    value = core.slice(1, -1);
+    valueStart += 1;
+    valueEnd -= 1;
+  }
+  let decoded = value;
+  try {
+    decoded = decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    // Giá trị nguyên văn.
+  }
+  if (
+    isStructuredCredentialName(key) &&
+    !structuredValueNullish(decoded, altState)
+  ) {
+    return {
+      span: {
+        start: baseOffset + valueStart,
+        end: baseOffset + valueEnd,
+        replacement: 'null',
+      },
+    };
+  }
+  return { span: null };
+}
+
+/** Cách đọc phân cách ;/& (query/form/cookie/connection string). */
+function delimitedPairSpans(
+  text: string,
+  baseOffset: number,
+  allowSingle: boolean,
+  altState: AltTextState,
+  separators: ReadonlySet<string>,
+): StructuredSecretSpan[] {
+  const segments = splitPairSegments(text, separators).filter(
+    ({ part }) => part.trim() !== '',
+  );
+  if (segments.length < (allowSingle ? 1 : 2)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  for (const segment of segments) {
+    const parsed = pairSegmentSpan(segment, baseOffset, altState);
+    if (parsed === null) return [];
+    if (parsed.span !== null) spans.push(parsed.span);
+  }
+  return spans;
+}
+
+/**
+ * mrqc r24 s4: cách đọc khoảng trắng — logfmt (level=info
+ * token=... px=0, msg="hello world") và conninfo PostgreSQL
+ * (host=... password=...). Mọi token phải là cặp khóa=giá trị
+ * (khóa không khoảng trắng, giá trị quote/brace hoặc không khoảng
+ * trắng) và chuỗi một dòng, nên văn xuôi/dòng log có tiền tố
+ * thời gian không thành danh sách cặp.
+ */
+function whitespacePairSpans(
+  text: string,
+  baseOffset: number,
+  allowSingle: boolean,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (/[\r\n\u2028\u2029\u0085]/.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  let pairs = 0;
+  let i = 0;
+  while (i < text.length) {
+    while (i < text.length && (text[i] === ' ' || text[i] === '\t')) i += 1;
+    if (i >= text.length) break;
+    const tokenStart = i;
+    const keyMatch = /^[\p{L}\p{N}_.\-/%+]+=/u.exec(text.slice(i));
+    if (!keyMatch) return [];
+    i += keyMatch[0].length;
+    const opener = text[i];
+    if (opener === '"' || opener === "'" || opener === '{') {
+      const closer = opener === '{' ? '}' : opener;
+      const close = text.indexOf(closer, i + 1);
+      if (close === -1) return [];
+      i = close + 1;
+      if (i < text.length && text[i] !== ' ' && text[i] !== '\t') return [];
+    } else {
+      // Giá trị trần dừng ở ;/& để cách đọc khoảng trắng không
+      // nuốt dấu phân cách của cách đọc ;/& (session=X; xm=A).
+      while (
+        i < text.length &&
+        text[i] !== ' ' && text[i] !== '\t' &&
+        text[i] !== ';' && text[i] !== '&'
+      ) {
+        i += 1;
+      }
+    }
+    const parsed = pairSegmentSpan(
+      { part: text.slice(tokenStart, i), start: tokenStart },
+      baseOffset,
+      altState,
+    );
+    if (parsed === null) return [];
+    pairs += 1;
+    if (parsed.span !== null) spans.push(parsed.span);
+  }
+  return pairs >= (allowSingle ? 1 : 2) ? spans : [];
+}
+
+/**
+ * Danh sách cặp query/form/cookie/connection-string/logfmt toàn
+ * chuỗi (hoặc đoạn query). mrqc r24 s4: hợp của ba cách đọc phân
+ * cách — ;/& như cũ, thêm phẩy, khoảng trắng — mỗi cách phải parse
+ * trọn chuỗi mới tính, nên giá trị lành tính chứa phẩy trong query
+ * (q=a,b&token=...) vẫn theo cách đọc ;/& và văn xuôi không lọt
+ * thành cặp; trùng span giữa các cách được dedupe ở caller.
+ */
 function pairListSpans(
   text: string,
   baseOffset: number,
   allowSingle: boolean,
   altState: AltTextState,
 ): StructuredSecretSpan[] {
-  const trimmed = text.trim();
-  if (trimmed === '' || /[\s<>"']/.test(trimmed.replace(/;\s+/g, ';'))) return [];
-  const bodyStart = baseOffset + (text.length - text.trimStart().length);
-  const parts: Array<{ part: string; start: number }> = [];
-  let cursor = 0;
-  for (const part of trimmed.split(/[;&]/)) {
-    parts.push({ part, start: bodyStart + cursor });
-    cursor += part.length + 1;
+  if (text.trim() === '' || /[<>]/.test(text)) return [];
+  return [
+    ...delimitedPairSpans(
+      text, baseOffset, allowSingle, altState, new Set([';', '&']),
+    ),
+    ...delimitedPairSpans(
+      text, baseOffset, allowSingle, altState, new Set([';', '&', ',']),
+    ),
+    ...whitespacePairSpans(text, baseOffset, allowSingle, altState),
+  ];
+}
+
+/**
+ * mrqc r24 s4: mật khẩu trong URL userinfo — authority
+ * `user:pass@host` của scheme:// hoặc // (protocol-relative ở
+ * href/toàn chuỗi). Chỉ xét phần authority (trước /?# đầu tiên)
+ * nên port (example.com:8080), @ trong path và mailto: không
+ * chặn oan; userinfo không mật khẩu hoặc mật khẩu null/rỗng/
+ * đã redact giữ nguyên.
+ */
+function authorityUserinfoSpan(
+  authority: string,
+  authorityOffset: number,
+  altState: AltTextState,
+): StructuredSecretSpan | null {
+  const at = authority.lastIndexOf('@');
+  if (at <= 0) return null;
+  const userinfo = authority.slice(0, at);
+  const colon = userinfo.indexOf(':');
+  if (colon === -1) return null;
+  const password = userinfo.slice(colon + 1);
+  let decoded = password;
+  try {
+    decoded = decodeURIComponent(password);
+  } catch {
+    // Mật khẩu nguyên văn.
   }
-  if (parts.length < (allowSingle ? 1 : 2)) return [];
+  if (structuredValueNullish(decoded, altState)) return null;
+  return {
+    start: authorityOffset + colon + 1,
+    end: authorityOffset + at,
+    replacement: 'null',
+  };
+}
+
+/** Mọi URL scheme://user:pass@host trong văn bản (kể cả href). */
+function urlUserinfoSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
   const spans: StructuredSecretSpan[] = [];
-  for (const { part, start } of parts) {
-    const eq = part.indexOf('=');
-    if (eq <= 0) return [];
-    let key = part.slice(0, eq);
-    try {
-      key = decodeURIComponent(key.replace(/\+/g, ' '));
-    } catch {
-      // Khóa không phải percent-encoding hợp lệ: xét nguyên văn.
-    }
-    const rawValue = part.slice(eq + 1);
-    let value = rawValue;
-    try {
-      value = decodeURIComponent(rawValue.replace(/\+/g, ' '));
-    } catch {
-      // Giá trị nguyên văn.
-    }
-    if (
-      isStructuredCredentialName(key) &&
-      !structuredValueNullish(value, altState)
-    ) {
-      spans.push({
-        start: start + eq + 1,
-        end: start + part.length,
-        replacement: 'null',
-      });
-    }
+  const pattern = /[a-z][a-z0-9+.-]*:\/\/[^\s<>"'/?#]+/gi;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const authorityAt = match[0].indexOf('://') + 3;
+    const span = authorityUserinfoSpan(
+      match[0].slice(authorityAt),
+      match.index + authorityAt,
+      altState,
+    );
+    if (span !== null) spans.push(span);
   }
   return spans;
 }
@@ -957,7 +1218,23 @@ function urlQuerySpans(
 ): StructuredSecretSpan[] {
   const trimmed = text.trim();
   if (trimmed === '' || /\s/.test(trimmed)) return [];
-  if (!/[?#]/.test(trimmed) || !trimmed.includes('=')) return [];
+  const trimOffset = text.length - text.trimStart().length;
+  // mrqc r24 s4: userinfo của URL toàn chuỗi/href, kể cả
+  // protocol-relative //user:pass@host không có scheme.
+  const userinfoSpans: StructuredSecretSpan[] = [];
+  const schemeMatch = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.exec(trimmed);
+  if (schemeMatch) {
+    const authority = trimmed
+      .slice(schemeMatch[0].length)
+      .split(/[/?#]/, 1)[0];
+    const span = authorityUserinfoSpan(
+      authority,
+      baseOffset + trimOffset + schemeMatch[0].length,
+      altState,
+    );
+    if (span !== null) userinfoSpans.push(span);
+  }
+  if (!/[?#]/.test(trimmed) || !trimmed.includes('=')) return userinfoSpans;
   if (
     !trimmed.includes('://') &&
     !trimmed.startsWith('/') &&
@@ -965,10 +1242,9 @@ function urlQuerySpans(
     !trimmed.startsWith('#') &&
     !/^[a-z][a-z0-9+.-]*:/i.test(trimmed)
   ) {
-    return [];
+    return userinfoSpans;
   }
-  const spans: StructuredSecretSpan[] = [];
-  const trimOffset = text.length - text.trimStart().length;
+  const spans: StructuredSecretSpan[] = [...userinfoSpans];
   for (const marker of ['?', '#']) {
     let at = trimmed.indexOf(marker);
     while (at !== -1) {
@@ -1217,9 +1493,17 @@ function structuredSecretSpans(
     ...mappingBlockSpans(text, 0, false, altState),
     ...pairListSpans(text, 0, false, altState),
     ...urlQuerySpans(text, 0, altState),
+    // mrqc r24 s4: userinfo trong mọi vị trí văn bản (giá trị
+    // mapping, href, văn xuôi chứa URL) — trùng span với
+    // urlQuerySpans/tagSpans được dedupe theo coveredUntil dưới.
+    ...(text.includes('://') ? urlUserinfoSpans(text, altState) : []),
     ...(text.includes('s:') ? phpSerializeSpans(text, altState) : []),
   ];
-  spans.sort((a, b) => a.start - b.start || b.end - a.end);
+  // mrqc r24 s4: span cùng start giữ span ngắn nhất — hợp các
+  // cách đọc cặp cho span giá trị dài ngắn khác nhau (token=X,px=0
+  // theo ;/& dài hơn theo phẩy), span ngắn là giá trị đúng và
+  // phần lành tính sau dấu phân cách được giữ nguyên.
+  spans.sort((a, b) => a.start - b.start || a.end - b.end);
   const kept: StructuredSecretSpan[] = [];
   let coveredUntil = -1;
   for (const span of spans) {
@@ -1238,10 +1522,18 @@ function hasStructuredSecret(
 }
 
 function stripStructuredText(text: string): string {
-  const spans = structuredSecretSpans(text);
   let out = text;
-  for (const span of [...spans].reverse()) {
-    out = out.slice(0, span.start) + span.replacement + out.slice(span.end);
+  // mrqc r24 s4: lặp tới khi hết span — văn bản trộn phân cách mơ
+  // hồ (a=b;token=X,px=0) strip theo cách đọc phẩy xong vẫn còn
+  // bí mật theo cách đọc ;/& (token=null,px=0), lượt sau thay cả
+  // span dài đó; ca không mơ hồ xong ngay lượt đầu, phần lành
+  // tính giữ nguyên. Trần lượt tránh vòng lặp bất thường.
+  for (let round = 0; round < 8; round += 1) {
+    const spans = structuredSecretSpans(out);
+    if (spans.length === 0) break;
+    for (const span of [...spans].reverse()) {
+      out = out.slice(0, span.start) + span.replacement + out.slice(span.end);
+    }
   }
   return out;
 }
@@ -2499,7 +2791,10 @@ function decodeCandidates(value: string, depth = 0): DecodedCandidate[] {
     rot13Decoded !== value &&
     (looksLikeJsonContainerOrString(rot13Decoded) ||
       // mrqc r21 s4: rot13/đảo ngược của YAML/XML/query bí mật.
-      hasStructuredSecret(rot13Decoded))
+      // mrqc r24 s4: xét theo altState để dạng bất biến theo rot13
+      // (URL userinfo) với mật khẩu null/ahyy lành tính không sinh
+      // ứng viên làm strip biến null thành ahyy.
+      hasStructuredSecret(rot13Decoded, 'rot13'))
   ) {
     out.push({ decoded: rot13Decoded, encode: (s) => rot13Text(s), sameLayer: 'rot13' });
   }
@@ -2507,7 +2802,7 @@ function decodeCandidates(value: string, depth = 0): DecodedCandidate[] {
   if (
     reversedDecoded !== value &&
     (looksLikeJsonContainerOrString(reversedDecoded) ||
-      hasStructuredSecret(reversedDecoded))
+      hasStructuredSecret(reversedDecoded, 'reversed'))
   ) {
     out.push({
       decoded: reversedDecoded,
@@ -4461,6 +4756,25 @@ function createStripper(preserve: readonly string[]) {
         if (inner !== loose.value) return JSON.stringify(inner);
       }
     }
+    // mrqc r24 s4: URL userinfo bất biến theo rot13 (cả hai cách
+    // đọc đều là user:pass@host) — strip bản plain trước, không để
+    // ứng viên rot13 biến mật khẩu thành ahyy rồi guard vẫn báo;
+    // phần còn lại (lớp mã hóa/JSON nhúng cùng chuỗi) xét tiếp ở
+    // bản đã strip qua đệ quy có tổ tiên.
+    if (
+      /\/\/[^\s<>"'/?#]*:[^\s<>"'/?#]*@/.test(value) &&
+      hasStructuredSecret(value)
+    ) {
+      const stripped = stripStructuredText(value);
+      if (stripped !== value) {
+        return walkString(
+          stripped,
+          jsonDepth,
+          depth + 1,
+          new Set(ancestors).add(value),
+        );
+      }
+    }
     // mrqc r11 s4: lớp mã hóa URL/HTML/base64/hex/\uXXXX và JSON
     // nhúng trong text tự do — strip ở lớp giải mã/đoạn nhúng rồi
     // mã hóa lại cùng dạng/giữ nguyên phần text còn lại; lành tính
@@ -4474,7 +4788,9 @@ function createStripper(preserve: readonly string[]) {
       const candidateHasLayer =
         looksLikeJsonContainerOrString(candidate.decoded) ||
         hasEncodedLayer(candidate.decoded) ||
-        hasStructuredSecret(candidate.decoded) ||
+        // mrqc r24 s4: ứng viên cùng lớp xét theo altState (null
+        // biến đổi ahyy/llun lành tính như guard).
+        hasStructuredSecret(candidate.decoded, candidate.sameLayer ?? null) ||
         embeddedJsonSegments(candidate.decoded).segments.length > 0;
       if (!candidateHasLayer) continue;
       if (!candidate.sameLayer && jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
