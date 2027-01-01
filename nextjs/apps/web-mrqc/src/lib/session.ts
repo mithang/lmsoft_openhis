@@ -150,6 +150,13 @@ import type { OperatorModel } from '@his-next/shared-types';
  * bằng secret đoán được qua oracle brute-force offline, giả
  * được chữ ký cho id phiên lộ. Nay strongSessionSecret còn
  * đòi ít nhất 8 ký tự khác nhau và không lặp mẫu <= 16 ký tự.
+ *
+ * Vòng 29 S1: response đã xác thực qua withSessionRefresh luôn
+ * Cache-Control: no-store khi cookie trình kèm đúng dạng phiên —
+ * trước đây helper chỉ gắn Set-Cookie gia hạn ở phút qua throttle,
+ * các phút còn lại response dữ liệu sau guard không có
+ * Cache-Control nên cache trình duyệt/trung gian có thể giữ và
+ * phát lại sau đăng xuất/đổi tài khoản trên máy trạm dùng chung.
  */
 import { SESSION_COOKIE } from './cookies';
 import { normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
@@ -747,19 +754,34 @@ export function refreshSessionCookieHeader(
  * Guard/adopt đã xác thực phiên; header này chỉ đồng bộ cookie
  * trình duyệt theo mốc trượt phía server, không mint/hồi sinh —
  * refresh trả null (chưa tới hạn throttle hoặc phiên không còn
- * sống) thì response giữ nguyên, không Set-Cookie. Response 401
- * của guard KHÔNG bọc helper này. Type cấu trúc để session.ts
- * không phụ thuộc next/server; NextRequest/NextResponse khớp.
+ * sống) thì không Set-Cookie. Response 401 của guard KHÔNG bọc
+ * helper này. Type cấu trúc để session.ts không phụ thuộc
+ * next/server; NextRequest/NextResponse khớp.
+ *
+ * Vòng 29 S1: response đi qua guard luôn no-store, không chỉ
+ * phút phát Set-Cookie — trước đây các phút throttle response
+ * dữ liệu đã xác thực không có Cache-Control, cache trình
+ * duyệt/trung gian có thể giữ và phát lại sau đăng xuất/đổi
+ * tài khoản trên máy trạm dùng chung. Điều kiện là cookie
+ * trình kèm đúng dạng phiên của cổng này
+ * (resolvePresentedSessionId nhận), không đòi record còn sống
+ * tại lúc bọc: handler await upstream ở giữa nên đăng xuất ở
+ * tab khác làm record chết trước khi bọc, response lấy bằng
+ * phiên cũ vẫn phải no-store; phiên chết vẫn không phát
+ * Set-Cookie hồi sinh. Cookie thiếu/rác thì response giữ
+ * nguyên như cũ — guard thật không qua được bằng cookie đó.
  */
 export function withSessionRefresh<T extends { headers: Headers }>(
   req: { cookies?: { get(name: string): { value: string } | undefined } },
   res: T,
 ): T {
-  const header = refreshSessionCookieHeader(
-    req.cookies?.get(SESSION_COOKIE)?.value,
-  );
+  const presented = req.cookies?.get(SESSION_COOKIE)?.value;
+  const header = refreshSessionCookieHeader(presented);
   // append thay vì set — không ghi đè Set-Cookie route đã đặt trước.
   if (header) res.headers.append('Set-Cookie', header);
+  if (header || resolvePresentedSessionId(presented)) {
+    res.headers.set('Cache-Control', 'no-store');
+  }
   return res;
 }
 
