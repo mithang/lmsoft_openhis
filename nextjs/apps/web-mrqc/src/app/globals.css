@@ -1377,8 +1377,13 @@ summary {
        UsersClient, liên kết cổng đăng nhập chung LoginForm);
        chiều cao chạm và khung nút còn trên giấy làm mỗi dòng
        bảng cao gấp đôi cỡ chữ in, bỏ cả ba để in như chữ thường
-       đúng ý vòng 1. Bản [class] thắng utility min-h/viền/đệm. */
+       đúng ý vòng 1. Bản [class] thắng utility min-h/viền/đệm.
+       Vòng 33 S5: bề rộng chạm tối thiểu min-w-[44px] của liên
+       kết HangMucTypes cũng chưa được bỏ như chiều cao, chữ
+       ngắn vẫn bị kéo rộng 44px trên giấy; bỏ cùng lúc, đích
+       chạm trên màn hình giữ nguyên. */
     min-height: 0;
+    min-width: 0;
     border: none;
     padding: 0;
   }
@@ -1524,6 +1529,9 @@ summary {
   button.rounded-full[aria-pressed='true'] {
     display: inline-block !important;
     min-height: 0;
+    /* Vòng 33 S5: nút lọc viên mang cả min-w-[44px] như liên
+       kết ở trên, bỏ bề rộng chạm tối thiểu trên giấy. */
+    min-width: 0;
     margin-bottom: 0.5rem;
     padding: 0;
     border: none;
@@ -1542,6 +1550,10 @@ summary {
   main button.underline {
     display: inline !important;
     min-height: 0;
+    /* Vòng 33 S5: nút mã cấu hình SysConfigClient mang
+       min-w-[44px] nên cột mã trong bảng in bị đội rộng tối
+       thiểu 44px dù mã ngắn hơn; bỏ như hai quy tắc trên. */
+    min-width: 0;
     padding: 0;
     border: none;
     background-color: transparent;
@@ -1580,6 +1592,13 @@ summary {
     background-color: transparent;
     color: var(--his-mau3-text);
     font: inherit;
+    /* Vòng 33 S5: ô số mang text-base và khối khổ hẹp 767px
+       nâng mọi ô nhập lên 16px; khổ in A4 trừ lề chỉ còn
+       khoảng 673px nên khối đó cũng khớp khi in và selector
+       của nó thắng font: inherit ở trên, số lỗi in 16px thay
+       vì cỡ 9.5pt của bảng in. Ghim cỡ chữ theo bảng bằng
+       !important, trên màn hình 16px chống phóng to giữ nguyên. */
+    font-size: inherit !important;
     appearance: textfield;
     -moz-appearance: textfield;
   }
