@@ -4,7 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
-import { APPLY_STATUS_ENUM, APPLY_TYPE_ENUM, applyStatusLabel, applyTypeLabel } from '@/lib/clients-data';
+import {
+  APPLY_STATUS_ENUM,
+  APPLY_TYPE_ENUM,
+  ClientsDataPayloadSchema,
+  applyStatusLabel,
+  applyTypeLabel,
+  type ClientsDataItemDetailsGroup,
+} from '@/lib/clients-data';
 
 type Row = Record<string, unknown>;
 
@@ -58,7 +65,13 @@ export function DonXinClient() {
   const [loadedStatus, setLoadedStatus] = useState<string | null>(null);
   const [requestedStatus, setRequestedStatus] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  // mrqc r18 S4: itemDetails thật từ /api/qc/clients-data (mục 38);
+  // null = chưa tải xong/lỗi (hiện riêng), [] = máy chủ trả rỗng thật.
+  const [itemDetails, setItemDetails] = useState<ClientsDataItemDetailsGroup[] | null>(null);
+  const [itemDetailsError, setItemDetailsError] = useState<string | null>(null);
+  const [itemDetailsLoading, setItemDetailsLoading] = useState(false);
   const seqRef = useRef(0);
+  const itemDetailsSeqRef = useRef(0);
   // MRQC r10 S3: phê duyệt xong chuyển focus tới thông báo kết quả.
   // MRQC r13 S3: nút phê duyệt dùng aria-disabled (không disabled/
   // loading tự khóa) để giữ focus + gợi ý tới được khi chưa chọn
@@ -94,6 +107,38 @@ export function DonXinClient() {
   useEffect(() => {
     void load('');
   }, [load]);
+
+  // mrqc r18 S4: tải payload ClientsData đầy đủ {itemDetails, enums}
+  // và kiểm typed fail-closed trước khi hiện; lỗi hiện riêng kèm thử
+  // lại, không biến thành danh mục rỗng giả, không chặn bảng đơn xin.
+  const loadItemDetails = useCallback(async () => {
+    const seq = ++itemDetailsSeqRef.current;
+    setItemDetailsLoading(true);
+    setItemDetailsError(null);
+    try {
+      const res = await fetch('/api/qc/clients-data');
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+      if (seq !== itemDetailsSeqRef.current) return;
+      const parsed = ClientsDataPayloadSchema.safeParse(json?.data);
+      if (!res.ok || json?.ok !== true || !parsed.success)
+        throw new Error(
+          typeof json?.error === 'string' && json.error.trim()
+            ? json.error.trim()
+            : `Không tải được chi tiết hạng mục kiểm soát (HTTP ${res.status})`,
+        );
+      setItemDetails(parsed.data.itemDetails);
+    } catch (e) {
+      if (seq !== itemDetailsSeqRef.current) return;
+      setItemDetails(null);
+      setItemDetailsError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+    } finally {
+      if (seq === itemDetailsSeqRef.current) setItemDetailsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadItemDetails();
+  }, [loadItemDetails]);
 
   async function approve() {
     if (approvingRef.current) return;
@@ -146,8 +191,8 @@ export function DonXinClient() {
         ))}
       </div>
 
-      {/* mrqc r3 S2: danh mục ClientsData hiện nguyên từ enum typed;
-          itemDetails chưa có API nên nói rõ chưa có nguồn, không bịa. */}
+      {/* mrqc r3 S2 + r18 S4: danh mục ClientsData — enum typed và
+          itemDetails thật từ máy chủ (mục 38), lỗi/rỗng hiện riêng. */}
       <section
         aria-label="Danh mục loại đơn và trạng thái phê duyệt"
         className="mt-4 w-full rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-700"
@@ -161,10 +206,51 @@ export function DonXinClient() {
           {APPLY_STATUS_ENUM.map((item) => item.Desc).join(' · ')}
           {' — mọi trạng thái trong danh mục đều hiện nhãn ở cột Trạng thái, kể cả khi không có tab lọc riêng.'}
         </p>
-        <p className="mt-1">
-          Chi tiết hạng mục kiểm soát (itemDetails) chưa có nguồn dữ liệu từ máy chủ nên chưa hiển thị tại đây;
-          bảng bên dưới chỉ hiện dữ liệu đơn xin thật trả về.
-        </p>
+        {itemDetailsLoading && itemDetails === null && !itemDetailsError ? (
+          <p className="mt-1">Đang tải chi tiết hạng mục kiểm soát (itemDetails) từ máy chủ…</p>
+        ) : itemDetailsError ? (
+          <p className="mt-1 flex flex-wrap items-center gap-2">
+            <span role="alert">
+              Không tải được chi tiết hạng mục kiểm soát (itemDetails): {itemDetailsError} Danh mục trống ở đây
+              không có nghĩa là máy chủ không có hạng mục nào.
+            </span>
+            <button
+              type="button"
+              aria-label="Thử lại tải chi tiết hạng mục kiểm soát"
+              aria-disabled={itemDetailsLoading || undefined}
+              className={`min-h-[44px] rounded-md border border-slate-300 px-3 font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${itemDetailsLoading ? ' cursor-not-allowed opacity-50' : ''}`}
+              onClick={() => { if (!itemDetailsLoading) void loadItemDetails(); }}
+            >
+              Thử lại
+            </button>
+          </p>
+        ) : itemDetails !== null ? (
+          <>
+            <p className="mt-1">
+              <span className="font-semibold text-[#003087]">Chi tiết hạng mục kiểm soát (itemDetails): </span>
+              {itemDetails.length === 0
+                ? 'máy chủ trả về 0 loại từ điển cho cơ sở hiện tại.'
+                : `${itemDetails.length} loại từ điển, ${itemDetails.reduce((sum, g) => sum + g.Items.length, 0)} mục từ máy chủ.`}
+            </p>
+            {itemDetails.length > 0 ? (
+              <details className="mt-1">
+                <summary className="min-h-[44px] cursor-pointer font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                  Xem danh mục hạng mục kiểm soát
+                </summary>
+                <ul className="mt-1 max-h-64 overflow-y-auto">
+                  {itemDetails.map((group, groupIndex) => (
+                    <li key={`${group.Type}-${groupIndex}`} className="mt-1">
+                      <span className="font-semibold">{group.Type}</span>
+                      {group.Items.length === 0
+                        ? ': chưa có mục nào'
+                        : `: ${group.Items.map((item) => `${item.Name} (${item.Code})`).join(' · ')}`}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </>
+        ) : null}
       </section>
 
       {loadError ? (

@@ -2,10 +2,20 @@ import { z } from 'zod';
 import { rejectSecretFields } from './secret-guard';
 
 /**
- * ClientsData enum typed — mrqc vòng 2 S4 (mục 38 kiểm kê vòng 1,
- * vẫn PARTIAL: `itemDetails` cần SysItemExtendVO từ DB qua
- * GetItemDetailsList nên chưa có API; lát này chỉ đóng phần enum
- * trong phạm vi lib, không bịa itemDetails).
+ * ClientsData typed — mrqc vòng 2 S4 (enum) + vòng 18 S4
+ * (itemDetails, đóng mục 38 kiểm kê vòng 1).
+ *
+ * itemDetails vòng 18: ClientsDataController MRQC gốc gọi
+ * this.GetItemDetailsList() nhưng bản base
+ * ClientsDataBaseController là stub `return null` nên payload gốc
+ * luôn itemDetails=null. Logic thật của họ nằm ở HIS.BaseAPI
+ * SystemController POST api/system/GetItemDetailsList ->
+ * SysConfigDmnService.GetItemDetailsList(orgId): nhóm Sys_Items
+ * zt='1' {Type=Code, Items=[{Name,Code,zt}]} từ Sys_ItemsDetail
+ * zt='1' + OrganizeId in {'*',orgId}. BFF (lib/baseapi
+ * getItemDetailsList, JWT dịch vụ, org phiên) gọi đúng endpoint
+ * đó; schema dưới đây khóa wire SysItemExtendVO fail-closed và
+ * chuẩn hóa về shape Pascal của GetAsyncClientsDataJson gốc.
  *
  * Gốc: ClientsDataController.GetAsyncClientsDataJson trả
  * `{itemDetails, enums:[{Type, Items:[{Name, Value, Desc}]}]}`
@@ -117,4 +127,139 @@ export function applyTypeLabel(value: unknown): string | null {
 /** Nhãn trạng thái theo ApplyStatus (gồm th=2); lạ/vắng -> null. */
 export function applyStatusLabel(value: unknown): string | null {
   return enumLabel(APPLY_STATUS_ENUM, value);
+}
+
+/**
+ * itemDetails — SysItemExtendVO/SysItemDetailVO (vòng 18 S4).
+ * Wire BaseAPI camelCase {type, items:[{name, code, zt}]}; entity
+ * nguồn SysItemsEntity.Code + SysItemsDetailEntity Name/Code/zt
+ * đều [Required] NOT NULL và service lọc zt='1' cả hai tầng nên
+ * field danh tính không trắng (Code đệm cuối là khóa hệ thống,
+ * giữ nguyên văn — chỉ chặn trắng toàn bộ, không trim). Service
+ * luôn .ToList() nên Data=null/thiếu là lệch spec, không phải
+ * rỗng thật; [] (0 nhóm) và items=[] (nhóm 0 mục) là rỗng thật
+ * giữ nguyên. zt không siết literal '1' (kiểu chứa string?; lọc
+ * zt là việc của itemDetailsItems như framework-ui gốc). Extra
+ * lành tính passthrough, bí mật non-null mọi cấp fail-closed.
+ */
+const itemDetailReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field từ điển bắt buộc không được trắng');
+
+export const SysItemDetailRowSchema = rejectSecretFields(
+  z
+    .object({
+      name: itemDetailReqStr,
+      code: itemDetailReqStr,
+      zt: itemDetailReqStr,
+    })
+    .passthrough(),
+);
+export interface SysItemDetailRow {
+  name: string;
+  code: string;
+  zt: string;
+}
+
+export const SysItemExtendRowsSchema = rejectSecretFields(
+  z.array(
+    z
+      .object({
+        type: itemDetailReqStr,
+        items: z.array(SysItemDetailRowSchema),
+      })
+      .passthrough(),
+  ),
+);
+export interface SysItemExtendRow {
+  type: string;
+  items: SysItemDetailRow[];
+}
+
+/** Nhóm itemDetails shape Pascal của GetAsyncClientsDataJson gốc. */
+export interface ClientsDataItemDetail {
+  Name: string;
+  Code: string;
+  zt: string;
+}
+export interface ClientsDataItemDetailsGroup {
+  Type: string;
+  Items: ClientsDataItemDetail[];
+}
+
+export const ClientsDataItemDetailsSchema = rejectSecretFields(
+  z.array(
+    z
+      .object({
+        Type: itemDetailReqStr,
+        Items: z.array(
+          z
+            .object({
+              Name: itemDetailReqStr,
+              Code: itemDetailReqStr,
+              zt: itemDetailReqStr,
+            })
+            .passthrough(),
+        ),
+      })
+      .passthrough(),
+  ),
+);
+
+/** Wire BaseAPI camelCase -> shape Pascal payload ClientsData gốc. */
+export function toClientsDataItemDetails(
+  rows: readonly SysItemExtendRow[],
+): ClientsDataItemDetailsGroup[] {
+  return rows.map((row) => ({
+    Type: row.type,
+    Items: row.items.map((item) => ({ Name: item.name, Code: item.code, zt: item.zt })),
+  }));
+}
+
+/**
+ * Payload đầy đủ GetAsyncClientsDataJson {itemDetails, enums} —
+ * BFF trả và UI kiểm fail-closed trước khi hiện; thiếu một phần,
+ * itemDetails=null (stub gốc) hay enums rỗng đều là lệch spec,
+ * không hiện thành danh mục rỗng giả.
+ */
+export const ClientsDataPayloadSchema = rejectSecretFields(
+  z
+    .object({
+      itemDetails: ClientsDataItemDetailsSchema,
+      enums: ClientsDataEnumsSchema,
+    })
+    .passthrough(),
+);
+export interface ClientsDataPayload {
+  itemDetails: ClientsDataItemDetailsGroup[];
+  enums: ClientsDataEnumGroup[];
+}
+
+/**
+ * $.itemDetails.getItems(type) gốc (framework-ui): chỉ trả mục khi
+ * đúng 1 nhóm khớp Type (0 hoặc trùng Type -> []), mặc định lọc
+ * zt==='1', includeInvalid=true giữ cả mục đã tắt.
+ */
+export function itemDetailsItems(
+  groups: readonly ClientsDataItemDetailsGroup[],
+  type: string,
+  includeInvalid = false,
+): ClientsDataItemDetail[] {
+  const matched = groups.filter((g) => g.Type === type);
+  if (matched.length !== 1) return [];
+  const items = matched[0].Items;
+  return includeInvalid ? [...items] : items.filter((i) => i.zt === '1');
+}
+
+/**
+ * $.itemDetails.getNameByCode(type, code) gốc (kể cả mục đã tắt);
+ * vắng/trùng Type -> null typed như enumLabel, không gán nhãn giả
+ * (gốc trả '' — UI hiện '—' qua fmt như giá trị vắng khác).
+ */
+export function itemDetailNameByCode(
+  groups: readonly ClientsDataItemDetailsGroup[],
+  type: string,
+  code: string,
+): string | null {
+  return itemDetailsItems(groups, type, true).find((i) => i.Code === code)?.Name ?? null;
 }

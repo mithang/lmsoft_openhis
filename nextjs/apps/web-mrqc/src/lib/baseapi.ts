@@ -23,6 +23,7 @@ import {
   normalizedIdentityText,
   normalizedUserOrganizeId,
 } from './user-token';
+import { SysItemExtendRowsSchema, type SysItemExtendRow } from './clients-data';
 import { normalizeMenuNode, type MenuNode } from './menu';
 import { hasNonNullSecretField, rejectSecretFields } from './secret-guard';
 import { stripPayload } from './strip-payload';
@@ -720,4 +721,41 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
 /** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, schema typed AuthAppVO dot-2356. */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
   return stripPayload(await postParsed('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRegAppRowsSchema, await svcAuth(operator)));
+}
+
+/**
+ * itemDetails của ClientsData (mục 38, vòng 18 S4) — BaseAPI
+ * POST api/system/GetItemDetailsList đã có sẵn (SystemController
+ * -> SysConfigDmnService.GetItemDetailsList: Sys_Items zt='1'
+ * thành nhóm {Type, Items=[{Name,Code,zt}]}, mục zt='1' +
+ * OrganizeId in {'*',orgId}); đây là logic thật thay stub
+ * GetItemDetailsList() return null của ClientsDataBaseController
+ * mà MRQC Web gốc kế thừa. JWT dịch vụ dot-160 như GetRegAppList
+ * cùng controller (không AllowAnonymous). Từ điển phải theo cơ sở
+ * của phiên: org chuẩn hóa từ topOrganizeId/organizeId, vắng/
+ * trắng/bẩn -> throw tường minh, KHÔNG fallback org demo của
+ * svcOrganizeId (mẫu web-or fetchItemDetailsGroups). Envelope
+ * không field Data (Request<string>, vendor chỉ đọc OrganizeId;
+ * OrganizeId trắng upstream trả FAIL). Schema typed
+ * SysItemExtendRowsSchema (lib/clients-data) fail-closed: dòng
+ * thiếu/trắng/sai kiểu/bí mật ném BAD_SCHEMA thay vì danh mục
+ * thiếu/rỗng giả; [] và items=[] rỗng thật giữ nguyên.
+ */
+export async function getItemDetailsList(
+  operator?: SvcOperatorContext | null,
+): Promise<SysItemExtendRow[]> {
+  let organizeId: string | null = null;
+  for (const candidate of [operator?.topOrganizeId, operator?.organizeId]) {
+    organizeId = normalizedIdentityText(candidate);
+    if (organizeId) break;
+  }
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  return stripPayload(
+    await postParsed(
+      '/api/system/GetItemDetailsList',
+      { AppId: 'His.NextJS', OrganizeId: organizeId, Timestamp: formatDotNetTimestamp() },
+      SysItemExtendRowsSchema,
+      await svcAuth({ topOrganizeId: organizeId }),
+    ),
+  );
 }
