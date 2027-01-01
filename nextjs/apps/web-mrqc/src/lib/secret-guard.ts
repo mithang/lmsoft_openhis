@@ -280,6 +280,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r46 s4: residual vòng 45 — khóa riêng bech32 trần
+ * (Nostr nsec/ncryptsec NIP-49, age hậu lượng tử
+ * AGE-SECRET-KEY-PQ-1, khóa ký Cardano CIP-5 *_sk/*_xsk) nay
+ * fail-closed theo hrp bí mật + checksum bech32 + đúng độ
+ * dài/cấu trúc payload trong strip-payload.ts; khóa công khai
+ * cùng hệ npub/note/addr/stake/*_vk/*_xvk/age1, checksum sai,
+ * sai độ dài, payload toàn 0/một byte lặp, GetAppToken Token
+ * JWT, lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
