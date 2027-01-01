@@ -128,12 +128,12 @@ export function StaffByDuty() {
       </form>
       {/* MRQC r41 S3: khối lỗi luôn mounted (sr-only khi trống) để
           vùng sống role="alert" hiện diện trước khi có chữ; nút
-          Thử lại nằm ngoài vùng sống, chỉ hiện khi có lỗi. */}
+          Thử lại nằm ngoài vùng sống, chỉ hiện khi có lỗi. MRQC r53 S3: nút Thử lại khi bận đổi chữ hiện + tên truy cập sang "Đang xử lý…" như nút gửi (Label-in-Name), vẫn mounted/focus được. */}
       <div className={error ? 'mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{error ? `${error} Danh sách trống ở đây không có nghĩa là không có nhân viên nào.` : ''}</span>
         {error ? (
-          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách nhân viên" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
-            onClick={() => { if (!loading) void load(requestedFor ?? { dutyCode, keyword }); }}>Thử lại</button>
+          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách nhân viên' : 'Thử lại tải danh sách nhân viên'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loading) void load(requestedFor ?? { dutyCode, keyword }); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
       {/* MRQC r41 S3: dòng đếm role="status" luôn mounted (sr-only
