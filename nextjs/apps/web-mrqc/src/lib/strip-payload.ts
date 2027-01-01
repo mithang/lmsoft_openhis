@@ -656,6 +656,519 @@ function loosePairsHaveSecret(pairs: LooseJsonParse['pairs']): boolean {
 }
 
 /**
+ * mrqc r21 s4: container cấu trúc phi-JSON — XML/HTML (phần tử/
+ * thuộc tính credential, cặp name-value/content của input/meta,
+ * query trong href, comment/CDATA), khối YAML/TOML/INI/env/header
+ * nhiều dòng, query/form/cookie nhiều cặp, PHP serialize, JWT và
+ * PEM khóa riêng từng qua guard/strip nguyên văn vì chỉ JSON được
+ * quét theo khóa. Scanner dưới đây chỉ nhận cấu trúc rõ ràng:
+ * một dòng văn xuôi/nhật ký dạng khóa=giá trị đơn lẻ vẫn theo hợp
+ * đồng redact nhật ký vòng 6, chữ credential trong văn xuôi HTML
+ * (token=null, nhãn for=password, type=password rỗng, thuộc tính
+ * data-token-count/cookie-consent/password-strength) không chặn
+ * oan HTML toàn văn thật. Giá trị null/rỗng/[]/{} /đã redact là
+ * lành tính; []/0/null/false của field nghiệp vụ giữ nguyên.
+ * Strip thay đúng span giá trị bí mật bằng null, phần còn lại của
+ * tài liệu giữ nguyên văn.
+ */
+type AltTextState = 'rot13' | 'reversed' | 'both' | null;
+
+interface StructuredSecretSpan {
+  start: number;
+  end: number;
+  replacement: string;
+}
+
+const STRUCTURED_BENIGN_SUFFIXES = new Set([
+  'count', 'total', 'consent', 'strength', 'label', 'name', 'type',
+  'placeholder', 'hint', 'policy', 'length', 'required', 'visible',
+  'icon', 'status', 'state', 'expired', 'expiry', 'expires',
+  'valid', 'invalid', 'enabled', 'disabled', 'mode', 'format',
+  'algorithm', 'alg', 'typ', 'field', 'input', 'box', 'form',
+]);
+const STRUCTURED_EXACT_CREDENTIALS = new Set([
+  'csrf', 'xsrf', 'otp', 'totp', 'mfa', 'pin', 'salt', 'nonce',
+  'matkhau',
+]);
+
+function structuredNameSegments(name: string): string[] {
+  return decodeHtmlEntities(name)
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .split(/[^A-Za-z0-9]+/)
+    .map((segment) => foldSecretKey(segment))
+    .filter((segment) => segment !== '');
+}
+
+function isStructuredCredentialName(name: string): boolean {
+  const trimmed = name.trim();
+  if (/^aria-/i.test(trimmed)) return false;
+  const segments = structuredNameSegments(trimmed);
+  if (segments.length === 0) return false;
+  const joined = segments.join('');
+  if (STRUCTURED_EXACT_CREDENTIALS.has(joined)) return true;
+  if (joined.includes('matkhau')) return true;
+  if (
+    segments.length > 1 &&
+    STRUCTURED_BENIGN_SUFFIXES.has(segments[segments.length - 1])
+  ) {
+    return false;
+  }
+  // Chỉ nhận diện credential ở dạng plain (fold leet/homoglyph,
+  // entity/percent/escape trong tên): biến thể rot13/đảo ngược của
+  // khóa là cách đọc thay thế của cả chuỗi, xét ở lớp mã hóa —
+  // nhận cả ở đây sẽ biến dạng TOML/YAML lành tính khi strip xét
+  // ứng viên rot13 rồi mã hóa ngược giá trị null thành ahyy.
+  let decoded = decodeHtmlEntities(trimmed);
+  if (/%[0-9A-Fa-f]{2}/.test(decoded)) {
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      // Percent không hợp lệ: xét nguyên văn.
+    }
+  }
+  if (/\\(u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})/.test(decoded)) {
+    decoded = decodeEscapes(decoded);
+  }
+  const folded = foldSecretKey(decoded);
+  return SECRET_KEY_PARTS.some((part) => folded.includes(part));
+}
+
+function structuredValueNullish(raw: string, altState: AltTextState): boolean {
+  let value = decodeHtmlEntities(raw).trim();
+  if (
+    value.length >= 2 &&
+    ((value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'")))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  const lower = value.toLowerCase();
+  if (
+    ['', 'null', 'undefined', 'none', 'nil', '~', '[]', '{}', '***',
+      '[redacted]', '<redacted>'].includes(lower)
+  ) {
+    return true;
+  }
+  if (altState === null) return false;
+  const altLiteral = (word: string): string =>
+    altState === 'rot13'
+      ? rot13Text(word)
+      : altState === 'reversed'
+        ? [...word].reverse().join('')
+        : [...rot13Text(word)].reverse().join('');
+  return ['null', 'undefined', 'none', 'nil'].some(
+    (word) => lower === altLiteral(word),
+  );
+}
+
+/** Khối mapping nhiều dòng YAML/TOML/INI/env/header. */
+function mappingBlockSpans(
+  text: string,
+  baseOffset: number,
+  allowSingle: boolean,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  const lines = text.split('\n');
+  const nonEmpty = lines.filter((line) => line.trim() !== '');
+  if (nonEmpty.length < (allowSingle ? 1 : 2)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  let mappingLines = 0;
+  let offset = baseOffset;
+  for (const line of lines) {
+    const lineStart = offset;
+    offset += line.length + 1;
+    const trimmed = line.trim();
+    if (trimmed === '') continue;
+    if (
+      trimmed.startsWith('#') ||
+      trimmed.startsWith(';') ||
+      trimmed === '---' ||
+      trimmed === '...' ||
+      /^\[[^\]]+\]$/.test(trimmed)
+    ) {
+      continue;
+    }
+    const match =
+      /^(\s*(?:-\s+)?)(["']?)([\p{L}\p{N}_.\-/ ]+?)\2\s*([:=])\s*(.*)$/u.exec(line);
+    if (!match) {
+      // Dòng tiếp nối thụt lề của YAML hoặc mục danh sách scalar.
+      if (/^\s+\S/.test(line) || /^-\s+\S/.test(trimmed)) continue;
+      return [];
+    }
+    mappingLines += 1;
+    const key = match[3].trim();
+    const rawValue = match[5];
+    if (rawValue.trim() === '' || !isStructuredCredentialName(key)) continue;
+    const valueStartInLine = line.length - rawValue.length;
+    const quoted = /^(\s*)(["'])([\s\S]*?)\2\s*(?:#.*)?$/.exec(rawValue);
+    let value = rawValue;
+    let spanStart = lineStart + valueStartInLine;
+    let spanEnd = lineStart + line.length;
+    if (quoted) {
+      value = quoted[3];
+      spanStart += quoted[1].length + 1;
+      spanEnd = spanStart + value.length;
+    } else {
+      const commentAt = rawValue.search(/\s+#/);
+      const core = (commentAt === -1 ? rawValue : rawValue.slice(0, commentAt));
+      value = core.trim();
+      spanStart += core.length - core.trimStart().length;
+      spanEnd = spanStart + value.length;
+    }
+    if (!structuredValueNullish(value, altState)) {
+      spans.push({ start: spanStart, end: spanEnd, replacement: 'null' });
+    }
+  }
+  return mappingLines > 0 ? spans : [];
+}
+
+/** Danh sách cặp query/form/cookie toàn chuỗi (hoặc đoạn query). */
+function pairListSpans(
+  text: string,
+  baseOffset: number,
+  allowSingle: boolean,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  const trimmed = text.trim();
+  if (trimmed === '' || /[\s<>"']/.test(trimmed.replace(/;\s+/g, ';'))) return [];
+  const bodyStart = baseOffset + (text.length - text.trimStart().length);
+  const parts: Array<{ part: string; start: number }> = [];
+  let cursor = 0;
+  for (const part of trimmed.split(/[;&]/)) {
+    parts.push({ part, start: bodyStart + cursor });
+    cursor += part.length + 1;
+  }
+  if (parts.length < (allowSingle ? 1 : 2)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  for (const { part, start } of parts) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) return [];
+    let key = part.slice(0, eq);
+    try {
+      key = decodeURIComponent(key.replace(/\+/g, ' '));
+    } catch {
+      // Khóa không phải percent-encoding hợp lệ: xét nguyên văn.
+    }
+    const rawValue = part.slice(eq + 1);
+    let value = rawValue;
+    try {
+      value = decodeURIComponent(rawValue.replace(/\+/g, ' '));
+    } catch {
+      // Giá trị nguyên văn.
+    }
+    if (
+      isStructuredCredentialName(key) &&
+      !structuredValueNullish(value, altState)
+    ) {
+      spans.push({
+        start: start + eq + 1,
+        end: start + part.length,
+        replacement: 'null',
+      });
+    }
+  }
+  return spans;
+}
+
+/** Query/fragment của URL toàn chuỗi hoặc giá trị thuộc tính href. */
+function urlQuerySpans(
+  text: string,
+  baseOffset: number,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  const trimmed = text.trim();
+  if (trimmed === '' || /\s/.test(trimmed)) return [];
+  if (!/[?#]/.test(trimmed) || !trimmed.includes('=')) return [];
+  if (
+    !trimmed.includes('://') &&
+    !trimmed.startsWith('/') &&
+    !trimmed.startsWith('?') &&
+    !trimmed.startsWith('#') &&
+    !/^[a-z][a-z0-9+.-]*:/i.test(trimmed)
+  ) {
+    return [];
+  }
+  const spans: StructuredSecretSpan[] = [];
+  const trimOffset = text.length - text.trimStart().length;
+  for (const marker of ['?', '#']) {
+    let at = trimmed.indexOf(marker);
+    while (at !== -1) {
+      const rest = trimmed.slice(at + 1);
+      const end = rest.search(/[?#]/);
+      const query = end === -1 ? rest : rest.slice(0, end);
+      spans.push(
+        ...pairListSpans(query, baseOffset + trimOffset + at + 1, true, altState),
+      );
+      at = trimmed.indexOf(marker, at + 1);
+    }
+  }
+  return spans;
+}
+
+function phpSerializeSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  const spans: StructuredSecretSpan[] = [];
+  const pattern =
+    /s:\d+:"([^"]*)";(s:\d+:"([^"]*)";|[ibd]:[^;{}]*;|N;)/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    if (!isStructuredCredentialName(match[1])) continue;
+    const value = match[2] === 'N;' ? 'null' : (match[3] ?? match[2]);
+    if (structuredValueNullish(value, altState)) continue;
+    const valueStart = match.index + match[0].length - match[2].length;
+    spans.push({
+      start: valueStart,
+      end: match.index + match[0].length,
+      replacement: 's:4:"null";',
+    });
+  }
+  return spans;
+}
+
+function jwtAndPemSpans(text: string): StructuredSecretSpan[] {
+  const spans: StructuredSecretSpan[] = [];
+  const pem =
+    /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g;
+  let match: RegExpExecArray | null;
+  while ((match = pem.exec(text)) !== null) {
+    spans.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      replacement: 'null',
+    });
+  }
+  const jwt = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g;
+  while ((match = jwt.exec(text)) !== null) {
+    const [header, payload] = match[0].split('.');
+    const decodeJson = (segment: string): unknown => {
+      try {
+        const normalized = segment.replace(/-/g, '+').replace(/_/g, '/');
+        const binary = atob(
+          normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='),
+        );
+        return JSON.parse(
+          bytesToUtf8(Uint8Array.from(binary, (ch) => ch.charCodeAt(0))) ?? '',
+        ) as unknown;
+      } catch {
+        return null;
+      }
+    };
+    const headerJson = decodeJson(header) as { alg?: unknown } | null;
+    const payloadJson = decodeJson(payload);
+    if (
+      headerJson !== null &&
+      typeof headerJson === 'object' &&
+      typeof headerJson.alg === 'string' &&
+      payloadJson !== null &&
+      typeof payloadJson === 'object'
+    ) {
+      spans.push({
+        start: match.index,
+        end: match.index + match[0].length,
+        replacement: 'null',
+      });
+    }
+  }
+  return spans;
+}
+
+interface TagAttribute {
+  name: string;
+  value: string;
+  valueStart: number;
+  valueEnd: number;
+}
+
+/** Quét thẻ XML/HTML: phần tử/thuộc tính/cặp name-value/query href. */
+function tagSpans(
+  text: string,
+  baseOffset: number,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  const spans: StructuredSecretSpan[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const lt = text.indexOf('<', i);
+    if (lt === -1) break;
+    if (text.startsWith('<!--', lt)) {
+      const close = text.indexOf('-->', lt + 4);
+      const innerEnd = close === -1 ? text.length : close;
+      const inner = text.slice(lt + 4, innerEnd);
+      spans.push(
+        ...mappingBlockSpans(inner, baseOffset + lt + 4, true, altState),
+        ...pairListSpans(inner, baseOffset + lt + 4, true, altState),
+      );
+      i = close === -1 ? text.length : close + 3;
+      continue;
+    }
+    if (text.startsWith('<![CDATA[', lt)) {
+      const close = text.indexOf(']]>', lt + 9);
+      const innerEnd = close === -1 ? text.length : close;
+      const inner = text.slice(lt + 9, innerEnd);
+      spans.push(
+        ...mappingBlockSpans(inner, baseOffset + lt + 9, true, altState),
+        ...pairListSpans(inner, baseOffset + lt + 9, true, altState),
+        ...tagSpans(inner, baseOffset + lt + 9, altState),
+      );
+      i = close === -1 ? text.length : close + 3;
+      continue;
+    }
+    const nameMatch = /^<([A-Za-z][\w:.-]*)/.exec(text.slice(lt, lt + 128));
+    if (!nameMatch) {
+      i = lt + 1;
+      continue;
+    }
+    const tagName = nameMatch[1];
+    let pos = lt + 1 + tagName.length;
+    const attributes: TagAttribute[] = [];
+    let selfClosing = false;
+    let tagEnd = -1;
+    while (pos < text.length) {
+      while (pos < text.length && /\s/.test(text[pos])) pos += 1;
+      if (text[pos] === '>') {
+        tagEnd = pos + 1;
+        break;
+      }
+      if (text[pos] === '/' && text[pos + 1] === '>') {
+        selfClosing = true;
+        tagEnd = pos + 2;
+        break;
+      }
+      const attrMatch = /^[^\s=/>]+/.exec(text.slice(pos, pos + 1024));
+      if (!attrMatch) {
+        pos += 1;
+        continue;
+      }
+      const attrName = attrMatch[0];
+      pos += attrName.length;
+      while (pos < text.length && /\s/.test(text[pos])) pos += 1;
+      let value = '';
+      let valueStart = pos;
+      let valueEnd = pos;
+      if (text[pos] === '=') {
+        pos += 1;
+        while (pos < text.length && /\s/.test(text[pos])) pos += 1;
+        const quote = text[pos];
+        if (quote === '"' || quote === "'") {
+          valueStart = pos + 1;
+          const closeQuote = text.indexOf(quote, valueStart);
+          valueEnd = closeQuote === -1 ? text.length : closeQuote;
+          value = text.slice(valueStart, valueEnd);
+          pos = closeQuote === -1 ? text.length : closeQuote + 1;
+        } else {
+          valueStart = pos;
+          while (pos < text.length && !/[\s>]/.test(text[pos])) pos += 1;
+          valueEnd = pos;
+          value = text.slice(valueStart, valueEnd);
+        }
+      }
+      attributes.push({
+        name: attrName,
+        value,
+        valueStart: baseOffset + valueStart,
+        valueEnd: baseOffset + valueEnd,
+      });
+    }
+    if (tagEnd === -1) break;
+    for (const attr of attributes) {
+      if (
+        isStructuredCredentialName(attr.name) &&
+        !structuredValueNullish(attr.value, altState)
+      ) {
+        spans.push({
+          start: attr.valueStart,
+          end: attr.valueEnd,
+          replacement: 'null',
+        });
+      }
+      spans.push(...urlQuerySpans(attr.value, attr.valueStart, altState));
+    }
+    const nameAttr = attributes.find((attr) =>
+      ['name', 'id'].includes(attr.name.toLowerCase()),
+    );
+    if (nameAttr && isStructuredCredentialName(nameAttr.value)) {
+      for (const sibling of attributes) {
+        if (
+          ['value', 'content'].includes(sibling.name.toLowerCase()) &&
+          !structuredValueNullish(sibling.value, altState)
+        ) {
+          spans.push({
+            start: sibling.valueStart,
+            end: sibling.valueEnd,
+            replacement: 'null',
+          });
+        }
+      }
+    }
+    if (!selfClosing && isStructuredCredentialName(tagName)) {
+      const escapedTag = tagName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const closePattern = new RegExp(`</${escapedTag}\\s*>`, 'i');
+      const rest = text.slice(tagEnd);
+      const closeMatch = closePattern.exec(rest);
+      if (closeMatch) {
+        const inner = rest.slice(0, closeMatch.index);
+        const textContent = inner
+          .replace(/<!--[\s\S]*?-->/g, '')
+          .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+          .replace(/<[^>]*>/g, '');
+        if (!structuredValueNullish(textContent, altState)) {
+          spans.push({
+            start: baseOffset + tagEnd,
+            end: baseOffset + tagEnd + inner.length,
+            replacement: 'null',
+          });
+        }
+      }
+    }
+    i = tagEnd;
+  }
+  return spans;
+}
+
+function structuredSecretSpans(
+  text: string,
+  altState: AltTextState = null,
+): StructuredSecretSpan[] {
+  if (text.length > 4_000_000) return [];
+  const spans = [
+    ...jwtAndPemSpans(text),
+    ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
+    ...mappingBlockSpans(text, 0, false, altState),
+    ...pairListSpans(text, 0, false, altState),
+    ...urlQuerySpans(text, 0, altState),
+    ...(text.includes('s:') ? phpSerializeSpans(text, altState) : []),
+  ];
+  spans.sort((a, b) => a.start - b.start || b.end - a.end);
+  const kept: StructuredSecretSpan[] = [];
+  let coveredUntil = -1;
+  for (const span of spans) {
+    if (span.start < coveredUntil) continue;
+    kept.push(span);
+    coveredUntil = span.end;
+  }
+  return kept;
+}
+
+function hasStructuredSecret(
+  text: string,
+  altState: AltTextState = null,
+): boolean {
+  return structuredSecretSpans(text, altState).length > 0;
+}
+
+function stripStructuredText(text: string): string {
+  const spans = structuredSecretSpans(text);
+  let out = text;
+  for (const span of [...spans].reverse()) {
+    out = out.slice(0, span.start) + span.replacement + out.slice(span.end);
+  }
+  return out;
+}
+
+/**
  * mrqc r11 s4: lớp mã hóa chuỗi ngoài JSON gốc — URL-encode, HTML
  * entity, base64/base64url, hex, escape \uXXXX — từng không parse
  * được ở gốc nên guard coi như text thường, strip giữ nguyên văn
@@ -1285,10 +1798,38 @@ function xorMultiDecodings(units: ArrayLike<number>): XorMultiDecoding[] {
     ['{', '[', ' ', '\t', '\n', '\r'].map((ch) => units[0] ^ ch.charCodeAt(0)),
   );
   for (let keyLength = 2; keyLength <= 16; keyLength += 1) {
+    // mrqc r21 s4: điều kiện nhất quán residue tương đương tìm
+    // chuỗi diff của mẫu trong chuỗi diff của dữ liệu — dùng
+    // indexOf gốc thay vòng lặp mọi offset×mẫu×độ dài khóa, vốn
+    // làm HTML toàn văn ~13KB mất vài giây ở mỗi cửa guard/strip
+    // dù không phải XOR. Điều kiện chấp nhận phía dưới giữ nguyên.
+    let diffText = '';
+    for (let i = 0; i + keyLength < units.length; i += 8192) {
+      const chunk: number[] = [];
+      const end = Math.min(i + 8192, units.length - keyLength);
+      for (let j = i; j < end; j += 1) chunk.push(units[j] ^ units[j + keyLength]);
+      diffText += String.fromCharCode(...chunk);
+    }
     for (const pattern of XOR_MULTI_PATTERNS) {
       if (pattern.length < keyLength) continue;
       const patternCodes = [...pattern].map((ch) => ch.charCodeAt(0));
-      for (let offset = 0; offset + pattern.length <= units.length; offset += 1) {
+      const diffPattern = patternCodes
+        .slice(0, pattern.length - keyLength)
+        .map((code, i) => String.fromCharCode(code ^ patternCodes[i + keyLength]))
+        .join('');
+      const offsets: number[] = [];
+      if (diffPattern === '') {
+        for (let offset = 0; offset + pattern.length <= units.length; offset += 1) {
+          offsets.push(offset);
+        }
+      } else {
+        let at = diffText.indexOf(diffPattern);
+        while (at !== -1) {
+          if (at + pattern.length <= units.length) offsets.push(at);
+          at = diffText.indexOf(diffPattern, at + 1);
+        }
+      }
+      for (const offset of offsets) {
         // Ký tự mở JSON suy ra khóa residue 0: lọc sớm hầu hết vị trí.
         const openerIndex = (keyLength - (offset % keyLength)) % keyLength;
         if (openerIndex < pattern.length) {
@@ -1322,25 +1863,33 @@ function xorMultiDecodings(units: ArrayLike<number>): XorMultiDecoding[] {
         const keyId = key.join(',');
         if (seenKeys.has(keyId)) continue;
         seenKeys.add(keyId);
+        // mrqc r21 s4: kiểm ký tự đóng/điều khiển trực tiếp trên
+        // đơn vị gốc trước khi dựng bản giải — dựng plain O(n) cho
+        // mọi offset ứng viên làm HTML toàn văn ~13KB mất vài giây
+        // (O(n²)) dù không phải XOR. Điều kiện chấp nhận giữ nguyên.
+        let lastIndex = units.length - 1;
+        while (lastIndex > 0) {
+          const unit = units[lastIndex] ^ key[lastIndex % keyLength];
+          if (unit !== 0x20 && unit !== 0x09 && unit !== 0x0a && unit !== 0x0d) {
+            break;
+          }
+          lastIndex -= 1;
+        }
+        const last = units[lastIndex] ^ key[lastIndex % keyLength];
+        if (last !== 0x7d && last !== 0x5d) continue;
+        let hasControl = false;
+        for (let i = 0; i < units.length; i += 1) {
+          const unit = units[i] ^ key[i % keyLength];
+          if (unit < 0x20 && unit !== 0x09 && unit !== 0x0a && unit !== 0x0d) {
+            hasControl = true;
+            break;
+          }
+        }
+        if (hasControl) continue;
         const plain = Array.from(
           { length: units.length },
           (_, i) => units[i] ^ key[i % keyLength],
         );
-        // Ký tự đóng JSON + không ký tự điều khiển (ngoài tab/
-        // xuống dòng) trong bản giải.
-        let lastIndex = plain.length - 1;
-        while (
-          lastIndex > 0 &&
-          (plain[lastIndex] === 0x20 || plain[lastIndex] === 0x09 ||
-            plain[lastIndex] === 0x0a || plain[lastIndex] === 0x0d)
-        ) {
-          lastIndex -= 1;
-        }
-        const last = plain[lastIndex];
-        if (last !== 0x7d && last !== 0x5d) continue;
-        if (plain.some((unit) => unit < 0x20 && unit !== 0x09 && unit !== 0x0a && unit !== 0x0d)) {
-          continue;
-        }
         let text = '';
         for (let i = 0; i < plain.length; i += 8192) {
           text += String.fromCharCode(...plain.slice(i, i + 8192));
@@ -1366,6 +1915,11 @@ function xorMultiDecodings(units: ArrayLike<number>): XorMultiDecoding[] {
 function hasEncodedLayer(text: string): boolean {
   const compact = text.trim().replace(/\s+/g, '');
   if (compact.startsWith('<~')) return true;
+  // mrqc r21 s4: data-URI và hex phân cách là lớp mã hóa nữa.
+  if (/^data:[^,]*,/i.test(compact)) return true;
+  if (/^(?:0x)?[0-9A-Fa-f]{2}(?:[:,-](?:0x)?[0-9A-Fa-f]{2}){7,}$/.test(compact)) {
+    return true;
+  }
   if (
     compact.length >= 12 &&
     compact.length % 4 !== 1 &&
@@ -1406,7 +1960,10 @@ function decodeByteCandidates(bytes: Uint8Array, depth = 0): ByteDecoding[] {
   const out: ByteDecoding[] = [];
   const acceptable = (text: string) =>
     looksLikeJsonContainerOrString(text) ||
-    embeddedJsonSegments(text).segments.length > 0;
+    embeddedJsonSegments(text).segments.length > 0 ||
+    // mrqc r21 s4: byte giải ra XML/YAML/query chứa bí mật cũng là
+    // ứng viên (base64/gzip của container phi-JSON từng không giải).
+    hasStructuredSecret(text);
   const pushText = (inner: Uint8Array, encodeInner: (b: Uint8Array) => Uint8Array) => {
     let utf16Found = false;
     for (const littleEndian of [true, false]) {
@@ -1443,7 +2000,8 @@ function decodeByteCandidates(bytes: Uint8Array, depth = 0): ByteDecoding[] {
         if (
           !candidate.undecodable &&
           !looksLikeJsonContainerOrString(candidate.decoded) &&
-          embeddedJsonSegments(candidate.decoded).segments.length === 0
+          embeddedJsonSegments(candidate.decoded).segments.length === 0 &&
+          !hasStructuredSecret(candidate.decoded)
         ) {
           continue;
         }
@@ -1715,21 +2273,33 @@ function decodeCandidates(value: string, depth = 0): DecodedCandidate[] {
   // NUL kiểu UTF-16 đọc như UTF-8 ({\0"token"\0...}).
   if (/(^|[^=])=[0-9A-Fa-f]{2}/.test(value)) {
     const bytes: number[] = [];
+    // mrqc r21 s4: cache byte UTF-8 theo ký tự — TextEncoder cho
+    // từng ký tự của HTML toàn văn (flag=false cũng khớp =fa) rất
+    // chậm dù cuối cùng không phải quoted-printable thật.
+    const charBytes = new Map<string, Uint8Array>();
     for (let i = 0; i < value.length; i += 1) {
       if (value[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(value.slice(i + 1, i + 3))) {
         bytes.push(Number.parseInt(value.slice(i + 1, i + 3), 16));
         i += 2;
       } else if (value[i] === '=' && (value[i + 1] === '\n' || value[i + 1] === '\r')) {
         while (value[i + 1] === '\n' || value[i + 1] === '\r') i += 1;
+      } else if (value.charCodeAt(i) < 128) {
+        bytes.push(value.charCodeAt(i));
       } else {
-        for (const byte of new TextEncoder().encode(value[i])) bytes.push(byte);
+        let encoded = charBytes.get(value[i]);
+        if (!encoded) {
+          encoded = new TextEncoder().encode(value[i]);
+          charBytes.set(value[i], encoded);
+        }
+        for (const byte of encoded) bytes.push(byte);
       }
     }
     const decoded = bytesToUtf8(Uint8Array.from(bytes));
     if (
       decoded !== null &&
       (looksLikeJsonContainerOrString(decoded) ||
-        embeddedJsonSegments(decoded).segments.length > 0)
+        embeddedJsonSegments(decoded).segments.length > 0 ||
+        hasStructuredSecret(decoded))
     ) {
       out.push({
         decoded,
@@ -1752,11 +2322,20 @@ function decodeCandidates(value: string, depth = 0): DecodedCandidate[] {
   // giải mở đầu như JSON; vòng ping-pong rot13/đảo ngược chặn bằng
   // tập chuỗi tổ tiên ở guard/strip, không đệ quy vô hạn.
   const rot13Decoded = rot13Text(value);
-  if (rot13Decoded !== value && looksLikeJsonContainerOrString(rot13Decoded)) {
+  if (
+    rot13Decoded !== value &&
+    (looksLikeJsonContainerOrString(rot13Decoded) ||
+      // mrqc r21 s4: rot13/đảo ngược của YAML/XML/query bí mật.
+      hasStructuredSecret(rot13Decoded))
+  ) {
     out.push({ decoded: rot13Decoded, encode: (s) => rot13Text(s), sameLayer: 'rot13' });
   }
   const reversedDecoded = [...value].reverse().join('');
-  if (reversedDecoded !== value && looksLikeJsonContainerOrString(reversedDecoded)) {
+  if (
+    reversedDecoded !== value &&
+    (looksLikeJsonContainerOrString(reversedDecoded) ||
+      hasStructuredSecret(reversedDecoded))
+  ) {
     out.push({
       decoded: reversedDecoded,
       encode: (s) => [...s].reverse().join(''),
@@ -1914,6 +2493,168 @@ function decodeCandidates(value: string, depth = 0): DecodedCandidate[] {
             String.fromCharCode(s.charCodeAt(i) ^ key[i % key.length]),
           ).join(''),
       });
+    }
+  }
+  // mrqc r21 s4: data-URI toàn chuỗi bọc JSON/XML/YAML (base64
+  // hoặc percent/plain) từng không giải được vì dấu :;, ngoài bảng
+  // base64. Ảnh data:image lành tính giải ra byte không phải
+  // JSON/container bí mật nên không thành ứng viên, giữ nguyên văn.
+  const dataUri = /^data:([^,]*),([\s\S]*)$/i.exec(value.trim());
+  if (dataUri) {
+    const prefix = `data:${dataUri[1]},`;
+    const params = dataUri[1].split(';').map((part) => part.trim().toLowerCase());
+    if (params.includes('base64')) {
+      const body = dataUri[2].replace(/\s+/g, '');
+      if (
+        body.length >= 12 &&
+        body.length % 4 !== 1 &&
+        /^[A-Za-z0-9+/=_-]+$/.test(body)
+      ) {
+        try {
+          const normalized = body.replace(/-/g, '+').replace(/_/g, '/');
+          const binary = atob(
+            normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='),
+          );
+          const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+          pushByteCandidates(bytes, (b) => `${prefix}${bytesToBase64(b, false, true)}`);
+        } catch {
+          // Không phải base64 hợp lệ: text thường.
+        }
+      }
+    } else {
+      let decoded = dataUri[2];
+      try {
+        decoded = decodeURIComponent(dataUri[2]);
+      } catch {
+        // Percent không hợp lệ: xét bản plain.
+      }
+      if (decoded !== value.trim()) {
+        out.push({
+          decoded,
+          encode: (s) => `${prefix}${encodeURIComponent(s)}`,
+        });
+      }
+    }
+  }
+  // mrqc r21 s4: hex phân cách (:,-,0x,) và base58 của JSON/
+  // container bí mật. Địa chỉ MAC/ngày tháng/mã lành tính giải ra
+  // byte không phải JSON nên giữ nguyên văn.
+  const trimmed = value.trim();
+  const delimitedHexMatch =
+    /^(0x)?[0-9A-Fa-f]{2}([:,-])(?:0x)?[0-9A-Fa-f]{2}(?:\2(?:0x)?[0-9A-Fa-f]{2}){6,}$/.exec(
+      trimmed,
+    );
+  if (delimitedHexMatch) {
+    const sep = delimitedHexMatch[2];
+    const prefix = delimitedHexMatch[1] ?? '';
+    const upper = /[A-F]/.test(trimmed) && !/[a-f]/.test(trimmed.replace(/0x/g, ''));
+    const bytes = Uint8Array.from(
+      trimmed.split(sep).map((part) => Number.parseInt(part.replace(/^0x/i, ''), 16)),
+    );
+    pushByteCandidates(bytes, (b) =>
+      [...b]
+        .map((byte) => {
+          const hex = byte.toString(16).padStart(2, '0');
+          return `${prefix}${upper ? hex.toUpperCase() : hex}`;
+        })
+        .join(sep),
+    );
+  }
+  if (
+    compact.length >= 16 &&
+    compact.length <= 1024 &&
+    /^[1-9A-HJ-NP-Za-km-z]+$/.test(compact)
+  ) {
+    const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    let number = 0n;
+    for (const ch of compact) number = number * 58n + BigInt(alphabet.indexOf(ch));
+    const decodedBytes: number[] = [];
+    while (number > 0n) {
+      decodedBytes.unshift(Number(number % 256n));
+      number /= 256n;
+    }
+    for (const ch of compact) {
+      if (ch !== '1') break;
+      decodedBytes.unshift(0);
+    }
+    pushByteCandidates(Uint8Array.from(decodedBytes), (b) => {
+      let n = 0n;
+      for (const byte of b) n = n * 256n + BigInt(byte);
+      let encoded = '';
+      while (n > 0n) {
+        encoded = alphabet[Number(n % 58n)] + encoded;
+        n /= 58n;
+      }
+      for (const byte of b) {
+        if (byte !== 0) break;
+        encoded = `1${encoded}`;
+      }
+      return encoded;
+    });
+  }
+  // mrqc r21 s4: Caesar (mọi shift ngoài rot13)/Atbash/ROT47 của
+  // JSON/container bí mật. Chỉ nhận ứng viên khi bản giải thật sự
+  // chứa khóa bí mật/container bí mật — JSON lành tính dịch chuyển
+  // vẫn parse được nhưng không thành ứng viên nên không bùng nổ
+  // đệ quy và không chặn oan token:null/[]/0/null/false.
+  if (
+    trimmedValue.length >= 8 &&
+    // Tiền lọc độ dài/hình dạng: HTML toàn văn dài không phải bản
+    // dịch chuyển của container ngắn chứa khóa bí mật; ROT47 đổi
+    // cả dấu câu nên container ngắn mọi hình dạng đều xét.
+    (trimmedValue.length <= 8192 ||
+      (trimmedValue.length <= 1_000_000 && /^[{["'`]/.test(trimmedValue)))
+  ) {
+    const shiftText = (text: string, shift: number) =>
+      text.replace(/[a-z]/gi, (ch) => {
+        const base = ch <= 'Z' ? 65 : 97;
+        return String.fromCharCode(((ch.charCodeAt(0) - base + shift) % 26) + base);
+      });
+    const atbashText = (text: string) =>
+      text.replace(/[a-z]/gi, (ch) =>
+        String.fromCharCode((ch <= 'Z' ? 155 : 219) - ch.charCodeAt(0)));
+    const rot47Text = (text: string) =>
+      text.replace(/[!-~]/g, (ch) =>
+        String.fromCharCode(33 + ((ch.charCodeAt(0) - 33 + 47) % 94)));
+    const alternativeSecret = (decoded: string): boolean => {
+      if (decoded === trimmedValue) return false;
+      if (
+        !/token|password|passwd|pwd|secret|api[-_ ]?key|authorization|cookie|credential|session|bearer|jwt|hmac|passphrase|mat[-_ ]?khau|private[-_ ]?key|access[-_ ]?key|csrf|xsrf|otp|totp|nonce|salt|\bpin\b/i.test(
+          decoded,
+        )
+      ) {
+        return false;
+      }
+      if (hasStructuredSecret(decoded)) return true;
+      if (!looksLikeJsonContainerOrString(decoded)) return false;
+      try {
+        const parsed: unknown = JSON.parse(decoded.trimStart());
+        return (
+          parsed !== null &&
+          typeof parsed === 'object' &&
+          jsonTextHasSecretKey(decoded)
+        );
+      } catch {
+        return false;
+      }
+    };
+    for (let shift = 1; shift < 26; shift += 1) {
+      if (shift === 13) continue;
+      const decoded = shiftText(trimmedValue, shift);
+      if (alternativeSecret(decoded)) {
+        out.push({
+          decoded,
+          encode: (s) => shiftText(s, 26 - shift),
+        });
+      }
+    }
+    const atbashDecoded = atbashText(trimmedValue);
+    if (alternativeSecret(atbashDecoded)) {
+      out.push({ decoded: atbashDecoded, encode: (s) => atbashText(s) });
+    }
+    const rot47Decoded = rot47Text(trimmedValue);
+    if (alternativeSecret(rot47Decoded)) {
+      out.push({ decoded: rot47Decoded, encode: (s) => rot47Text(s) });
     }
   }
   return out;
@@ -2107,7 +2848,16 @@ function isOpaqueContainerOrThenable(value: object): boolean {
     (typeof Blob !== 'undefined' && value instanceof Blob) ||
     (typeof ReadableStream !== 'undefined' && value instanceof ReadableStream) ||
     (typeof WritableStream !== 'undefined' && value instanceof WritableStream) ||
-    (typeof TransformStream !== 'undefined' && value instanceof TransformStream)
+    (typeof TransformStream !== 'undefined' && value instanceof TransformStream) ||
+    // mrqc r21 s4: bộ nhớ WASM/cổng tin nhắn/khóa mật mã là
+    // container mờ còn sót — nội dung nằm trong internal slot
+    // hoặc chỉ lộ khi consumer đọc/nhận tin sau kiểm.
+    (typeof WebAssembly !== 'undefined' &&
+      value instanceof WebAssembly.Memory) ||
+    (typeof MessagePort !== 'undefined' && value instanceof MessagePort) ||
+    (typeof BroadcastChannel !== 'undefined' &&
+      value instanceof BroadcastChannel) ||
+    (typeof CryptoKey !== 'undefined' && value instanceof CryptoKey)
   ) {
     return true;
   }
@@ -2508,6 +3258,65 @@ function enumerationHidesSecret(
 }
 
 /**
+ * mrqc r21 s4: mảng thường mã hóa byte/ký tự của JSON/container
+ * bí mật (số 0-255, chuỗi một ký tự, chuỗi hex hai ký tự) từng
+ * qua guard/strip vì từng phần tử lành tính, chỉ khi ghép lại mới
+ * lộ bí mật — như TypedArray nhưng ở dạng mảng JSON thường.
+ * Mảng nghiệp vụ []/0/false/null và mảng byte/ký tự lành tính
+ * (token:null) giữ nguyên; bản ghép chứa bí mật thì fail-closed.
+ */
+function arrayEncodedSecret(value: readonly unknown[]): boolean {
+  if (value.length < 8) return false;
+  const first = value[0];
+  if (typeof first === 'number') {
+    if (
+      !value.every(
+        (item) =>
+          typeof item === 'number' &&
+          Number.isInteger(item) &&
+          item >= 0 &&
+          item <= 255,
+      )
+    ) {
+      return false;
+    }
+    const bytes = Uint8Array.from(value as number[]);
+    const decodings = decodeByteCandidates(bytes);
+    return decodings.some(
+      (candidate) =>
+        candidate.undecodable || hasNonNullSecretField(candidate.text),
+    );
+  }
+  if (typeof first === 'string') {
+    if (value.every((item) => typeof item === 'string' && item.length === 1)) {
+      return hasNonNullSecretField((value as string[]).join(''));
+    }
+    if (
+      value.every(
+        (item) => typeof item === 'string' && /^[0-9A-Fa-f]{2}$/.test(item),
+      )
+    ) {
+      const bytes = Uint8Array.from(
+        (value as string[]).map((item) => Number.parseInt(item, 16)),
+      );
+      const decodings = decodeByteCandidates(bytes);
+      return decodings.some(
+        (candidate) =>
+          candidate.undecodable || hasNonNullSecretField(candidate.text),
+      );
+    }
+  }
+  return false;
+}
+
+function isSharedArrayBuffer(value: unknown): value is SharedArrayBuffer {
+  return (
+    typeof SharedArrayBuffer !== 'undefined' &&
+    value instanceof SharedArrayBuffer
+  );
+}
+
+/**
  * Có field bí mật non-null ở bất kỳ cấp nào không — quét đệ quy
  * object/mảng/chuỗi JSON lồng tối đa 5 lớp mã hóa (vượt giới hạn
  * fail-closed như strip). Bí mật null/thiếu và []/0/null/false
@@ -2576,6 +3385,7 @@ export function hasNonNullSecretField(
               !c.sameLayer &&
               (looksLikeJsonContainerOrString(c.decoded) ||
                 hasEncodedLayer(c.decoded) ||
+                hasStructuredSecret(c.decoded) ||
                 embeddedJsonSegments(c.decoded).segments.length > 0),
           ) || candidates.some(
             (c) =>
@@ -2672,7 +3482,13 @@ export function hasNonNullSecretField(
       // do không parse được ở gốc — giải mã/trích đoạn rồi quét như
       // một lớp JSON nữa, vượt giới hạn lớp thì fail-closed thay vì
       // giữ nguyên văn chưa kiểm chứng.
-      return encodedCandidateSecret() || embeddedSecret();
+      // mrqc r21 s4: container phi-JSON (XML/HTML/YAML/query/JWT/
+      // PEM/PHP) xét cùng lớp với JSON nhúng.
+      return (
+        encodedCandidateSecret() ||
+        embeddedSecret() ||
+        hasStructuredSecret(v, altState)
+      );
     }
     // mrqc r16 s4: quét own-key rồi tái liệt kê đối chiếu —
     // getter/trap thêm khóa trong lúc quét (mutation) hoặc ownKeys
@@ -2881,10 +3697,14 @@ export function hasNonNullSecretField(
     // XOR 1 byte, lớp mã hóa) — own-key chỉ là chỉ số nên từng
     // sót; byte lành tính không chứa field bí mật vẫn qua. Vượt
     // trần quét byte/nén không giải được thì fail-closed.
-    if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer) {
+    // mrqc r21 s4: SharedArrayBuffer không phải ArrayBuffer nên
+    // byte bí mật trong bộ nhớ dùng chung từng không được quét;
+    // mảng byte/ký tự thường cũng xét bản ghép như TypedArray.
+    if (Array.isArray(v) && arrayEncodedSecret(v)) return true;
+    if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer || isSharedArrayBuffer(v)) {
       const bytes = ArrayBuffer.isView(v)
         ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength)
-        : new Uint8Array(v);
+        : new Uint8Array(v as ArrayBuffer);
       if (bytes.byteLength > 4_000_000) return true;
       const decodings = decodeByteCandidates(bytes);
       if (decodings.some((candidate) => candidate.undecodable)) return true;
@@ -3151,6 +3971,14 @@ export function snapshotPayloadValue(value: unknown): unknown {
       copyOwn(out, true);
       return out;
     }
+    if (isSharedArrayBuffer(v)) {
+      // mrqc r21 s4: structuredClone SAB trả cùng bộ nhớ dùng
+      // chung — sao chép byte sang SAB mới để bản chốt độc lập.
+      const out = register(new SharedArrayBuffer(v.byteLength));
+      new Uint8Array(out as SharedArrayBuffer).set(new Uint8Array(v));
+      copyOwn(out, true);
+      return out;
+    }
     if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer) {
       // Typed array/DataView/ArrayBuffer thật clone được; Proxy bọc
       // chúng structuredClone ném lỗi -> caller fail-closed.
@@ -3303,7 +4131,10 @@ function isStableValue(
     if (
       value instanceof Promise ||
       value instanceof WeakMap ||
-      value instanceof WeakSet
+      value instanceof WeakSet ||
+      // mrqc r21 s4: SAB dùng chung bị sửa sau strip từ worker
+      // khác — không trả nguyên tham chiếu, chốt bản sao.
+      isSharedArrayBuffer(value)
     ) {
       return false;
     }
@@ -3448,6 +4279,7 @@ function createStripper(preserve: readonly string[]) {
       const candidateHasLayer =
         looksLikeJsonContainerOrString(candidate.decoded) ||
         hasEncodedLayer(candidate.decoded) ||
+        hasStructuredSecret(candidate.decoded) ||
         embeddedJsonSegments(candidate.decoded).segments.length > 0;
       if (!candidateHasLayer) continue;
       if (!candidate.sameLayer && jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
@@ -3497,9 +4329,15 @@ function createStripper(preserve: readonly string[]) {
         cursor = segment.end;
       }
       out += value.slice(cursor);
-      return changed ? out : value;
+      const embeddedOut = changed ? out : value;
+      // mrqc r21 s4: JSON nhúng lành tính không che container
+      // phi-JSON cùng chuỗi (HTML có script lành tính + data-token).
+      return hasStructuredSecret(embeddedOut)
+        ? stripStructuredText(embeddedOut)
+        : embeddedOut;
     }
-    return value;
+    // mrqc r21 s4: container phi-JSON strip theo span giá trị.
+    return hasStructuredSecret(value) ? stripStructuredText(value) : value;
   }
 
   function walk(
@@ -3540,6 +4378,9 @@ function createStripper(preserve: readonly string[]) {
     const cacheKey = `${jsonDepth}:${depth}`;
     if (Array.isArray(v)) {
       if (v.length > MAX_ARRAY_LENGTH) return null;
+      // mrqc r21 s4: mảng byte/ký tự ghép thành bí mật null hóa
+      // cả nhánh như TypedArray chứa bí mật.
+      if (arrayEncodedSecret(v)) return null;
       let byDepth = seen.get(v);
       if (byDepth?.has(cacheKey)) return byDepth.get(cacheKey);
       const out: unknown[] = [];
