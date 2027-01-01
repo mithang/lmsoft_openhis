@@ -3700,6 +3700,167 @@ function recoveryKeySecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r48 s4: số thẻ thanh toán trần (PAN) có cấu trúc kiểm
+ * chứng được — 13–19 số, dải IIN theo đúng độ dài từng hãng
+ * (Visa 4; Mastercard 51–55/2221–2720; Amex 34/37; Diners
+ * 300–305/36/38/39; JCB 2131/1800/3528–3589; Discover 6011/
+ * 622126–622925/644–649/65; UnionPay 62; Mir 2200–2204;
+ * Maestro 5018/5020/5038/5893/6304/6759/6761–6763; Troy 9792;
+ * Napas 9704 trong nước) + checksum Luhn, dạng liền, nhóm
+ * 4-4-4-4/4-6-5/4-6-4/4-4-4-1/4-4-4-2/4-4-4-3/4-4-4-4-1..3
+ * ngăn khoảng trắng (kể cả NBSP)/tab/gạch ngang/en-dash/
+ * em-dash/xuống dòng thụt lề, cửa sổ trong dãy nhóm dài hơn
+ * và dãy liền phân hoạch trọn thành nhiều thẻ — nằm dưới khóa
+ * lành tính/giữa văn xuôi từng lọt nguyên vẹn. Sai Luhn, IIN
+ * lạ, độ dài 12/20, placeholder ít chữ số phân biệt (thẻ test
+ * công khai), số che một phần, GUID/CCCD/điện thoại/ngày và
+ * nhắc tên hãng giữ nguyên. Residual: PAN nhóm dấu chấm/phẩy,
+ * số Unicode toàn chiều rộng, PAN cắt cụt/che một phần,
+ * mnemonic BIP39, khóa hex trần mơ hồ, WireGuard trần, KDB
+ * 1.x, BKS/UBER, Bitwarden type 0/3/4, Salted stream-cipher,
+ * os_crypt plaintext dưới 8 byte, bech32 checksum sai/cắt cụt.
+ */
+function paymentCardDigitsValid(digits: string): boolean {
+  const length = digits.length;
+  if (length < 13 || length > 19) return false;
+  // Placeholder thẻ test công khai: rất ít chữ số phân biệt.
+  if (new Set(digits).size < 4) return false;
+  const prefix = (count: number) => Number(digits.slice(0, count));
+  const inRange = (count: number, low: number, high: number) => {
+    const value = prefix(count);
+    return value >= low && value <= high;
+  };
+  const iin =
+    (digits[0] === '4' && [13, 16, 19].includes(length)) ||
+    (length === 16 &&
+      (inRange(2, 51, 55) || inRange(4, 2221, 2720))) ||
+    (length === 15 && (prefix(2) === 34 || prefix(2) === 37)) ||
+    ([14, 16].includes(length) &&
+      (inRange(3, 300, 305) || [36, 38, 39].includes(prefix(2)))) ||
+    (length === 15 && (prefix(4) === 2131 || prefix(4) === 1800)) ||
+    ([16, 19].includes(length) &&
+      (prefix(4) === 6011 ||
+        inRange(6, 622126, 622925) ||
+        inRange(3, 644, 649) ||
+        prefix(2) === 65)) ||
+    (length >= 16 && inRange(4, 3528, 3589)) ||
+    (length >= 16 && prefix(2) === 62) ||
+    (length >= 16 && inRange(4, 2200, 2204)) ||
+    ([16, 19].includes(length) && prefix(4) === 9704) ||
+    (length === 16 && prefix(4) === 9792) ||
+    ([5018, 5020, 5038, 5893, 6304, 6759, 6761, 6762, 6763].includes(
+      prefix(4),
+    ) &&
+      length >= 13);
+  if (!iin) return false;
+  let sum = 0;
+  for (let i = 0; i < length; i += 1) {
+    let digit = digits.charCodeAt(length - 1 - i) - 48;
+    if (i % 2 === 1) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+  }
+  return sum % 10 === 0;
+}
+
+function paymentCardSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/\d{4}/.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  // Dãy số liền: 13–19 số là một thẻ; dài hơn chỉ chặn khi
+  // phân hoạch trọn dãy thành các thẻ hợp lệ (hai thẻ liền
+  // nhau), không quét cửa sổ trong dãy dài lành tính.
+  const runPattern = /\d{13,}/g;
+  let runMatch: RegExpExecArray | null;
+  while ((runMatch = runPattern.exec(text)) !== null) {
+    const run = runMatch[0];
+    if (run.length <= 19) {
+      if (paymentCardDigitsValid(run)) {
+        spans.push({
+          start: runMatch.index,
+          end: runMatch.index + run.length,
+          replacement: 'null',
+        });
+      }
+      continue;
+    }
+    const partitionable = (offset: number): boolean => {
+      if (offset === run.length) return true;
+      for (let size = 13; size <= 19 && offset + size <= run.length; size += 1) {
+        if (
+          paymentCardDigitsValid(run.slice(offset, offset + size)) &&
+          partitionable(offset + size)
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+    if (run.length <= 57 && partitionable(0)) {
+      spans.push({
+        start: runMatch.index,
+        end: runMatch.index + run.length,
+        replacement: 'null',
+      });
+    }
+  }
+  // Dạng nhóm: các token số nối bằng một ngăn cách thành dãy;
+  // cửa sổ khớp hình nhóm chuẩn + IIN/Luhn là thẻ kể cả khi dãy
+  // dài hơn (nhóm thừa kiểu hạn dùng đứng sau).
+  const shapes: ReadonlyArray<readonly number[]> = [
+    [4, 4, 4, 4, 3],
+    [4, 4, 4, 4, 2],
+    [4, 4, 4, 4, 1],
+    [4, 4, 4, 4],
+    [4, 6, 5],
+    [4, 6, 4],
+    [4, 4, 4, 3],
+    [4, 4, 4, 2],
+    [4, 4, 4, 1],
+  ];
+  const tokens: Array<{ start: number; end: number; value: string }> = [];
+  const tokenPattern = /(?<!\d)\d{1,6}(?!\d)/g;
+  let tokenMatch: RegExpExecArray | null;
+  while ((tokenMatch = tokenPattern.exec(text)) !== null) {
+    tokens.push({
+      start: tokenMatch.index,
+      end: tokenMatch.index + tokenMatch[0].length,
+      value: tokenMatch[0],
+    });
+  }
+  const separator =
+    /^[-–— \t\u00A0\u202F]$|^(?:\r\n|[\r\n\u2028\u2029\u0085])[ \t]*$/;
+  let runStart = 0;
+  for (let i = 1; i <= tokens.length; i += 1) {
+    const continues =
+      i < tokens.length &&
+      separator.test(text.slice(tokens[i - 1].end, tokens[i].start));
+    if (continues) continue;
+    for (let j = runStart; j < i; j += 1) {
+      for (const shape of shapes) {
+        if (j + shape.length > i) continue;
+        const window = tokens.slice(j, j + shape.length);
+        if (!window.every((token, k) => token.value.length === shape[k])) {
+          continue;
+        }
+        if (paymentCardDigitsValid(window.map((token) => token.value).join(''))) {
+          spans.push({
+            start: window[0].start,
+            end: window[window.length - 1].end,
+            replacement: 'null',
+          });
+          j += shape.length - 1;
+          break;
+        }
+      }
+    }
+    runStart = i;
+  }
+  return spans;
+}
+
+/**
  * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
  * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
  * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
@@ -7913,6 +8074,8 @@ function structuredSecretSpansUncached(
     ...bech32SecretSpans(text),
     // mrqc r47 s4: khóa khôi phục BitLocker/1Password trần.
     ...recoveryKeySecretSpans(text),
+    // mrqc r48 s4: số thẻ thanh toán (PAN) trần.
+    ...paymentCardSecretSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -10699,6 +10862,8 @@ export function hasNonNullSecretField(
             bech32SecretSpans(text).length > 0 ||
             // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
             recoveryKeySecretSpans(text).length > 0 ||
+            // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
+            paymentCardSecretSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -10746,6 +10911,8 @@ export function hasNonNullSecretField(
               bech32SecretSpans(text).length > 0 ||
               // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
               recoveryKeySecretSpans(text).length > 0 ||
+              // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
+              paymentCardSecretSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
