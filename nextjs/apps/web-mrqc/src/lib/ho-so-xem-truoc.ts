@@ -32,6 +32,22 @@ export const XEM_TRUOC_FULL_LINK = {
 } as const;
 
 /**
+ * Vòng 20 S1 — toàn văn có nội dung hiển thị hay không: HTML chỉ
+ * gồm thẻ rỗng/khoảng trắng/&nbsp;/<br> là rỗng (hiện thông báo rõ
+ * thay vì hộp trắng giả), nhưng bảng mẫu trống, ảnh, đường kẻ vẫn
+ * là nội dung trình bày thật của văn bản nên không coi là rỗng.
+ */
+export function isEmptyRecordHtml(html: string): boolean {
+  if (/<\s*(img|table|hr|input|video|audio|svg|canvas)\b/i.test(html)) return false;
+  const text = html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;|&#xa0;/gi, ' ')
+    .replace(/&[a-z]+;|&#\d+;|&#x[0-9a-f]+;/gi, 'x');
+  return text.trim() === '';
+}
+
+/**
  * Link xem toàn văn từ một dòng cây bệnh án (bản thuần của cấu hình
  * trên, dùng kiểm chứng): chỉ dòng văn bản thật mới có link.
  */
