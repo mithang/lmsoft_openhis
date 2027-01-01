@@ -160,7 +160,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => void load()} />
         <p className="mt-4">
           <Link prefetch={false} href="/nguoi-dung" className="inline-flex min-h-[44px] items-center text-sm font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-            ← Quay lại danh sách người dùng
+            <span aria-hidden="true">←</span> Quay lại danh sách người dùng
           </Link>
         </p>
       </div>
@@ -204,13 +204,14 @@ export function UserDetailClient({ account }: { account: string }) {
           Vai trò đang giữ
         </h2>
         <div className="mt-1 break-words rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
-          {rolesError ? (
-            <span role="alert">Chưa tải được vai trò: {rolesError}</span>
-          ) : roles === null ? (
-            <span role="status">Đang tải vai trò…</span>
-          ) : roles.length === 0 ? (
-            <span>Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
-          ) : (
+          {/* MRQC r44 S3: vùng alert/status luôn mounted (trống
+              sr-only) — trước đây chèn kèm nội dung nên trình
+              đọc màn hình không thông báo tin cậy; trạng thái
+              trống đi qua vùng status để được thông báo khi
+              tải xong. */}
+          <span role="alert" className={rolesError ? undefined : 'sr-only'}>{rolesError ? `Chưa tải được vai trò: ${rolesError}` : ''}</span>
+          <span role="status" className={!rolesError && (roles === null || roles.length === 0) ? undefined : 'sr-only'}>{rolesError ? '' : roles === null ? 'Đang tải vai trò…' : roles.length === 0 ? 'Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.' : ''}</span>
+          {!rolesError && roles !== null && roles.length > 0 ? (
             <ul className="flex min-w-0 max-w-full flex-wrap gap-2">
               {roles.map((r) => (
                 <li key={r.id} className="max-w-full break-words rounded-md border border-[#D0D7DE] bg-[#F0F4F5] px-3 py-1 text-sm font-medium text-[#003087] [overflow-wrap:anywhere]">
@@ -219,7 +220,7 @@ export function UserDetailClient({ account }: { account: string }) {
                 </li>
               ))}
             </ul>
-          )}
+          ) : null}
         </div>
       </section>
 
@@ -244,7 +245,7 @@ export function UserDetailClient({ account }: { account: string }) {
           href="/nguoi-dung"
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
         >
-          ← Quay lại danh sách người dùng
+          <span aria-hidden="true">←</span> Quay lại danh sách người dùng
         </Link>
       </p>
     </div>
@@ -293,6 +294,9 @@ function RoleAssignSection({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const confirmHeadingRef = useRef<HTMLHeadingElement>(null);
   const updateButtonRef = useRef<HTMLButtonElement>(null);
+  // MRQC r44 S3: đích focus khi bấm Cập nhật mà chưa thay đổi
+  // gì — checkbox vai trò đầu tiên trong danh sách.
+  const listRef = useRef<HTMLUListElement>(null);
   const pendingFocusRef = useRef<'heading' | 'update' | null>(null);
 
   useEffect(() => {
@@ -416,7 +420,15 @@ function RoleAssignSection({
   const btnGhost = 'inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
   function openConfirm() {
-    if (!dirty || saving) return;
+    if (saving) return;
+    if (!dirty) {
+      // MRQC r44 S3: nút aria-disabled vẫn bấm được nhưng trước
+      // đây không phản hồi — chuyển focus về ô sai đầu tiên
+      // (checkbox vai trò đầu tiên cần chọn/bỏ chọn), gợi ý
+      // aria-describedby trên nút đã nói rõ lý do.
+      listRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus();
+      return;
+    }
     setError(null);
     setConfirming(true);
   }
@@ -440,37 +452,41 @@ function RoleAssignSection({
         Gán vai trò<span className="sr-only"> cho tài khoản {account}</span>
       </h2>
       <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-3" data-testid="nguoi-dung-role-assign">
-        {msg ? (
-          <p role="status" className="mb-3 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800" data-testid="role-assign-msg">{msg}</p>
-        ) : null}
-        {error ? (
-          <p role="alert" className="mb-3 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="role-assign-error">{error}</p>
-        ) : null}
+        {/* MRQC r44 S3: bốn vùng sống luôn mounted (trống
+            sr-only) — trước đây thông báo/lỗi/đang tải chèn
+            kèm nội dung nên trình đọc màn hình không thông
+            báo tin cậy; trạng thái trống đi qua vùng status
+            tải để được thông báo khi tải xong. Nút Thử lại
+            nằm ngoài vùng alert, chỉ hiện khi có lỗi tải. */}
+        <p role="status" className={msg ? 'mb-3 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800' : 'sr-only'} data-testid="role-assign-msg">{msg ?? ''}</p>
+        <p role="alert" className={error ? 'mb-3 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900' : 'sr-only'} data-testid="role-assign-error">{error ?? ''}</p>
+        <p role="alert" className={loadError ? 'min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-700' : 'sr-only'}>{loadError ? `Chưa tải được danh sách vai trò: ${loadError}` : ''}</p>
+        <p role="status" className={!loadError && (options === null || options.length === 0) ? 'text-sm text-slate-700' : 'sr-only'}>{loadError ? '' : options === null ? 'Đang tải danh sách vai trò…' : options.length === 0 ? 'Tổ chức hiện tại chưa có vai trò nào để gán.' : ''}</p>
         {loadError ? (
-          <div>
-            <p role="alert" className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-700">Chưa tải được danh sách vai trò: {loadError}</p>
-            <button type="button" className={`${btnGhost} mt-2`} aria-label={`Thử lại tải danh sách vai trò cho tài khoản ${account}`} onClick={retryLoad}>Thử lại</button>
-          </div>
-        ) : options === null ? (
-          <p role="status" className="text-sm text-slate-700">Đang tải danh sách vai trò…</p>
-        ) : options.length === 0 ? (
-          <p className="text-sm text-slate-700">Tổ chức hiện tại chưa có vai trò nào để gán.</p>
-        ) : (
+          <button type="button" className={`${btnGhost} mt-2`} aria-label={`Thử lại tải danh sách vai trò cho tài khoản ${account}`} onClick={retryLoad}>Thử lại</button>
+        ) : options === null || options.length === 0 ? null : (
           <>
             <p className="text-sm text-slate-600">
               Chọn các vai trò người dùng sẽ giữ trong tổ chức hiện tại — đã chọn {checked.size}/{options.length}. Thay đổi có hiệu lực khi người dùng đăng nhập lại.
             </p>
+            {/* MRQC r44 S3: số đã chọn chỉ hiện bằng mắt ở dòng
+                trên — vùng status sr-only này thông báo mỗi lần
+                đổi lựa chọn. */}
+            <span role="status" className="sr-only">{`Đã chọn ${checked.size}/${options.length} vai trò`}</span>
             <span id="role-assign-hint" className="sr-only">
               {dirty
                 ? 'Đã có thay đổi chưa lưu; bấm Cập nhật vai trò để xem tóm tắt và xác nhận.'
                 : 'Chưa có thay đổi nào; chọn hoặc bỏ chọn vai trò để dùng nút Cập nhật vai trò.'}
             </span>
-            <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
+            <ul ref={listRef} className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
               {options.map((o) => (
                 <li key={o.id}>
                   <label className={`flex min-h-[44px] min-w-0 max-w-full items-center gap-2 break-words [overflow-wrap:anywhere] text-sm text-slate-800${saving || confirming ? ' cursor-not-allowed' : ''}`}>
                     <input
                       type="checkbox"
+                      name="role-assign-role"
+                      autoComplete="off"
+                      value={o.id}
                       className="h-5 w-5 shrink-0 accent-[#003087] aria-disabled:cursor-not-allowed"
                       data-testid={`role-assign-check-${o.id}`}
                       checked={checked.has(o.id)}
