@@ -122,6 +122,19 @@ input:-webkit-autofill {
   outline-offset: 2px;
 }
 
+/* Vòng 20 S5: liên kết thông tin cá nhân trong thanh trên xanh
+   đậm của Shell là chỗ duy nhất dùng focus-visible:outline-white,
+   nhưng quy tắc nền nhân đôi ở trên hòa độ ưu tiên 0,2,0 với
+   utility đó và thắng nhờ đứng sau @tailwind utilities, nên viền
+   focus bị nhuộm xanh mẫu 3 trùng đúng nền thanh trên, tương
+   phản 1:1 và vô hình khi tab tới. Selector ghép class với
+   pseudo-class nhân đôi (0,3,0) trả màu viền về token trắng mẫu
+   3; bề dày và offset vẫn theo quy tắc nền, 4px ở
+   prefers-contrast và Highlight ở forced-colors giữ nguyên. */
+.focus-visible\:outline-white:focus-visible:focus-visible {
+  outline-color: var(--his-mau3-surface);
+}
+
 /* Vòng 4 S5: trong khung cuộn ngang, viền focus tách ra ngoài bị
    mép khung cắt mất ở cột đầu/cuối bảng; vẽ vào trong phần tử để
    vòng focus luôn đủ 3px. Độ ưu tiên cao hơn :focus-visible thường
@@ -750,6 +763,12 @@ summary {
   .overflow-auto :focus-visible:focus-visible {
     outline-offset: -3px;
   }
+  /* Vòng 20 S5: viền trắng trên thanh xanh ở chế độ thường phải
+     về Highlight ở forced-colors như mọi viền focus; selector
+     cùng dạng 0,3,0 mới thắng quy tắc trắng ở ngoài khối này. */
+  .focus-visible\:outline-white:focus-visible:focus-visible {
+    outline-color: Highlight;
+  }
   /* Vòng 9 S5: 5 ô outline-none + focus:ring-2 trong src dựa vào
      box-shadow làm dấu focus, nhưng hệ thống loại bỏ box-shadow ở
      chế độ này và select bấm chuột không khớp :focus-visible, nên
@@ -920,12 +939,29 @@ summary {
   .hover\:text-\[\#003087\]:hover {
     color: var(--his-mau3-text);
   }
+  /* Vòng 20 S5: liên kết thông tin cá nhân trên thanh xanh hover
+     sang slate-200, vòng 15 chưa trung hòa nên chữ dính màu mờ
+     sau chạm như đang chọn; trả về token trắng gốc của liên kết. */
+  .hover\:text-slate-200:hover {
+    color: var(--his-mau3-surface);
+  }
   a:hover,
   button:hover,
   summary:hover,
   tr.cursor-pointer:hover,
   label.cursor-pointer:hover {
     outline: none;
+  }
+}
+
+/* Vòng 20 S5: hai liên kết trang người dùng chỉ gạch chân khi
+   hover, trên máy chỉ chạm gạch chân dính sau chạm như vòng 15
+   đã xử lý với nền/chữ. Chỉ tắt khi người dùng không xin tương
+   phản cao hơn, vì ở prefers-contrast liên kết trong nội dung
+   chính phải giữ gạch chân vòng 8 không chỉ dựa vào màu. */
+@media (hover: none) and (prefers-contrast: no-preference) {
+  .hover\:underline:hover {
+    text-decoration-line: none;
   }
 }
 
@@ -1007,6 +1043,13 @@ summary {
      và chặn chiều cao 560px; in thì mở hết như khung cuộn ngang ở
      trên, không cắt mất phần cây dưới nếp gấp. */
   .overflow-auto {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  /* Vòng 20 S5: danh sách itemDetails của DonXinClient là khung
+     cuộn dọc duy nhất trong src (max-h-64); in thì mở hết như
+     khung cây ở trên, không cắt mất phần danh sách dưới nếp gấp. */
+  .overflow-y-auto {
     overflow: visible !important;
     max-height: none !important;
   }
