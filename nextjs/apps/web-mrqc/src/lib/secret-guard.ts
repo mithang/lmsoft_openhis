@@ -31,6 +31,11 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * ownKeys mở rộng (credential biến thể + khóa chứa tên lành tính)
  * trong strip-payload.ts; schema ở đây tự hưởng qua
  * hasNonNullSecretField/snapshot như các vòng trước.
+ *
+ * mrqc r20 s4: quét thuần nay xét cả gzip nhiều member/nối đuôi/
+ * header, base85 Z85, hex ngắn, XOR khóa lặp nhiều byte và probe
+ * ownKeys biến thể trang trí/hai cấp/tiếng Việt + ba lượt probe
+ * trong strip-payload.ts; schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
