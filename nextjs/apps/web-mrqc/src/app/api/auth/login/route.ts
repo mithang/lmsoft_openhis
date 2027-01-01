@@ -7,8 +7,10 @@ import { hasJsonContentType } from '@/lib/content-type';
 import { parseJsonBody } from '@/lib/json-body';
 import {
   createSession,
+  destroySession,
   hasInvisibleIdentityCharMidString,
   isBlankIdentityText,
+  SESSION_COOKIE,
   sessionCookieHeader,
 } from '@/lib/session';
 
@@ -74,6 +76,19 @@ export async function POST(req: NextRequest) {
       userName: user.account,
       topOrganizeId: user.topOrganizeId,
     });
+    // Vòng 44 S1: đăng nhập thành công là đổi danh tính — hủy
+    // phiên BFF cũ trình kèm trong cookie, kể cả khi đăng nhập
+    // lại cùng người (xoay id phiên). Trước đây id cũ vẫn sống
+    // trong store tới hết hạn trượt/trần tuyệt đối 12 giờ nên
+    // đổi tài khoản trên máy trạm dùng chung vẫn còn một phiên
+    // danh tính cũ dùng song song được (bản sao cookie cũ nơi
+    // khác cũng vậy), trong khi sso-adopt vòng 32 đã hủy phiên
+    // cũ khi SSO đổi người. Chỉ hủy sau khi CheckPwd xác thực
+    // thành công, danh tính hợp lệ và phiên mới đã mint xong:
+    // đăng nhập thất bại hay mint lỗi không đá phiên đang sống.
+    // destroySession nhận cả id trần dạng UUID cũ (chỉ hủy
+    // được, không giả danh được) như đường đăng xuất.
+    destroySession(req.cookies.get(SESSION_COOKIE)?.value);
     const res = NextResponse.json({ ok: true, user: { userCode: user.account, userId: user.id } });
     res.headers.set('Set-Cookie', sessionCookieHeader(session.id, session.expiresAt));
     return res;
