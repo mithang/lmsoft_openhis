@@ -707,7 +707,15 @@ summary {
   .overflow-x-auto :focus-visible:focus-visible {
     outline-offset: -4px;
   }
-  .outline-none:focus {
+  /* Vòng 14 S5: selector trần ở đây (0,2,0) thua selector có
+     type của vòng 11 trong khối prefers-contrast (0,2,1) nên
+     shorthand outline 3px thắng, bề dày 4px chưa từng áp lên
+     5 ô outline-none trong src khi cả hai chế độ cùng bật;
+     nâng lên cùng dạng có type, đứng sau nên thắng ở hòa độ
+     ưu tiên. */
+  input.outline-none:focus,
+  select.outline-none:focus,
+  textarea.outline-none:focus {
     outline-width: 4px;
   }
 }
