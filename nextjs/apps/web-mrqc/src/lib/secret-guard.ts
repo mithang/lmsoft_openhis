@@ -201,6 +201,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * path lành tính, GetAppToken Token JWT, lưới người dùng
  * limit=100, nhật ký lành tính và []/0/null/false ngoài cặp
  * giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r39 s4: residual vòng 38 — URL webhook/bot là
+ * capability URL, bí mật trong đoạn path/query đặc thù từng
+ * hãng (Slack services/T/B, Telegram bot<id>:, Teams
+ * IncomingWebhook, WeChat Work webhook/send?key=) và dạng
+ * generic /webhook|/webhooks|/hooks|/hook/<vật liệu>
+ * (Discord/Feishu/Mattermost) nay fail-closed trong
+ * strip-payload.ts; path mô tả /webhook/status,
+ * /webhooks/github, /hooks/pre-commit, placeholder, metadata
+ * webhookEnabled/webhookStatus, GetAppToken Token JWT, lưới
+ * người dùng limit=100, nhật ký lành tính và []/0/null/false
+ * giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

@@ -4304,6 +4304,122 @@ function urlPathSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r39 s4: URL webhook/bot là capability URL — bí mật nằm
+ * trong đoạn path/query đặc thù từng hãng (Slack
+ * hooks.slack.com/services/T…/B…/<bí mật>, Telegram
+ * api.telegram.org/bot<id>:<bí mật>, Teams IncomingWebhook/<hex>,
+ * WeChat Work /cgi-bin/webhook/send?key=<uuid> với key trần lành
+ * tính ở query thường) và dạng generic /webhook|/webhooks|
+ * /hooks|/hook/<vật liệu> (Discord/Feishu/Lark/Mattermost thuộc
+ * dạng generic này) từng lọt nguyên vẹn vì scanner path vòng 38
+ * chỉ nhận đoạn khóa credential và query vòng 35 chỉ nhận tên
+ * credential. Chỉ chặn đoạn là vật liệu credential (dài >=16,
+ * chữ+số hoặc hoa-thường trộn hoặc chuỗi dài, UUID trong ngữ
+ * cảnh webhook là bí mật); path mô tả (/webhook/status,
+ * /webhooks/github, /hooks/pre-commit, /api/webhook/health),
+ * placeholder (<token>/$VAR/xxxx lặp/example) và tên file giữ
+ * nguyên.
+ */
+function webhookUrlSecretSpans(text: string): StructuredSecretSpan[] {
+  if (
+    !/webhook|hooks?\/|slack\.com|telegram\.org|incomingwebhook/i.test(text)
+  ) {
+    return [];
+  }
+  const material = (rawSegment: string): string | null => {
+    const segment = rawSegment.replace(/[.:!-]+$/, '');
+    let decoded = segment;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      // Đoạn nguyên văn.
+    }
+    if (decoded.length < 16) return null;
+    const lower = decoded.toLowerCase();
+    if (
+      /^(.)\1+$/.test(decoded) ||
+      /^(?:x+|example|sample|placeholder|redacted|your[-_].*|null|undefined)$/.test(
+        lower,
+      ) ||
+      /\.(?:pdf|png|jpe?g|gif|docx?|xlsx?|pptx?|txt|log|json|xml|html?|csv|zip)$/i.test(
+        decoded,
+      )
+    ) {
+      return null;
+    }
+    const hasDigit = /[0-9]/.test(decoded);
+    const hasLower = /[a-z]/.test(decoded);
+    const hasUpper = /[A-Z]/.test(decoded);
+    if (
+      (hasDigit && (hasLower || hasUpper)) ||
+      (hasLower && hasUpper) ||
+      /^[A-Za-z0-9]+$/.test(decoded) && decoded.length >= 32
+    ) {
+      return segment;
+    }
+    return null;
+  };
+  const spans: StructuredSecretSpan[] = [];
+  const push = (match: RegExpExecArray, rawSegment: string) => {
+    const segment = material(rawSegment);
+    if (segment === null) return;
+    const start =
+      match.index + match[0].length - rawSegment.length;
+    spans.push({ start, end: start + segment.length, replacement: 'null' });
+  };
+  const vendorPatterns = [
+    // Slack: /services/T<workspace>/B<bot>/<bí mật>.
+    /hooks\.slack(?:-gov)?\.com\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/([A-Za-z0-9][A-Za-z0-9._~%+-]*)/gi,
+    // Telegram: /bot<id>:<bí mật> (bí mật sau dấu hai chấm).
+    /api\.telegram\.org\/bot[0-9]+:([A-Za-z0-9][A-Za-z0-9._~%+-]*)/gi,
+    // Teams: /IncomingWebhook/<hex>/<guid>.
+    /\/incomingwebhook\/([A-Za-z0-9][A-Za-z0-9._~%+-]*)/gi,
+    // WeChat Work: /cgi-bin/webhook/send?key=<uuid>.
+    /\/cgi-bin\/webhook\/send\?[^ \t\r\n"'<>]*?\bkey=([A-Za-z0-9][A-Za-z0-9._~%+-]*)/gi,
+  ];
+  for (const pattern of vendorPatterns) {
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) push(match, match[1]);
+  }
+  // Generic: /webhook|/webhooks|/hooks|/hook/<vật liệu> hoặc
+  // /webhooks/<id số/ngắn>/<vật liệu> (Discord).
+  const generic =
+    /\/(?:webhooks?|hooks?)\/([A-Za-z0-9][A-Za-z0-9._~%+-]*)(?:\/([A-Za-z0-9][A-Za-z0-9._~%+-]*))?/gi;
+  let match: RegExpExecArray | null;
+  while ((match = generic.exec(text)) !== null) {
+    const [, first, second] = match;
+    if (second !== undefined && material(second) !== null) {
+      // Đoạn đầu là id/phiên bản ngắn, đoạn sau mới là bí mật;
+      // đoạn đầu tự nó là vật liệu thì xét ở nhánh dưới.
+      if (material(first) === null) {
+        const segment = material(second) as string;
+        const start = match.index + match[0].length - second.length;
+        spans.push({
+          start,
+          end: start + segment.length,
+          replacement: 'null',
+        });
+        continue;
+      }
+    }
+    if (material(first) !== null) {
+      const segment = material(first) as string;
+      const start =
+        match.index +
+        match[0].length -
+        first.length -
+        (second === undefined ? 0 : second.length + 1);
+      spans.push({
+        start,
+        end: start + segment.length,
+        replacement: 'null',
+      });
+    }
+  }
+  return spans;
+}
+
+/**
  * mrqc r25 s4: container bảng cột-hàng còn sót — CSV/TSV/PSV
  * (kể cả CSV dấu ; kiểu Excel châu Âu, ô quote chứa dấu phân
  * cách), markdown table, bảng HTML th/td và SQL INSERT danh sách
@@ -6224,6 +6340,8 @@ function structuredSecretSpansUncached(
     ...embeddedPairSpans(text, altState),
     // mrqc r38 s4: token không tiền tố trong path URL.
     ...urlPathSecretSpans(text),
+    // mrqc r39 s4: URL webhook/bot mang bí mật trong path/query.
+    ...webhookUrlSecretSpans(text),
     ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
     ...mappingBlockSpans(text, 0, false, altState),
     ...pairListSpans(text, 0, false, altState),
@@ -8989,6 +9107,8 @@ export function hasNonNullSecretField(
             pgpMessageArmorSpans(text).length > 0 ||
             // mrqc r37 s4: token vendor bị khóa trùng che.
             vendorTokenSpans(text).length > 0 ||
+            // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
+            webhookUrlSecretSpans(text).length > 0 ||
             (altState === null
               ? jsonTextHasSecretKey(text)
               : looseSecret(parseLooseJsonWhole(text)?.pairs ?? [])) ||
@@ -9022,6 +9142,8 @@ export function hasNonNullSecretField(
               pgpMessageArmorSpans(text).length > 0 ||
               // mrqc r37 s4: token vendor bị khóa trùng che.
               vendorTokenSpans(text).length > 0 ||
+              // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
+              webhookUrlSecretSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
               walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
               encodedCandidateSecret()
