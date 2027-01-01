@@ -106,25 +106,32 @@ export function StaffByDuty() {
           </label>
         </div>
         <div>
-          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-label={loading ? 'Đang xử lý… tìm nhân viên' : 'Tìm nhân viên'}>
             {loading ? 'Đang xử lý…' : 'Tìm nhân viên'}
           </AppButton>
         </div>
       </form>
-      {error ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{error} Danh sách trống ở đây không có nghĩa là không có nhân viên nào.</span>
+      {/* MRQC r41 S3: khối lỗi luôn mounted (sr-only khi trống) để
+          vùng sống role="alert" hiện diện trước khi có chữ; nút
+          Thử lại nằm ngoài vùng sống, chỉ hiện khi có lỗi. */}
+      <div className={error ? 'mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{error ? `${error} Danh sách trống ở đây không có nghĩa là không có nhân viên nào.` : ''}</span>
+        {error ? (
           <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách nhân viên" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? { dutyCode, keyword }); }}>Thử lại</button>
-        </div>
-      ) : null}
-      {loadedFor !== null && !error ? (
-        <p ref={resultCountRef} tabIndex={-1} className="mt-4 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
-          Số nhân viên trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
-          {filtersChanged ? ' (điều kiện trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
-          {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}
-        </p>
-      ) : null}
+        ) : null}
+      </div>
+      {/* MRQC r41 S3: dòng đếm role="status" luôn mounted (sr-only
+          khi chưa tìm/lỗi) để thông báo kết quả tin cậy. */}
+      <p ref={resultCountRef} tabIndex={-1} className={loadedFor !== null && !error ? 'mt-4 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
+        {loadedFor !== null && !error ? (
+          <>
+            Số nhân viên trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
+            {filtersChanged ? ' (điều kiện trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
+            {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}
+          </>
+        ) : ''}
+      </p>
       <div className="mt-4 min-w-0 max-w-full" aria-busy={loading}>
         <AppTable
           caption="Nhân viên theo chức vụ"
