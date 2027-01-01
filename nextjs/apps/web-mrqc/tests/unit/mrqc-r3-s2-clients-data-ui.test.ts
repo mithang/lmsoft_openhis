@@ -51,9 +51,10 @@ describe('mrqc r3 s2 — ClientsData enum vào UI đơn xin', () => {
     expect(donXin).toContain('applyTypeLabel(r.ApplyType) ?? fmt(r.ApplyType)');
   });
 
-  it('itemDetails chưa có nguồn: nói rõ tiếng Việt có dấu, không bịa dữ liệu', () => {
+  it('itemDetails có nguồn thật từ vòng 18: tải từ máy chủ, lỗi hiện riêng, không bịa dữ liệu', () => {
     expect(donXin).toContain('itemDetails');
-    expect(donXin).toContain('chưa có nguồn dữ liệu từ máy chủ');
+    expect(donXin).toContain("fetch('/api/qc/clients-data')");
+    expect(donXin).not.toContain('chưa có nguồn dữ liệu từ máy chủ');
     expect(donXin).toContain('Không có đơn xin nào');
     expect(donXin).toContain('Thử lại');
     expect(donXin).toContain('Danh sách trống ở đây không có nghĩa là không có đơn xin nào.');
