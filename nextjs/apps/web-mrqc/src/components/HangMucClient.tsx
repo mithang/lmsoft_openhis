@@ -323,7 +323,7 @@ export function HangMucClient() {
         </label>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã loại mẫu trực tiếp
-          <input name="blmbIdDirect" autoComplete="off" value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
+          <input name="blmbIdDirect" autoComplete="off" enterKeyHint="search" value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
         </label>
         <div>
           <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
@@ -508,7 +508,7 @@ export function HangMucClient() {
             <button
               type="button"
               aria-label={`Hủy sửa hạng mục #${form.Id}`}
-              className="min-h-[44px] rounded-md border border-slate-300 px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]"
+              className="min-h-[44px] min-w-[44px] rounded-md border border-slate-300 px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]"
               onClick={() => { setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' }); setFieldError(null); setError(null); editTriggerRef.current?.focus(); }}
             >
               Hủy sửa

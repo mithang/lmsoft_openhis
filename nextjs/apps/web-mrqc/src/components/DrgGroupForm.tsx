@@ -432,9 +432,13 @@ export function DrgGroupForm() {
                   <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{cellText(r.adrg)}</td>
                   <td className="break-words [overflow-wrap:anywhere] py-2 pr-2 font-semibold">{cellText(r.drg)}</td>
                   <td className="break-words [overflow-wrap:anywhere] py-2">
+                    {/* MRQC r44 S2 (residual vòng 38): Index rỗng/
+                        toàn khoảng trắng trước đây thành "Hồ sơ
+                        thật   " cụt đuôi trong khi ô Thứ tự đã
+                        hiện "—"; trim + fallback tiếng Việt. */}
                     {r.isVendorExample
                       ? 'Ví dụ mẫu của nhà cung cấp (không phải hồ sơ thật)'
-                      : `Hồ sơ thật ${r.Index}`}
+                      : `Hồ sơ thật ${r.Index.trim() ? r.Index.trim() : '(không rõ số hồ sơ)'}`}
                   </td>
                 </tr>
               ))}

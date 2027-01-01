@@ -173,8 +173,11 @@ export function BllxTree() {
       : null;
 
   return (
-    <div className="mt-4" data-testid="bllx-tree">
-      <div className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
+    // MRQC r44 S2: khung gốc/thẻ tìm kiếm/danh sách cây co được
+    // như mọi component anh em — tên loại/mẫu chuỗi liền dài
+    // không ép tràn ngang mobile.
+    <div className="mt-4 min-w-0 max-w-full" data-testid="bllx-tree">
+      <div className="flex min-w-0 max-w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
         <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm mẫu bệnh án (tên hoặc mã mẫu)
           <input
@@ -230,7 +233,7 @@ export function BllxTree() {
               : 'Hệ thống gốc không trả loại bệnh án nào trong lần tải này.'}
         </p>
       ) : visibleNodes.length === 0 ? null : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex min-w-0 max-w-full flex-col gap-2">
           {visibleNodes.map((node) => {
             const id = nodeId(node.type, node.nodeIndex);
             const isOpen = q !== '' || Boolean(expanded[id]);
