@@ -924,7 +924,7 @@ const SPLIT_PROBE_KEYS: readonly string[] = [
     'note', 'data', 'field', 'value', 'item'].flatMap((base) =>
     [1, 2, 3, 4].map((index) => `${base}${index}`),
   ),
-  ...Array.from({ length: 12 }, (_, index) => `word${index + 1}`),
+  ...Array.from({ length: 33 }, (_, index) => `word${index + 1}`),
   'shares', 'shards', 'fragments', 'pieces', 'parts', 'chunks',
   'segments', 'scheme', 'algorithm',
 ];
@@ -1037,6 +1037,7 @@ function splitJoinedSecret(joined: string): boolean {
       fernetKeySecretSpans(candidate).length > 0 ||
       pasetoSecretSpans(candidate).length > 0 ||
       bip39MnemonicSecretSpans(candidate).length > 0 ||
+      slip39ShareSecretSpans(candidate).length > 0 ||
       ibanSecretSpans(candidate).length > 0 ||
       paymentCardSecretSpans(candidate).length > 0 ||
       recoveryKeySecretSpans(candidate).length > 0 ||
@@ -1105,7 +1106,9 @@ function analyzeSplitCandidates(
     }
     // Chứng minh ghép: mọi khoảng chỉ số liên tiếp, chọn một
     // ứng viên mỗi chỉ số (trần tổ hợp tránh bùng nổ khóa trùng).
-    if (indices.length > 24) continue;
+    // mrqc r63 s4: trần 40 chỉ số để share SLIP-0039 33 từ
+    // tách field còn ghép chứng minh được.
+    if (indices.length > 40) continue;
     let attempts = 0;
     for (let from = 0; from < indices.length && attempts <= 512; from += 1) {
       for (let to = from + 1; to < indices.length && attempts <= 512; to += 1) {
@@ -6036,6 +6039,316 @@ function bip39MnemonicArrayWindows(
 }
 
 /**
+ * mrqc r63 s4: share mnemonic SLIP-0039 (Shamir) trần
+ * (residual vòng 57/61/62) — share 20 từ (bí mật 128 bit)
+ * hoặc 33 từ (256 bit), kể cả độ dài trung gian bí mật bội
+ * 16 bit 128-256, thuộc wordlist 1024 từ, nằm dưới khóa
+ * lành tính/giữa văn xuôi từng lọt nguyên vẹn vì scanner
+ * mnemonic vòng 57 chỉ nhận wordlist/checksum BIP39. Đủ
+ * ngưỡng share là khôi phục được bí mật gốc. Chặn theo đúng
+ * đặc tả SLIP-0039: mọi từ thuộc wordlist (thứ tự là chỉ số
+ * 10 bit), metadata id/ext/e/GI/Gt/g/I/t hợp lệ (Gt <= g,
+ * GI <= g), bit đệm đầu share value bằng 0, checksum RS1024
+ * 30 bit với chuỗi tùy biến "shamir"/"shamir_extendable"
+ * theo bit ext, ngăn cách khoảng trắng/tab/xuống dòng/dấu
+ * phẩy/chấm phẩy/gạch nối/quote mảng JSON, không phân biệt
+ * hoa thường, kể cả share trong dãy từ dài hơn và dạng mảng
+ * từ (slip39ShareArrayWindows). Sai checksum, 19 từ,
+ * metadata lệch ngưỡng/bit đệm khác 0 dù checksum khớp, văn
+ * xuôi Anh/Việt và nhắc tên SLIP39/Shamir giữ nguyên như
+ * checksum BIP39 vòng 57. Residual: Electrum/Monero
+ * mnemonic, share đánh số, cột share mỗi từ một ô.
+ */
+const SLIP39_WORD_INDEX = new Map<string, number>(
+  (
+    'academic acid acne acquire acrobat activity actress adapt ' +
+    'adequate adjust admit adorn adult advance advocate afraid again ' +
+    'agency agree aide aircraft airline airport ajar alarm album ' +
+    'alcohol alien alive alpha already alto aluminum always amazing ' +
+    'ambition amount amuse analysis anatomy ancestor ancient angel ' +
+    'angry animal answer antenna anxiety apart aquatic arcade arena ' +
+    'argue armed artist artwork aspect auction august aunt average ' +
+    'aviation avoid award away axis axle beam beard beaver become ' +
+    'bedroom behavior being believe belong benefit best beyond bike ' +
+    'biology birthday bishop black blanket blessing blimp blind blue ' +
+    'body bolt boring born both boundary bracelet branch brave breathe ' +
+    'briefing broken brother browser bucket budget building bulb bulge ' +
+    'bumpy bundle burden burning busy buyer cage calcium camera campus ' +
+    'canyon capacity capital capture carbon cards careful cargo carpet ' +
+    'carve category cause ceiling center ceramic champion change ' +
+    'charity check chemical chest chew chubby cinema civil class clay ' +
+    'cleanup client climate clinic clock clogs closet clothes club ' +
+    'cluster coal coastal coding column company corner costume counter ' +
+    'course cover cowboy cradle craft crazy credit cricket criminal ' +
+    'crisis critical crowd crucial crunch crush crystal cubic cultural ' +
+    'curious curly custody cylinder daisy damage dance darkness ' +
+    'database daughter deadline deal debris debut decent decision ' +
+    'declare decorate decrease deliver demand density deny depart ' +
+    'depend depict deploy describe desert desire desktop destroy ' +
+    'detailed detect device devote diagnose dictate diet dilemma ' +
+    'diminish dining diploma disaster discuss disease dish dismiss ' +
+    'display distance dive divorce document domain domestic dominant ' +
+    'dough downtown dragon dramatic dream dress drift drink drove drug ' +
+    'dryer duckling duke duration dwarf dynamic early earth easel easy ' +
+    'echo eclipse ecology edge editor educate either elbow elder ' +
+    'election elegant element elephant elevator elite else email ' +
+    'emerald emission emperor emphasis employer empty ending endless ' +
+    'endorse enemy energy enforce engage enjoy enlarge entrance ' +
+    'envelope envy epidemic episode equation equip eraser erode escape ' +
+    'estate estimate evaluate evening evidence evil evoke exact ' +
+    'example exceed exchange exclude excuse execute exercise exhaust ' +
+    'exotic expand expect explain express extend extra eyebrow ' +
+    'facility fact failure faint fake false family famous fancy fangs ' +
+    'fantasy fatal fatigue favorite fawn fiber fiction filter finance ' +
+    'findings finger firefly firm fiscal fishing fitness flame flash ' +
+    'flavor flea flexible flip float floral fluff focus forbid force ' +
+    'forecast forget formal fortune forward founder fraction fragment ' +
+    'frequent freshman friar fridge friendly frost froth frozen fumes ' +
+    'funding furl fused galaxy game garbage garden garlic gasoline ' +
+    'gather general genius genre genuine geology gesture glad glance ' +
+    'glasses glen glimpse goat golden graduate grant grasp gravity ' +
+    'gray greatest grief grill grin grocery gross group grownup grumpy ' +
+    'guard guest guilt guitar gums hairy hamster hand hanger harvest ' +
+    'have havoc hawk hazard headset health hearing heat helpful herald ' +
+    'herd hesitate hobo holiday holy home hormone hospital hour huge ' +
+    'human humidity hunting husband hush husky hybrid idea identify ' +
+    'idle image impact imply improve impulse include income increase ' +
+    'index indicate industry infant inform inherit injury inmate ' +
+    'insect inside install intend intimate invasion involve iris ' +
+    'island isolate item ivory jacket jerky jewelry join judicial ' +
+    'juice jump junction junior junk jury justice kernel keyboard ' +
+    'kidney kind kitchen knife knit laden ladle ladybug lair lamp ' +
+    'language large laser laundry lawsuit leader leaf learn leaves ' +
+    'lecture legal legend legs lend length level liberty library ' +
+    'license lift likely lilac lily lips liquid listen literary living ' +
+    'lizard loan lobe location losing loud loyalty luck lunar lunch ' +
+    'lungs luxury lying lyrics machine magazine maiden mailman main ' +
+    'makeup making mama manager mandate mansion manual marathon march ' +
+    'market marvel mason material math maximum mayor meaning medal ' +
+    'medical member memory mental merchant merit method metric midst ' +
+    'mild military mineral minister miracle mixed mixture mobile ' +
+    'modern modify moisture moment morning mortgage mother mountain ' +
+    'mouse move much mule multiple muscle museum music mustang nail ' +
+    'national necklace negative nervous network news nuclear numb ' +
+    'numerous nylon oasis obesity object observe obtain ocean often ' +
+    'olympic omit oral orange orbit order ordinary organize ounce oven ' +
+    'overall owner paces pacific package paid painting pajamas pancake ' +
+    'pants papa paper parcel parking party patent patrol payment ' +
+    'payroll peaceful peanut peasant pecan penalty pencil percent ' +
+    'perfect permit petition phantom pharmacy photo phrase physics ' +
+    'pickup picture piece pile pink pipeline pistol pitch plains plan ' +
+    'plastic platform playoff pleasure plot plunge practice prayer ' +
+    'preach predator pregnant premium prepare presence prevent priest ' +
+    'primary priority prisoner privacy prize problem process profile ' +
+    'program promise prospect provide prune public pulse pumps punish ' +
+    'puny pupal purchase purple python quantity quarter quick quiet ' +
+    'race racism radar railroad rainbow raisin random ranked rapids ' +
+    'raspy reaction realize rebound rebuild recall receiver recover ' +
+    'regret regular reject relate remember remind remove render repair ' +
+    'repeat replace require rescue research resident response result ' +
+    'retailer retreat reunion revenue review reward rhyme rhythm rich ' +
+    'rival river robin rocky romantic romp roster round royal ruin ' +
+    'ruler rumor sack safari salary salon salt satisfy satoshi saver ' +
+    'says scandal scared scatter scene scholar science scout scramble ' +
+    'screw script scroll seafood season secret security segment senior ' +
+    'shadow shaft shame shaped sharp shelter sheriff short should ' +
+    'shrimp sidewalk silent silver similar simple single sister skin ' +
+    'skunk slap slavery sled slice slim slow slush smart smear smell ' +
+    'smirk smith smoking smug snake snapshot sniff society software ' +
+    'soldier solution soul source space spark speak species spelling ' +
+    'spend spew spider spill spine spirit spit spray sprinkle square ' +
+    'squeeze stadium staff standard starting station stay steady step ' +
+    'stick stilt story strategy strike style subject submit sugar ' +
+    'suitable sunlight superior surface surprise survive sweater ' +
+    'swimming swing switch symbolic sympathy syndrome system tackle ' +
+    'tactics tadpole talent task taste taught taxi teacher teammate ' +
+    'teaspoon temple tenant tendency tension terminal testify texture ' +
+    'thank that theater theory therapy thorn threaten thumb thunder ' +
+    'ticket tidy timber timely ting tofu together tolerate total toxic ' +
+    'tracks traffic training transfer trash traveler treat trend trial ' +
+    'tricycle trip triumph trouble true trust twice twin type typical ' +
+    'ugly ultimate umbrella uncover undergo unfair unfold unhappy ' +
+    'union universe unkind unknown unusual unwrap upgrade upstairs ' +
+    'username usher usual valid valuable vampire vanish various vegan ' +
+    'velvet venture verdict verify very veteran vexed victim video ' +
+    'view vintage violence viral visitor visual vitamins vocal voice ' +
+    'volume voter voting walnut warmth warn watch wavy wealthy weapon ' +
+    'webcam welcome welfare western width wildlife window wine ' +
+    'wireless wisdom withdraw wits wolf woman work worthy wrap wrist ' +
+    'writing wrote year yelp yield yoga zero'
+  )
+    .split(' ')
+    .map((word, index) => [word, index] as const),
+);
+// Bí mật 128-256 bit bội 16 bit: 20/22/23/25/27/28/30/31/33 từ.
+const SLIP39_WORD_COUNTS = [33, 31, 30, 28, 27, 25, 23, 22, 20] as const;
+const SLIP39_RS1024_GEN = [
+  0xe0e040, 0x1c1c080, 0x3838100, 0x7070200, 0xe0e0009, 0x1c0c2412,
+  0x38086c24, 0x3090fc48, 0x21b1f890, 0x3f3f120,
+] as const;
+
+function slip39ShareValid(indices: readonly number[]): boolean {
+  // Metadata 40 bit đầu: id 15 | ext 1 | e 4 | GI 4 | Gt 4 |
+  // g 4 | I 4 | t 4; Gt/g lưu ngưỡng/số nhóm trừ 1.
+  const groupIndex = indices[2] >> 6;
+  const groupThreshold = (indices[2] >> 2) & 15;
+  const groupCount = ((indices[2] & 3) << 2) | (indices[3] >> 8);
+  if (groupThreshold > groupCount || groupIndex > groupCount) {
+    return false;
+  }
+  // Share value đệm bit 0 ở đầu cho tròn bội 10 bit.
+  const paddedBits = indices.length * 10 - 70;
+  const paddingBits = paddedBits - Math.floor(paddedBits / 16) * 16;
+  if (paddingBits > 0 && indices[4] >> (10 - paddingBits) !== 0) {
+    return false;
+  }
+  // Checksum RS1024: chuỗi tùy biến theo bit ext (bit 4 từ 2).
+  const customization =
+    ((indices[1] >> 4) & 1) === 1 ? 'shamir_extendable' : 'shamir';
+  let chk = 1;
+  const feed = (value: number) => {
+    const top = chk >> 20;
+    chk = ((chk & 0xfffff) << 10) ^ value;
+    for (let i = 0; i < 10; i += 1) {
+      if (((top >> i) & 1) === 1) chk ^= SLIP39_RS1024_GEN[i];
+    }
+  };
+  for (const ch of customization) feed(ch.charCodeAt(0));
+  for (const index of indices) feed(index);
+  return chk === 1;
+}
+
+/**
+ * Cửa sổ share hợp lệ trong dãy chỉ số từ (null = từ ngoài
+ * wordlist/dấu ngắt dãy), cùng nguyên tắc cửa sổ BIP39 vòng
+ * 57: ưu tiên cửa sổ dài nhất mà phần còn lại không lẻ dưới
+ * 20 từ (hai share 20 nối nhau không bị cửa sổ 33 nuốt mất).
+ */
+function slip39ShareWindows(
+  indices: readonly (number | null)[],
+): Array<[number, number]> {
+  const windows: Array<[number, number]> = [];
+  let start = 0;
+  while (start < indices.length) {
+    if (indices[start] === null) {
+      start += 1;
+      continue;
+    }
+    let runEnd = start;
+    while (runEnd < indices.length && indices[runEnd] !== null) {
+      runEnd += 1;
+    }
+    let at = start;
+    while (at < runEnd) {
+      const remaining = runEnd - at;
+      const candidates = SLIP39_WORD_COUNTS.filter(
+        (count) => count <= remaining,
+      ).sort((a, b) => {
+        const orphanA = remaining - a > 0 && remaining - a < 20 ? 1 : 0;
+        const orphanB = remaining - b > 0 && remaining - b < 20 ? 1 : 0;
+        return orphanA - orphanB || b - a;
+      });
+      let matched = 0;
+      for (const count of candidates) {
+        if (slip39ShareValid(indices.slice(at, at + count) as number[])) {
+          matched = count;
+          break;
+        }
+      }
+      if (matched > 0) {
+        windows.push([at, at + matched]);
+        at += matched;
+      } else {
+        at += 1;
+      }
+    }
+    start = runEnd;
+  }
+  return windows;
+}
+
+function slip39ShareSecretSpans(text: string): StructuredSecretSpan[] {
+  // Share ngắn nhất 20 từ 4 chữ + 19 dấu ngăn cách.
+  if (text.length < 99 || !/[\s,]/.test(text)) return [];
+  const tokens: Array<{
+    start: number;
+    end: number;
+    index: number | null;
+  }> = [];
+  const pattern = /[A-Za-z]{4,8}/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = start > 0 ? text[start - 1] : '';
+    const after = end < text.length ? text[end] : '';
+    // Mảnh của từ dài hơn/số dính liền không phải từ đứng riêng.
+    const standalone =
+      !/[A-Za-z0-9]/.test(before) && !/[A-Za-z0-9]/.test(after);
+    tokens.push({
+      start,
+      end,
+      index: standalone
+        ? (SLIP39_WORD_INDEX.get(match[0].toLowerCase()) ?? null)
+        : null,
+    });
+  }
+  if (tokens.filter((token) => token.index !== null).length < 20) {
+    return [];
+  }
+  // Dấu ngăn cách giữa hai từ kề nhau phải thuần khoảng trắng
+  // (kể cả NBSP/ideographic space), phẩy/chấm phẩy/gạch nối/
+  // pipe/quote mảng JSON hoặc dạng mã hóa của khoảng trắng;
+  // văn xuôi/chữ số/thẻ HTML ở giữa làm đứt dãy như BIP39.
+  const separator =
+    /^(?:[\s\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000,;|'"-]|%20|%09|%0a|%0d|\+|&#32;|&nbsp;)+$/i;
+  const indices: Array<number | null> = [];
+  tokens.forEach((token, position) => {
+    if (position > 0) {
+      const gap = text.slice(tokens[position - 1].end, token.start);
+      if (gap.length > 16 || !separator.test(gap)) indices.push(null);
+    }
+    indices.push(token.index);
+  });
+  // Chỉ số trong indices lệch token do null ngắt dãy chèn vào;
+  // ánh xạ cửa sổ về token thật qua danh sách vị trí token.
+  const spans: StructuredSecretSpan[] = [];
+  let tokenCursor = 0;
+  const indexToToken = new Map<number, number>();
+  tokens.forEach((token, position) => {
+    if (position > 0) {
+      const gap = text.slice(tokens[position - 1].end, token.start);
+      if (gap.length > 16 || !separator.test(gap)) tokenCursor += 1;
+    }
+    indexToToken.set(tokenCursor, position);
+    tokenCursor += 1;
+  });
+  for (const [from, to] of slip39ShareWindows(indices)) {
+    const first = tokens[indexToToken.get(from)!];
+    const last = tokens[indexToToken.get(to - 1)!];
+    spans.push({
+      start: first.start,
+      end: last.end,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/** Mảng từ share (["academic", ...]) dưới khóa lành tính. */
+function slip39ShareArrayWindows(
+  value: readonly unknown[],
+): Array<[number, number]> {
+  if (value.length < 20) return [];
+  const indices = value.map((item) =>
+    typeof item === 'string'
+      ? (SLIP39_WORD_INDEX.get(item.trim().toLowerCase()) ?? null)
+      : null,
+  );
+  return slip39ShareWindows(indices);
+}
+
+/**
  * mrqc r60 s4: khóa bí mật Stellar StrKey trần (secret seed)
  * — 56 ký tự base32 RFC 4648 của byte phiên bản 0x90 +
  * payload 32 byte + CRC16-XModem little-endian, nên luôn bắt
@@ -10848,6 +11161,8 @@ function structuredSecretSpansUncached(
     ...fernetKeySecretSpans(text, altState),
     // mrqc r57 s4: mnemonic BIP39 12-24 từ checksum hợp lệ trần.
     ...bip39MnemonicSecretSpans(text),
+    // mrqc r63 s4: share mnemonic SLIP-0039 trần.
+    ...slip39ShareSecretSpans(text),
     // mrqc r58 s4: authority user:password@host thiếu scheme trần.
     ...bareAuthoritySecretSpans(text, altState),
     // mrqc r60 s4: khóa bí mật Stellar StrKey (secret seed) trần.
@@ -13770,6 +14085,8 @@ export function hasNonNullSecretField(
             fernetKeySecretSpans(text).length > 0 ||
             // mrqc r57 s4: mnemonic BIP39 bị khóa trùng che.
             bip39MnemonicSecretSpans(text).length > 0 ||
+            // mrqc r63 s4: share SLIP-0039 bị khóa trùng che.
+            slip39ShareSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -13841,6 +14158,8 @@ export function hasNonNullSecretField(
             fernetKeySecretSpans(text).length > 0 ||
             // mrqc r57 s4: mnemonic BIP39 bị khóa trùng che.
             bip39MnemonicSecretSpans(text).length > 0 ||
+            // mrqc r63 s4: share SLIP-0039 bị khóa trùng che.
+            slip39ShareSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -14209,6 +14528,10 @@ export function hasNonNullSecretField(
     if (Array.isArray(v) && arrayEncodedSecret(v)) return true;
     // mrqc r57 s4: mảng từ mnemonic BIP39 checksum hợp lệ.
     if (Array.isArray(v) && bip39MnemonicArrayWindows(v).length > 0) {
+      return true;
+    }
+    // mrqc r63 s4: mảng từ share SLIP-0039 checksum hợp lệ.
+    if (Array.isArray(v) && slip39ShareArrayWindows(v).length > 0) {
       return true;
     }
     // mrqc r61 s4: mảng mảnh ghép thành bí mật chặt.
@@ -15153,6 +15476,13 @@ function createStripper(preserve: readonly string[]) {
       // hóa, phần tử lành tính còn lại strip như thường.
       const mnemonicIndices = new Set<number>();
       for (const [from, to] of bip39MnemonicArrayWindows(v)) {
+        for (let index = from; index < to; index += 1) {
+          mnemonicIndices.add(index);
+        }
+      }
+      // mrqc r63 s4: phần tử thuộc cửa sổ share SLIP-0039
+      // null hóa như mnemonic BIP39 trên.
+      for (const [from, to] of slip39ShareArrayWindows(v)) {
         for (let index = from; index < to; index += 1) {
           mnemonicIndices.add(index);
         }
