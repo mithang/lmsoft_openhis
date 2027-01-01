@@ -380,6 +380,17 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
+/* Vòng 40 S5: chỉ nhãn ô kiểm trong ô bảng DonXinClient mang
+   cursor-pointer; nhãn vai trò UserDetailClient và nhãn tùy
+   chọn/cây UserSelectorClient bấm được cả dòng 44px nhưng con
+   trỏ vẫn mặc định như chữ thường. Nhãn bọc ô kiểm con trực
+   tiếp có con trỏ pointer, loại trừ ô khóa aria-disabled để
+   nhãn vai trò đang lưu/xác nhận giữ cursor-not-allowed của
+   component. */
+label:has(> input[type='checkbox']:not([aria-disabled='true'])) {
+  cursor: pointer;
+}
+
 /* Vòng 22 S5: ô aria-invalid trước đây chỉ có viền đứt nét ở
    prefers-contrast/forced-colors (vòng 7); chế độ thường class ô
    nhập không đổi theo trạng thái lỗi nên ô sai trông hệt ô thường,
@@ -1569,6 +1580,12 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
        ở khối tương phản vẫn còn trên giấy dù không bấm được, bỏ
        cùng lúc với dấu tam giác ở trên. */
     text-decoration: none;
+    /* Vòng 40 S5: summary in như tiêu đề của phần details đã mở
+       hết ở trên; không để tiêu đề nằm cuối trang tách khỏi
+       danh sách/cây ở trang sau như h1/h2/h3/caption/dt đã có
+       break-after avoid, chữ summary dài cũng không tách đôi. */
+    break-inside: avoid;
+    break-after: avoid;
   }
   main summary::-webkit-details-marker {
     display: none;
@@ -1825,10 +1842,15 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
     break-after: avoid;
   }
   /* Vòng 6 S5: mục danh sách cũng không tách đôi trang như dòng
-     bảng và định nghĩa dd. */
+     bảng và định nghĩa dd.
+     Vòng 40 S5: hàng dl bọc trong div (chi tiết dòng, hồ sơ
+     người dùng, toàn văn) là mục flex/grid chứa cả dt lẫn dd
+     nên break-after của dt và break-inside của dd ở trên không
+     giữ được cặp nhãn/giá trị; cả hàng không tách đôi trang. */
   li,
   tr,
-  dd {
+  dd,
+  dl > div {
     break-inside: avoid;
   }
   /* dot-437: padding px-3/px-4 + whitespace-nowrap làm bảng vẫn tràn khổ
