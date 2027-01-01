@@ -113,7 +113,9 @@ export function SysConfigClient() {
     <section className="mt-4 min-w-0 max-w-full" data-testid="sys-config">
       <form role="search" aria-label="Tìm kiếm cấu hình hệ thống" className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
         onSubmit={(e) => { e.preventDefault(); if (loading) return; void load(keyword); }}>
-        <label className="min-w-0 text-sm text-slate-700">Từ khóa (Mã/Tên cấu hình)
+        {/* MRQC r42 S2: nhãn chiếm 2/3 cột — lưới 3 cột chỉ có
+            nhãn + nút nên trống 1/3, ô từ khóa bị bóp còn 1/3. */}
+        <label className="min-w-0 text-sm text-slate-700 sm:col-span-2">Từ khóa (Mã/Tên cấu hình)
           <input type="search" name="keyword" enterKeyHint="search" autoComplete="off" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
         <div className="flex items-end">
@@ -230,7 +232,9 @@ export function SysConfigClient() {
           <label className="min-w-0 text-sm text-slate-700">Mã cấu hình<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input ref={codeRef} name="code" autoComplete="off" className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
           </label>
-          <label className="min-w-0 text-sm text-slate-700">Giá trị mới<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
+          {/* MRQC r42 S2: giá trị cấu hình thường dài (đường
+              dẫn/JSON) nên nhãn chiếm 2/3 cột, nút xuống hàng dưới. */}
+          <label className="min-w-0 text-sm text-slate-700 sm:col-span-2">Giá trị mới<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input ref={valueRef} name="value" autoComplete="off" className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
           </label>
           <div className="flex items-end">
