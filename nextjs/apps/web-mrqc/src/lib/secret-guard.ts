@@ -189,6 +189,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false ngoài token giữ nguyên,
  * schema ở đây tự hưởng như trên.
+ *
+ * mrqc r38 s4: residual vòng 36/37 — cặp khoảng trắng tự do
+ * trong văn xuôi (token <giá trị>, mật khẩu là ..., api key
+ * <giá trị>), tên credential nhiều từ dạng code
+ * (recoveryCode/verificationCode/passcode/seedPhrase/mnemonic
+ * + mã khôi phục/dự phòng/xác minh/kích hoạt), cờ ngắn -p ngữ
+ * cảnh mysql/docker login và token không tiền tố trong path
+ * URL (/reset/<giá trị>) nay fail-closed trong strip-payload.ts;
+ * mô tả/status, metadata recoveryCodeLength, ssh/psql -p cổng,
+ * path lành tính, GetAppToken Token JWT, lưới người dùng
+ * limit=100, nhật ký lành tính và []/0/null/false ngoài cặp
+ * giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
