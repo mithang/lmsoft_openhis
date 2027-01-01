@@ -22,13 +22,21 @@ export function LoginForm() {
   // MRQC r14 S3: ref khóa đăng nhập — nút aria-disabled giữ focus
   // nên chặn gửi trùng tại handler (tránh khóa tài khoản).
   const loadingRef = useRef(false);
+  // MRQC r34 S3: ref từng ô để lỗi trống chuyển focus về ô sai
+  // đầu tiên (mẫu SysConfigClient/TinNhanClient) — trước đây chỉ
+  // gắn aria-invalid/describedby mà focus vẫn ở ô/nút đang đứng,
+  // người dùng bàn phím không được đưa tới ô cần sửa và không
+  // nghe nhãn + mô tả lỗi của chính ô đó; gửi lại cùng lỗi thì
+  // role="alert" không đổi nội dung nên không thông báo lại.
+  const usernameRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (loadingRef.current) return;
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
-    if (!username.trim()) { setFieldError('username'); setError('Vui lòng nhập tên đăng nhập'); return; }
-    if (!password) { setFieldError('password'); setError('Vui lòng nhập mật khẩu'); return; }
+    if (!username.trim()) { setFieldError('username'); setError('Vui lòng nhập tên đăng nhập'); usernameRef.current?.focus(); return; }
+    if (!password) { setFieldError('password'); setError('Vui lòng nhập mật khẩu'); passwordRef.current?.focus(); return; }
     setFieldError(null);
     setError(null);
     loadingRef.current = true;
@@ -73,6 +81,8 @@ export function LoginForm() {
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên đăng nhập<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input
+              ref={usernameRef}
+              name="username"
               value={username}
               onChange={(e) => { setUsername(e.target.value); if (fieldError === 'username') { setFieldError(null); setError(null); } }}
               required
@@ -85,6 +95,8 @@ export function LoginForm() {
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Mật khẩu<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input
+              ref={passwordRef}
+              name="password"
               type="password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); if (fieldError === 'password') { setFieldError(null); setError(null); } }}
