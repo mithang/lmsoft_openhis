@@ -245,7 +245,11 @@ export function UserSelectorClient({
         </div>
       ) : null}
 
-      <div className="mt-3 max-h-[560px] overflow-auto rounded-md border border-[#D0D7DE] bg-white p-3">
+      {/* MRQC r24 S3: khung cây là vùng cuộn có tên + tabIndex 0
+          (mẫu toàn văn r21) để cuộn rà soát cây bằng phím mũi
+          tên/PageDown, không chỉ Tab qua từng checkbox; cây
+          trống/đang tải cũng tới được. */}
+      <div className="mt-3 max-h-[560px] overflow-auto rounded-md border border-[#D0D7DE] bg-white p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Cây người dùng, khoa và tổ chức" tabIndex={0}>
         {visibleTree.length > 0 ? (
           <SelectorTree
             nodes={visibleTree}

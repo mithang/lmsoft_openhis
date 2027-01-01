@@ -356,7 +356,11 @@ export function DrgGroupForm() {
           <p className="mt-4 text-sm text-slate-600">
             Ô ghi “—” nghĩa là bộ xử lý không trả trạng thái/mã cho hồ sơ đó.
           </p>
-          <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
+          {/* MRQC r24 S3: khung cuộn ngang là vùng cuộn có tên
+              + tabIndex 0, mẫu toàn văn r21 — bảng không phần
+              tử focusable nào nên bàn phím không cuộn tới cột
+              DRG/Loại hồ sơ được. */}
+          <div className="mt-4 min-w-0 max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Bảng kết quả chạy nhóm DRG hàng loạt" tabIndex={0}>
           <table className="w-full min-w-[560px] text-sm" data-testid="drg-batch-result">
             <caption className="sr-only">Kết quả chạy nhóm DRG hàng loạt</caption>
             <thead>

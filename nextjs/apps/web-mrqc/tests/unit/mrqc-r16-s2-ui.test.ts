@@ -62,7 +62,8 @@ describe('MRQC r16 S2 — bảng DRG hàng loạt: ô rỗng không trống trơ
     for (const col of ['Thứ tự', 'Trạng thái xử lý', 'MDC', 'ADRG', 'DRG', 'Loại hồ sơ']) {
       expect(drg).toContain(`>${col}</th>`);
     }
-    expect(drg).toContain('<div className="mt-4 min-w-0 max-w-full overflow-x-auto">');
+    // r24 S3: khung cuộn thêm role/tabIndex a11y sau className.
+    expect(drg).toContain('<div className="mt-4 min-w-0 max-w-full overflow-x-auto');
   });
 });
 
