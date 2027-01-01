@@ -36,7 +36,8 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   chỉ hủy được phiên, không giả danh được).
  * - Nhận diện production gấp khoảng trắng + hoa-thường (' Production '
  *   vẫn là production cho cả ba chốt: throw, signed-only, Secure);
- *   gấp đồng dạng Unicode sâu hơn như web-base-web là residual.
+ *   vòng 24 S1 gấp sâu đồng dạng Unicode (vô hình/fullwidth/
+ *   lookalike) như web-base-web, đóng residual ghi tại đây.
  *
  * Vòng 2 S1 (mẫu web-base-web vòng 27/42/48, web-base-hosp): trần
  * tuyệt đối 12 giờ từ lúc mint — trước đây trượt 30 phút vô hạn nên
@@ -172,8 +173,41 @@ const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,256}$/;
 const SESSION_UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * Vòng 24 S1: gấp sâu NODE_ENV trước khi so 'production' —
+ * trước đây chỉ trim + lowercase nên giá trị sao chép cấu
+ * hình dính ký tự vô hình ('pro<ZWSP>duction', BOM đầu,
+ * ZWSP cuối), fullwidth hay lookalike Cyrillic/Greek không
+ * được nhận là production và cả ba chốt fail-closed (throw
+ * thiếu secret, signed-only, Secure) cùng tắt lặng lẽ. Nay
+ * NFKC + bỏ ký tự điều khiển/định dạng/kết hợp vô hình ở
+ * mọi vị trí + gấp lookalike của các chữ trong
+ * 'production', rồi so khớp tuyệt đối: giá trị khác thật
+ * ('development', 'production-x') vẫn không phải production.
+ */
+const PRODUCTION_LOOKALIKES: Record<string, string> = {
+  // Cyrillic: р о с у х а е ѕ і ј һ ԁ ԝ (chỉ chữ gấp về production)
+  '\u0440': 'p', '\u043E': 'o', '\u0441': 'c', '\u0443': 'y',
+  '\u0456': 'i', '\u0458': 'j', '\u04BB': 'h', '\u0501': 'd',
+  '\u051D': 'w',
+  // Greek: ο ρ τ υ χ ι ν
+  '\u03BF': 'o', '\u03C1': 'p', '\u03C4': 't', '\u03C5': 'u',
+  '\u03C7': 'x', '\u03B9': 'i', '\u03BD': 'v',
+  // Latin đặc biệt: ı ſ
+  '\u0131': 'i', '\u017F': 's',
+};
+
 function isProductionEnv(): boolean {
-  return (process.env.NODE_ENV ?? '').trim().toLowerCase() === 'production';
+  const folded = (process.env.NODE_ENV ?? '')
+    .normalize('NFKD')
+    .replace(
+      /[\p{Cc}\p{Cf}\p{Cs}\p{Mn}\p{Me}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+/gu,
+      '',
+    )
+    .trim()
+    .toLowerCase()
+    .replace(/./gu, (ch) => PRODUCTION_LOOKALIKES[ch] ?? ch);
+  return folded === 'production';
 }
 
 /** Secret đủ mạnh để ký cookie / bật signed-only (>=32, không dev). */
