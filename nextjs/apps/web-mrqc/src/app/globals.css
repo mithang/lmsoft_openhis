@@ -61,6 +61,23 @@ body {
   color: var(--his-mau3-surface);
 }
 
+/* Vòng 36 S5: bôi chọn chữ trên nền xanh mẫu 3 (thanh trên
+   Shell, nút chính, tab/thẻ lọc đang chọn, badge chưa đọc —
+   17/18 chỗ bg xanh trong src đều chữ trắng, nút chính
+   AppButton bg-teal-700 cũng nhuộm về cùng xanh) trùng hệt
+   cặp nền/chữ của quy tắc trên nên vùng chọn vô hình, không
+   thấy đã chọn tới đâu. Đảo hai token sẵn có cho chính phần
+   tử nền xanh và chữ con của nó (tiêu đề/liên kết trong thanh
+   trên kế thừa chữ trắng); forced-colors trả về Highlight ở
+   khối riêng phía dưới. */
+[class*='bg-[#003087]']::selection,
+[class*='bg-[#003087]'] ::selection,
+.bg-teal-700::selection,
+.bg-teal-700 ::selection {
+  background: var(--his-mau3-surface);
+  color: var(--his-mau3-blue);
+}
+
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -794,6 +811,14 @@ summary {
     background-color: var(--his-mau3-blue);
     color: var(--his-mau3-surface);
   }
+  /* Vòng 36 S5: nút aria-pressed đang chọn ở chế độ này nền
+     xanh chữ trắng như nền xanh vòng 36 ở trên nên bôi chọn
+     chữ trên nút cũng vô hình; đảo cùng hai token. */
+  [aria-pressed='true']::selection,
+  [aria-pressed='true'] ::selection {
+    background: var(--his-mau3-surface);
+    color: var(--his-mau3-blue);
+  }
   /* Vòng 24 S5: nút aria-expanded đang mở (nhóm menu Shell khi
      nhóm không phải trang hiện tại nên viền dưới còn trong suốt,
      nút đóng/mở và Mở rộng tất cả của BllxTree) chỉ khác nút
@@ -1029,6 +1054,19 @@ summary {
     scrollbar-color: CanvasText Canvas;
   }
   ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
+  /* Vòng 36 S5: hai quy tắc đảo bôi chọn trên nền xanh (chế độ
+     thường và prefers-contrast) có độ ưu tiên cao hơn ::selection
+     trần ở trên nên ở chế độ này vẫn phải nhắc lại theo màu hệ
+     thống, cùng độ ưu tiên và đứng sau nên thắng. */
+  [class*='bg-[#003087]']::selection,
+  [class*='bg-[#003087]'] ::selection,
+  .bg-teal-700::selection,
+  .bg-teal-700 ::selection,
+  [aria-pressed='true']::selection,
+  [aria-pressed='true'] ::selection {
     background: Highlight;
     color: HighlightText;
   }
@@ -1437,6 +1475,16 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
     min-width: 0;
     border: none;
     padding: 0;
+  }
+  /* Vòng 36 S5: liên kết trần trong main (liên kết trong HTML
+     toàn văn hồ sơ không có class) khi in kèm prefers-contrast
+     vẫn giữ gạch chân dày của khối tương phản vì selector
+     main a ở đó thắng selector a trần ở trên, trong khi summary
+     cùng cảnh đã bỏ gạch chân khi in từ vòng 26; selector này
+     hòa độ ưu tiên với khối tương phản và đứng sau nên thắng,
+     liên kết in như chữ thường ở mọi chế độ. */
+  main a {
+    text-decoration: none;
   }
   /* Vòng 27 S5: liên kết mở thẻ mới duy nhất trong src là cổng
      đăng nhập chung của LoginForm; bản in chỉ còn chữ nên hiện
