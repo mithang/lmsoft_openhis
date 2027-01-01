@@ -23,6 +23,16 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r54 S2: họ tên/số nhập viện trong aria-label + tiêu đề hồ
+// sơ đang chọn — rỗng/toàn khoảng trắng/sai kiểu hiện fallback
+// tiếng Việt có dấu thay vì "—" trần (tiêu đề trước đây thành
+// "Hồ sơ — — số nhập viện …"), giá trị thật đệm khoảng trắng
+// (cột char) trim trước khi ghép nhãn, như ChamDiem/HangMuc r53.
+function nameLabel(v: unknown, fallback: string): string {
+  const text = fmt(v);
+  return text === '—' ? fallback : text.trim();
+}
+
 // MRQC r50 S2: ô trống "—" trần bị trình đọc màn hình đọc là dấu
 // gạch hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc, như
 // cellValueNode của ManageBrowse/TinNhanClient; giá trị thật bọc
@@ -248,7 +258,7 @@ export function PatientSearch() {
                 <button
                   type="button"
                   aria-pressed={selected === r}
-                  aria-label={`${selected === r ? 'Đang chọn' : 'Chọn hồ sơ'} ${fmt(r.Xm)}, số nhập viện ${fmt(r.Zyh)}`}
+                  aria-label={`${selected === r ? 'Đang chọn' : 'Chọn hồ sơ'} ${nameLabel(r.Xm, '(không rõ họ tên)')}, số nhập viện ${nameLabel(r.Zyh, '(không rõ số nhập viện)')}`}
                   onClick={() => setSelected(r)}
                   className="min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] px-3 text-sm font-medium text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                 >
@@ -301,7 +311,7 @@ export function PatientSearch() {
       {selected && zyh ? (
         <section className="mt-4 min-w-0 max-w-full rounded-md border border-slate-200 bg-white p-4" aria-label="Hồ sơ đang chọn">
           <h2 className="break-words [overflow-wrap:anywhere] text-base font-semibold text-slate-900">
-            Hồ sơ {fmt(selected.Xm)} — số nhập viện {zyh}
+            Hồ sơ {nameLabel(selected.Xm, '(không rõ họ tên)')} — số nhập viện {zyh}
           </h2>
           <p className="mt-1 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
             Khoa {fmt(firstNonBlank(selected.DeptName, selected.DeptCode))} · Giường {fmt(firstNonBlank(selected.BedName, selected.BedCode))} · Bác sĩ{' '}
@@ -326,7 +336,7 @@ export function PatientSearch() {
               <Link prefetch={false}
                 key={l.href}
                 href={l.href}
-                aria-label={`${l.label} cho hồ sơ ${fmt(selected.Xm)}, số nhập viện ${zyh}`}
+                aria-label={`${l.label} cho hồ sơ ${nameLabel(selected.Xm, '(không rõ họ tên)')}, số nhập viện ${zyh}`}
                 className="inline-flex min-h-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 {l.label}
