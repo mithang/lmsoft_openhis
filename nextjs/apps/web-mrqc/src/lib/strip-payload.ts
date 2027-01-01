@@ -228,6 +228,42 @@ function decodedKeyVariants(key: string): string[] {
   }
   const compact = key.trim();
   const fieldName = /^[A-Za-z][A-Za-z0-9 _-]*$/;
+  // mrqc r17 s4: byte của khóa mã hóa còn có thể là gzip/zlib/
+  // deflate hoặc XOR 1 byte của tên field (base64(gzip(token)),
+  // base85(token), XOR(token)...) — giải mọi cách đọc rồi mới so
+  // mảnh bí mật; khóa lành tính mã hóa giải ra author nên giữ.
+  const pushKeyBytes = (bytes: Uint8Array) => {
+    const texts: (string | null)[] = [bytesToUtf8(bytes)];
+    const compressed = decompressBytes(bytes);
+    if (compressed !== null && compressed !== 'undecodable') {
+      texts.push(bytesToUtf8(compressed.data));
+    }
+    for (const text of texts) {
+      if (text !== null && fieldName.test(text)) out.push(text);
+    }
+    if (bytes.length >= 3 && bytes.length <= 64) {
+      for (let xorKey = 1; xorKey < 256; xorKey += 1) {
+        let fieldLike = true;
+        for (let i = 0; i < bytes.length; i += 1) {
+          const code = bytes[i] ^ xorKey;
+          const alpha =
+            (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+          const rest =
+            alpha || (code >= 48 && code <= 57) ||
+            code === 32 || code === 95 || code === 45;
+          if (i === 0 ? !alpha : !rest) {
+            fieldLike = false;
+            break;
+          }
+        }
+        if (fieldLike) {
+          out.push(
+            [...bytes].map((byte) => String.fromCharCode(byte ^ xorKey)).join(''),
+          );
+        }
+      }
+    }
+  };
   if (
     compact.length >= 4 &&
     compact.length % 4 !== 1 &&
@@ -236,8 +272,7 @@ function decodedKeyVariants(key: string): string[] {
     try {
       const normalized = compact.replace(/-/g, '+').replace(/_/g, '/');
       const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
-      const decoded = bytesToUtf8(Uint8Array.from(binary, (ch) => ch.charCodeAt(0)));
-      if (decoded !== null && fieldName.test(decoded)) out.push(decoded);
+      pushKeyBytes(Uint8Array.from(binary, (ch) => ch.charCodeAt(0)));
     } catch {
       // Không phải base64 hợp lệ.
     }
@@ -247,19 +282,53 @@ function decodedKeyVariants(key: string): string[] {
     for (let i = 0; i < bytes.length; i += 1) {
       bytes[i] = Number.parseInt(compact.slice(i * 2, i * 2 + 2), 16);
     }
-    const decoded = bytesToUtf8(bytes);
-    if (decoded !== null && fieldName.test(decoded)) out.push(decoded);
+    pushKeyBytes(bytes);
+  }
+  if (compact.length >= 5 && compact.length <= 128) {
+    for (const alphabet of [ASCII85_ALPHABET, B85_ALPHABET]) {
+      if (
+        [...compact].every(
+          (ch) =>
+            alphabet.includes(ch) ||
+            (alphabet === ASCII85_ALPHABET && (ch === 'z' || ch === 'y')),
+        )
+      ) {
+        const bytes = decodeBase85(compact, alphabet);
+        if (bytes !== null) pushKeyBytes(bytes);
+      }
+    }
+  }
+  // XOR 1 byte trên chính tên khóa (ký tự ngoài dạng field).
+  if (
+    compact.length >= 4 &&
+    compact.length <= 64 &&
+    !fieldName.test(compact)
+  ) {
+    for (let xorKey = 1; xorKey < 256; xorKey += 1) {
+      const decoded = [...compact]
+        .map((ch) => String.fromCharCode(ch.charCodeAt(0) ^ xorKey))
+        .join('');
+      if (fieldName.test(decoded)) out.push(decoded);
+    }
   }
   return out;
 }
 
+const credentialKeyCache = new Map<string, boolean>();
+
 function isCredentialKey(key: string): boolean {
+  const cached = credentialKeyCache.get(key);
+  if (cached !== undefined) return cached;
   const norm = foldSecretKey(key);
-  if (SECRET_KEY_PARTS.some((p) => norm.includes(p))) return true;
-  return decodedKeyVariants(key).some((variant) => {
-    const folded = foldSecretKey(variant);
-    return SECRET_KEY_PARTS.some((p) => folded.includes(p));
-  });
+  const result =
+    SECRET_KEY_PARTS.some((p) => norm.includes(p)) ||
+    decodedKeyVariants(key).some((variant) => {
+      const folded = foldSecretKey(variant);
+      return SECRET_KEY_PARTS.some((p) => folded.includes(p));
+    });
+  if (credentialKeyCache.size >= 10_000) credentialKeyCache.clear();
+  credentialKeyCache.set(key, result);
+  return result;
 }
 
 /**
@@ -418,11 +487,15 @@ function parseLooseJson(text: string, start = 0): LooseJsonParse | null {
 
   const resync = () => {
     // Bỏ tới dấu phân cách cùng cấp để cặp lành tính/bí mật phía
-    // sau một cặp malformed vẫn được xét.
+    // sau một cặp malformed vẫn được xét. mrqc r17 s4: ngoặc đóng
+    // lệch cấp (] trong object, } trong array) phải tiêu thụ luôn,
+    // không thì vòng parse không tiến và treo (XOR rác bắt đầu {
+    // chứa ] từng treo guard).
     while (i < text.length && !',;}]'.includes(text[i])) {
       if (LOOSE_QUOTE_CLOSE[text[i]]) parseString();
       else i += 1;
     }
+    if (text[i] === '}' || text[i] === ']') i += 1;
   };
 
   const parseValue = (depth: number): { ok: boolean; value: unknown } => {
@@ -597,6 +670,12 @@ interface DecodedCandidate {
   encode: (stripped: string) => string;
   /** rot13/đảo ngược là cách đọc khác của cùng lớp, không lồng thêm. */
   sameLayer?: 'rot13' | 'reversed';
+  /**
+   * mrqc r17 s4: nhận diện được định dạng nén/lưu trữ (gzip hỏng,
+   * bzip2/xz/zstd/zip...) nhưng không giải mã được nội dung để
+   * kiểm chứng — guard báo bí mật, strip null hóa (fail-closed).
+   */
+  undecodable?: boolean;
 }
 
 function bytesToUtf8(bytes: Uint8Array): string | null {
@@ -677,8 +756,7 @@ function decodeBase32(compact: string): Uint8Array | null {
   return Uint8Array.from(bytes);
 }
 
-function encodeBase32(text: string, padded: boolean, lower: boolean): string {
-  const bytes = new TextEncoder().encode(text);
+function encodeBase32Bytes(bytes: Uint8Array, padded: boolean, lower: boolean): string {
   let bits = 0;
   let value = 0;
   let out = '';
@@ -695,8 +773,567 @@ function encodeBase32(text: string, padded: boolean, lower: boolean): string {
   return lower ? out.toLowerCase() : out;
 }
 
-function decodeCandidates(value: string): DecodedCandidate[] {
+/**
+ * mrqc r17 s4: residual vòng 16 — JSON bí mật nén gzip/zlib/raw-
+ * deflate rồi base64/hex/base85, base85 (Ascii85/b85) thuần, XOR
+ * 1 byte, mã hóa lồng nhau (base64 của base64) từng không giải
+ * được nên qua guard/strip nguyên văn. Giải nén đồng bộ thuần JS
+ * (lib dùng cả phía client nên không node:zlib); bản strip mã hóa
+ * lại bằng deflate stored-block hợp lệ cùng định dạng bọc. Định
+ * dạng nén nhận diện được mà không giải được (gzip hỏng, bzip2/
+ * xz/zstd/zip/rar/lz4) fail-closed thay vì giữ nguyên văn chưa
+ * kiểm chứng; nén lành tính (token:null, []/0/null/false) giữ
+ * nguyên văn. Residual: XOR khóa lặp nhiều byte không biết khóa.
+ */
+const MAX_INFLATED_LENGTH = 4_000_000;
+
+interface HuffmanTable {
+  counts: number[];
+  symbols: number[];
+}
+
+function buildHuffman(lengths: readonly number[]): HuffmanTable | null {
+  const counts = new Array<number>(16).fill(0);
+  for (const length of lengths) {
+    if (length < 0 || length > 15) return null;
+    counts[length] += 1;
+  }
+  if (counts[0] === lengths.length) return null;
+  // Kiểm tra mã không quá tải (oversubscribed) như puff.c.
+  let left = 1;
+  for (let len = 1; len <= 15; len += 1) {
+    left <<= 1;
+    left -= counts[len];
+    if (left < 0) return null;
+  }
+  const offsets = new Array<number>(16).fill(0);
+  for (let len = 1; len < 15; len += 1) {
+    offsets[len + 1] = offsets[len] + counts[len];
+  }
+  const symbols = new Array<number>(lengths.length - counts[0]).fill(0);
+  for (let symbol = 0; symbol < lengths.length; symbol += 1) {
+    if (lengths[symbol] !== 0) {
+      symbols[offsets[lengths[symbol]]] = symbol;
+      offsets[lengths[symbol]] += 1;
+    }
+  }
+  return { counts, symbols };
+}
+
+const DEFLATE_LENGTH_BASE = [
+  3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31,
+  35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258,
+];
+const DEFLATE_LENGTH_EXTRA = [
+  0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
+  3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0,
+];
+const DEFLATE_DIST_BASE = [
+  1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193,
+  257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145,
+  8193, 12289, 16385, 24577,
+];
+const DEFLATE_DIST_EXTRA = [
+  0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+  7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13,
+];
+
+/** Giải nén DEFLATE (RFC 1951) từ `start`; null khi hỏng/vượt trần. */
+function inflateDeflate(bytes: Uint8Array, start = 0): Uint8Array | null {
+  let bitPos = start * 8;
+  const totalBits = bytes.length * 8;
+  const readBits = (count: number): number => {
+    let value = 0;
+    for (let i = 0; i < count; i += 1) {
+      if (bitPos >= totalBits) return -1;
+      value |= ((bytes[bitPos >> 3] >> (bitPos & 7)) & 1) << i;
+      bitPos += 1;
+    }
+    return value;
+  };
+  const decodeSymbol = (table: HuffmanTable): number => {
+    let code = 0;
+    let first = 0;
+    let index = 0;
+    for (let len = 1; len <= 15; len += 1) {
+      const bit = readBits(1);
+      if (bit < 0) return -1;
+      code |= bit;
+      const count = table.counts[len];
+      if (code - first < count) return table.symbols[index + (code - first)];
+      index += count;
+      first = (first + count) << 1;
+      code <<= 1;
+    }
+    return -1;
+  };
+  const out: number[] = [];
+  for (;;) {
+    const bfinal = readBits(1);
+    const btype = readBits(2);
+    if (bfinal < 0 || btype < 0 || btype === 3) return null;
+    if (btype === 0) {
+      bitPos = Math.ceil(bitPos / 8) * 8;
+      const bytePos = bitPos / 8;
+      if (bytePos + 4 > bytes.length) return null;
+      const len = bytes[bytePos] | (bytes[bytePos + 1] << 8);
+      const nlen = bytes[bytePos + 2] | (bytes[bytePos + 3] << 8);
+      if (len !== (nlen ^ 0xffff)) return null;
+      if (bytePos + 4 + len > bytes.length) return null;
+      if (out.length + len > MAX_INFLATED_LENGTH) return null;
+      for (let i = 0; i < len; i += 1) out.push(bytes[bytePos + 4 + i]);
+      bitPos = (bytePos + 4 + len) * 8;
+    } else {
+      let litTable: HuffmanTable | null;
+      let distTable: HuffmanTable | null;
+      if (btype === 1) {
+        const litLengths = [
+          ...new Array<number>(144).fill(8),
+          ...new Array<number>(112).fill(9),
+          ...new Array<number>(24).fill(7),
+          ...new Array<number>(8).fill(8),
+        ];
+        litTable = buildHuffman(litLengths);
+        distTable = buildHuffman(new Array<number>(30).fill(5));
+      } else {
+        const hlit = readBits(5);
+        const hdist = readBits(5);
+        const hclen = readBits(4);
+        if (hlit < 0 || hdist < 0 || hclen < 0) return null;
+        const order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+        const codeLengths = new Array<number>(19).fill(0);
+        for (let i = 0; i < hclen + 4; i += 1) {
+          const length = readBits(3);
+          if (length < 0) return null;
+          codeLengths[order[i]] = length;
+        }
+        const codeTable = buildHuffman(codeLengths);
+        if (!codeTable) return null;
+        const lengths: number[] = [];
+        const total = hlit + 257 + hdist + 1;
+        while (lengths.length < total) {
+          const symbol = decodeSymbol(codeTable);
+          if (symbol < 0) return null;
+          if (symbol < 16) {
+            lengths.push(symbol);
+          } else if (symbol === 16) {
+            if (lengths.length === 0) return null;
+            const repeat = readBits(2);
+            if (repeat < 0) return null;
+            const prev = lengths[lengths.length - 1];
+            for (let i = 0; i < repeat + 3; i += 1) lengths.push(prev);
+          } else if (symbol === 17) {
+            const repeat = readBits(3);
+            if (repeat < 0) return null;
+            for (let i = 0; i < repeat + 3; i += 1) lengths.push(0);
+          } else {
+            const repeat = readBits(7);
+            if (repeat < 0) return null;
+            for (let i = 0; i < repeat + 11; i += 1) lengths.push(0);
+          }
+        }
+        if (lengths.length !== total) return null;
+        litTable = buildHuffman(lengths.slice(0, hlit + 257));
+        distTable = buildHuffman(lengths.slice(hlit + 257));
+        // Một mã khoảng cách duy nhất độ dài 0/1 vẫn hợp lệ khi
+        // block không dùng khoảng cách; buildHuffman trả null cho
+        // bảng toàn 0 nên chỉ chặn khi thật sự cần dùng dưới đây.
+        if (!litTable) return null;
+      }
+      if (!litTable) return null;
+      for (;;) {
+        const symbol = decodeSymbol(litTable);
+        if (symbol < 0) return null;
+        if (symbol < 256) {
+          out.push(symbol);
+          if (out.length > MAX_INFLATED_LENGTH) return null;
+          continue;
+        }
+        if (symbol === 256) break;
+        if (symbol > 285 || !distTable) return null;
+        const lengthIndex = symbol - 257;
+        const lengthExtra = readBits(DEFLATE_LENGTH_EXTRA[lengthIndex]);
+        if (lengthExtra < 0) return null;
+        const length = DEFLATE_LENGTH_BASE[lengthIndex] + lengthExtra;
+        const distSymbol = decodeSymbol(distTable);
+        if (distSymbol < 0 || distSymbol > 29) return null;
+        const distExtra = readBits(DEFLATE_DIST_EXTRA[distSymbol]);
+        if (distExtra < 0) return null;
+        const dist = DEFLATE_DIST_BASE[distSymbol] + distExtra;
+        if (dist > out.length) return null;
+        if (out.length + length > MAX_INFLATED_LENGTH) return null;
+        for (let i = 0; i < length; i += 1) {
+          out.push(out[out.length - dist]);
+        }
+      }
+    }
+    if (bfinal === 1) return Uint8Array.from(out);
+  }
+}
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function adler32(bytes: Uint8Array): number {
+  let a = 1;
+  let b = 0;
+  for (const byte of bytes) {
+    a = (a + byte) % 65521;
+    b = (b + a) % 65521;
+  }
+  return ((b << 16) | a) >>> 0;
+}
+
+/** DEFLATE stored-block: hợp lệ, không nén, đủ để mã hóa lại bản strip. */
+function deflateStored(bytes: Uint8Array): Uint8Array {
+  const out: number[] = [];
+  let offset = 0;
+  do {
+    const chunk = bytes.slice(offset, offset + 65535);
+    const final = offset + chunk.length >= bytes.length;
+    out.push(final ? 1 : 0, chunk.length & 0xff, chunk.length >> 8,
+      ~chunk.length & 0xff, (~chunk.length >> 8) & 0xff);
+    for (const byte of chunk) out.push(byte);
+    offset += chunk.length;
+  } while (offset < bytes.length);
+  return Uint8Array.from(out);
+}
+
+type CompressedFormat = 'gzip' | 'zlib' | 'deflate';
+
+function compressBytes(bytes: Uint8Array, format: CompressedFormat): Uint8Array {
+  const body = deflateStored(bytes);
+  if (format === 'deflate') return body;
+  if (format === 'zlib') {
+    const adler = adler32(bytes);
+    return Uint8Array.from([
+      0x78, 0x01, ...body,
+      (adler >>> 24) & 0xff, (adler >>> 16) & 0xff,
+      (adler >>> 8) & 0xff, adler & 0xff,
+    ]);
+  }
+  const crc = crc32(bytes);
+  const size = bytes.length >>> 0;
+  return Uint8Array.from([
+    0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff, ...body,
+    crc & 0xff, (crc >> 8) & 0xff, (crc >> 16) & 0xff, (crc >> 24) & 0xff,
+    size & 0xff, (size >> 8) & 0xff, (size >> 16) & 0xff, (size >> 24) & 0xff,
+  ]);
+}
+
+const ARCHIVE_MAGICS: readonly (readonly number[])[] = [
+  [0x42, 0x5a, 0x68], // bzip2 BZh
+  [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00], // xz
+  [0x28, 0xb5, 0x2f, 0xfd], // zstd
+  [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], // 7z
+  [0x50, 0x4b, 0x03, 0x04], // zip
+  [0x50, 0x4b, 0x05, 0x06],
+  [0x50, 0x4b, 0x07, 0x08],
+  [0x52, 0x61, 0x72, 0x21], // rar
+  [0x04, 0x22, 0x4d, 0x18], // lz4 frame
+];
+
+/**
+ * Nhận diện + giải nén byte: gzip/zlib theo magic (hỏng thì
+ * undecodable fail-closed), định dạng lưu trữ khác undecodable,
+ * raw-deflate chỉ thử khi không magic (hỏng thì không phải nén).
+ */
+function decompressBytes(
+  bytes: Uint8Array,
+): { format: CompressedFormat; data: Uint8Array } | 'undecodable' | null {
+  if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    if (bytes.length < 18 || bytes[2] !== 8) return 'undecodable';
+    const flg = bytes[3];
+    let offset = 10;
+    if (flg & 0x04) {
+      if (offset + 2 > bytes.length) return 'undecodable';
+      offset += 2 + (bytes[offset] | (bytes[offset + 1] << 8));
+    }
+    if (flg & 0x08) {
+      while (offset < bytes.length && bytes[offset] !== 0) offset += 1;
+      offset += 1;
+    }
+    if (flg & 0x10) {
+      while (offset < bytes.length && bytes[offset] !== 0) offset += 1;
+      offset += 1;
+    }
+    if (flg & 0x02) offset += 2;
+    if (offset >= bytes.length) return 'undecodable';
+    const data = inflateDeflate(bytes, offset);
+    return data === null ? 'undecodable' : { format: 'gzip', data };
+  }
+  if (
+    bytes.length >= 2 &&
+    (bytes[0] & 0x0f) === 8 &&
+    ((bytes[0] << 8) | bytes[1]) % 31 === 0
+  ) {
+    if (bytes[1] & 0x20) return 'undecodable'; // cần từ điển ngoài
+    const data = inflateDeflate(bytes, 2);
+    return data === null ? 'undecodable' : { format: 'zlib', data };
+  }
+  if (ARCHIVE_MAGICS.some((magic) => magic.every((byte, i) => bytes[i] === byte))) {
+    return 'undecodable';
+  }
+  if (bytes.length >= 8 && bytes.length <= 2_000_000) {
+    const data = inflateDeflate(bytes);
+    if (data !== null && data.length > 0) return { format: 'deflate', data };
+  }
+  return null;
+}
+
+const ASCII85_ALPHABET = Array.from(
+  { length: 85 },
+  (_, i) => String.fromCharCode(33 + i),
+).join('');
+const B85_ALPHABET =
+  '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~';
+
+function decodeBase85(compact: string, alphabet: string): Uint8Array | null {
+  let text = compact;
+  if (alphabet === ASCII85_ALPHABET) {
+    // 'z' = 4 byte 0, 'y' = 4 dấu cách (biến thể Ascii85).
+    text = text.replace(/z/g, '!!!!!').replace(/y/g, () =>
+      encodeBase85(Uint8Array.from([32, 32, 32, 32]), alphabet));
+  }
+  if (text.length < 2 || text.length % 5 === 1) return null;
+  const bytes: number[] = [];
+  for (let i = 0; i < text.length; i += 5) {
+    const group = text.slice(i, i + 5);
+    const padded = group.padEnd(5, alphabet[84]);
+    let value = 0;
+    for (const ch of padded) {
+      const digit = alphabet.indexOf(ch);
+      if (digit === -1) return null;
+      value = value * 85 + digit;
+    }
+    if (group.length === 5 && value > 0xffffffff) return null;
+    const capped = Math.min(value, 0xffffffff);
+    const groupBytes = [
+      Math.floor(capped / 0x1000000) & 0xff,
+      Math.floor(capped / 0x10000) & 0xff,
+      Math.floor(capped / 0x100) & 0xff,
+      capped & 0xff,
+    ];
+    bytes.push(...groupBytes.slice(0, group.length === 5 ? 4 : group.length - 1));
+  }
+  return Uint8Array.from(bytes);
+}
+
+function encodeBase85(bytes: Uint8Array, alphabet: string): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 4) {
+    const chunk = bytes.slice(i, i + 4);
+    const padded = new Uint8Array(4);
+    padded.set(chunk);
+    let value =
+      padded[0] * 0x1000000 + padded[1] * 0x10000 + padded[2] * 0x100 + padded[3];
+    const digits: string[] = [];
+    for (let d = 0; d < 5; d += 1) {
+      digits.unshift(alphabet[value % 85]);
+      value = Math.floor(value / 85);
+    }
+    out += chunk.length === 4 ? digits.join('') : digits.slice(0, chunk.length + 1).join('');
+  }
+  return out;
+}
+
+function xorByteArray(bytes: Uint8Array, key: number): Uint8Array {
+  return Uint8Array.from(bytes, (byte) => byte ^ key);
+}
+
+/** Chuỗi giải mã còn là một lớp mã hóa nữa (base64 của base64...). */
+function hasEncodedLayer(text: string): boolean {
+  const compact = text.trim().replace(/\s+/g, '');
+  if (compact.startsWith('<~')) return true;
+  if (
+    compact.length >= 12 &&
+    compact.length % 4 !== 1 &&
+    /^[A-Za-z0-9+/=_-]+$/.test(compact)
+  ) {
+    return true;
+  }
+  if (compact.length >= 16 && /^[A-Za-z2-7]+={0,6}$/.test(compact)) return true;
+  // Base85 của JSON gần như luôn chứa dấu câu ngoài chữ-số; chuỗi
+  // chữ-số thuần đã xét ở nhánh base64/base32, không xét thêm
+  // base85 để tránh bùng nổ ứng viên rác đệ quy.
+  if (
+    compact.length >= 8 &&
+    /[^A-Za-z0-9]/.test(compact) &&
+    [...compact].every((ch) => B85_ALPHABET.includes(ch) || ch === 'z')
+  ) {
+    return true;
+  }
+  return /%[0-9A-Fa-f]{2}|&(#\d+|#x[0-9A-Fa-f]+|[A-Za-z]+);|\\(u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})/.test(
+    text,
+  );
+}
+
+interface ByteDecoding {
+  text: string;
+  encode: (stripped: string) => Uint8Array;
+  undecodable?: boolean;
+}
+
+/**
+ * Mọi cách đọc byte thành text JSON/mã hóa: UTF-8/UTF-16, nén
+ * gzip/zlib/deflate (đệ quy nén lồng), XOR 1 byte (khóa suy từ
+ * byte mở JSON hoặc magic nén sau XOR). Chỉ nhận bản đọc mở đầu
+ * như JSON hoặc còn lớp mã hóa, nên byte ảnh/mã lành tính không
+ * bị đụng; định dạng nén không giải được là undecodable.
+ */
+function decodeByteCandidates(bytes: Uint8Array, depth = 0): ByteDecoding[] {
+  const out: ByteDecoding[] = [];
+  const acceptable = (text: string) =>
+    looksLikeJsonContainerOrString(text) ||
+    embeddedJsonSegments(text).segments.length > 0;
+  const pushText = (inner: Uint8Array, encodeInner: (b: Uint8Array) => Uint8Array) => {
+    let utf16Found = false;
+    for (const littleEndian of [true, false]) {
+      const decoded = bytesToUtf16(inner, littleEndian);
+      if (decoded !== null && acceptable(decoded)) {
+        utf16Found = true;
+        out.push({
+          text: decoded,
+          encode: (s) => encodeInner(utf16ToBytes(s, littleEndian)),
+        });
+      }
+    }
+    const decoded = bytesToUtf8(inner);
+    if (decoded === null || (utf16Found && decoded.includes('\0'))) return;
+    if (acceptable(decoded)) {
+      out.push({
+        text: decoded,
+        encode: (s) => encodeInner(new TextEncoder().encode(s)),
+      });
+      return;
+    }
+    // Mã hóa lồng (base64 của base64/gzip...): giải tiếp lớp trong
+    // ngay tại đây với trần độ sâu, chỉ giữ ứng viên lá là JSON —
+    // không đẩy text mã hóa mơ hồ lên walk gây bùng nổ đệ quy.
+    if (
+      depth < 5 &&
+      decoded.length >= 12 &&
+      !/\s/.test(decoded.trim()) &&
+      hasEncodedLayer(decoded)
+    ) {
+      for (const candidate of decodeCandidates(decoded, depth + 1)) {
+        // Chỉ giữ ứng viên lá là JSON/không giải được, bỏ ứng viên
+        // biến đổi text mơ hồ (URL/HTML/escape của rác giải mã).
+        if (
+          !candidate.undecodable &&
+          !looksLikeJsonContainerOrString(candidate.decoded) &&
+          embeddedJsonSegments(candidate.decoded).segments.length === 0
+        ) {
+          continue;
+        }
+        out.push({
+          text: candidate.decoded,
+          undecodable: candidate.undecodable,
+          encode: (s) =>
+            encodeInner(new TextEncoder().encode(candidate.encode(s))),
+        });
+      }
+    }
+  };
+  pushText(bytes, (b) => b);
+  if (depth >= 4) return out;
+  const compressed = decompressBytes(bytes);
+  if (compressed === 'undecodable') {
+    out.push({ text: '', encode: () => bytes, undecodable: true });
+  } else if (compressed !== null) {
+    const inner = decodeByteCandidates(compressed.data, depth + 1);
+    for (const candidate of inner) {
+      out.push({
+        text: candidate.text,
+        undecodable: candidate.undecodable,
+        encode: (s) => compressBytes(candidate.encode(s), compressed.format),
+      });
+    }
+    // Raw-deflate thử trên mọi byte: chỉ giữ khi bản giải thật sự
+    // là JSON/lớp mã hóa (pushText/đệ quy đã lọc), tránh báo oan
+    // byte lành tính tình cờ inflate được thành rác.
+  }
+  // XOR 1 byte: khóa suy từ byte đầu (bỏ trắng) khớp ký tự mở
+  // JSON; bản giải phải parse được JSON/là nén giải được mới nhận.
+  let first = 0;
+  while (first < bytes.length && bytes[first] <= 0x20) first += 1;
+  if (first < bytes.length && bytes.length >= 4) {
+    const keys = new Set<number>();
+    for (const target of [0x7b, 0x5b, 0x22, 0x27, 0x60]) {
+      const key = bytes[first] ^ target;
+      if (key !== 0) keys.add(key);
+    }
+    // XOR trên gzip/zlib: khóa suy từ magic nén hai byte đầu.
+    if (first === 0 && bytes.length >= 2) {
+      const gzipKey = bytes[0] ^ 0x1f;
+      if (gzipKey !== 0 && (bytes[1] ^ gzipKey) === 0x8b) keys.add(gzipKey);
+      const zlibKey = bytes[0] ^ 0x78;
+      if (
+        zlibKey !== 0 &&
+        (((bytes[0] ^ zlibKey) << 8) | (bytes[1] ^ zlibKey)) % 31 === 0
+      ) {
+        keys.add(zlibKey);
+      }
+    }
+    for (const key of keys) {
+      const plain = xorByteArray(bytes, key);
+      const hasCompressionMagic =
+        (plain[0] === 0x1f && plain[1] === 0x8b) ||
+        ((plain[0] & 0x0f) === 8 && ((plain[0] << 8) | plain[1]) % 31 === 0);
+      const innerCompressed = hasCompressionMagic ? decompressBytes(plain) : null;
+      if (innerCompressed !== null && innerCompressed !== 'undecodable') {
+        for (const candidate of decodeByteCandidates(innerCompressed.data, depth + 1)) {
+          out.push({
+            text: candidate.text,
+            undecodable: candidate.undecodable,
+            encode: (s) =>
+              xorByteArray(compressBytes(candidate.encode(s), innerCompressed.format), key),
+          });
+        }
+        continue;
+      }
+      const decoded = bytesToUtf8(plain);
+      if (decoded === null || !looksLikeJsonContainerOrString(decoded)) continue;
+      let parseable = false;
+      try {
+        const parsed: unknown = JSON.parse(decoded.trimStart());
+        parseable = parsed !== null && typeof parsed === 'object';
+      } catch {
+        // Chỉ JSON strict: bản XOR của text lành tính tình cờ
+        // parse lỏng được thành container rác không phải lớp mã hóa.
+        parseable = false;
+      }
+      if (parseable) {
+        out.push({
+          text: decoded,
+          encode: (s) => xorByteArray(new TextEncoder().encode(s), key),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function decodeCandidates(value: string, depth = 0): DecodedCandidate[] {
   const out: DecodedCandidate[] = [];
+  // Trần lớp mã hóa lồng khi sinh ứng viên (gzip/base64 lồng nhau
+  // giải trước ở decodeByteCandidates): vượt trần fail-closed.
+  if (depth > 5) {
+    return [{ decoded: '', encode: () => value, undecodable: true }];
+  }
   if (/%[0-9A-Fa-f]{2}/.test(value)) {
     try {
       const decoded = decodeURIComponent(value);
@@ -802,33 +1439,19 @@ function decodeCandidates(value: string): DecodedCandidate[] {
     });
   }
   const compact = value.trim().replace(/\s+/g, '');
-  // mrqc r13 s4: byte base64/hex còn có thể là UTF-16LE/BE của JSON
-  // (kiểu .NET/PowerShell) — ưu tiên bản UTF-16 khi bản UTF-8 chứa
-  // NUL, tránh strip nhầm trên bản đọc UTF-8 của cùng byte.
+  // mrqc r13/r17 s4: byte base64/hex/base32/base85 còn có thể là
+  // UTF-16LE/BE, nén gzip/zlib/deflate, XOR 1 byte, hoặc một lớp
+  // mã hóa nữa của JSON — decodeByteCandidates liệt kê mọi cách
+  // đọc, bản strip mã hóa lại đúng dạng bọc ngoài.
   const pushByteCandidates = (
     bytes: Uint8Array,
     encodeBytes: (bytes: Uint8Array) => string,
   ) => {
-    let utf16Found = false;
-    for (const littleEndian of [true, false]) {
-      const decoded = bytesToUtf16(bytes, littleEndian);
-      if (decoded !== null && looksLikeJsonContainerOrString(decoded)) {
-        utf16Found = true;
-        out.push({
-          decoded,
-          encode: (s) => encodeBytes(utf16ToBytes(s, littleEndian)),
-        });
-      }
-    }
-    const decoded = bytesToUtf8(bytes);
-    if (
-      decoded !== null &&
-      looksLikeJsonContainerOrString(decoded) &&
-      !(utf16Found && decoded.includes('\0'))
-    ) {
+    for (const candidate of decodeByteCandidates(bytes, depth)) {
       out.push({
-        decoded,
-        encode: (s) => encodeBytes(new TextEncoder().encode(s)),
+        decoded: candidate.text,
+        undecodable: candidate.undecodable,
+        encode: (s) => encodeBytes(candidate.encode(s)),
       });
     }
   };
@@ -862,19 +1485,83 @@ function decodeCandidates(value: string): DecodedCandidate[] {
     pushByteCandidates(bytes, (b) =>
       [...b].map((byte) => byte.toString(16).padStart(2, '0')).join(''));
   }
-  // mrqc r13 s4: base32 (RFC 4648, hoa/thường, có/không padding).
+  // mrqc r13/r17 s4: base32 (RFC 4648, một case hoa hoặc thường,
+  // có/không padding) — chuỗi base64 mixed-case không phải base32.
   if (
     compact.length >= 16 &&
     compact.length <= 4_000_000 &&
-    /^[A-Za-z2-7]+={0,6}$/.test(compact)
+    (/^[A-Z2-7]+={0,6}$/.test(compact) || /^[a-z2-7]+={0,6}$/.test(compact))
   ) {
     const bytes = decodeBase32(compact);
     if (bytes !== null) {
-      const decoded = bytesToUtf8(bytes);
-      if (decoded !== null && looksLikeJsonContainerOrString(decoded)) {
-        const padded = compact.endsWith('=');
-        const lower = compact === compact.toLowerCase();
-        out.push({ decoded, encode: (s) => encodeBase32(s, padded, lower) });
+      const padded = compact.endsWith('=');
+      const lower = compact === compact.toLowerCase();
+      pushByteCandidates(bytes, (b) => encodeBase32Bytes(b, padded, lower));
+    }
+  }
+  // mrqc r17 s4: base85 — Ascii85 (có/không <~ ~>, 'z'/'y') và
+  // b85 RFC 1924; thử cả hai bảng chữ, chỉ nhận khi byte giải ra
+  // là JSON/nén/XOR của JSON nên mã lành tính không bị đụng.
+  const delimited85 = /^<~([\s\S]*?)~>$/.exec(value.trim());
+  const body85 = delimited85 ? delimited85[1].replace(/\s+/g, '') : compact;
+  if (
+    body85.length >= 8 &&
+    body85.length <= 4_000_000 &&
+    (delimited85 !== null || /[^A-Za-z0-9]/.test(body85)) &&
+    // Dạng base64 thuần đã xét ở nhánh base64; base85 thật của
+    // JSON gần như luôn chứa ký tự ngoài bảng base64.
+    !(
+      delimited85 === null &&
+      /^[A-Za-z0-9+/=_-]+$/.test(body85) &&
+      body85.length % 4 !== 1
+    )
+  ) {
+    for (const alphabet of [ASCII85_ALPHABET, B85_ALPHABET]) {
+      const inAlphabet = [...body85].every(
+        (ch) =>
+          alphabet.includes(ch) ||
+          (alphabet === ASCII85_ALPHABET && (ch === 'z' || ch === 'y')),
+      );
+      if (!inAlphabet) continue;
+      const bytes = decodeBase85(body85, alphabet);
+      if (bytes === null) continue;
+      pushByteCandidates(bytes, (b) => {
+        const encoded = encodeBase85(b, alphabet);
+        return delimited85 ? `<~${encoded}~>` : encoded;
+      });
+    }
+  }
+  // mrqc r17 s4: XOR 1 byte trên chính chuỗi (không bọc base64/
+  // hex) — khóa suy từ ký tự đầu khớp ký tự mở JSON, bản giải
+  // phải parse được JSON mới nhận nên text lành tính giữ nguyên.
+  const trimmedValue = value.trimStart();
+  if (trimmedValue.length >= 4 && trimmedValue.length <= 4_000_000) {
+    const firstCode = trimmedValue.charCodeAt(0);
+    const keys = new Set<number>();
+    for (const target of [0x7b, 0x5b, 0x22, 0x27, 0x60]) {
+      const key = firstCode ^ target;
+      if (key !== 0 && key < 256) keys.add(key);
+    }
+    for (const key of keys) {
+      const decoded = [...trimmedValue]
+        .map((ch) => String.fromCharCode(ch.charCodeAt(0) ^ key))
+        .join('');
+      if (!looksLikeJsonContainerOrString(decoded)) continue;
+      let parseable = false;
+      try {
+        const parsed: unknown = JSON.parse(decoded.trimStart());
+        parseable = parsed !== null && typeof parsed === 'object';
+      } catch {
+        // Chỉ JSON strict: bản XOR của text lành tính tình cờ
+        // parse lỏng được thành container rác không phải lớp mã hóa.
+        parseable = false;
+      }
+      if (parseable) {
+        out.push({
+          decoded,
+          encode: (s) =>
+            [...s].map((ch) => String.fromCharCode(ch.charCodeAt(0) ^ key)).join(''),
+        });
       }
     }
   }
@@ -1115,7 +1802,7 @@ const HIDDEN_CREDENTIAL_PROBE_BASE = [
   'currentPassword', 'newPassword',
 ] as const;
 
-const HIDDEN_CREDENTIAL_PROBE_KEYS: readonly (string | symbol)[] = (() => {
+const HIDDEN_CREDENTIAL_PROBE_BASE_KEYS: readonly (string | symbol)[] = (() => {
   const keys = new Set<string | symbol>(SECRET_KEY_PARTS);
   for (const base of HIDDEN_CREDENTIAL_PROBE_BASE) {
     keys.add(base);
@@ -1134,6 +1821,72 @@ const HIDDEN_CREDENTIAL_PROBE_KEYS: readonly (string | symbol)[] = (() => {
   keys.add('APIKey');
   return [...keys];
 })();
+
+const HIDDEN_CREDENTIAL_PROBE_KEYS: readonly (string | symbol)[] = (() => {
+  const keys = new Set<string | symbol>(HIDDEN_CREDENTIAL_PROBE_BASE_KEYS);
+  // mrqc r17 s4: biến thể credential ngoài danh sách vòng 16
+  // (myToken/tokenValue/xApiKey/userSecret/apiToken/bearerToken/
+  // access_token_value...) từng giấu được khỏi ownKeys mà probe
+  // không chạm tới. Sinh biến thể tiền/hậu tố camel + snake cho
+  // lõi credential; khóa giấu tên tùy ý ngoài probe vẫn là
+  // residual (snapshot/strip chốt bản sao nên an toàn ở hai cửa).
+  const cores = [
+    'password', 'passwd', 'pwd', 'passphrase', 'secret', 'token',
+    'apiKey', 'accessKey', 'privateKey', 'authorization', 'cookie',
+    'credential', 'session', 'bearer', 'jwt', 'hmac',
+  ];
+  const prefixes = [
+    'my', 'user', 'app', 'client', 'access', 'refresh',
+    'auth', 'private', 'x', 'api',
+  ];
+  const suffixes = ['Value', 'Data', 'Key', 'Token', 'Secret', 'Code'];
+  const snakeOf = (name: string) =>
+    name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+  for (const core of cores) {
+    const capitalized = core.charAt(0).toUpperCase() + core.slice(1);
+    for (const prefix of prefixes) {
+      const name = `${prefix}${capitalized}`;
+      keys.add(name);
+      keys.add(snakeOf(name));
+    }
+    for (const suffix of suffixes) {
+      const name = `${core}${suffix}`;
+      keys.add(name);
+      keys.add(snakeOf(name));
+    }
+    keys.add(snakeOf(core));
+    keys.add(Symbol.for(core));
+  }
+  for (const base of HIDDEN_CREDENTIAL_PROBE_BASE) {
+    for (const suffix of ['Value', 'Data', 'Code']) {
+      keys.add(`${base}${suffix}`);
+    }
+    keys.add(snakeOf(`${base}Value`));
+  }
+  return [...keys];
+})();
+
+/**
+ * mrqc r17 s4: khóa chứa tên lành tính bị giấu khỏi ownKeys
+ * (data/meta/payload/config/auth/vault...) chứa object bí mật
+ * lồng từng qua guard vì probe vòng 16 chỉ chạm tên credential.
+ * Khác credential: khóa chứa lành tính bị giấu (px:0/[]/false/
+ * null) giữ nguyên, chỉ chặn khi giá trị chứa bí mật non-null
+ * hoặc accessor giấu lật giá trị được.
+ */
+const HIDDEN_CONTAINER_PROBE_KEYS: readonly string[] = [
+  'data', 'meta', 'metadata', 'payload', 'config', 'configuration',
+  'auth', 'user', 'account', 'info', 'information', 'detail', 'details',
+  'extra', 'extras', 'props', 'state', 'value', 'values', 'content',
+  'body', 'header', 'headers', 'settings', 'options', 'params',
+  'attributes', 'fields', 'record', 'row', 'item', 'result', 'response',
+  'request', 'context', 'env', 'environment', 'private', 'internal',
+  'hidden', 'cache', 'store', 'vault', 'key', 'keys', 'code', 'login',
+  'profile', 'identity', 'principal', 'cert', 'certificate',
+  'signature', 'sign', 'hash', 'salt', 'nonce', 'otp', 'pin', 'mfa',
+  'totp', 'Data', 'Meta', 'Payload', 'Config', 'Auth', 'User', 'Info',
+  'Extra', 'State', 'Value', 'Content', 'Body', 'Headers', 'Settings',
+];
 
 function enumerationHidesSecret(
   value: object,
@@ -1175,30 +1928,116 @@ function enumerationHidesSecret(
       }
     }
   }
-  for (const name of HIDDEN_CREDENTIAL_PROBE_KEYS) {
-    if (enumerated.has(name)) continue;
-    if (opts.isTop && typeof name === 'string' && opts.allowTopKeys?.has(name)) {
-      continue;
-    }
-    // Own descriptor mà ownKeys không liệt kê: liệt kê nói dối.
-    if (Object.getOwnPropertyDescriptor(value, name)) return true;
-    const val = record[name];
-    if (val === null || val === undefined || opts.isAltNullish?.(val)) continue;
-    // Method trên prototype không phải field bí mật (như quét
-    // prototype bỏ qua method); get lệch method gốc thì không.
-    let owner: object | null = Object.getPrototypeOf(value) as object | null;
-    const seenOwners = new Set<object>();
-    let isMethod = false;
-    while (owner !== null && !seenOwners.has(owner)) {
-      seenOwners.add(owner);
-      const desc = Object.getOwnPropertyDescriptor(owner, name);
-      if (desc) {
-        isMethod = 'value' in desc && typeof desc.value === 'function' && val === desc.value;
-        break;
+  const known = new Set<string | symbol>(enumerated);
+  // mrqc r17 s4: probe hai lượt (trap đếm lần đọc chỉ lộ bí mật
+  // từ lượt get thứ hai) cho cả tên credential lẫn khóa chứa tên
+  // lành tính; đối chiếu liệt kê chéo API sau probe bắt ownKeys
+  // lật/mutation trong lúc probe. Trap lật sau mọi lượt đối chiếu
+  // vẫn là residual ở guard đơn lẻ.
+  for (let round = 0; round < 2; round += 1) {
+    // Lượt hai chỉ probe lại danh sách gốc + container (đếm lần
+    // đọc), danh sách mở rộng chỉ cần một lượt.
+    const probeKeys =
+      round === 0 ? HIDDEN_CREDENTIAL_PROBE_KEYS : HIDDEN_CREDENTIAL_PROBE_BASE_KEYS;
+    for (const name of probeKeys) {
+      if (known.has(name)) continue;
+      if (opts.isTop && typeof name === 'string' && opts.allowTopKeys?.has(name)) {
+        continue;
       }
-      owner = Object.getPrototypeOf(owner) as object | null;
+      // Own descriptor mà ownKeys không liệt kê: liệt kê nói dối.
+      if (Object.getOwnPropertyDescriptor(value, name)) return true;
+      const val = record[name];
+      if (val === null || val === undefined || opts.isAltNullish?.(val)) {
+        // `in` nói có mà descriptor/get đều giấu: liệt kê nói dối.
+        if (val === undefined && name in value) {
+          let owner: object | null = Object.getPrototypeOf(value) as object | null;
+          const seenOwners = new Set<object>();
+          let inherited = false;
+          while (owner !== null && !seenOwners.has(owner)) {
+            seenOwners.add(owner);
+            if (Object.getOwnPropertyDescriptor(owner, name)) {
+              inherited = true;
+              break;
+            }
+            owner = Object.getPrototypeOf(owner) as object | null;
+          }
+          if (!inherited) return true;
+        }
+        continue;
+      }
+      // Method trên prototype không phải field bí mật (như quét
+      // prototype bỏ qua method); get lệch method gốc thì không.
+      let owner: object | null = Object.getPrototypeOf(value) as object | null;
+      const seenOwners = new Set<object>();
+      let isMethod = false;
+      while (owner !== null && !seenOwners.has(owner)) {
+        seenOwners.add(owner);
+        const desc = Object.getOwnPropertyDescriptor(owner, name);
+        if (desc) {
+          isMethod = 'value' in desc && typeof desc.value === 'function' && val === desc.value;
+          break;
+        }
+        owner = Object.getPrototypeOf(owner) as object | null;
+      }
+      if (!isMethod) return true;
     }
-    if (!isMethod) return true;
+    for (const name of HIDDEN_CONTAINER_PROBE_KEYS) {
+      if (known.has(name)) continue;
+      const desc = Object.getOwnPropertyDescriptor(value, name);
+      // Accessor giấu khỏi liệt kê lật giá trị được sau kiểm.
+      if (desc && (desc.get || desc.set)) return true;
+      const val = record[name];
+      if (val === null || val === undefined || opts.isAltNullish?.(val)) continue;
+      // Method trên prototype (vd Map.get/data()) không phải dữ liệu.
+      let owner: object | null = Object.getPrototypeOf(value) as object | null;
+      const seenOwners = new Set<object>();
+      let isMethod = false;
+      while (owner !== null && !seenOwners.has(owner)) {
+        seenOwners.add(owner);
+        const ownerDesc = Object.getOwnPropertyDescriptor(owner, name);
+        if (ownerDesc) {
+          isMethod =
+            'value' in ownerDesc &&
+            typeof ownerDesc.value === 'function' &&
+            val === ownerDesc.value;
+          break;
+        }
+        owner = Object.getPrototypeOf(owner) as object | null;
+      }
+      if (isMethod) continue;
+      if (hasNonNullSecretField(val)) return true;
+      if (desc && 'value' in desc && desc.value !== val && hasNonNullSecretField(desc.value)) {
+        return true;
+      }
+    }
+    // Đối chiếu liệt kê chéo API: khóa mới xuất hiện sau probe
+    // (ownKeys lật/getter lazy) — credential hoặc chứa bí mật thì
+    // chặn, lành tính thì ghi nhận và giữ nguyên.
+    const relisted = new Set<string | symbol>([
+      ...Reflect.ownKeys(value),
+      ...Object.getOwnPropertyNames(value),
+      ...Object.getOwnPropertySymbols(value),
+    ]);
+    for (const key of relisted) {
+      if (known.has(key)) continue;
+      known.add(key);
+      const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
+      if (
+        isCredentialKey(keyName) &&
+        !(opts.isTop && opts.allowTopKeys?.has(keyName))
+      ) {
+        const desc = Object.getOwnPropertyDescriptor(value, key);
+        const val = record[key];
+        if (
+          (val !== null && val !== undefined && !opts.isAltNullish?.(val)) ||
+          (desc && 'value' in desc && desc.value !== null && desc.value !== undefined)
+        ) {
+          return true;
+        }
+        continue;
+      }
+      if (hasNonNullSecretField(record[key])) return true;
+    }
   }
   if (Array.isArray(value)) {
     const length = value.length;
@@ -1282,11 +2121,14 @@ export function hasNonNullSecretField(
         const candidates = decodeCandidates(v).filter(
           (c) => !ancestors.has(c.decoded),
         );
+        // mrqc r17 s4: định dạng nén không giải được fail-closed.
+        if (candidates.some((c) => c.undecodable)) return true;
         if (jsonDepth >= MAX_JSON_STRING_DEPTH) {
           return candidates.some(
             (c) =>
               !c.sameLayer &&
               (looksLikeJsonContainerOrString(c.decoded) ||
+                hasEncodedLayer(c.decoded) ||
                 embeddedJsonSegments(c.decoded).segments.length > 0),
           ) || candidates.some(
             (c) =>
@@ -1399,12 +2241,19 @@ export function hasNonNullSecretField(
       const initial = Reflect.ownKeys(target);
       initial.forEach((key) => enumerated.add(key));
       if (scan(initial)) return { secret: true, enumerated };
-      for (let round = 0; round < 2; round += 1) {
+      // mrqc r17 s4: đối chiếu liệt kê tối thiểu 6 lượt — ownKeys
+      // giấu khóa chứa bí mật vài lượt đầu rồi mới hiện từng qua
+      // vì chỉ tái liệt kê tới khi không thấy khóa mới. Khóa mới
+      // lành tính (getter lazy) một đợt rồi ổn định giữ nguyên;
+      // thêm khóa ở đợt thứ hai trở đi là liệt kê không ổn định.
+      let addedBatches = 0;
+      for (let round = 0; round < 6; round += 1) {
         const added = Reflect.ownKeys(target).filter((key) => !enumerated.has(key));
-        if (added.length === 0) return { secret: false, enumerated };
+        if (added.length === 0) continue;
+        addedBatches += 1;
+        if (addedBatches > 1) return { secret: true, enumerated };
         added.forEach((key) => enumerated.add(key));
         if (scan(added)) return { secret: true, enumerated };
-        if (round === 1) return { secret: true, enumerated };
       }
       return { secret: false, enumerated };
     };
@@ -1577,26 +2426,22 @@ export function hasNonNullSecretField(
         owner = Object.getPrototypeOf(owner) as object | null;
       }
     }
-    // mrqc r13 s4: byte JSON bí mật trong TypedArray/ArrayBuffer/
-    // DataView (UTF-8/UTF-16) — own-key chỉ là chỉ số nên từng sót;
-    // byte lành tính không chứa field bí mật vẫn qua. Vượt trần
-    // quét byte thì fail-closed như giới hạn lớp JSON.
+    // mrqc r13/r17 s4: byte JSON bí mật trong TypedArray/
+    // ArrayBuffer/DataView (UTF-8/UTF-16, nén gzip/zlib/deflate,
+    // XOR 1 byte, lớp mã hóa) — own-key chỉ là chỉ số nên từng
+    // sót; byte lành tính không chứa field bí mật vẫn qua. Vượt
+    // trần quét byte/nén không giải được thì fail-closed.
     if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer) {
       const bytes = ArrayBuffer.isView(v)
         ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength)
         : new Uint8Array(v);
       if (bytes.byteLength > 4_000_000) return true;
-      const texts = [
-        bytesToUtf8(bytes),
-        bytesToUtf16(bytes, true),
-        bytesToUtf16(bytes, false),
-      ];
+      const decodings = decodeByteCandidates(bytes);
+      if (decodings.some((candidate) => candidate.undecodable)) return true;
       if (
-        texts.some(
-          (text) =>
-            text !== null &&
-            looksLikeJsonContainerOrString(text) &&
-            walk(text, seen, jsonDepth, false, depth + 1, ancestors, altState),
+        decodings.some(
+          (candidate) =>
+            walk(candidate.text, seen, jsonDepth, false, depth + 1, ancestors, altState),
         )
       ) {
         return true;
@@ -2148,8 +2993,11 @@ function createStripper(preserve: readonly string[]) {
     for (const candidate of decodeCandidates(value)) {
       // mrqc r13 s4: tập tổ tiên chặn ping-pong rot13/đảo ngược.
       if (ancestors.has(candidate.decoded)) continue;
+      // mrqc r17 s4: nén không giải được null hóa fail-closed.
+      if (candidate.undecodable) return null;
       const candidateHasLayer =
         looksLikeJsonContainerOrString(candidate.decoded) ||
+        hasEncodedLayer(candidate.decoded) ||
         embeddedJsonSegments(candidate.decoded).segments.length > 0;
       if (!candidateHasLayer) continue;
       if (!candidate.sameLayer && jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
