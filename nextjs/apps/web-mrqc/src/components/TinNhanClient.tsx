@@ -323,14 +323,21 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             đang tải (hiện rõ) sang đã tải (sr-only) được thông
             báo; lỗi tải đã có role="alert" riêng nên để trống. */}
         <p role="status" className={doctorsLoading ? 'text-sm text-slate-600' : 'sr-only'}>
+          {/* MRQC r45 S3: đã tải thì ghi số bác sĩ chọn được —
+              danh sách rỗng và có bác sĩ trước đây nghe như nhau,
+              ô chọn trống không rõ vì sao; rỗng thì chỉ rõ đường
+              nhập mã trực tiếp vẫn dùng được. */}
           {doctorsLoading ? 'Đang tải danh sách bác sĩ…' : doctorsLoaded ? 'Đã tải danh sách bác sĩ' : ''}
+          {doctorsLoaded && !doctorsLoading ? (doctorOptions.length > 0 ? `: ${doctorOptions.length} bác sĩ để chọn` : ': chưa có bác sĩ nào để chọn — vẫn nhập mã người nhận trực tiếp được') : ''}
         </p>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã người nhận trực tiếp<span className="sr-only"> (bắt buộc nếu chưa chọn bác sĩ ở trên)</span>
           {/* MRQC r30 S3: ô nhập trực tiếp cùng describedby gộp
               như ô chọn — lỗi tải danh sách bác sĩ nghe được ngay
-              tại đường nhập thay thế, không chỉ ở ô chọn. */}
-          <input id="mrqc-tin-nhan-zyysgh-direct" name="zyysghDirect" autoComplete="off" value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} placeholder="Mã bác sĩ điều trị" className={inputCls} />
+              tại đường nhập thay thế, không chỉ ở ô chọn.
+              MRQC r45 S3: placeholder là cụm nằm trong chính nhãn
+              ô (Label in Name) — chữ đang hiện khớp tên truy cập. */}
+          <input id="mrqc-tin-nhan-zyysgh-direct" name="zyysghDirect" autoComplete="off" value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} placeholder="Mã người nhận trực tiếp" className={inputCls} />
         </label>
         {/* MRQC r32 S2: span lỗi co/bẻ chuỗi liền, nút Thử lại đủ 44x44. */}
         {/* MRQC r39 S3: khối lỗi bác sĩ luôn mounted, trống
@@ -372,7 +379,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           ))}
         </div>
         <div>
-          <AppButton type="submit" aria-disabled={sending || undefined} aria-busy={sending || undefined} className={sending ? 'cursor-not-allowed opacity-50' : ''}>
+          {/* MRQC r45 S3: đang gửi hiện "Đang xử lý…" trơ — tên
+              truy cập bắt đầu bằng đúng chữ đang hiện kèm ngữ
+              cảnh gửi tin (Label in Name), như các màn khác. */}
+          <AppButton type="submit" aria-disabled={sending || undefined} aria-busy={sending || undefined} className={sending ? 'cursor-not-allowed opacity-50' : ''} aria-label={sending ? 'Đang xử lý… gửi tin kiểm soát chất lượng' : 'Gửi tin kiểm soát chất lượng'}>
             {sending ? 'Đang xử lý…' : 'Gửi tin kiểm soát chất lượng'}
           </AppButton>
         </div>
@@ -516,7 +526,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       <p ref={sentCountRef} tabIndex={-1} className={loadedStatus !== null && !sentError ? 'mt-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status" aria-busy={loadingLists || undefined}>
         {loadedStatus !== null && !sentError ? (
           <>
-            Số tin trong dữ liệu trả về cho trạng thái đã tải: {sent.length}
+            {/* MRQC r45 S3: ghi rõ tên trạng thái đã tải ngay sau
+                số đếm — lọc sang trạng thái khác mà cùng số dòng
+                thì chữ vùng sống không còn quay về y hệt. */}
+            Số tin trong dữ liệu trả về cho trạng thái đã tải: {sent.length} (trạng thái: {loadedStatus === '' ? 'Tất cả' : NOTICE_STU[loadedStatus] ?? loadedStatus})
             {loadedStatus !== status ? ' (trạng thái đang chọn chưa được tải)' : ''}
             {loadingLists ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
           </>
