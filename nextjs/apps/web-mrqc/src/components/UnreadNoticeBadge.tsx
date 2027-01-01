@@ -57,11 +57,11 @@ export function UnreadNoticeBadge() {
   // MRQC r1 S3: aria-label trên span thường bị trình đọc màn hình bỏ
   // qua — dùng chữ sr-only làm tên truy cập, số "(n)" chỉ trang trí.
   return (
-    <span data-testid="unread-notice-badge">
+    <span data-testid="unread-notice-badge" className="inline-block max-w-full min-w-0">
       <span className="sr-only">{count} tin chưa đọc</span>
       <span
         aria-hidden="true"
-        className="ml-1 rounded-full bg-[#003087] px-2 py-0.5 text-sm font-bold text-white"
+        className="ml-1 inline-block max-w-full break-all rounded-full bg-[#003087] px-2 py-0.5 text-sm font-bold text-white"
       >
         ({count})
       </span>

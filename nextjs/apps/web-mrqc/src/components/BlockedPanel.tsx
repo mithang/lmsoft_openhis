@@ -20,19 +20,19 @@ export function BlockedPanel({
   children?: ReactNode;
 }) {
   return (
-    <section aria-label={title} data-testid="blocked-panel" data-block-kind={kind} className="no-print mt-4">
+    <section aria-label={title} data-testid="blocked-panel" data-block-kind={kind} className="no-print mt-4 min-w-0 max-w-full">
       <AppAlert tone="danger" title={title}>
-        <p>{blockKindLabel(kind)}</p>
-        <p className="mt-2">{blockKindExplainer(kind)}</p>
-        <dl className="mt-3 text-sm">
+        <p className="min-w-0 break-words [overflow-wrap:anywhere]">{blockKindLabel(kind)}</p>
+        <p className="mt-2 min-w-0 break-words [overflow-wrap:anywhere]">{blockKindExplainer(kind)}</p>
+        <dl className="mt-3 min-w-0 text-sm">
           <div className="flex flex-wrap gap-1">
             <dt className="font-semibold">Nguồn dữ liệu gốc:</dt>
-            <dd>{endpoint}</dd>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere]">{endpoint}</dd>
           </div>
           {unlock ? (
             <div className="mt-1 flex flex-wrap gap-1">
               <dt className="font-semibold">Mở khóa bằng:</dt>
-              <dd>{unlock}</dd>
+              <dd className="min-w-0 break-words [overflow-wrap:anywhere]">{unlock}</dd>
             </div>
           ) : null}
         </dl>
