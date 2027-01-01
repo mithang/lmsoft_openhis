@@ -339,6 +339,7 @@ export function UsersClient() {
             ref={deptSelectRef}
             name="nguoi-dung-department"
             data-testid="nguoi-dung-dept"
+            autoComplete="off"
             value={dept}
             onChange={(e) => {
               setDept(e.target.value);
@@ -379,6 +380,7 @@ export function UsersClient() {
           <select
             name="nguoi-dung-page-size"
             data-testid="nguoi-dung-pagesize"
+            autoComplete="off"
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));

@@ -369,6 +369,7 @@ export function ManageBrowse({
                     name={f.name}
                     autoComplete="off"
                     type={f.type === 'date' ? 'date' : 'text'}
+                    enterKeyHint="search"
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     placeholder={f.placeholder}
