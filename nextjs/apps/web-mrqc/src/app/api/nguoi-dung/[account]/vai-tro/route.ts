@@ -13,6 +13,7 @@ import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasJsonContentType } from '@/lib/content-type';
 import { hasUnexpectedBody } from '@/lib/request-body';
 import { parseJsonBody } from '@/lib/json-body';
+import { normalizedIdentityText, normalizedUserOrganizeId } from '@/lib/user-token';
 
 /**
  * Vòng 18 S2 — mục 35 SysUser/UpdateUserRole + phần ghi mục 31 Roles.
@@ -55,6 +56,23 @@ import { parseJsonBody } from '@/lib/json-body';
  * (isAdminOperator) nên chỉ yêu cầu đăng nhập + khóa tổ chức phiên +
  * JWT theo chính người thao tác, đúng mức gốc (controller gốc cũng
  * chỉ login + antiforgery, không kiểm tra admin).
+ * Vòng 56 S1 (residual vòng 55): handler ghi POST trước đây không
+ * có guard tường minh ở tầng route cho operator/tổ chức phiên —
+ * chốt chỉ nằm rải ở lib phía sau (fetchSysUserPage ném
+ * NO_ORGANIZE, callSsoAdminUpdateUserRole ném thiếu mã người thao
+ * tác thành 502 sau khi đã đọc upstream), và hồ sơ đích upstream
+ * trả về không được đối chiếu tổ chức phiên trước khi đọc/ghi
+ * (backend UpdateUserRole không kiểm tra người dùng đích thuộc
+ * tổ chức nào, chỉ lọc vai trò theo tổ chức). Nay prepare chặn
+ * 401 khi phiên thiếu mã người thao tác (userCode lùi userName,
+ * cùng luật chuẩn hóa JWT/sso-admin) hoặc thiếu mã tổ chức
+ * (topOrganizeId lùi organizeId) TRƯỚC mọi gọi upstream, và cả
+ * GET lẫn POST đều 409 khi hồ sơ đích không chứng minh được
+ * thuộc tổ chức phiên — organizeId (tổ chức nhân viên, trường
+ * vendor lọc theo envelope) hoặc topOrganizeId (tổ chức gốc tài
+ * khoản) phải khớp mã tổ chức phiên; cả hai lệch/thiếu đều
+ * không đọc/ghi. Phiên/hồ sơ hợp lệ hiện tại không đổi: đường
+ * thành công cũ vốn đã cần đúng các mã này ở lib phía sau.
  */
 const BodySchema = z.object({
   roleIds: z.array(z.string().max(100)).max(200),
@@ -160,15 +178,74 @@ async function withRoleWriteQueue<T>(
   }
 }
 
+const TARGET_ORG_ERROR =
+  'Chưa xác định được người dùng thuộc tổ chức hiện tại, vui lòng tải lại hoặc liên hệ quản trị hệ thống';
+
+/**
+ * Vòng 56 S1: hồ sơ đích phải chứng minh được thuộc tổ chức
+ * phiên trước khi đọc/ghi vai trò. Vendor lọc dòng theo
+ * c.OrganizeId = tổ chức envelope (row.organizeId), còn
+ * row.topOrganizeId là tổ chức gốc của tài khoản — một trong
+ * hai khớp mã tổ chức phiên (trim, không phân biệt hoa/thường
+ * như khớp tài khoản) là đủ; cả hai lệch hoặc thiếu/trắng là
+ * upstream lệch hợp đồng lọc tổ chức, fail-closed 409 thay vì
+ * ghi vai trò tổ chức phiên lên người dùng tổ chức khác
+ * (backend UpdateUserRole không tự kiểm tra việc này).
+ */
+function targetInSessionOrg(
+  row: { organizeId?: string | null; topOrganizeId?: string | null },
+  organizeId: string,
+): boolean {
+  const want = organizeId.trim().toLowerCase();
+  return [row.organizeId, row.topOrganizeId].some(
+    (v) => typeof v === 'string' && v.trim().toLowerCase() === want && want !== '',
+  );
+}
+
 async function prepare(req: NextRequest, params: Promise<{ account: string }>) {
   const guard = requireApiOperator(req);
   if (!guard) return { response: usersUnauthorized() };
+  // Vòng 56 S1: phiên còn sống nhưng thiếu mã người thao tác
+  // hoặc mã tổ chức là phiên không dùng được cho route này —
+  // 401 tường minh trước mọi gọi upstream/ghi, không gia hạn
+  // cookie như mọi 401 (usersError/usersUnauthorized), thay vì
+  // để lib phía sau ném thành 502 sau khi đã đọc upstream.
+  // Cùng luật chuẩn hóa/lùi cấp với JWT user và sso-admin:
+  // userCode lùi userName, topOrganizeId lùi organizeId.
+  const operatorCode =
+    normalizedIdentityText(guard.operator.userCode) ||
+    normalizedIdentityText(guard.operator.userName);
+  if (!operatorCode) {
+    return {
+      response: NextResponse.json(
+        {
+          ok: false,
+          error: 'Phiên đăng nhập thiếu mã người thao tác, vui lòng đăng nhập lại',
+          kind: 'AUTH',
+        },
+        { status: 401 },
+      ),
+    };
+  }
+  const organizeId = normalizedUserOrganizeId(guard.operator);
+  if (!organizeId) {
+    return {
+      response: NextResponse.json(
+        {
+          ok: false,
+          error: 'Phiên đăng nhập thiếu mã tổ chức, vui lòng đăng nhập lại',
+          kind: 'AUTH',
+        },
+        { status: 401 },
+      ),
+    };
+  }
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
     return { response: fail(guard, 'Tham số truy vấn không hợp lệ', 400) };
   }
   const account = decodeAccountParam((await params).account ?? '').trim();
   if (!account) return { response: fail(guard, 'Thiếu mã tài khoản', 400) };
-  return { guard, account };
+  return { guard, account, organizeId };
 }
 
 export async function GET(
@@ -176,8 +253,8 @@ export async function GET(
   { params }: { params: Promise<{ account: string }> },
 ) {
   const prep = await prepare(req, params);
-  if (!prep.guard || !prep.account) return prep.response;
-  const { guard, account } = prep;
+  if (!prep.guard || !prep.account || !prep.organizeId) return prep.response;
+  const { guard, account, organizeId } = prep;
   if (await hasUnexpectedBody(req)) {
     return fail(guard, 'Tham số truy vấn không hợp lệ', 400);
   }
@@ -185,6 +262,9 @@ export async function GET(
     const target = await resolveTarget(guard.operator, account);
     if (target.kind === 'missing') return fail(guard, 'Không tìm thấy người dùng', 404);
     if (target.kind === 'ambiguous') return fail(guard, AMBIGUOUS_ERROR, 409);
+    if (!targetInSessionOrg(target.row, organizeId)) {
+      return fail(guard, TARGET_ORG_ERROR, 409);
+    }
     const targetUserId = (target.row.id ?? '').trim();
     if (!targetUserId) {
       return fail(guard, 'Hồ sơ không có mã người dùng nên chưa tra được vai trò', 409);
@@ -201,8 +281,8 @@ export async function POST(
   { params }: { params: Promise<{ account: string }> },
 ) {
   const prep = await prepare(req, params);
-  if (!prep.guard || !prep.account) return prep.response;
-  const { guard, account } = prep;
+  if (!prep.guard || !prep.account || !prep.organizeId) return prep.response;
+  const { guard, account, organizeId } = prep;
   if (!hasJsonContentType(req)) {
     return fail(guard, 'Định dạng nội dung yêu cầu không được hỗ trợ', 415);
   }
@@ -214,6 +294,11 @@ export async function POST(
     const target = await resolveTarget(guard.operator, account);
     if (target.kind === 'missing') return fail(guard, 'Không tìm thấy người dùng', 404);
     if (target.kind === 'ambiguous') return fail(guard, AMBIGUOUS_ERROR, 409);
+    // Vòng 56 S1: chặn trước hàng đợi ghi/đọc options/ghi —
+    // đích không thuộc tổ chức phiên thì không chạm vai trò.
+    if (!targetInSessionOrg(target.row, organizeId)) {
+      return fail(guard, TARGET_ORG_ERROR, 409);
+    }
     const targetUserId = (target.row.id ?? '').trim();
     if (!targetUserId) {
       return fail(guard, 'Hồ sơ không có mã người dùng nên chưa cập nhật được vai trò', 409);
