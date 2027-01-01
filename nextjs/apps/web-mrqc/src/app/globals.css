@@ -919,6 +919,21 @@ summary {
   [aria-expanded='true'] {
     border-bottom: 3px solid Highlight;
   }
+  /* Vòng 31 S5: nút Xem đang chọn của ManageBrowse là nút
+     aria-pressed duy nhất mang hover nền xám (AppButton
+     secondary); rê chuột thật thì utility hover đó (độ ưu tiên
+     0,2,0) thắng nền Highlight ở trên (0,1,0), nền xám bị hệ
+     thống ép về ButtonFace trong khi chữ HighlightText được giữ
+     nguyên nên chữ gần như vô hình, bật kèm prefers-contrast thì
+     quy tắc hover xanh vòng 23 (cũng 0,2,0) thắng Highlight và
+     nút chọn trông hệt nút chưa chọn. Selector hover ở đây hòa
+     độ ưu tiên với cả hai và thắng nhờ khối này đứng sau
+     utilities lẫn khối prefers-contrast; cảnh chạm vòng 30 vẫn
+     theo khối kết hợp riêng phía dưới. */
+  [aria-pressed='true']:hover {
+    background: Highlight;
+    color: HighlightText;
+  }
   details {
     border-color: CanvasText;
   }
