@@ -327,11 +327,11 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Hoặc nhập mã loại mẫu trực tiếp
-            <input name="bllxDirect" autoComplete="off" enterKeyHint="search" value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
+            <input name="bllxDirect" autoComplete="off" enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Số nhập viện
-            <input ref={zyhRef} name="zyh" autoComplete="off" enterKeyHint="search" value={zyh} onChange={(e) => { setZyh(e.target.value); if (loadFieldError === 'zyh') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'zyh' ? true : undefined} aria-describedby={loadFieldError === 'zyh' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls} />
+            <input ref={zyhRef} name="zyh" autoComplete="off" enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={zyh} onChange={(e) => { setZyh(e.target.value); if (loadFieldError === 'zyh') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'zyh' ? true : undefined} aria-describedby={loadFieldError === 'zyh' ? 'mrqc-cham-diem-load-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên hồ sơ

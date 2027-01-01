@@ -113,7 +113,7 @@ export function StaffByDuty() {
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Mã chức vụ (để trống = tất cả)
-            <input name="dutyCode" enterKeyHint="search" autoComplete="off" value={dutyCode} onChange={(e) => setDutyCode(e.target.value)} className={inputCls} />
+            <input name="dutyCode" enterKeyHint="search" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={dutyCode} onChange={(e) => setDutyCode(e.target.value)} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Từ khóa tên/mã nhân viên

@@ -238,7 +238,7 @@ export function SysConfigClient() {
             } finally { setBusy(false); }
           }}>
           <label className="min-w-0 text-sm text-slate-700">Mã cấu hình<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input ref={codeRef} name="code" autoComplete="off" enterKeyHint="done" className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
+            <input ref={codeRef} name="code" autoComplete="off" enterKeyHint="done" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
           </label>
           {/* MRQC r42 S2: giá trị cấu hình thường dài (đường
               dẫn/JSON) nên nhãn chiếm 2/3 cột, nút xuống hàng dưới. */}
