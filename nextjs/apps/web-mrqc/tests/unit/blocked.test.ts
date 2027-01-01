@@ -51,12 +51,12 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
     expect(findBlocked('qc-score')).toBeUndefined();
     expect(findCompleted('qc-score')?.endpoint.length).toBeGreaterThan(0);
     expect(findBlocked('dcsoft')?.kind).toBe('HARD-BAN');
-    expect(findBlocked('mrqc-full-preview')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('mrqc-full-preview')).toBeUndefined(); // vòng 18 S5: toàn văn đã có đường đọc
     expect(findBlocked('khong-co')).toBeUndefined();
   });
 
-  it('dot-2003: catalog chặn chỉ còn mrqc-full-preview + dcsoft, 6 mục cũ đã prune', () => {
-    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['mrqc-full-preview', 'dcsoft']);
+  it('dot-2003 + vòng 18 S5: catalog chặn chỉ còn dcsoft, mục cũ đã prune', () => {
+    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['dcsoft']);
     for (const id of ['menu', 'orgs', 'departments', 'users', 'user-info', 'mrqc-score']) {
       expect(findBlocked(id), id).toBeUndefined();
     }

@@ -4,8 +4,10 @@
  * nhất quán; trạng thái LIVE (401 thật hay chưa) do BFF /api/connection-status
  * probe trực tiếp khi tải trang.
  * dot-2003: prune 6 mục catalog cũ (menu/orgs/departments/users/user-info/
- * mrqc-score — đã có đường dữ liệu thật/đã xong, không còn bị chặn); chỉ giữ
- * mrqc-full-preview + dcsoft. DRG ở COMPLETED/STOPPED bên dưới giữ nguyên.
+ * mrqc-score — đã có đường dữ liệu thật/đã xong, không còn bị chặn).
+ * Vòng 18 S5: gỡ mrqc-full-preview — toàn văn hồ sơ đã đọc qua EMR.API
+ * GetRecordContent (trang Xem trước hồ sơ); chỉ còn dcsoft (trình soạn
+ * thảo Windows/IE). DRG ở COMPLETED/STOPPED bên dưới giữ nguyên.
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN' | 'BLOCKED-NO-DATA';
@@ -20,13 +22,6 @@ export interface BlockedIntegration {
 }
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  {
-    id: 'mrqc-full-preview',
-    name: 'Xem trước toàn văn hồ sơ',
-    endpoint: 'Cây văn bản thật ở trang Xem trước hồ sơ; toàn văn chưa có đường đọc',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Thêm đường đọc toàn văn hồ sơ rồi mới nối xem trước toàn văn.',
-  },
   {
     id: 'dcsoft',
     name: 'Trình soạn thảo DCSoft.Writer',

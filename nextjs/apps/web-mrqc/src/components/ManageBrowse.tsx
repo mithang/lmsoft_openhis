@@ -75,6 +75,18 @@ export interface ManageBrowseProps {
    * giá trị distinct trong dữ liệu đã tải (nhãn từ labelField). Không gọi lại BFF.
    */
   clientFilter?: { field: string; labelField?: string; label: string; allLabel?: string };
+  /**
+   * (vòng 18 S5, tùy chọn) Link trong chi tiết dòng đã chọn, dựng từ
+   * field của dòng (cấu hình serializable): params = query param ←
+   * field; thiếu/rỗng bất kỳ requireFields nào thì không hiện link.
+   */
+  detailLink?: {
+    label: string;
+    basePath: string;
+    params: Readonly<Record<string, string>>;
+    requireFields: readonly string[];
+    hash?: string;
+  };
 }
 
 type Row = Record<string, unknown>;
@@ -148,6 +160,7 @@ export function ManageBrowse({
   clientSearchFields,
   clientSearchLabel,
   clientFilter,
+  detailLink,
 }: ManageBrowseProps) {
   const [params, setParams] = useState<Record<string, string>>(defaultParams);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -489,6 +502,28 @@ export function ManageBrowse({
               </div>
             ))}
           </dl>
+          {detailLink ? (
+            (() => {
+              const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+              if (detailLink.requireFields.some((f) => str(selected[f]) === '')) return null;
+              const sp = new URLSearchParams(
+                Object.fromEntries(
+                  Object.entries(detailLink.params).map(([param, field]) => [param, str(selected[field])]),
+                ),
+              );
+              const href = `${detailLink.basePath}?${sp.toString()}${detailLink.hash ? `#${detailLink.hash}` : ''}`;
+              return (
+                <p className="mt-3">
+                  <a
+                    href={href}
+                    className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                  >
+                    {detailLink.label}
+                  </a>
+                </p>
+              );
+            })()
+          ) : null}
         </section>
       ) : null}
     </div>

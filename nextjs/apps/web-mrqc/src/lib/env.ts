@@ -61,3 +61,11 @@ export function svcNextjsPassword(): string {
   if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ BFF)');
   return v;
 }
+/**
+ * EMR.API — đọc toàn văn văn bản hồ sơ (GetRecordContent) cho
+ * MedicalCenter/PreView, vòng 18 S5. Mặc định cổng 5335 như web-emr
+ * (contract dot-145); ghi đè bằng EMR_API_URL khi triển khai khác.
+ */
+export function emrApiUrl(): string {
+  return (process.env.EMR_API_URL || 'http://127.0.0.1:5335').replace(/\/+$/, '');
+}

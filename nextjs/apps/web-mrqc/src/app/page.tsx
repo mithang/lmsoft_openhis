@@ -194,7 +194,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section className="mb-6">
-        <AppCard title="Mô-đun kiểm soát chất lượng" subtitle="Luồng chuẩn: danh sách hồ sơ → chấm điểm → phản hồi → thống kê. Dữ liệu thật, ghi thật qua hệ thống gốc; xem trước toàn văn vẫn chặn ở trang trước hồ sơ.">
+        <AppCard title="Mô-đun kiểm soát chất lượng" subtitle="Luồng chuẩn: danh sách hồ sơ → chấm điểm → phản hồi → thống kê. Dữ liệu thật, ghi thật qua hệ thống gốc; xem trước toàn văn ở trang Xem trước hồ sơ.">
           <ul className="divide-y divide-slate-100">
             {qcModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
