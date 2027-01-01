@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiOperator } from '@/lib/require-operator';
-import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
+import { normalizedUserOrganizeId } from '@/lib/user-token';
 import { isCanonicalPositiveId } from '@/lib/int-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
@@ -21,7 +21,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const { operator, withRefresh } = guard;
-  const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
+  // Vòng 62 S1 (residual vòng 61): tổ chức phiên chuẩn hóa như
+  // menu route — topOrganizeId thật -> organizeId thật, mã cấp
+  // trên trắng/vô hình/bẩn lùi organizeId sạch; cả hai thiếu là
+  // phiên không dùng được -> 401 fail-closed trước 400/upstream,
+  // không gia hạn cookie, thay vì đọc/ghi dưới tổ chức demo.
+  const organizeId = normalizedUserOrganizeId(operator);
+  if (!organizeId) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['id', 'blmbId'])) {
@@ -130,6 +141,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const { operator, withRefresh } = guard;
+  // Vòng 62 S1 (residual vòng 61): tổ chức phiên chuẩn hóa như
+  // menu route — topOrganizeId thật -> organizeId thật, mã cấp
+  // trên trắng/vô hình/bẩn lùi organizeId sạch; cả hai thiếu là
+  // phiên không dùng được -> 401 fail-closed trước 400/upstream,
+  // không gia hạn cookie, thay vì đọc/ghi dưới tổ chức demo.
+  const organizeId = normalizedUserOrganizeId(operator);
+  if (!organizeId) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
@@ -151,7 +174,7 @@ export async function POST(req: NextRequest) {
     await submitQcItem(
       parsed.data.item,
       operator.userCode ?? operator.rygh ?? '',
-      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+      organizeId,
     );
     return withRefresh(NextResponse.json({ ok: true, message: 'Đã lưu hạng mục kiểm soát chất lượng' }));
   } catch (e) {
@@ -168,6 +191,18 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const { operator, withRefresh } = guard;
+  // Vòng 62 S1 (residual vòng 61): tổ chức phiên chuẩn hóa như
+  // menu route — topOrganizeId thật -> organizeId thật, mã cấp
+  // trên trắng/vô hình/bẩn lùi organizeId sạch; cả hai thiếu là
+  // phiên không dùng được -> 401 fail-closed trước 400/upstream,
+  // không gia hạn cookie, thay vì đọc/ghi dưới tổ chức demo.
+  const organizeId = normalizedUserOrganizeId(operator);
+  if (!organizeId) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
   // dot-1676: như GET — '0x9'/'1e2' trước đây xóa hạng mục 9/100,
   // id vượt miền an toàn xóa nhầm dòng kề; chỉ thập phân chuẩn.
   const sp = req.nextUrl.searchParams;
@@ -192,7 +227,7 @@ export async function DELETE(req: NextRequest) {
     return withRefresh(NextResponse.json({ ok: false, error: 'Thiếu mã hạng mục cần xóa' }, { status: 400 }));
   }
   try {
-    await deleteQcItem(Number(idRaw), operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
+    await deleteQcItem(Number(idRaw), organizeId);
     return withRefresh(NextResponse.json({ ok: true, message: 'Đã xóa hạng mục kiểm soát chất lượng' }));
   } catch (e) {
     return withRefresh(NextResponse.json(
