@@ -5187,6 +5187,105 @@ function bip39MnemonicArrayWindows(
 }
 
 /**
+ * mrqc r60 s4: khóa bí mật Stellar StrKey trần (secret seed)
+ * — 56 ký tự base32 RFC 4648 của byte phiên bản 0x90 +
+ * payload 32 byte + CRC16-XModem little-endian, nên luôn bắt
+ * đầu S + ký tự thứ hai A–D. Khóa công khai G... cùng hình
+ * base32 56 ký tự và họ bech32 vòng 46 chỉ nhận hrp riêng
+ * nên seed nằm dưới khóa lành tính/giữa văn xuôi từng lọt
+ * nguyên vẹn; lộ seed là ký được mọi giao dịch của tài
+ * khoản. Chặn theo đúng đặc tả StrKey (byte phiên bản 0x90
+ * suy từ S+A–D, CRC16 khớp, payload không phải vật liệu
+ * placeholder một byte lặp), kể cả hoa/thường/lẫn hoa
+ * thường, nhóm khoảng trắng/tab/xuống dòng thụt lề/gạch
+ * ngang/gạch dưới, zero-width và chữ fullwidth; ranh giới
+ * token chặt hai đầu (dính thêm ký tự base32 thành token
+ * 57+ ký tự không còn là StrKey). Khóa công khai G... hợp
+ * lệ, byte phiên bản khác 0x90 dù CRC khớp, sai CRC, sai độ
+ * dài, payload toàn 0, placeholder và nhắc tên định dạng
+ * giữ nguyên. Residual: seed hex 64 ký tự trần (mơ hồ hash/
+ * khóa hex họ khác), secret tách field/mảng mảnh, StrKey
+ * signed-payload P.../pre-auth T... không phải bí mật.
+ */
+function stellarBase32Value(ch: string): number {
+  const code = ch.charCodeAt(0);
+  if (code >= 65 && code <= 90) return code - 65;
+  if (code >= 97 && code <= 122) return code - 97;
+  if (code >= 50 && code <= 55) return code - 50 + 26;
+  // Chữ/số fullwidth dán qua IME/bảng tính.
+  if (code >= 0xff21 && code <= 0xff3a) return code - 0xff21;
+  if (code >= 0xff41 && code <= 0xff5a) return code - 0xff41;
+  if (code >= 0xff12 && code <= 0xff17) return code - 0xff12 + 26;
+  return -1;
+}
+
+function stellarSecretSpans(text: string): StructuredSecretSpan[] {
+  if (text.length < 56 || !/[SsＳｓ]/.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const startPattern = /[SsＳｓ]/g;
+  let match: RegExpExecArray | null;
+  while ((match = startPattern.exec(text)) !== null) {
+    const start = match.index;
+    // Dính ký tự base32 ngay trước: mảnh của token dài hơn.
+    if (start > 0 && stellarBase32Value(text[start - 1]) >= 0) continue;
+    const values: number[] = [];
+    let pos = start;
+    let end = start;
+    let separatorRun = 0;
+    while (values.length < 56 && pos < text.length) {
+      const value = stellarBase32Value(text[pos]);
+      if (value >= 0) {
+        values.push(value);
+        // Ký tự thứ hai ngoài A–D: byte phiên bản khác 0x90.
+        if (values.length === 2 && value > 3) break;
+        pos += 1;
+        end = pos;
+        separatorRun = 0;
+        continue;
+      }
+      // Nhóm hiển thị: khoảng trắng/tab/xuống dòng/gạch/zero-width.
+      if (/[ \t\r\n\-_ \u200b\u200c\u200d\ufeff\u3000]/.test(text[pos])) {
+        separatorRun += 1;
+        if (separatorRun > 64) break;
+        pos += 1;
+        continue;
+      }
+      break;
+    }
+    if (values.length < 56 || values[1] > 3) continue;
+    // Dính ký tự base32 ngay sau: token 57+ ký tự, không phải StrKey.
+    if (end < text.length && stellarBase32Value(text[end]) >= 0) continue;
+    // Giải 56 ký tự 5-bit thành đúng 35 byte.
+    const bytes: number[] = [];
+    let acc = 0;
+    let bits = 0;
+    for (const value of values) {
+      acc = (acc << 5) | value;
+      bits += 5;
+      while (bits >= 8) {
+        bits -= 8;
+        bytes.push((acc >> bits) & 0xff);
+      }
+    }
+    if (bytes.length !== 35 || bytes[0] !== 0x90) continue;
+    // Payload một byte lặp (toàn 0...) là placeholder.
+    if (bytes.slice(1, 33).every((byte) => byte === bytes[1])) continue;
+    let crc = 0;
+    for (const byte of bytes.slice(0, 33)) {
+      crc ^= byte << 8;
+      for (let bit = 0; bit < 8; bit += 1) {
+        crc =
+          crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+      }
+    }
+    if (crc !== (bytes[33] | (bytes[34] << 8))) continue;
+    spans.push({ start, end, replacement: 'null' });
+    startPattern.lastIndex = Math.max(startPattern.lastIndex, end);
+  }
+  return spans;
+}
+
+/**
  * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
  * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
  * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
@@ -9902,6 +10001,8 @@ function structuredSecretSpansUncached(
     ...bip39MnemonicSecretSpans(text),
     // mrqc r58 s4: authority user:password@host thiếu scheme trần.
     ...bareAuthoritySecretSpans(text, altState),
+    // mrqc r60 s4: khóa bí mật Stellar StrKey (secret seed) trần.
+    ...stellarSecretSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -12733,6 +12834,8 @@ export function hasNonNullSecretField(
             bip39MnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
+            // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
+            stellarSecretSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -12800,6 +12903,8 @@ export function hasNonNullSecretField(
             bip39MnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
+            // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
+            stellarSecretSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
