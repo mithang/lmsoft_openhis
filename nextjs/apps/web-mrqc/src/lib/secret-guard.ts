@@ -166,6 +166,19 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * null/[]/0/false/placeholder, GetAppToken Token JWT, lưới
  * người dùng limit=100, nhật ký lành tính và []/0/null/false
  * ngoài cặp/armor giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r36 s4: residual vòng 33/35 — cặp trần dấu phân cách
+ * khác dấu bằng (token:/X-Api-Key:/"token":/api key:/mật
+ * khẩu:, token =>/->/|, cờ CLI --token khoảng trắng hoặc =,
+ * -Token, -Dtoken=, ENV/setx khoảng trắng, curl -u user:pass,
+ * sshpass -p) và scheme trần Basic/Digest/NTLM/Negotiate nay
+ * fail-closed trong strip-payload.ts; giá trị mô tả trần sau
+ * dấu yếu (token: string/policy/Bearer, session: không có,
+ * giờ/ngày/URL tài liệu, CLI help --token <token>), Basic/
+ * Digest authentication mô tả, bảng markdown hàng tiêu đề,
+ * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false ngoài cặp giữ nguyên, schema
+ * ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
