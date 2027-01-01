@@ -267,18 +267,31 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
         </ul>
       </nav>
 
-      {menuFailed && !realMenu ? (
-        <div
-          className="min-w-0 max-w-full border-b border-slate-300 border-l-4 border-l-[#003087] bg-white px-4 py-2 text-sm leading-relaxed text-slate-700"
-          data-testid="static-menu-note"
-        >
-          <p className="font-semibold">Đang dùng menu cố định.</p>
-          <p>
-            Menu hệ thống chỉ dành cho quản trị viên bệnh viện. Menu theo vai trò cho người dùng
-            thường sẽ được bổ sung sau.
-          </p>
-        </div>
-      ) : null}
+      {/* MRQC r49 S3: vùng role="status" LUÔN mounted (trống
+          sr-only) — trước đây ghi chú chỉ mount kèm nội dung khi
+          /api/menu lỗi và không có vai trò vùng sống nên trình
+          đọc màn hình không được biết đang dùng menu cố định. */}
+      <div
+        role="status"
+        className={
+          menuFailed && !realMenu
+            ? 'min-w-0 max-w-full border-b border-slate-300 border-l-4 border-l-[#003087] bg-white px-4 py-2 text-sm leading-relaxed text-slate-700'
+            : 'sr-only'
+        }
+        data-testid="static-menu-note"
+      >
+        {menuFailed && !realMenu ? (
+          <>
+            <p className="font-semibold">Đang dùng menu cố định.</p>
+            <p>
+              Menu hệ thống chỉ dành cho quản trị viên bệnh viện. Menu theo vai trò cho người dùng
+              thường sẽ được bổ sung sau.
+            </p>
+          </>
+        ) : (
+          ''
+        )}
+      </div>
 
       {realMenu ? (
         <details open className="min-w-0 max-w-full border-b border-slate-300 bg-white px-4 py-2">

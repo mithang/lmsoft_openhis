@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
 import { resolveAdoptTarget } from '@/lib/redirect-target';
 
@@ -71,13 +70,33 @@ export function LoginForm() {
           Đăng nhập hệ thống — xác thực qua hệ thống gốc thật.
         </p>
         <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
-          {error ? (
-            <div id="mrqc-login-error" className="min-w-0 break-words [overflow-wrap:anywhere]">
-              <AppAlert tone="danger" title="Đăng nhập thất bại">
-                {error}
-              </AppAlert>
-            </div>
-          ) : null}
+          {/* MRQC r49 S3: khối lỗi tự vẽ LUÔN mounted (trống
+              sr-only) thay AppAlert dùng chung chỉ mount kèm nội
+              dung — vùng role="alert" chèn kèm chữ không được
+              thông báo tin cậy, nhất là lỗi máy chủ/mạng khi
+              focus vẫn ở nút gửi; id giữ nguyên cho
+              aria-describedby của ô sai. */}
+          <div
+            id="mrqc-login-error"
+            role="alert"
+            className={
+              error
+                ? 'flex min-w-0 items-start gap-3 break-words [overflow-wrap:anywhere] rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800'
+                : 'sr-only'
+            }
+          >
+            {error ? (
+              <>
+                <span aria-hidden="true" className="text-base leading-none">⛔</span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">Đăng nhập thất bại</p>
+                  <div>{error}</div>
+                </div>
+              </>
+            ) : (
+              ''
+            )}
+          </div>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên đăng nhập<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             {/* MRQC r49 S2: enterKeyHint next/go + tắt tự viết
@@ -114,7 +133,9 @@ export function LoginForm() {
               className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
-          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+          {/* MRQC r49 S3: Label-in-Name khi bận — aria-label bắt
+              đầu bằng đúng chữ đang hiện + ngữ cảnh đăng nhập. */}
+          <AppButton type="submit" aria-label={loading ? 'Đang xử lý… đăng nhập' : undefined} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
             {loading ? 'Đang xử lý…' : 'Đăng nhập'}
           </AppButton>
         </form>
