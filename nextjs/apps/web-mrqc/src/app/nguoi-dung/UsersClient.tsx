@@ -477,7 +477,7 @@ export function UsersClient() {
                     href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
                     aria-label={`${trimmedCode(r.account)} — xem chi tiết người dùng ${userDisplayName(r)}`}
                     data-testid={`nguoi-dung-row-${trimmedCode(r.account)}`}
-                    className="inline-flex min-h-[44px] max-w-full items-center font-mono text-sm font-medium text-[#003087] underline [overflow-wrap:anywhere] hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center font-mono text-sm font-medium text-[#003087] underline [overflow-wrap:anywhere] hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {text(r.account)}
                   </Link>
@@ -485,18 +485,23 @@ export function UsersClient() {
                   dashAware(text(r.account))
                 ),
             },
-            { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{text(r.name)}</span> },
+            // MRQC r50 S2: Tên/Khoa/Tổ chức rỗng qua dashAware như
+            // cột Tài khoản — trước đây ba cột này lách dashAware
+            // trong chính file, ô trống vẫn là gạch trần cho trình
+            // đọc màn hình; liên kết tài khoản thêm sàn ngang 44px
+            // (tài khoản 1 ký tự đích chạm hẹp dưới 44px).
+            { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(text(r.name))}</span> },
             {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) => (
-                <span className="break-words [overflow-wrap:anywhere]">{r.departmentName?.trim() ? (r.departmentCode?.trim() ? `${r.departmentName.trim()} (${r.departmentCode.trim()})` : r.departmentName.trim()) : text(r.departmentCode?.trim())}</span>
+                <span className="break-words [overflow-wrap:anywhere]">{dashAware(r.departmentName?.trim() ? (r.departmentCode?.trim() ? `${r.departmentName.trim()} (${r.departmentCode.trim()})` : r.departmentName.trim()) : text(r.departmentCode?.trim()))}</span>
               ),
             },
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{r.organizeName?.trim() ? r.organizeName.trim() : '—'}</span>,
+              render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(r.organizeName?.trim() ? r.organizeName.trim() : '—')}</span>,
             },
             {
               key: 'status',

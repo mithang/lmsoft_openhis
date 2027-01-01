@@ -343,7 +343,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
               tại đường nhập thay thế, không chỉ ở ô chọn.
               MRQC r45 S3: placeholder là cụm nằm trong chính nhãn
               ô (Label in Name) — chữ đang hiện khớp tên truy cập. */}
-          <input id="mrqc-tin-nhan-zyysgh-direct" name="zyysghDirect" autoComplete="off" value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} placeholder="Mã người nhận trực tiếp" className={inputCls} />
+          {/* MRQC r50 S2: ô mã trực tiếp enterKeyHint next như mọi
+              ô nhập anh em; tắt viết hoa/sửa chính tả để bàn phím
+              mobile không làm sai mã người nhận. */}
+          <input id="mrqc-tin-nhan-zyysgh-direct" name="zyysghDirect" autoComplete="off" enterKeyHint="next" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} placeholder="Mã người nhận trực tiếp" className={inputCls} />
         </label>
         {/* MRQC r32 S2: span lỗi co/bẻ chuỗi liền, nút Thử lại đủ 44x44. */}
         {/* MRQC r39 S3: khối lỗi bác sĩ luôn mounted, trống
@@ -372,6 +375,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
                   id={`mrqc-tin-nhan-${f.name}`}
                   name={f.name}
                   autoComplete="off"
+                  // MRQC r50 S2: gợi ý phím Enter "Tiếp" cho ô chữ
+                  // trong lưới trường; ô ngày không gắn gợi ý.
+                  enterKeyHint={f.type === 'date' ? undefined : 'next'}
                   required={f.required}
                   type={f.type ?? 'text'}
                   value={form[f.name]}

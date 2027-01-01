@@ -23,6 +23,21 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r50 S2: ô trống "—" trần bị trình đọc màn hình đọc là dấu
+// gạch hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc, như
+// cellValueNode của ManageBrowse/TinNhanClient; giá trị thật bọc
+// span bẻ chuỗi liền chống tràn ngang mobile.
+function cellValueNode(s: string) {
+  return s === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    <span className="break-words [overflow-wrap:anywhere]">{s}</span>
+  );
+}
+
 /**
  * Worklist trung tâm QC (MedicalCenter/Index gốc, dot-143): danh sách hồ sơ
  * thật từ /api/qc/patients (MedicalCenterPatInfo), chọn hồ sơ để mở cây văn
@@ -218,11 +233,11 @@ export function PatientSearch() {
         <AppTable
           caption="Danh sách hồ sơ chờ kiểm soát chất lượng"
           columns={[
-            { key: 'name', header: 'Họ tên', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Xm)}</span> },
-            { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Zyh)}</span> },
-            { key: 'bed', header: 'Số giường', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(firstNonBlank(r.BedName, r.BedCode))}</span> },
-            { key: 'dept', header: 'Khoa', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(firstNonBlank(r.DeptName, r.DeptCode))}</span> },
-            { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{formatCellValue(r.Ryrq ?? '', 'Ryrq')}</span> },
+            { key: 'name', header: 'Họ tên', render: (r: Row) => cellValueNode(fmt(r.Xm)) },
+            { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => cellValueNode(fmt(r.Zyh)) },
+            { key: 'bed', header: 'Số giường', render: (r: Row) => cellValueNode(fmt(firstNonBlank(r.BedName, r.BedCode))) },
+            { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(fmt(firstNonBlank(r.DeptName, r.DeptCode))) },
+            { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => cellValueNode(formatCellValue(r.Ryrq ?? '', 'Ryrq')) },
             {
               key: 'pick',
               header: 'Chọn',
