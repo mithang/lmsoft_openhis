@@ -83,6 +83,9 @@ export const SECRET_KEY_PARTS = [
 const EXACT_CREDENTIAL_NAMES = [
   'csrf', 'xsrf', 'otp', 'totp', 'mfa', 'pin', 'salt', 'nonce',
   'matkhau',
+  // mrqc r30 s4: pass là tên mật khẩu ngắn (userPass/passValue),
+  // segment exact nên passenger/passport không khớp.
+  'pass',
 ] as const;
 const BENIGN_NAME_SUFFIXES = [
   'count', 'total', 'consent', 'strength', 'label', 'name', 'type',
@@ -90,6 +93,8 @@ const BENIGN_NAME_SUFFIXES = [
   'icon', 'status', 'state', 'expired', 'expiry', 'expires',
   'valid', 'invalid', 'enabled', 'disabled', 'mode', 'format',
   'algorithm', 'alg', 'typ', 'field', 'input', 'box', 'form',
+  // mrqc r30 s4: passRate/authMethod/authProvider là metadata.
+  'rate', 'method', 'provider',
 ] as const;
 
 /**
@@ -491,6 +496,30 @@ function isExactCredentialName(key: string): boolean {
     benignSuffix.includes(segments[segments.length - 1])
   ) {
     return false;
+  }
+  // mrqc r30 s4: derivedKey (khóa dẫn xuất) là credential dù
+  // segment key trần lành tính (publicKey); derivedKeyLength đã
+  // trả false ở hậu tố metadata trên. auth trần là nhãn lành
+  // tính đã chốt vòng 8/9 nên chỉ compound authCode/authValue/
+  // myAuth/userAuth mới là credential.
+  if (joined.includes('derivedkey')) return true;
+  if (segments.length > 1 && segments.includes('auth')) {
+    const others = segments.filter((segment) => segment !== 'auth');
+    if (
+      others.some(
+        (segment) =>
+          EXACT_CREDENTIAL_SUFFIXES.has(segment) ||
+          EXACT_CREDENTIAL_PREFIXES.has(segment),
+      )
+    ) {
+      return true;
+    }
+  }
+  for (const suffix of EXACT_CREDENTIAL_SUFFIXES) {
+    if (joined === `auth${suffix}`) return true;
+  }
+  for (const prefix of EXACT_CREDENTIAL_PREFIXES) {
+    if (joined === `${prefix}auth`) return true;
   }
   if (segments.some((segment) =>
     (EXACT_CREDENTIAL_NAMES as readonly string[]).includes(segment))) {
@@ -1247,6 +1276,121 @@ function applyColumnarStrip(
 }
 
 /**
+ * mrqc r30 s4: Kubernetes Secret theo ngữ cảnh (residual vòng
+ * 29) — kind: Secret (hoặc type kubernetes.io/tls,
+ * dockerconfigjson, service-account-token, bootstrap-token,
+ * basic-auth, ssh-auth) đi kèm data/stringData/binaryData với
+ * khóa tùy ý (username/tls.crt/config.json/.dockerconfigjson)
+ * mà mọi giá trị non-null đều là bí mật bất kể tên khóa, nên
+ * scanner theo tên khóa cho qua nguyên vẹn. Nhận diện theo ngữ
+ * cảnh cùng object: giá trị dưới data/stringData/binaryData
+ * non-null (kể cả 0/false/[] như khóa credential) fail-closed,
+ * ô null và container rỗng lành tính. ConfigMap data (cấu hình
+ * thường), Secret không data, kind khác + data nghiệp vụ và
+ * metadata name/namespace giữ nguyên, không chặn oan.
+ */
+const K8S_SECRET_DATA_KEYS = new Set(['data', 'stringdata', 'binarydata']);
+const K8S_SECRET_TYPES = new Set([
+  'kubernetes.io/tls', 'kubernetes.io/dockerconfigjson',
+  'kubernetes.io/service-account-token',
+  'kubernetes.io/bootstrap-token', 'kubernetes.io/basic-auth',
+  'kubernetes.io/ssh-auth', 'kubernetes.io/dockercfg',
+]);
+
+function k8sSecretContext(
+  entries: readonly (readonly [string, unknown])[],
+): boolean {
+  for (const [key, value] of entries) {
+    const name = normalizeSecretKey(key);
+    if (name !== 'kind' && name !== 'type') continue;
+    const text = jwkStringValue(value);
+    if (text === null) continue;
+    const lower = text.toLowerCase();
+    if (name === 'kind' && lower === 'secret') return true;
+    if (name === 'type' && K8S_SECRET_TYPES.has(lower)) return true;
+  }
+  return false;
+}
+
+function k8sDataValuePresent(
+  value: unknown,
+  isAltNullish: (val: unknown) => boolean,
+): boolean {
+  if (value === null || value === undefined || isAltNullish(value)) {
+    return false;
+  }
+  if (value instanceof Map) {
+    return [...value.values()].some(
+      (item) => item !== null && item !== undefined && !isAltNullish(item),
+    );
+  }
+  if (Array.isArray(value)) {
+    return value.some(
+      (item) => item !== null && item !== undefined && !isAltNullish(item),
+    );
+  }
+  if (isPlainObject(value)) {
+    return Object.values(value).some(
+      (item) => item !== null && item !== undefined && !isAltNullish(item),
+    );
+  }
+  return true;
+}
+
+function k8sSecret(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  if (!k8sSecretContext(entries)) return false;
+  return entries.some(
+    ([key, value]) =>
+      K8S_SECRET_DATA_KEYS.has(normalizeSecretKey(key)) &&
+      k8sDataValuePresent(value, isAltNullish),
+  );
+}
+
+/** Cặp key/value có nhóm object (JSON trùng khóa): xét từng object riêng. */
+function k8sGroupedSecret(
+  groups: Iterable<readonly (readonly [string, unknown])[]>,
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  for (const group of groups) {
+    if (k8sSecret(group, isAltNullish)) return true;
+  }
+  return false;
+}
+
+/**
+ * Null mọi giá trị dưới data/stringData/binaryData của bản đã
+ * strip khi ngữ cảnh Secret đã chứng minh (kể cả kind xuất hiện
+ * ở đợt khóa thêm muộn hoặc bị khóa trùng che trên văn bản gốc —
+ * entries là mọi cặp đã thấy); kind/metadata/khóa giữ nguyên,
+ * preserve không cứu được giá trị bí mật.
+ */
+function applyK8sStrip(
+  out: unknown,
+  entries: readonly (readonly [string, unknown])[],
+): unknown {
+  if (!isPlainObject(out) || !k8sSecretContext(entries)) return out;
+  for (const key of Object.keys(out)) {
+    if (!K8S_SECRET_DATA_KEYS.has(normalizeSecretKey(key))) continue;
+    const value = out[key];
+    if (isPlainObject(value)) {
+      for (const inner of Object.keys(value)) value[inner] = null;
+    } else if (value instanceof Map) {
+      const clone = new Map(value);
+      for (const inner of clone.keys()) clone.set(inner, null);
+      out[key] = clone;
+    } else if (Array.isArray(value)) {
+      out[key] = value.map(() => null);
+    } else if (value !== null && value !== undefined) {
+      out[key] = null;
+    }
+  }
+  return out;
+}
+
+/**
  * Số lớp chuỗi JSON lồng tối đa được parse/strip đệ quy (ContentData là
  * lớp 1, double-encoded là lớp 2...). 5 lớp thừa xa hợp đồng thật
  * (MsgSendVo là field scalar); chuỗi JSON hợp lệ lồng sâu hơn bị null hóa
@@ -1360,6 +1504,12 @@ function jsonTextHasSecretKey(text: string): boolean {
       text,
     ) &&
       columnarGroupedSecret(
+        jwkPairGroups(parseLooseJsonWhole(text)?.pairs ?? []),
+      )) ||
+    // mrqc r30 s4: Secret trùng khóa che kind (Secret trước,
+    // ConfigMap sau) — cặp lỏng giữ cả hai kind cùng object.
+    (/"(?:kind|stringData|binaryData)"/i.test(text) &&
+      k8sGroupedSecret(
         jwkPairGroups(parseLooseJsonWhole(text)?.pairs ?? []),
       ))
   );
@@ -1638,7 +1788,9 @@ function loosePairsHaveSecret(pairs: LooseJsonParse['pairs']): boolean {
     // mrqc r28 s4: JWK trong JSON lỏng/trùng khóa theo từng object.
     jwkGroupedSecret(jwkPairGroups(pairs)) ||
     // mrqc r29 s4: columnar trong JSON lỏng/trùng khóa theo object.
-    columnarGroupedSecret(jwkPairGroups(pairs))
+    columnarGroupedSecret(jwkPairGroups(pairs)) ||
+    // mrqc r30 s4: Kubernetes Secret trong JSON lỏng/trùng khóa.
+    k8sGroupedSecret(jwkPairGroups(pairs))
   );
 }
 
@@ -3775,6 +3927,82 @@ function binaryPlistSpans(text: string): StructuredSecretSpan[] {
     : [];
 }
 
+/**
+ * mrqc r30 s4: manifest Kubernetes Secret dạng YAML/TOML —
+ * kind: Secret (hoặc type kubernetes.io/tls...) cùng tài liệu
+ * với khối data/stringData/binaryData (block thụt lề, flow
+ * {..} một dòng, section TOML [stringData]) mà khóa con tùy ý
+ * nên mapping scanner theo tên khóa không thấy credential.
+ * Span là mọi giá trị non-null dưới khối dữ liệu của tài liệu
+ * Secret; ConfigMap data, Secret không data và nhật ký nhắc
+ * kind=Secret không có khối dữ liệu giữ nguyên.
+ */
+function k8sTextSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (!/kind|stringData|binaryData/i.test(text)) return [];
+  const lines = splitStructuredLines(text);
+  // Chia tài liệu theo --- để kind Secret không ghép oan sang
+  // ConfigMap ở tài liệu kề.
+  const docs: Array<Array<{ line: string; start: number }>> = [[]];
+  for (const entry of lines) {
+    if (entry.line.trim() === '---') docs.push([]);
+    else docs[docs.length - 1].push(entry);
+  }
+  const spans: StructuredSecretSpan[] = [];
+  const valueSpan = (
+    entry: { line: string; start: number },
+    rawValue: string,
+  ) => {
+    const core = rawValue.replace(/\s+#.*$/, '');
+    const value = core.trim();
+    if (value === '' || structuredValueNullish(value, altState)) return;
+    const at = entry.line.length - rawValue.length +
+      (core.length - core.trimStart().length);
+    spans.push({
+      start: entry.start + at,
+      end: entry.start + at + value.length,
+      replacement: 'null',
+    });
+  };
+  for (const doc of docs) {
+    const context = doc.some(({ line }) => {
+      const kind = /^\s*kind\s*[:=]\s*["']?secret["']?\s*(?:#.*)?$/i.test(line);
+      const type = /^\s*type\s*[:=]\s*["']?(kubernetes\.io\/(?:tls|dockerconfigjson|dockercfg|service-account-token|bootstrap-token|basic-auth|ssh-auth))["']?\s*(?:#.*)?$/i.exec(line);
+      return kind || type !== null;
+    });
+    if (!context) continue;
+    for (let i = 0; i < doc.length; i += 1) {
+      const entry = doc[i];
+      const header =
+        /^(\s*)(data|stringData|binaryData)\s*[:=]\s*(.*)$/.exec(entry.line) ??
+        /^(\s*)\[(data|stringData|binaryData)\]\s*$/.exec(entry.line);
+      if (!header) continue;
+      const indent = header[1].length;
+      const inline = header[3] ?? '';
+      if (inline.trim() !== '' && inline.trim() !== '{}') {
+        valueSpan(entry, inline);
+        continue;
+      }
+      for (let j = i + 1; j < doc.length; j += 1) {
+        const next = doc[j];
+        if (next.line.trim() === '') continue;
+        const nextIndent = next.line.length - next.line.trimStart().length;
+        if (nextIndent <= indent) break;
+        if (/^\s*\[[^\]]+\]\s*$/.test(next.line)) break;
+        const mapping =
+          /^\s*(?:[-*]\s+)?["']?[\p{L}\p{N}_.\-/]+["']?\s*[:=]\s*(.*)$/u.exec(
+            next.line,
+          );
+        if (mapping) valueSpan(next, mapping[1]);
+        else valueSpan(next, next.line.trim());
+      }
+    }
+  }
+  return spans;
+}
+
 function structuredSecretSpans(
   text: string,
   altState: AltTextState = null,
@@ -3812,6 +4040,8 @@ function structuredSecretSpans(
     // mrqc r29 s4: plist tổng quát + bảng cột–hàng YAML flow.
     ...plistTextSpans(text, altState),
     ...yamlColumnarSpans(text, altState),
+    // mrqc r30 s4: manifest Kubernetes Secret YAML/TOML.
+    ...k8sTextSpans(text, altState),
     ...xmlColumnarSpans(text, altState),
     ...binaryPlistSpans(text),
   ];
@@ -5711,6 +5941,8 @@ const HIDDEN_CREDENTIAL_PROBE_BASE = [
   // là credential như token, không còn chỉ probe dạng container.
   'otp', 'otpCode', 'pin', 'pinCode', 'csrf', 'xsrf', 'totp',
   'mfa', 'salt', 'nonce', 'matKhau',
+  // mrqc r30 s4: khóa ngắn pass/authCode/derivedKey giấu ownKeys.
+  'pass', 'authCode', 'authValue', 'derivedKey',
   // mrqc r27 s4: tên credential phi-Anh giấu khỏi ownKeys cũng
   // là credential như token (密码/令牌/비밀번호/пароль...).
   '密码', '令牌', '密钥', '私钥', '验证码', '会话', '凭证',
@@ -5839,6 +6071,8 @@ const HIDDEN_CONTAINER_PROBE_BASE_KEYS: readonly string[] = [
   'body', 'header', 'headers', 'settings', 'options', 'params',
   // mrqc r29 s4: phía hàng/cột của bảng cột–hàng bị giấu.
   'rows', 'columns', 'records', 'columnNames', 'fieldNames',
+  // mrqc r30 s4: phía ngữ cảnh/dữ liệu của Kubernetes Secret.
+  'kind', 'stringData', 'binaryData',
   'attributes', 'fields', 'record', 'row', 'item', 'result', 'response',
   'request', 'context', 'env', 'environment', 'private', 'internal',
   'hidden', 'cache', 'store', 'vault', 'key', 'keys', 'code', 'login',
@@ -6036,6 +6270,47 @@ function enumerationHidesSecret(
         }
       }
       if (columnarSecret(probed, opts.isAltNullish)) return true;
+    }
+  }
+  // mrqc r30 s4: ownKeys giấu một phía của Kubernetes Secret
+  // (giấu stringData khi kind hiện, hoặc giấu kind khi
+  // stringData hiện) — probe trực tiếp phía còn thiếu như
+  // columnar vòng 29; ConfigMap liệt kê trung thực giữ nguyên.
+  {
+    const visible: Array<[string, unknown]> = [];
+    for (const key of enumerated) {
+      if (
+        typeof key !== 'string' ||
+        !['kind', 'type', 'data', 'stringdata', 'binarydata'].includes(
+          normalizeSecretKey(key),
+        )
+      ) {
+        continue;
+      }
+      try {
+        visible.push([key, record[key]]);
+      } catch {
+        return true;
+      }
+    }
+    if (visible.length > 0) {
+      const probed: Array<[string, unknown]> = [...visible];
+      for (const name of [
+        'kind', 'type', 'data', 'stringData', 'binaryData',
+        'Kind', 'Type', 'Data', 'StringData', 'BinaryData',
+      ]) {
+        if (enumerated.has(name)) continue;
+        try {
+          const desc = Object.getOwnPropertyDescriptor(value, name);
+          const val = record[name];
+          if (desc || (val !== null && val !== undefined)) {
+            probed.push([name, val]);
+          }
+        } catch {
+          return true;
+        }
+      }
+      if (k8sSecret(probed, opts.isAltNullish)) return true;
     }
   }
   const known = new Set<string | symbol>(enumerated);
@@ -6313,7 +6588,9 @@ export function hasNonNullSecretField(
       // mrqc r28 s4: JWK trong cặp lỏng/trùng khóa theo từng object.
       jwkGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
       // mrqc r29 s4: columnar trong cặp lỏng/trùng khóa theo object.
-      columnarGroupedSecret(jwkPairGroups(pairs), isAltNullish);
+      columnarGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
+      // mrqc r30 s4: Kubernetes Secret trong cặp lỏng/trùng khóa.
+      k8sGroupedSecret(jwkPairGroups(pairs), isAltNullish);
     if (typeof v === 'string') {
       // mrqc r13 s4: chuỗi đã là tổ tiên thì khung ngoài đang xét
       // chính nó — không đệ quy lại (tránh tăng lớp giả).
@@ -6522,6 +6799,8 @@ export function hasNonNullSecretField(
         if (jwkPrivateSecret(fnEntries, isAltNullish)) return true;
         // mrqc r29 s4: columnar gắn trên function (fn.headers/fn.rows).
         if (columnarSecret(fnEntries, isAltNullish)) return true;
+        // mrqc r30 s4: Secret gắn trên function (fn.kind/fn.stringData).
+        if (k8sSecret(fnEntries, isAltNullish)) return true;
         return enumerationHidesSecret(v, scanned.enumerated, { isAltNullish });
       } catch {
         return true;
@@ -6597,6 +6876,8 @@ export function hasNonNullSecretField(
     if (jwkPrivateSecret(ownEntries, isAltNullish)) return true;
     // mrqc r29 s4: bảng cột–hàng headers/rows trong object.
     if (columnarSecret(ownEntries, isAltNullish)) return true;
+    // mrqc r30 s4: Kubernetes Secret kind + data/stringData.
+    if (k8sSecret(ownEntries, isAltNullish)) return true;
     if (
       Array.isArray(v) &&
       ownEntries.some(
@@ -6677,6 +6958,12 @@ export function hasNonNullSecretField(
     // mrqc r29 s4: tiêu đề/hàng columnar kế thừa qua prototype.
     if (
       columnarSecret([...ownEntries, ...protoEntries], isAltNullish)
+    ) {
+      return true;
+    }
+    // mrqc r30 s4: ngữ cảnh Secret kế thừa qua prototype.
+    if (
+      k8sSecret([...ownEntries, ...protoEntries], isAltNullish)
     ) {
       return true;
     }
@@ -6768,6 +7055,17 @@ export function hasNonNullSecretField(
       // mrqc r29 s4: Map headers/rows cũng là bảng cột–hàng.
       if (
         columnarSecret(
+          mapEntries
+            .filter(([key]) => typeof key === 'string')
+            .map(([key, val]) => [key as string, val] as [string, unknown]),
+          isAltNullish,
+        )
+      ) {
+        return true;
+      }
+      // mrqc r30 s4: Map kind/stringData cũng là Kubernetes Secret.
+      if (
+        k8sSecret(
           mapEntries
             .filter(([key]) => typeof key === 'string')
             .map(([key, val]) => [key as string, val] as [string, unknown]),
@@ -6904,6 +7202,10 @@ export function snapshotPayloadValue(value: unknown): unknown {
       // mrqc r28 s4: JWK gắn trên function (fn.kty/fn.k) — tham
       // chiếu dùng chung bị sửa sau parse như khóa bí mật.
       if (jwkPrivateSecret(fnEntries)) {
+        throw new Error('dữ liệu không snapshot được');
+      }
+      // mrqc r30 s4: Secret gắn trên function như khóa bí mật.
+      if (k8sSecret(fnEntries)) {
         throw new Error('dữ liệu không snapshot được');
       }
       // mrqc r16 s4: ownKeys giấu credential trên function —
@@ -7300,13 +7602,16 @@ function createStripper(preserve: readonly string[]) {
           return JSON.stringify(
             // mrqc r28 s4: JWK trùng khóa che ngữ cảnh gỡ sâu.
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
-            applyColumnarStrip(
-              applyJwkStripDeep(
-                applyIndirectStrip(
-                  stripped,
-                  loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
+            applyK8sStrip(
+              applyColumnarStrip(
+                applyJwkStripDeep(
+                  applyIndirectStrip(
+                    stripped,
+                    loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
+                  ),
+                  loosePairs,
                 ),
-                loosePairs,
+                loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
             ),
@@ -7337,13 +7642,16 @@ function createStripper(preserve: readonly string[]) {
         ) {
           return JSON.stringify(
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
-            applyColumnarStrip(
-              applyJwkStripDeep(
-                applyIndirectStrip(
-                  stripped,
-                  loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            applyK8sStrip(
+              applyColumnarStrip(
+                applyJwkStripDeep(
+                  applyIndirectStrip(
+                    stripped,
+                    loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+                  ),
+                  loose.pairs,
                 ),
-                loose.pairs,
+                loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
             ),
@@ -7446,13 +7754,16 @@ function createStripper(preserve: readonly string[]) {
         } else {
           out += JSON.stringify(
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
-            applyColumnarStrip(
-              applyJwkStripDeep(
-                applyIndirectStrip(
-                  stripped,
-                  segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            applyK8sStrip(
+              applyColumnarStrip(
+                applyJwkStripDeep(
+                  applyIndirectStrip(
+                    stripped,
+                    segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+                  ),
+                  segment.pairs,
                 ),
-                segment.pairs,
+                segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
             ),
@@ -7589,6 +7900,9 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r29 s4: tiêu đề/hàng columnar xuất hiện ở đợt thêm
       // muộn sau khi ô bí mật đã strip — null ô hồi tố.
       applyColumnarStrip(out, allEntries);
+      // mrqc r30 s4: kind Secret xuất hiện ở đợt thêm muộn sau
+      // khi data/stringData đã strip — null giá trị hồi tố.
+      applyK8sStrip(out, allEntries);
       return out;
     }
     // mrqc r10 s4: container không plain (Map/Set/Date/String

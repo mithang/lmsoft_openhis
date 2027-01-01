@@ -110,6 +110,15 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r30 s4: residual vòng 29 — Kubernetes Secret theo ngữ
+ * cảnh (kind: Secret/type kubernetes.io/* + data/stringData/
+ * binaryData khóa tùy ý, cả manifest YAML/TOML) và khóa ngắn
+ * pass/authCode/derivedKey nay fail-closed trong
+ * strip-payload.ts; ConfigMap data, auth trần, metadata
+ * passRate/authMethod/derivedKeyLength, GetAppToken Token JWT,
+ * lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
