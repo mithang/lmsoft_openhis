@@ -221,6 +221,10 @@ export async function validateSsoToken(
     return null;
   }
   if (confirm !== raw) return null;
+  // Vòng 50 S1: ghi nhớ danh tính đã chứng minh theo vân
+  // tay token để đăng xuất còn quét được phiên cùng người
+  // khi token đã mất khỏi Redis — xem revokeSsoToken.
+  rememberProvenSsoIdentity(token, operator);
   return operator;
 }
 
@@ -300,6 +304,54 @@ const SSO_TOKEN_LINK_MAX = 10_000;
 export const SSO_TOKEN_LINKED_SESSION_MAX = 32;
 const ssoTokenSessions = new Map<string, Set<string>>();
 const revokedSsoTokenFingerprints = new Set<string>();
+
+/**
+ * Vòng 50 S1 (residual vòng 49): danh tính đã chứng minh
+ * của token từng validate thành công trong tiến trình này,
+ * theo vân tay token như bảng liên kết — chỉ userId/
+ * userCode, không giữ operator/token thô. Vòng 49 quét
+ * phiên cùng người bằng operator đọc từ Redis trước DEL,
+ * nhưng token đã mất khỏi Redis trước đăng xuất (hết hạn
+ * trượt khi chỉ thao tác ở phiên trực tiếp, bị đá
+ * SIDELINED, Redis lỗi đọc) thì không còn danh tính để
+ * quét và phiên trực tiếp cùng người sống sót tới trần
+ * 12 giờ. Nay revoke không đọc được operator từ Redis thì
+ * quét theo danh tính đã chứng minh này; token chưa từng
+ * validate ở cổng này không có mục nên giữ nguyên vòng 49
+ * (không đá oan). Mục bị tiêu thụ ngay lần revoke đầu để
+ * trình lại token chết không giết phiên đăng nhập lại hợp
+ * lệ sau đăng xuất. Trần như hai bảng trên, gắn lại tính
+ * là mới hoạt động; mục bị loại theo trần chỉ mất khả năng
+ * quét dự phòng này, phiên liên kết vẫn bị hủy như cũ.
+ * Residual: tiến trình khởi động lại hay token chỉ từng
+ * validate ở cổng khác thì không có mục, quay về hành vi
+ * vòng 49; phiên cổng khác vẫn là store riêng.
+ */
+const provenSsoIdentityByToken = new Map<
+  string,
+  { userId: string | null; userCode: string | null }
+>();
+
+function rememberProvenSsoIdentity(
+  token: string,
+  operator: OperatorModel,
+): void {
+  const fingerprint = ssoTokenFingerprint(token);
+  // Token đã thu hồi trong lúc validate (đua đăng xuất) thì
+  // không ghi nhớ: danh tính của nó đã bị quét ở lần revoke
+  // đó, ghi lại chỉ để lần trình sau giết oan phiên mới.
+  if (revokedSsoTokenFingerprints.has(fingerprint)) return;
+  provenSsoIdentityByToken.delete(fingerprint);
+  provenSsoIdentityByToken.set(fingerprint, {
+    userId: operator.userId ?? null,
+    userCode: operator.userCode ?? null,
+  });
+  while (provenSsoIdentityByToken.size > SSO_TOKEN_LINK_MAX) {
+    const oldest = provenSsoIdentityByToken.keys().next().value;
+    if (oldest === undefined) break;
+    provenSsoIdentityByToken.delete(oldest);
+  }
+}
 
 function ssoTokenFingerprint(token: string): string {
   return createHash('sha256').update(token.toLowerCase()).digest('hex');
@@ -431,12 +483,16 @@ function destroySessionsLinkedToSsoToken(token: string): void {
  *   kết, không đá oan phiên trực tiếp (vòng 32/45), và vẫn
  *   DEL như cũ — đọc lỗi không kẹt đăng xuất. Đọc thêm một
  *   GET có timeout 5 giây trước DEL nên đăng xuất chờ tối
- *   đa hai mốc timeout khi Redis treo. Residual còn lại:
- *   phiên BFF ở cổng khác là store/tiến trình riêng, vẫn
- *   sống tới hết idle/trần của cổng đó; token đã mất khỏi
- *   Redis trước đăng xuất thì phiên trực tiếp cùng người
- *   trong cổng này cũng không quét được vì không còn danh
- *   tính đã chứng minh.
+ *   đa hai mốc timeout khi Redis treo.
+ * - Vòng 50 S1 (residual vòng 49): token đã mất khỏi Redis
+ *   trước đăng xuất (hết hạn/SIDELINED/lỗi đọc) thì quét
+ *   theo danh tính đã chứng minh lúc validate thành công
+ *   trong tiến trình này (provenSsoIdentityByToken), tiêu
+ *   thụ ngay lần revoke đầu. Residual còn lại: phiên BFF ở
+ *   cổng khác là store/tiến trình riêng, vẫn sống tới hết
+ *   idle/trần của cổng đó; token chưa từng validate ở cổng
+ *   này (hay sau khởi động lại) mà đã mất khỏi Redis thì
+ *   phiên trực tiếp cùng người vẫn không quét được.
  * `client` chỉ để test chích fake Redis như validateSsoToken.
  */
 export async function revokeSsoToken(
@@ -445,14 +501,29 @@ export async function revokeSsoToken(
 ): Promise<boolean> {
   if (!token || !SSO_TOKEN_GUID_RE.test(token)) return false;
   destroySessionsLinkedToSsoToken(token);
+  // Vòng 50 S1: tiêu thụ danh tính đã chứng minh ngay tại
+  // chỗ, đồng bộ cùng dấu thu hồi — revoke song song/trình
+  // lại token chết không dùng lại được để giết phiên đăng
+  // nhập lại sau đăng xuất.
+  const fingerprint = ssoTokenFingerprint(token);
+  const provenIdentity = provenSsoIdentityByToken.get(fingerprint);
+  provenSsoIdentityByToken.delete(fingerprint);
   let redis: RedisRevoker;
   try {
     redis = client ?? redisClient();
   } catch {
+    // Không lấy được client Redis vẫn quét dự phòng theo
+    // danh tính đã chứng minh như khi đọc lỗi ở dưới.
+    if (provenIdentity) destroySessionsByOperatorIdentity(provenIdentity);
     return false;
   }
   // Vòng 49 S1: đọc danh tính chủ token trước khi DEL xóa
   // mất bản ghi; best-effort như refresh TTL ở validate.
+  // Vòng 50 S1: không đọc được operator (token đã mất khỏi
+  // Redis/SIDELINED/lỗi đọc/client không có get) thì quét
+  // theo danh tính đã chứng minh lúc validate thay vì bỏ
+  // qua như vòng 49.
+  let sweptByRedisIdentity = false;
   if (typeof redis.get === 'function') {
     try {
       const raw = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
@@ -460,11 +531,15 @@ export async function revokeSsoToken(
         const operator = normalizeOperator(JSON.parse(raw) as unknown);
         if (operator && hasOperatorIdentity(operator)) {
           destroySessionsByOperatorIdentity(operator);
+          sweptByRedisIdentity = true;
         }
       }
     } catch {
-      // Đọc/parse lỗi: không quét theo người, vẫn DEL ở dưới.
+      // Đọc/parse lỗi: rơi xuống quét dự phòng, vẫn DEL ở dưới.
     }
+  }
+  if (!sweptByRedisIdentity && provenIdentity) {
+    destroySessionsByOperatorIdentity(provenIdentity);
   }
   try {
     await withTimeout(redis.del(ssoRedisKey(token)), 5000);
