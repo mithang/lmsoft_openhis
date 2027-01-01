@@ -314,9 +314,12 @@ export function PatientSearch() {
             Hồ sơ {nameLabel(selected.Xm, '(không rõ họ tên)')} — số nhập viện {zyh}
           </h2>
           <p className="mt-1 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
-            Khoa {fmt(firstNonBlank(selected.DeptName, selected.DeptCode))} · Giường {fmt(firstNonBlank(selected.BedName, selected.BedCode))} · Bác sĩ{' '}
+            {/* MRQC r55 S2: dòng chi tiết bỏ fmt() trần — rỗng/toàn
+                khoảng trắng/sai kiểu hiện fallback tiếng Việt có dấu
+                thay vì "Khoa — · Giường — …", giá trị thật trim đệm. */}
+            Khoa {nameLabel(firstNonBlank(selected.DeptName, selected.DeptCode), '(không rõ khoa)')} · Giường {nameLabel(firstNonBlank(selected.BedName, selected.BedCode), '(không rõ giường)')} · Bác sĩ{' '}
             {/* dot-1969: ZYYS toàn khoảng trắng chặn RyysGh qua ?? (sót dot-1960). */}
-            {fmt(firstNonBlank(selected.ZYYS, selected.RyysGh))} · Trạng thái bệnh án {fmt(selected.Bazt)}
+            {nameLabel(firstNonBlank(selected.ZYYS, selected.RyysGh), '(không rõ bác sĩ)')} · Trạng thái bệnh án {nameLabel(selected.Bazt, '(không rõ trạng thái)')}
           </p>
           <nav className="mt-3 flex flex-wrap gap-2" aria-label="Chức năng theo hồ sơ">
             {[
