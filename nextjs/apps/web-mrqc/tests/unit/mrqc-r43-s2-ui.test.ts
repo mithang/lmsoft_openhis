@@ -85,7 +85,8 @@ describe('MRQC r43 S2 — ô tìm kiếm gợi ý phím Tìm trên mobile', () =
     const at = manageBrowse.indexOf("type={f.type === 'date' ? 'date' : 'text'}");
     expect(at).toBeGreaterThan(-1);
     const input = manageBrowse.slice(at, manageBrowse.indexOf('/>', at));
-    expect(input).toContain('enterKeyHint="search"');
+    // MRQC r51 S2: gợi ý Tìm chỉ cho ô chữ, ô ngày không gắn.
+    expect(input).toContain("enterKeyHint={f.type === 'date' ? undefined : 'search'}");
     expect(input).toContain('min-h-[44px]');
     expect(input).toContain('text-base');
     // Ô lọc client-side đã có từ trước, giữ nguyên.

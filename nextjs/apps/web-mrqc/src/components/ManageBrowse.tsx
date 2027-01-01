@@ -369,7 +369,9 @@ export function ManageBrowse({
                     name={f.name}
                     autoComplete="off"
                     type={f.type === 'date' ? 'date' : 'text'}
-                    enterKeyHint="search"
+                    // MRQC r51 S2: ô ngày không gắn gợi ý phím Tìm
+                    // (không bàn phím chữ), như TinNhanClient r50.
+                    enterKeyHint={f.type === 'date' ? undefined : 'search'}
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     placeholder={f.placeholder}
@@ -592,7 +594,9 @@ export function ManageBrowse({
           className="mt-4 min-w-0 max-w-full rounded-md border border-slate-200 bg-white p-4"
         >
           <div className="flex min-w-0 max-w-full items-center justify-between gap-2">
-            <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">Chi tiết{columns[0] ? `: ${cellText(selected, columns[0])}` : ''}</h2>
+            {/* MRQC r51 S2: cột đầu rỗng thì dấu gạch kèm fallback
+                tiếng Việt, không "Chi tiết: —" trơ. */}
+            <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">Chi tiết{columns[0] ? `: ${cellText(selected, columns[0])}` : ''}{columns[0] && cellText(selected, columns[0]) === '—' ? ' (không rõ thông tin dòng)' : ''}</h2>
             <AppButton variant="secondary" className="shrink-0" aria-label={`Đóng chi tiết dòng đã chọn trong ${caption}`} onClick={() => { setSelected(null); detailTriggerRef.current?.focus(); }}>              Đóng
             </AppButton>
           </div>
