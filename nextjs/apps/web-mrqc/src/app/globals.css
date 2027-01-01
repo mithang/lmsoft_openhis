@@ -432,6 +432,21 @@ label:has(> input[type='checkbox']:not([aria-disabled='true'])) {
   cursor: pointer;
 }
 
+/* Vòng 54 S5: trạng thái đang xử lý aria-busy (52 chỗ trong
+   src) chưa có dấu hiệu thị giác nào trong tệp này: nút đang
+   gửi chỉ mờ opacity-50 như nút khóa thường, vùng kết quả/
+   biểu mẫu đang tải lại giữ nguyên nội dung cũ sáng rõ, chỉ
+   chữ trạng thái ở nơi khác nói đang tải. Con trỏ progress là
+   tín hiệu hệ thống cho đang xử lý mà vẫn thao tác được, khác
+   not-allowed của nút khóa hẳn ở trên; chốt đúng giá trị true
+   vì vài vùng render aria-busy={loading} nên thuộc tính có mặt
+   cả khi false. Không thêm màu; con trỏ không hiện trên giấy
+   và không bị forced-colors/prefers-contrast đổi nên không cần
+   bản riêng trong các khối đó. */
+[aria-busy='true'] {
+  cursor: progress;
+}
+
 /* Vòng 22 S5: ô aria-invalid trước đây chỉ có viền đứt nét ở
    prefers-contrast/forced-colors (vòng 7); chế độ thường class ô
    nhập không đổi theo trạng thái lỗi nên ô sai trông hệt ô thường,
