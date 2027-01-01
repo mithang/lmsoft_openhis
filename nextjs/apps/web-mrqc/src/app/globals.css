@@ -466,6 +466,16 @@ summary {
   [contenteditable] {
     font-size: 16px;
   }
+  /* Vòng 26 S5: cùng lý do màn cảm ứng vẫn còn trên máy lai, mục
+     tiêu chạm 32/36/40px của màn chọn người dùng vòng 19/21 mới
+     nâng lên 44px ở khổ hẹp và máy chỉ chạm; iPad ngang gắn chuột
+     chạm tay vào nút Bỏ chọn 32px và dòng cây 36px vẫn dưới chuẩn
+     44px của portal nên nâng cùng mức ở khối này. */
+  .min-h-\[32px\],
+  .min-h-\[36px\],
+  .min-h-\[40px\] {
+    min-height: 44px;
+  }
 }
 
 /* Vòng 4 S5: màn thấp (điện thoại xoay ngang, cửa sổ bị thu ngắn).
@@ -756,6 +766,15 @@ summary {
      gạch chân Highlight vẫn thắng. */
   [aria-expanded='true'] {
     border-bottom: 3px solid var(--his-mau3-blue);
+  }
+  /* Vòng 26 S5: thanh tỉ lệ chỉ số trang chủ đã có khung ngoài ở
+     forced-colors và in ấn vòng 22, nhưng ở chế độ này rãnh thanh
+     nền xám rất nhạt trên thẻ trắng gần như không thấy nên không
+     đọc được tổng độ dài để so tỉ lệ; khung ngoài theo viền điều
+     khiển (ở chế độ này đã nâng lên mức chữ chính), phần đầy giữ
+     xanh mẫu 3. */
+  div.h-2 {
+    outline: 1px solid var(--his-mau3-control-border);
   }
 }
 
@@ -1225,6 +1244,18 @@ summary {
     background: #fff;
     color: var(--his-mau3-text);
   }
+  /* Vòng 26 S5: viền token của thẻ, đường chia và viền tùy ý
+     nhạt của chip vai trò/khung cây quá nhạt trên giấy khi nền
+     economy đã bỏ, như viền ô bảng vòng 25; đậm token viền về
+     viền điều khiển như prefers-contrast đã làm từ vòng 1, viền
+     tùy ý theo đoạn mã trong tên class như vòng 11/19. Ô nhập và
+     nút cùng mã viền đó vẫn ẩn theo danh sách ẩn ở trên. */
+  :root {
+    --his-mau3-border: var(--his-mau3-control-border);
+  }
+  [class*='D0D7DE'] {
+    border-color: var(--his-mau3-control-border);
+  }
   /* Vòng 1 S5: in ấn bỏ bóng và liên kết in như chữ thường,
      không gạch chân/màu xanh tốn mực và khó đọc trên giấy.
      Vòng 2 S5: không ép trình duyệt in màu nền (economy) và tránh
@@ -1294,6 +1325,10 @@ summary {
   }
   main summary {
     list-style: none;
+    /* Vòng 26 S5: in kèm prefers-contrast thì gạch chân summary
+       ở khối tương phản vẫn còn trên giấy dù không bấm được, bỏ
+       cùng lúc với dấu tam giác ở trên. */
+    text-decoration: none;
   }
   main summary::-webkit-details-marker {
     display: none;
@@ -1393,6 +1428,22 @@ summary {
     color: var(--his-mau3-text);
     font-weight: 700;
   }
+  /* Vòng 26 S5: textarea readonly duy nhất trong src là kết quả
+     lựa chọn người dùng, là dữ liệu chứ không phải ô soạn thảo,
+     nhưng bị ẩn cùng mọi textarea và nhãn của nó ẩn cùng
+     label[for] nên bản in mất kết quả đã chọn. Hiện lại kèm nhãn
+     như dữ liệu in, chiều cao theo nội dung ở trình duyệt hỗ trợ
+     field-sizing để JSON dài không bị cắt ở số dòng cố định;
+     textarea soạn thảo thường vẫn ẩn như cũ. */
+  textarea[readonly] {
+    display: block !important;
+    field-sizing: content;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  div:has(> textarea[readonly]) > label {
+    display: block !important;
+  }
   /* Vòng 24 S5: trạng thái tải/rỗng/lỗi dùng chung chặn
      min-h-[160px] như ở màn thấp; trên giấy chiều cao tối thiểu
      đó chỉ để khoảng trắng lớn quanh một nhãn ngắn. */
@@ -1469,6 +1520,15 @@ summary {
   .border-red-300,
   [class*='border-ambe'] {
     border-color: currentColor;
+  }
+  /* Vòng 26 S5: hộp lỗi div/p nền đỏ nhạt không có class border
+     đã được viền ở prefers-contrast/forced-colors vòng 22, nhưng
+     khi in economy bỏ nền nên hộp mất hẳn ranh giới và nút thử
+     lại trong hộp cũng ẩn; viền theo màu chữ ngữ nghĩa như hai
+     chế độ kia, hộp đã có viền giữ nguyên bề dày 1px. */
+  div[class*='bg-red-'],
+  p[class*='bg-red-'] {
+    border: 1px solid currentColor;
   }
   /* Vòng 5 S5: chữ truncate trên màn bị cắt bằng dấu ba chấm;
      trên giấy phải hiện đủ. Hộp alert/status không tách đôi trang. */
