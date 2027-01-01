@@ -328,6 +328,15 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r51 s4: residual vòng 40 — verifier mật khẩu trần
+ * (SCRAM PostgreSQL/MongoDB, hash SQL Server 0x0100/0x0200
+ * hex/base64, ASP.NET Identity v2/v3 base64) và tên
+ * storedKey/serverKey nay fail-closed theo cấu trúc chặt
+ * trong strip-payload.ts; nhắc thuật toán, cắt cụt/sai cấu
+ * trúc, placeholder/toàn 0, metadata, GetAppToken Token JWT,
+ * lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
