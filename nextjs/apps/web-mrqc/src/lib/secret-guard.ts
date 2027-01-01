@@ -432,6 +432,17 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r61 s4: residual vòng 57/60 — secret tách field/mảng
+ * mảnh (note1/note2, word1..word12, parts:[...] ghép thành
+ * bí mật định dạng chặt; share/shard/fragment/piece vật liệu
+ * chia sẻ generic, part kèm scheme shamir) nay fail-closed
+ * trong strip-payload.ts; địa chỉ/bodyPart part1/part2, chunk
+ * dữ liệu tệp, hash1/hash2 ghép hex 64 mơ hồ, share đơn/null/
+ * placeholder, CCCD/GUID tách field, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký lành
+ * tính và []/0/null/false giữ nguyên, schema ở đây tự hưởng
+ * như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
