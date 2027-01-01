@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ApiClient } from '@his-next/api-client';
+import { ApiClient, ApiError } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { authCenterUrl } from './env';
@@ -233,14 +233,27 @@ export function normalizedIdentityText(value: unknown): string {
   return INVISIBLE_IDENTITY_CHAR_RE.test(trimmed) ? '' : trimmed;
 }
 
-export async function getUserToken(operator: OperatorModel): Promise<string> {
+/**
+ * Đầu vào cấp JWT user đã chuẩn hóa + khóa cache/inflight của
+ * nó — một luật duy nhất cho getUserToken và
+ * invalidateUserToken (vòng 53) để đường hủy cache không lệch
+ * khóa với đường xin token. Danh tính trắng toàn bộ -> null
+ * (caller xin token ném lỗi phiên, caller hủy cache trả
+ * false); host AuthCenter đọc sau chốt trắng như thứ tự cũ.
+ */
+function userTokenIdentity(operator: OperatorModel): {
+  effectiveAccount: string;
+  userName: string;
+  organizeId: string;
+  key: string;
+} | null {
   // Ứng viên theo thứ tự cũ, rồi chốt trắng + chuẩn hóa hai
   // đầu (vòng 13): userCode rỗng/trắng mà userName thật thì
   // account thật là userName đã chuẩn hóa.
   const effectiveAccount =
     normalizedIdentityText(operator.userCode) ||
     normalizedIdentityText(operator.userName);
-  if (!effectiveAccount) throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  if (!effectiveAccount) return null;
   const userName = normalizedIdentityText(operator.userName) || effectiveAccount;
   const organizeId = normalizedUserOrganizeId(operator);
   // Vòng 42 S1 (residual vòng 37–38): host AuthCenter là một
@@ -252,6 +265,13 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
   // authCenterUrl ném, fail-closed như vòng 37–38) và đưa vào
   // khóa cache/inflight; quay lại host cũ vẫn trúng ô của host đó.
   const key = JSON.stringify([authCenterUrl(), effectiveAccount, userName, organizeId]);
+  return { effectiveAccount, userName, organizeId, key };
+}
+
+export async function getUserToken(operator: OperatorModel): Promise<string> {
+  const identity = userTokenIdentity(operator);
+  if (!identity) throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  const { effectiveAccount, userName, organizeId, key } = identity;
   const cached = freshCachedToken(cache, key);
   if (cached) return cached;
   const pending = inflight.get(key);
@@ -316,7 +336,16 @@ const serviceCache = new Map<string, CachedToken>();
 /** dot-185: trang chủ gọi 5 endpoint song song — gộp xin token dịch vụ thành 1 request theo khóa. */
 const serviceInflight = new Map<string, Promise<string>>();
 
-export async function getServiceToken(organizeId?: string | null): Promise<string> {
+/**
+ * Đầu vào cấp JWT dịch vụ đã chuẩn hóa + khóa cache/inflight
+ * — một luật duy nhất cho getServiceToken và
+ * invalidateServiceToken (vòng 53).
+ */
+function serviceTokenIdentity(organizeId?: string | null): {
+  org: string;
+  account: string | null;
+  key: string;
+} {
   // Vòng 14 S1: cùng luật normalizedIdentityText — tổ chức/
   // tài khoản dịch vụ bẩn ký tự vô hình ở giữa coi như
   // rỗng/chưa cấu hình (lùi app-token như trắng vòng 10)
@@ -330,6 +359,11 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
   const key = account
     ? JSON.stringify([baseUrl, 'user', account, org])
     : JSON.stringify([baseUrl, 'app']);
+  return { org, account, key };
+}
+
+export async function getServiceToken(organizeId?: string | null): Promise<string> {
+  const { org, account, key } = serviceTokenIdentity(organizeId);
   const cached = freshCachedToken(serviceCache, key);
   if (cached) return cached;
   const pending = serviceInflight.get(key);
@@ -367,4 +401,119 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
   } finally {
     if (serviceInflight.get(key) === promise) serviceInflight.delete(key);
   }
+}
+
+/**
+ * Vòng 53 S1 (residual vòng 40/51): cache JWT user/dịch vụ
+ * BaseAPI chưa có đường hủy khi token chết phía máy chủ trước
+ * hạn cache tối đa 1 giờ (bị thu hồi, tài khoản bị khóa, khóa
+ * ký AuthCenter xoay) — app-token Manage vòng 40, token
+ * MRQC.API vòng 51 và token EMR vòng 19 S2 đã tự hủy + xin lại
+ * 1 lần, riêng họ JWT này mọi gọi BaseAPI hỏng 401/
+ * INVALIDTOKEN lặp lại tới khi cache tự hết hạn. Nay:
+ * - invalidateUserToken/invalidateServiceToken hủy đúng ô
+ *   cache của danh tính/tổ chức đó, chỉ khi token truyền vào
+ *   khớp token đang cache (không đá token mới của gọi song
+ *   song đã xin lại); không truyền token thì hủy ô bất kể.
+ *   Danh tính trắng/thiếu cấu hình AuthCenter -> false, không
+ *   ném, để đường xử lý lỗi 401 không che mất lỗi gốc.
+ * - callWithUserToken/callWithServiceToken bọc một lần gọi
+ *   BaseAPI bằng JWT cache: bị từ chối xác thực (HTTP 401 của
+ *   middleware JWT, hoặc envelope INVALIDTOKEN code 40000 /
+ *   sub_code TOKEN_IS_EXPIRED — action chưa chạy nên thử lại
+ *   an toàn kể cả đường ghi) thì hủy đúng token hỏng, xin lại
+ *   1 lần qua getUserToken/getServiceToken (đã gộp inflight)
+ *   và thử lại đúng 1 lần; thử lại vẫn bị từ chối thì hủy luôn
+ *   token mới hỏng và ném lỗi tường minh. Lỗi khác (kể cả
+ *   40001 FAILOfAuth — có thể là phân quyền, không phải token
+ *   chết) giữ nguyên: không thử lại, không hủy cache.
+ * Caller hiện tại (baseapi/sso-admin/users) nối wrapper thay
+ * cho getUserToken/getServiceToken trực tiếp ở vòng sau —
+ * phạm vi vòng này chỉ lib token/session/auth.
+ */
+function invalidateCachedToken(
+  map: Map<string, CachedToken>,
+  key: string,
+  token?: string,
+): boolean {
+  const cached = map.get(key);
+  if (!cached || (token !== undefined && cached.token !== token)) return false;
+  map.delete(key);
+  return true;
+}
+
+export function invalidateUserToken(
+  operator: OperatorModel,
+  token?: string,
+): boolean {
+  try {
+    const identity = userTokenIdentity(operator);
+    return identity ? invalidateCachedToken(cache, identity.key, token) : false;
+  } catch {
+    return false;
+  }
+}
+
+export function invalidateServiceToken(
+  organizeId?: string | null,
+  token?: string,
+): boolean {
+  try {
+    const identity = serviceTokenIdentity(organizeId);
+    return invalidateCachedToken(serviceCache, identity.key, token);
+  } catch {
+    return false;
+  }
+}
+
+function isTokenRejectedError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.status === 401 ||
+      error.code === 40000 ||
+      error.subCode === 'TOKEN_IS_EXPIRED')
+  );
+}
+
+async function callWithCachedToken<T>(
+  getToken: () => Promise<string>,
+  invalidate: (token: string) => boolean,
+  call: (token: string) => Promise<T>,
+): Promise<T> {
+  const token = await getToken();
+  try {
+    return await call(token);
+  } catch (error) {
+    if (!isTokenRejectedError(error)) throw error;
+    invalidate(token);
+    const fresh = await getToken();
+    try {
+      return await call(fresh);
+    } catch (retryError) {
+      if (isTokenRejectedError(retryError)) invalidate(fresh);
+      throw retryError;
+    }
+  }
+}
+
+export function callWithUserToken<T>(
+  operator: OperatorModel,
+  call: (token: string) => Promise<T>,
+): Promise<T> {
+  return callWithCachedToken(
+    () => getUserToken(operator),
+    (token) => invalidateUserToken(operator, token),
+    call,
+  );
+}
+
+export function callWithServiceToken<T>(
+  organizeId: string | null | undefined,
+  call: (token: string) => Promise<T>,
+): Promise<T> {
+  return callWithCachedToken(
+    () => getServiceToken(organizeId),
+    (token) => invalidateServiceToken(organizeId, token),
+    call,
+  );
 }
