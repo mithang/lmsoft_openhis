@@ -46,6 +46,16 @@ function text(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r59 S2: ô bảng qua nameLabel — rỗng/toàn khoảng
+// trắng/sai kiểu hiện fallback tiếng Việt có dấu thay "—"
+// trần, giá trị thật đệm khoảng trắng (cột char) trim trước
+// khi hiện, như TinNhanClient/ChamDiem/HangMuc r53–58; mã
+// trạng thái vai trò lạ vẫn giữ nguyên mã đã trim.
+function nameLabel(v: unknown, fallback: string): string {
+  const value = text(v);
+  return value === '—' ? fallback : value.trim();
+}
+
 // MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
 // "gạch ngang" hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc,
 // như cellValueNode của ManageBrowse (vòng 4).
@@ -269,13 +279,13 @@ export function SysLogGrid() {
         caption="Nhật ký hệ thống"
         columns={[
           { key: 'date', header: 'Thời gian', render: (r: SysLogRow) => cellValueNode(r.date ? formatCellValue(r.date, 'date') : '—') },
-          { key: 'account', header: 'Tài khoản', render: (r: SysLogRow) => cellValueNode(text(r.account)) },
-          { key: 'nickName', header: 'Họ tên', render: (r: SysLogRow) => cellValueNode(text(r.nickName)) },
-          { key: 'moduleName', header: 'Mô-đun', render: (r: SysLogRow) => cellValueNode(text(r.moduleName)) },
-          { key: 'type', header: 'Loại', render: (r: SysLogRow) => cellValueNode(text(r.type)) },
-          { key: 'ip', header: 'Địa chỉ IP', render: (r: SysLogRow) => cellValueNode(text(r.ipAddress)) },
-          { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => cellValueNode(r.result === true ? 'Thành công' : r.result === false ? 'Thất bại' : '—') },
-          { key: 'desc', header: 'Mô tả', render: (r: SysLogRow) => cellValueNode(text(r.description)) },
+          { key: 'account', header: 'Tài khoản', render: (r: SysLogRow) => cellValueNode(nameLabel(r.account, '(không rõ tài khoản)')) },
+          { key: 'nickName', header: 'Họ tên', render: (r: SysLogRow) => cellValueNode(nameLabel(r.nickName, '(không rõ họ tên)')) },
+          { key: 'moduleName', header: 'Mô-đun', render: (r: SysLogRow) => cellValueNode(nameLabel(r.moduleName, '(không rõ mô-đun)')) },
+          { key: 'type', header: 'Loại', render: (r: SysLogRow) => cellValueNode(nameLabel(r.type, '(không rõ loại)')) },
+          { key: 'ip', header: 'Địa chỉ IP', render: (r: SysLogRow) => cellValueNode(nameLabel(r.ipAddress, '(không rõ địa chỉ IP)')) },
+          { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => cellValueNode(r.result === true ? 'Thành công' : r.result === false ? 'Thất bại' : '(không rõ kết quả)') },
+          { key: 'desc', header: 'Mô tả', render: (r: SysLogRow) => cellValueNode(nameLabel(r.description, '(không rõ mô tả)')) },
         ]}
         rows={state.grid?.rows ?? []}
         // dot-1948: id normalize String(pick ?? '') nguyên văn đệm/trắng ('   ' truthy chặn fallback chỉ số)/trùng chung khóa — khóa trim + chỉ số, không giấu dòng trùng.
@@ -300,11 +310,11 @@ export function RoleGrid() {
       <AppTable
         caption="Danh sách vai trò hệ thống"
         columns={[
-          { key: 'name', header: 'Tên vai trò', render: (r: RoleRow) => cellValueNode(text(r.name)) },
-          { key: 'code', header: 'Mã', render: (r: RoleRow) => cellValueNode(text(r.code)) },
-          { key: 'desc', header: 'Mô tả', render: (r: RoleRow) => cellValueNode(text(r.description)) },
-          { key: 'px', header: 'Thứ tự', render: (r: RoleRow) => cellValueNode(text(r.px)) },
-          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => cellValueNode(typeof r.zt === 'string' && r.zt.trim() === '1' ? 'Đang hoạt động' : typeof r.zt === 'string' && r.zt.trim() === '0' ? 'Ngừng' : text(r.zt)) },
+          { key: 'name', header: 'Tên vai trò', render: (r: RoleRow) => cellValueNode(nameLabel(r.name, '(không rõ tên vai trò)')) },
+          { key: 'code', header: 'Mã', render: (r: RoleRow) => cellValueNode(nameLabel(r.code, '(không rõ mã vai trò)')) },
+          { key: 'desc', header: 'Mô tả', render: (r: RoleRow) => cellValueNode(nameLabel(r.description, '(không rõ mô tả)')) },
+          { key: 'px', header: 'Thứ tự', render: (r: RoleRow) => cellValueNode(nameLabel(r.px, '(không rõ thứ tự)')) },
+          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => cellValueNode(typeof r.zt === 'string' && r.zt.trim() === '1' ? 'Đang hoạt động' : typeof r.zt === 'string' && r.zt.trim() === '0' ? 'Ngừng' : nameLabel(r.zt, '(không rõ trạng thái)')) },
         ]}
         rows={state.grid?.rows ?? []}
         getRowKey={(r: RoleRow, i: number) => uniqueRowKey(r.id, i)}

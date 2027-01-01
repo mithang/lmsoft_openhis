@@ -22,6 +22,15 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r59 S2: ô bảng qua nameLabel — rỗng/toàn khoảng
+// trắng/sai kiểu hiện fallback tiếng Việt có dấu thay "—"
+// trần, giá trị thật đệm khoảng trắng (cột char) trim trước
+// khi hiện, như TinNhanClient/ChamDiem/HangMuc r53–58.
+function nameLabel(v: unknown, fallback: string): string {
+  const text = fmt(v);
+  return text === '—' ? fallback : text.trim();
+}
+
 // MRQC r50 S2: ô trống "—" trần bị trình đọc màn hình đọc là dấu
 // gạch hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc, như
 // cellValueNode của ManageBrowse/TinNhanClient; giá trị thật bọc
@@ -158,9 +167,9 @@ export function StaffByDuty() {
         <AppTable
           caption="Nhân viên theo chức vụ"
           columns={[
-            { key: 'name', header: 'Họ tên', render: (r: Row) => cellValueNode(fmt(r.StaffName)) },
-            { key: 'gh', header: 'Mã nhân viên', render: (r: Row) => cellValueNode(fmt(r.StaffGh)) },
-            { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(fmt(firstNonBlank(r.ksmc, r.ks))) },
+            { key: 'name', header: 'Họ tên', render: (r: Row) => cellValueNode(nameLabel(r.StaffName, '(không rõ họ tên)')) },
+            { key: 'gh', header: 'Mã nhân viên', render: (r: Row) => cellValueNode(nameLabel(r.StaffGh, '(không rõ mã nhân viên)')) },
+            { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(nameLabel(firstNonBlank(r.ksmc, r.ks), '(không rõ khoa)')) },
           ]}
           rows={rows}
           loading={loading}
