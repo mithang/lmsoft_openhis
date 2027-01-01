@@ -24,6 +24,14 @@ export interface SwitchableOrg {
  * dòng "Tổ chức hiện tại" trên cùng trang vẫn là cơ sở cũ mâu
  * thuẫn danh sách. Thông báo thành công giữ qua sessionStorage
  * để hiện sau khi tải lại, đọc một lần rồi xóa.
+ *
+ * Vòng 20 S3 (a11y): tên truy cập nút kèm cơ sở đích —
+ * trước đây mọi cơ sở đều "Chuyển đến cơ sở này" giống hệt,
+ * trình đọc màn hình liệt kê nút không phân biệt được đích
+ * (chuyển nhầm cơ sở là làm việc trên dữ liệu cơ sở khác);
+ * aria-label chứa nguyên văn nhãn nhìn thấy + tên/mã cơ sở,
+ * trạng thái bận cũng vậy. Danh sách có h2 để điều hướng
+ * theo tiêu đề tới được.
  */
 const SWITCHED_ORG_KEY = 'mrqc-org-switched-name';
 
@@ -82,7 +90,8 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
 
   return (
     <div className="mt-4">
-      <ul className="divide-y divide-slate-200 rounded-md border border-slate-300 bg-white" data-testid="org-switch-list">
+      <h2 className="text-base font-semibold text-slate-900">Cơ sở tài khoản được chuyển tới</h2>
+      <ul className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-300 bg-white" data-testid="org-switch-list">
         {orgs.map((org) => (
           <li
             key={org.organizeId}
@@ -99,6 +108,11 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
             ) : (
               <button
                 type="button"
+                aria-label={
+                  busyId === org.organizeId
+                    ? `Đang chuyển… tới cơ sở ${org.name}${org.code ? `, mã cơ sở ${org.code}` : ''}`
+                    : `Chuyển đến cơ sở này: ${org.name}${org.code ? `, mã cơ sở ${org.code}` : ''}`
+                }
                 aria-disabled={busyId !== null || undefined}
                 aria-busy={busyId === org.organizeId || undefined}
                 className={`min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
