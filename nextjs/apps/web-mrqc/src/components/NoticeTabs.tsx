@@ -65,6 +65,8 @@ export function NoticeTabs() {
   // dot-1629: tab có id/aria-controls + vùng tabpanel tương ứng, phím
   // mũi tên/Home/End chuyển tab theo mẫu ARIA tabs (trước đây chỉ có
   // role=tab/aria-selected trơ, trình đọc màn hình không biết vùng nội dung).
+  // MRQC r15 S3: chỉ tab active khai aria-controls — tabpanel của tab
+  // kia không mount (khỏi tải thừa) nên khai sẽ trỏ tới id vắng mặt.
   const onTabKeyDown = (e: React.KeyboardEvent) => {
     const order: Tab[] = ['chua-doc', 'cho-xu-ly'];
     const idx = order.indexOf(tab);
@@ -85,7 +87,7 @@ export function NoticeTabs() {
           type="button"
           role="tab"
           id="notice-tab-chua-doc"
-          aria-controls="notice-panel-chua-doc"
+          aria-controls={tab === 'chua-doc' ? 'notice-panel-chua-doc' : undefined}
           aria-selected={tab === 'chua-doc'}
           tabIndex={tab === 'chua-doc' ? 0 : -1}
           data-testid="notice-tab-chua-doc"
@@ -99,7 +101,7 @@ export function NoticeTabs() {
           type="button"
           role="tab"
           id="notice-tab-cho-xu-ly"
-          aria-controls="notice-panel-cho-xu-ly"
+          aria-controls={tab === 'cho-xu-ly' ? 'notice-panel-cho-xu-ly' : undefined}
           aria-selected={tab === 'cho-xu-ly'}
           tabIndex={tab === 'cho-xu-ly' ? 0 : -1}
           data-testid="notice-tab-cho-xu-ly"

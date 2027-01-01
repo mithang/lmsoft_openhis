@@ -239,7 +239,7 @@ export function BllxTree() {
                   <button
                     type="button"
                     aria-expanded={isOpen}
-                    aria-controls={`mrqc-bllx-templates-${node.nodeIndex}`}
+                    aria-controls={isOpen ? `mrqc-bllx-templates-${node.nodeIndex}` : undefined}
                     aria-disabled={q !== '' || undefined}
                     aria-describedby={q !== '' ? 'mrqc-bllx-toggle-hint' : undefined}
                     aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
@@ -252,7 +252,7 @@ export function BllxTree() {
                     type="button"
                     aria-label={`Xem chi tiết loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
                     aria-pressed={selectedType === node.type}
-                    aria-controls="mrqc-bllx-detail"
+                    aria-controls={selectedType === node.type ? 'mrqc-bllx-detail' : undefined}
                     onClick={(e) => {
                       detailTriggerRef.current = e.currentTarget;
                       // MRQC r11 S3: bấm lại dòng đang chọn thì đóng,
@@ -283,7 +283,7 @@ export function BllxTree() {
                             type="button"
                     aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
                     aria-pressed={selectedTemplate === tpl}
-                    aria-controls="mrqc-bllx-detail"
+                    aria-controls={selectedTemplate === tpl ? 'mrqc-bllx-detail' : undefined}
                             onClick={(e) => {
                               detailTriggerRef.current = e.currentTarget;
                               setSelectedTemplate(selectedTemplate === tpl ? null : tpl);
@@ -322,7 +322,7 @@ export function BllxTree() {
                     type="button"
                     aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
                     aria-pressed={selectedTemplate === tpl}
-                    aria-controls="mrqc-bllx-detail"
+                    aria-controls={selectedTemplate === tpl ? 'mrqc-bllx-detail' : undefined}
                     onClick={(e) => {
                       detailTriggerRef.current = e.currentTarget;
                       setSelectedTemplate(selectedTemplate === tpl ? null : tpl);

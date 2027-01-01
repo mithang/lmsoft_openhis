@@ -237,6 +237,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         }}
         className="flex min-w-0 max-w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
         role="search"
+        aria-label="Biểu mẫu tải bảng chấm điểm kiểm soát chất lượng"
       >
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">

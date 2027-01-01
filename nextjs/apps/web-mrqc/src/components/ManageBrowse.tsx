@@ -413,7 +413,7 @@ export function ManageBrowse({
                     <AppButton
                       variant="secondary"
                       aria-pressed={selected === row}
-                      aria-controls={detailId}
+                      aria-controls={selected === row ? detailId : undefined}
                       aria-label={`Xem chi tiết ${columns[0] ? cellText(row, columns[0]) : 'dòng'} trong ${caption}`}
                       onClick={(e: ReactMouseEvent<HTMLButtonElement>) => {
                         detailTriggerRef.current = e.currentTarget;
