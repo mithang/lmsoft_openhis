@@ -33,6 +33,11 @@ function text(v: string | null | undefined): string {
 // MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
 // "gạch ngang" hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc,
 // như cellValueNode của ManageBrowse (vòng 4).
+// MRQC r37 S2: giá trị thật bọc span bẻ chuỗi liền như ManageBrowse
+// vòng 29 — span [overflow-wrap:anywhere] thu nhỏ bề ngang tối
+// thiểu (min-content) của ô, kể cả ô Tên chỉ có break-words trần
+// (break-word không thu min-content) nên tên cấu hình chuỗi liền
+// dài không còn ép bảng phình ngang mobile.
 function cellValueNode(s: string) {
   return s === '—' ? (
     <>
@@ -40,7 +45,7 @@ function cellValueNode(s: string) {
       <span className="sr-only">Không có dữ liệu</span>
     </>
   ) : (
-    s
+    <span className="break-words [overflow-wrap:anywhere]">{s}</span>
   );
 }
 
