@@ -6,6 +6,7 @@ import { resolveAdoptTarget } from './redirect-target';
 import {
   createSession,
   destroySession,
+  destroySessionsByOperatorIdentity,
   getSession,
   hasInvisibleIdentityCharMidString,
   hasOperatorIdentity,
@@ -223,7 +224,13 @@ export async function validateSsoToken(
   return operator;
 }
 
-type RedisRevoker = Pick<Redis, 'del'>;
+/**
+ * Vòng 49 S1: `get` tùy chọn để đọc danh tính chủ token
+ * trước khi DEL (quét phiên cùng người trong cổng này);
+ * client chỉ có `del` (fake test cũ) vẫn hợp lệ và bỏ qua
+ * bước quét, production luôn có cả hai.
+ */
+type RedisRevoker = Pick<Redis, 'del'> & Partial<Pick<Redis, 'get'>>;
 
 /**
  * Vòng 45 S1 (residual vòng 41): liên kết token SSO -> các
@@ -252,7 +259,9 @@ type RedisRevoker = Pick<Redis, 'del'>;
  *   bảng liên kết — xem đoạn vòng 48 dưới đây.)
  * - Residual còn lại: phiên BFF ở cổng khác là store/tiến
  *   trình riêng, không chạm được từ đây, sống tới hết
- *   idle/trần của cổng đó như ghi ở vòng 41.
+ *   idle/trần của cổng đó như ghi ở vòng 41. (Vòng 49 S1
+ *   quét thêm phiên cùng người không gắn token trong chính
+ *   cổng này khi đăng xuất — xem revokeSsoToken.)
  *
  * Vòng 47 S1 (residual vòng 45–46): trần 10.000 token chưa
  * đủ — tập phiên của một token không có trần và id phiên
@@ -405,6 +414,29 @@ function destroySessionsLinkedToSsoToken(token: string): void {
  *   TRƯỚC khi await DEL — DEL lỗi/timeout vẫn không để phiên
  *   anh em sống tiếp, và adopt đang validate song song không
  *   mint được phiên mới từ token vừa thu hồi.
+ * - Vòng 49 S1 (residual vòng 48, phần làm được trong một
+ *   cổng): phiên của cùng người nhưng không gắn token này
+ *   (đăng nhập trực tiếp ở máy/tab khác, adopt từ token SSO
+ *   khác của cùng người) trước đây sống sót qua đăng xuất
+ *   tới trần 12 giờ. Nay trước khi DEL còn đọc được operator
+ *   của token trong Redis — danh tính đã chứng minh bằng
+ *   token còn sống — và hủy mọi phiên của đúng người đó
+ *   trong cổng này (destroySessionsByOperatorIdentity, cùng
+ *   luật cùng-người vòng 32). Dấu thu hồi đã ghi đồng bộ
+ *   trước lần đọc này nên adopt đua không mint thêm được
+ *   trong lúc chờ; phiên mint xong trước đó đã nằm trong
+ *   bảng liên kết hoặc bị quét theo người. Token không còn
+ *   trong Redis/SIDELINED/đọc lỗi thì không có danh tính đã
+ *   chứng minh: giữ nguyên hành vi cũ, chỉ hủy phiên liên
+ *   kết, không đá oan phiên trực tiếp (vòng 32/45), và vẫn
+ *   DEL như cũ — đọc lỗi không kẹt đăng xuất. Đọc thêm một
+ *   GET có timeout 5 giây trước DEL nên đăng xuất chờ tối
+ *   đa hai mốc timeout khi Redis treo. Residual còn lại:
+ *   phiên BFF ở cổng khác là store/tiến trình riêng, vẫn
+ *   sống tới hết idle/trần của cổng đó; token đã mất khỏi
+ *   Redis trước đăng xuất thì phiên trực tiếp cùng người
+ *   trong cổng này cũng không quét được vì không còn danh
+ *   tính đã chứng minh.
  * `client` chỉ để test chích fake Redis như validateSsoToken.
  */
 export async function revokeSsoToken(
@@ -413,8 +445,28 @@ export async function revokeSsoToken(
 ): Promise<boolean> {
   if (!token || !SSO_TOKEN_GUID_RE.test(token)) return false;
   destroySessionsLinkedToSsoToken(token);
+  let redis: RedisRevoker;
   try {
-    const redis = client ?? redisClient();
+    redis = client ?? redisClient();
+  } catch {
+    return false;
+  }
+  // Vòng 49 S1: đọc danh tính chủ token trước khi DEL xóa
+  // mất bản ghi; best-effort như refresh TTL ở validate.
+  if (typeof redis.get === 'function') {
+    try {
+      const raw = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
+      if (raw && raw !== 'SIDELINED') {
+        const operator = normalizeOperator(JSON.parse(raw) as unknown);
+        if (operator && hasOperatorIdentity(operator)) {
+          destroySessionsByOperatorIdentity(operator);
+        }
+      }
+    } catch {
+      // Đọc/parse lỗi: không quét theo người, vẫn DEL ở dưới.
+    }
+  }
+  try {
     await withTimeout(redis.del(ssoRedisKey(token)), 5000);
     return true;
   } catch {

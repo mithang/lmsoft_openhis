@@ -712,6 +712,66 @@ export function updateSessionOperator(
   return true;
 }
 
+/**
+ * Chuẩn hóa một trường danh tính để đối chiếu cùng người —
+ * cùng luật normalizedSsoIdentityText ở sso-adopt.ts (không
+ * import ngược được vì sso-adopt import file này): trắng
+ * toàn bộ hay bẩn ký tự vô hình giữa chuỗi coi như vắng,
+ * bỏ khoảng trắng/ký tự vô hình hai đầu, không phân biệt
+ * hoa-thường.
+ */
+function normalizedIdentityForMatch(value: unknown): string {
+  if (isBlankIdentityText(value)) return '';
+  if (hasInvisibleIdentityCharMidString(value)) return '';
+  return (value as string)
+    .replace(
+      /^[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+|[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+$/gu,
+      '',
+    )
+    .toLowerCase();
+}
+
+/**
+ * Vòng 49 S1 (residual vòng 48, trong phạm vi một cổng):
+ * hủy mọi phiên BFF của đúng một người trong store cổng
+ * này — kể cả phiên đăng nhập trực tiếp chưa từng gắn token
+ * SSO bị thu hồi và phiên adopt từ token SSO khác của cùng
+ * người, hai dạng phiên trước đây sống sót qua đăng xuất
+ * tới trần tuyệt đối 12 giờ. Chỉ sso-adopt gọi, với danh
+ * tính đọc từ chính token sắp bị DEL trong Redis (đã chứng
+ * minh bằng token còn sống), không nhận danh tính từ
+ * request. Cùng người theo đúng luật sameSsoIdentity vòng
+ * 32: cả hai phía có userId thật thì userId quyết định
+ * (khác userId là người khác dù trùng userCode), thiếu
+ * userId một phía mới đối chiếu userCode; không đủ cặp
+ * trường để chứng minh cùng người thì không hủy. Trả số
+ * phiên đã hủy.
+ */
+export function destroySessionsByOperatorIdentity(identity: {
+  userId?: string | null;
+  userCode?: string | null;
+}): number {
+  const targetId = normalizedIdentityForMatch(identity.userId);
+  const targetCode = normalizedIdentityForMatch(identity.userCode);
+  if (!targetId && !targetCode) return 0;
+  let destroyed = 0;
+  for (const [bareId, rec] of store) {
+    const sessionId = normalizedIdentityForMatch(rec.operator.userId);
+    const samePerson =
+      targetId && sessionId
+        ? sessionId === targetId
+        : Boolean(
+            targetCode &&
+              normalizedIdentityForMatch(rec.operator.userCode) === targetCode,
+          );
+    if (samePerson) {
+      store.delete(bareId);
+      destroyed++;
+    }
+  }
+  return destroyed;
+}
+
 export function destroySession(id: string | undefined | null): void {
   // Id trần dạng UUID vẫn hủy được kể cả signed-only (logout cookie
   // cũ); signed sai vẫn null, không hủy phiên người khác bằng sig giả.
