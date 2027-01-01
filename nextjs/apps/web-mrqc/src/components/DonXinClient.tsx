@@ -233,14 +233,17 @@ export function DonXinClient() {
           {APPLY_STATUS_ENUM.map((item) => item.Desc).join(' · ')}
           {' — mọi trạng thái trong danh mục đều hiện nhãn ở cột Trạng thái, kể cả khi không có tab lọc riêng.'}
         </p>
-        {itemDetailsLoading && itemDetails === null && !itemDetailsError ? (
-          <p className="mt-1" role="status">Đang tải chi tiết hạng mục kiểm soát (itemDetails) từ máy chủ…</p>
-        ) : itemDetailsError ? (
-          <p className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="min-w-0 break-words [overflow-wrap:anywhere]" role="alert">
-              Không tải được chi tiết hạng mục kiểm soát (itemDetails): {itemDetailsError} Danh mục trống ở đây
-              không có nghĩa là máy chủ không có hạng mục nào.
-            </span>
+        {/* MRQC r42 S3: vùng sống chi tiết hạng mục luôn mounted
+            (sr-only khi trống) để chữ đổi trong vùng đã hiện diện;
+            nút Thử lại ngoài vùng alert, còn suốt lúc thử lại. */}
+        <p className={itemDetailsLoading && itemDetails === null && !itemDetailsError ? 'mt-1' : 'sr-only'} role="status">
+          {itemDetailsLoading && itemDetails === null && !itemDetailsError ? 'Đang tải chi tiết hạng mục kiểm soát (itemDetails) từ máy chủ…' : ''}
+        </p>
+        <div className={itemDetailsError ? 'mt-1 flex flex-wrap items-center gap-2' : 'sr-only'}>
+          <span className="min-w-0 break-words [overflow-wrap:anywhere]" role="alert">
+            {itemDetailsError ? `Không tải được chi tiết hạng mục kiểm soát (itemDetails): ${itemDetailsError} Danh mục trống ở đây không có nghĩa là máy chủ không có hạng mục nào.` : ''}
+          </span>
+          {itemDetailsError ? (
             <button
               type="button"
               ref={itemDetailsRetryRef}
@@ -252,72 +255,69 @@ export function DonXinClient() {
             >
               Thử lại
             </button>
-          </p>
-        ) : itemDetails !== null ? (
-          <>
-            <p ref={itemDetailsCountRef} tabIndex={-1} className="mt-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          ) : null}
+        </div>
+        <p ref={itemDetailsCountRef} tabIndex={-1} role="status" className={itemDetails !== null ? 'mt-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'}>
+          {itemDetails !== null ? (
+            <>
               <span className="font-semibold text-[#003087]">Chi tiết hạng mục kiểm soát (itemDetails): </span>
               {itemDetails.length === 0
                 ? 'máy chủ trả về 0 loại từ điển cho cơ sở hiện tại.'
                 : `${itemDetails.length} loại từ điển, ${itemDetails.reduce((sum, g) => sum + g.Items.length, 0)} mục từ máy chủ.`}
-            </p>
-            {itemDetails.length > 0 ? (
-              <details className="mt-1">
-                <summary ref={itemDetailsSummaryRef} className="min-h-[44px] cursor-pointer font-semibold text-[#003087] break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full">
-                  Xem danh mục hạng mục kiểm soát
-                </summary>
-                {/* MRQC r24 S3: khung cuộn chuyển sang div vùng
-                    cuộn có tên + tabIndex 0 (mẫu toàn văn r21) —
-                    trước đây ul cuộn dọc thuần chữ, bàn phím
-                    không cuộn xuống phần danh mục bị cắt được;
-                    ul giữ nguyên ngữ nghĩa danh sách. */}
-                <div
-                  role="region"
-                  aria-label="Danh mục hạng mục kiểm soát"
-                  tabIndex={0}
-                  className="mt-1 max-h-64 overflow-y-auto min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
-                >
-                  <ul>
-                    {itemDetails.map((group, groupIndex) => (
-                      <li key={`${group.Type}-${groupIndex}`} className="mt-1 min-w-0 break-words [overflow-wrap:anywhere]">
-                        <span className="font-semibold">{group.Type.trim() ? group.Type : '—'}</span>
-                        {group.Items.length === 0
-                          ? ': chưa có mục nào'
-                          : `: ${group.Items.map((item) => `${item.Name.trim() ? item.Name : '—'} (${item.Code.trim() ? item.Code : '—'})`).join(' · ')}`}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </details>
-            ) : null}
-          </>
+            </>
+          ) : ''}
+        </p>
+        {itemDetails !== null && itemDetails.length > 0 ? (
+          <details className="mt-1">
+            <summary ref={itemDetailsSummaryRef} className="min-h-[44px] cursor-pointer font-semibold text-[#003087] break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full">
+              Xem danh mục hạng mục kiểm soát
+            </summary>
+            {/* MRQC r24 S3: khung cuộn chuyển sang div vùng
+                cuộn có tên + tabIndex 0 (mẫu toàn văn r21) —
+                trước đây ul cuộn dọc thuần chữ, bàn phím
+                không cuộn xuống phần danh mục bị cắt được;
+                ul giữ nguyên ngữ nghĩa danh sách. */}
+            <div
+              role="region"
+              aria-label="Danh mục hạng mục kiểm soát"
+              tabIndex={0}
+              className="mt-1 max-h-64 overflow-y-auto min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+            >
+              <ul>
+                {itemDetails.map((group, groupIndex) => (
+                  <li key={`${group.Type}-${groupIndex}`} className="mt-1 min-w-0 break-words [overflow-wrap:anywhere]">
+                    <span className="font-semibold">{group.Type.trim() ? group.Type : '—'}</span>
+                    {group.Items.length === 0
+                      ? ': chưa có mục nào'
+                      : `: ${group.Items.map((item) => `${item.Name.trim() ? item.Name : '—'} (${item.Code.trim() ? item.Code : '—'})`).join(' · ')}`}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
         ) : null}
       </section>
 
-      {loadError ? (
-        <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.</span>
+      {/* MRQC r42 S3: khối lỗi luôn mounted (sr-only khi trống),
+          nút Thử lại ngoài vùng alert nhưng còn suốt lúc thử lại. */}
+      <div className={loadError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.` : ''}</span>
+        {loadError ? (
           <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách đơn xin" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedStatus); }}>Thử lại</button>
-        </div>
-      ) : null}
-      {error ? (
-        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          <span className="block min-w-0 break-words [overflow-wrap:anywhere]">{error}</span>
-        </p>
-      ) : null}
-      {message ? (
-        <p ref={messageRef} tabIndex={-1} className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
-          {message}
-        </p>
-      ) : null}
-
-      {loadedStatus !== null && !loadError ? (
-        <p ref={resultCountRef} tabIndex={-1} className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
-          Số đơn xin trong dữ liệu trả về: {rows.length}
-          {loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
-        </p>
-      ) : null}
+        ) : null}
+      </div>
+      {/* MRQC r42 S3: lỗi phê duyệt/thông báo/dòng đếm luôn
+          mounted, trống sr-only (mẫu vòng 35–41). */}
+      <p className={error ? 'mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'} role="alert">
+        <span className="block min-w-0 break-words [overflow-wrap:anywhere]">{error ?? ''}</span>
+      </p>
+      <p ref={messageRef} tabIndex={-1} className={message ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
+        {message ?? ''}
+      </p>
+      <p ref={resultCountRef} tabIndex={-1} className={loadedStatus !== null && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
+        {loadedStatus !== null && !loadError ? <>Số đơn xin trong dữ liệu trả về: {rows.length}{loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}</> : ''}
+      </p>
 
       <div className="mt-4 min-w-0 overflow-x-auto">
         <AppTable
@@ -337,6 +337,7 @@ export function DonXinClient() {
                     <input
                       type="checkbox"
                       name="don-xin-chon"
+                      autoComplete="off"
                       aria-label={`Chọn đơn ${fmt(r.Id)} của ${fmt(r.PatName)}, hồ sơ ${fmt(r.MedicalName)}`}
                       checked={checked.has(id)}
                       onChange={(e) => {
@@ -408,7 +409,7 @@ export function DonXinClient() {
       </div>
 
       <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3">
-        <AppButton type="button" aria-disabled={approving || checked.size === 0 || undefined} aria-busy={approving || undefined} aria-describedby="mrqc-don-xin-approve-hint" className={`${approving || checked.size === 0 ? 'cursor-not-allowed opacity-50' : ''}`} onClick={() => void approve()}>
+        <AppButton type="button" aria-label={approving ? 'Đang xử lý… phê duyệt đơn đã chọn' : `Phê duyệt đơn đã chọn (${checked.size})`} aria-disabled={approving || checked.size === 0 || undefined} aria-busy={approving || undefined} aria-describedby="mrqc-don-xin-approve-hint" className={`${approving || checked.size === 0 ? 'cursor-not-allowed opacity-50' : ''}`} onClick={() => void approve()}>
           {approving ? 'Đang xử lý…' : `Phê duyệt đơn đã chọn (${checked.size})`}
         </AppButton>
         <span id="mrqc-don-xin-approve-hint" className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
