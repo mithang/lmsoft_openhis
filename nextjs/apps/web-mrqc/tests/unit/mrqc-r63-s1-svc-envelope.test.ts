@@ -10,8 +10,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
  * demo chỉ còn che phiên hỏng thành dữ liệu tổ chức khác.
  * Nay svcOrganizeId dùng chung normalizedUserOrganizeId: top
  * thật thắng, trắng/vô hình/bẩn lùi organizeId sạch, cả hai
- * thiếu -> '' ở cả envelope lẫn khóa/token dịch vụ (upstream
- * từ chối tường minh, không dữ liệu demo); getItemDetailsList
+ * thiếu -> '' (vòng 64: chốt svcPostParsed ném fail-closed
+ * trước upstream, không dữ liệu demo/rỗng); getItemDetailsList
  * (clients-data) giữ ném lỗi thiếu tổ chức trước upstream và
  * envelope mang đúng mã đã chuẩn hóa.
  */
@@ -63,7 +63,9 @@ describe('mrqc-r63-s1 envelope dịch vụ: không fallback tổ chức demo', (
     vi.stubEnv('BASE_API_URL', 'http://127.0.0.1:7001');
   });
 
-  it('cả hai cấp thiếu/trắng/vô hình/bẩn: envelope và token cùng rỗng, không tổ chức demo', async () => {
+  // Vòng 64 S1: envelope rỗng không còn lên upstream nữa —
+  // chốt svcPostParsed ném fail-closed trước mint token.
+  it('cả hai cấp thiếu/trắng/vô hình/bẩn: ném fail-closed trước upstream, không demo/rỗng (vòng 64)', async () => {
     const cases: Array<{ topOrganizeId?: string | null; organizeId?: string | null } | null> = [
       { topOrganizeId: '   ', organizeId: '\u200b' },
       { topOrganizeId: 'org\u200btop', organizeId: 'org\u200bcon' },
@@ -72,9 +74,13 @@ describe('mrqc-r63-s1 envelope dịch vụ: không fallback tổ chức demo', (
     ];
     for (const [i, operator] of cases.entries()) {
       vi.stubEnv('SVC_NEXTJS_ACCOUNT', `svc-r63-${i}`);
-      await getOrgList(operator);
-      expect(calls.base.at(-1)?.organizeId, `case ${i}`).toBe('');
-      expect(calls.auth.at(-1), `case ${i}`).toEqual({ account: `svc-r63-${i}`, org: '' });
+      const authBefore = calls.auth.length;
+      const baseBefore = calls.base.length;
+      await expect(getOrgList(operator), `case ${i}`).rejects.toThrow(
+        'Phiên đăng nhập thiếu mã tổ chức',
+      );
+      expect(calls.auth, `case ${i}`).toHaveLength(authBefore);
+      expect(calls.base, `case ${i}`).toHaveLength(baseBefore);
     }
   });
 

@@ -16,11 +16,19 @@ import { GET as GET_UNREAD } from '@/app/api/qc/thong-bao/chua-doc/route';
 // sẵn trên nền (31 FAIL/6 file) thay vì kiểm nghiệp vụ. Giữ nguyên
 // assertion cũ, khóa thêm số lần bọc gia hạn: 401 không bọc,
 // mỗi response sau guard bọc đúng 1 lần.
-vi.mock('@/lib/session', () => ({
-  SESSION_COOKIE: 'ohis_next_session_mrqc',
-  getSession: vi.fn(),
-  withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
-}));
+// Vòng 64 S1: guard tổ chức vòng 62 gọi normalizedUserOrganizeId
+// (user-token) import isBlankIdentityText từ session — mock
+// trần thiếu export đó (cùng lớp dot532). Mock một phần qua
+// importOriginal, chỉ thay getSession/withSessionRefresh.
+vi.mock('@/lib/session', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/session')>();
+  return {
+    ...actual,
+    SESSION_COOKIE: 'ohis_next_session_mrqc',
+    getSession: vi.fn(),
+    withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
+  };
+});
 vi.mock('@/lib/manage-api', () => ({
   DEMO_ORGANIZE_ID: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
   getNoticeWaitProc: vi.fn(),

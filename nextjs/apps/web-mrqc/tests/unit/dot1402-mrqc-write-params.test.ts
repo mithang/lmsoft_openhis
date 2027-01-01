@@ -17,11 +17,19 @@ import { NextRequest } from 'next/server';
 // passthrough giữ nguyên response để assertion nghiệp vụ cũ
 // không đổi, đồng thời đếm lần bọc để chứng minh route vẫn bọc
 // gia hạn cookie phiên như hành vi hiện tại.
-vi.mock('@/lib/session', () => ({
-  SESSION_COOKIE: 'ohis_next_session_mrqc',
-  getSession: vi.fn(),
-  withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
-}));
+// Vòng 64 S1: guard tổ chức vòng 62 gọi normalizedUserOrganizeId
+// (user-token) import isBlankIdentityText từ session — mock
+// trần thiếu export đó (cùng lớp dot532). Mock một phần qua
+// importOriginal, chỉ thay getSession/withSessionRefresh.
+vi.mock('@/lib/session', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/session')>();
+  return {
+    ...actual,
+    SESSION_COOKIE: 'ohis_next_session_mrqc',
+    getSession: vi.fn(),
+    withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
+  };
+});
 vi.mock('@/lib/manage-api', () => ({
   DEMO_ORGANIZE_ID: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
   modifyApplyApprove: vi.fn(),
