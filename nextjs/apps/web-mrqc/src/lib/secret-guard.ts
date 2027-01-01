@@ -368,6 +368,17 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * tính, CCCD/mã bệnh nhân, GetAppToken Token JWT, lưới người
  * dùng limit=100, nhật ký lành tính và []/0/null/false giữ
  * nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r55 s4: residual vòng 54 — token PASETO trần
+ * (v1–v4.local mã hóa/.public ký + payload base64url + footer
+ * tùy chọn) nay fail-closed theo header đúng đặc tả + payload
+ * đủ kích thước tối thiểu từng họ (nonce/tag/chữ ký) + vật
+ * liệu nhị phân thật trong strip-payload.ts; nhắc tên PASETO/
+ * header trần, v5/private, payload ngắn/dưới ngưỡng,
+ * placeholder x lặp/EXAMPLE/toàn 0/chu kỳ, tên file
+ * v4.local.txt, metadata, CCCD/mã bệnh nhân, GetAppToken
+ * Token JWT, lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
