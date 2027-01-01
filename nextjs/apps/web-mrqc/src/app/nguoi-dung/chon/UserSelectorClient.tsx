@@ -270,15 +270,18 @@ export function UserSelectorClient({
           <ul className="mt-2 space-y-1 text-sm text-slate-800">
             {selected.map((n) => (
               <li key={n.id} className="flex flex-wrap items-center gap-2">
-                <span>
-                  {n.text}
+                {/* Vòng 23 S2: tên rỗng hiện "Chưa có tên" như cây
+                    (trước đây dòng trống), tên/mã dài liền chuỗi
+                    bẻ dòng thay vì tràn mobile. */}
+                <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                  {n.text || 'Chưa có tên'}
                   {n.code ? ` (${n.code})` : ''}
                 </span>
                 <button
                   type="button"
                   onClick={() => removeSelected(n)}
                   aria-label={`Bỏ chọn ${n.text || 'Chưa có tên'}${n.code ? ` (${n.code})` : ''}`}
-                  className="min-h-[32px] rounded-md border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-medium text-[#003087]"
+                  className="min-h-[32px] shrink-0 rounded-md border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-medium text-[#003087]"
                 >
                   Bỏ chọn
                 </button>
@@ -368,7 +371,7 @@ function UserCheck({
         onChange={(e) => onToggle(node, e.target.checked)}
         aria-label={`Chọn người dùng ${node.text}${node.code ? ` (${node.code})` : ''}`}
       />
-      <span>
+      <span className="min-w-0 break-words [overflow-wrap:anywhere]">
         {node.text || 'Chưa có tên'}
         {node.code ? ` (${node.code})` : ''}
       </span>
@@ -401,7 +404,7 @@ function SelectorTree({
               ) : null}
               <details open={forceOpen || n.isexpand}>
                 <summary className="flex min-h-[36px] cursor-pointer items-center gap-2">
-                  <span className="font-semibold text-slate-900">
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere] font-semibold text-slate-900">
                     {n.text || 'Chưa có tên'}
                     {n.code ? ` (${n.code})` : ''}
                   </span>
@@ -419,7 +422,7 @@ function SelectorTree({
           ) : n.showcheck ? (
             <UserCheck node={n} checked={checked} onToggle={onToggle} />
           ) : (
-            <span className="flex min-h-[36px] items-center gap-2">
+            <span className="flex min-h-[36px] min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]">
               {n.text || 'Chưa có tên'}
               {n.code ? ` (${n.code})` : ''}
             </span>
