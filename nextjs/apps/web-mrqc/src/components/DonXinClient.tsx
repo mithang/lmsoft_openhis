@@ -301,10 +301,13 @@ export function DonXinClient() {
               <ul className="min-w-0 max-w-full">
                 {itemDetails.map((group, groupIndex) => (
                   <li key={`${group.Type}-${groupIndex}`} className="mt-1 min-w-0 break-words [overflow-wrap:anywhere]">
-                    <span className="font-semibold">{group.Type.trim() ? group.Type : '—'}</span>
+                    {/* MRQC r50 S2: loại/tên/mã rỗng hiện nhãn tiếng
+                        Việt có dấu thay "—: — (—)" gạch trần; giá trị
+                        thật cắt đệm khoảng trắng cột char. */}
+                    <span className="font-semibold">{group.Type.trim() ? group.Type.trim() : '(không rõ loại hạng mục)'}</span>
                     {group.Items.length === 0
                       ? ': chưa có mục nào'
-                      : `: ${group.Items.map((item) => `${item.Name.trim() ? item.Name : '—'} (${item.Code.trim() ? item.Code : '—'})`).join(' · ')}`}
+                      : `: ${group.Items.map((item) => `${item.Name.trim() ? item.Name.trim() : '(không rõ tên mục)'} (${item.Code.trim() ? item.Code.trim() : '(không rõ mã mục)'})`).join(' · ')}`}
                   </li>
                 ))}
               </ul>

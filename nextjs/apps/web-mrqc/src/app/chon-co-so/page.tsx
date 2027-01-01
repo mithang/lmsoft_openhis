@@ -105,7 +105,10 @@ export default async function OrgChoosePage() {
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tài khoản:</dt>
-            <dd className="min-w-0 break-words [overflow-wrap:anywhere]">{accountCode ?? '—'}</dd>
+            {/* MRQC r50 S2: tài khoản chưa xác định có fallback
+                tiếng Việt có dấu như tên cơ sở ngay trên, không
+                gạch trần. */}
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere]">{accountCode ?? '— (chưa xác định được tài khoản)'}</dd>
           </div>
         </dl>
         <p className="mt-3 min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-slate-600" role={switchableResult.loadError ? 'alert' : undefined}>

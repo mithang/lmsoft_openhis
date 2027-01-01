@@ -22,6 +22,21 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r50 S2: ô trống "—" trần bị trình đọc màn hình đọc là dấu
+// gạch hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc, như
+// cellValueNode của ManageBrowse/TinNhanClient; giá trị thật bọc
+// span bẻ chuỗi liền chống tràn ngang mobile.
+function cellValueNode(s: string) {
+  return s === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    <span className="break-words [overflow-wrap:anywhere]">{s}</span>
+  );
+}
+
 /**
  * Nhân viên theo chức vụ (SystemManage/Common/GetStaffListByDutyCode gốc,
  * dot-143) — selector hỗ trợ chọn người nhận/phụ trách QC.
@@ -136,9 +151,9 @@ export function StaffByDuty() {
         <AppTable
           caption="Nhân viên theo chức vụ"
           columns={[
-            { key: 'name', header: 'Họ tên', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.StaffName)}</span> },
-            { key: 'gh', header: 'Mã nhân viên', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.StaffGh)}</span> },
-            { key: 'dept', header: 'Khoa', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(firstNonBlank(r.ksmc, r.ks))}</span> },
+            { key: 'name', header: 'Họ tên', render: (r: Row) => cellValueNode(fmt(r.StaffName)) },
+            { key: 'gh', header: 'Mã nhân viên', render: (r: Row) => cellValueNode(fmt(r.StaffGh)) },
+            { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(fmt(firstNonBlank(r.ksmc, r.ks))) },
           ]}
           rows={rows}
           loading={loading}

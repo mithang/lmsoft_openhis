@@ -365,8 +365,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[
-                  { key: 'yfCode', header: 'Mã', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yfCode}</span> },
-                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yfmc}</span> },
+                  // MRQC r50 S2: Mã/Tên rỗng đã thành "—" ở bước map
+                  // nhưng render trần — qua dashAware như py/yplx/zt
+                  // để trình đọc màn hình nghe "Không có dữ liệu".
+                  { key: 'yfCode', header: 'Mã', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(r.yfCode)}</span> },
+                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(r.yfmc)}</span> },
                   { key: 'py', header: 'Mã tra nhanh', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(r.py ?? '—')}</span> },
                   { key: 'yplx', header: 'Loại', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : r.yplx ? `Mã loại ${r.yplx}` : '—')}</span> },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.zt === '1' ? (<><span aria-hidden="true">✓ </span>Hiệu lực</>) : dashAware(r.zt === '0' ? 'Ngừng dùng' : r.zt ? `Mã hiệu lực ${r.zt}` : '—')}</span> },
