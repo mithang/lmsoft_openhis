@@ -108,6 +108,8 @@ export function DrgGroupForm() {
   const [batchError, setBatchError] = useState('');
   const singleSeqRef = useRef(0);
   const batchSeqRef = useRef(0);
+  // MRQC r36 S3: ô số hồ sơ để chuyển focus khi gửi trống.
+  const zyhRef = useRef<HTMLInputElement | null>(null);
 
   async function runSingle() {
     // MRQC r11 S3: nút giữ focus bằng aria-disabled nên chặn gửi
@@ -120,6 +122,11 @@ export function DrgGroupForm() {
       setSingle(null);
       setZyhInvalid(true);
       setError('Chưa nhập số hồ sơ — nhập số hồ sơ rồi bấm “Nhóm DRG”.');
+      // MRQC r36 S3: đưa focus về ô sai sau khi aria-invalid/
+      // describedby đã gắn, như LoginForm r34 — focus ở nút gửi
+      // thì không nghe nhãn + mô tả lỗi của chính ô đó, gửi lại
+      // cùng lỗi chữ alert không đổi nên không thông báo lại.
+      requestAnimationFrame(() => zyhRef.current?.focus());
       return;
     }
     const seq = ++singleSeqRef.current;
@@ -219,6 +226,7 @@ export function DrgGroupForm() {
           <label className="block min-w-0 max-w-full">
             <span className="text-sm font-medium text-slate-700">Số hồ sơ</span>
             <input
+              ref={zyhRef}
               name="zyh"
               enterKeyHint="search"
               autoComplete="off"
@@ -236,6 +244,7 @@ export function DrgGroupForm() {
             type="submit"
             aria-disabled={phase === 'loading' || undefined}
             aria-busy={phase === 'loading' || undefined}
+            aria-label={phase === 'loading' ? 'Đang nhóm… DRG một hồ sơ' : undefined}
             className={`min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${phase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
           >
             {phase === 'loading' ? 'Đang nhóm…' : 'Nhóm DRG'}
@@ -245,32 +254,51 @@ export function DrgGroupForm() {
           Gợi ý: 01000 là số hồ sơ điền sẵn để kiểm chứng. Nhập số hồ sơ khác để kiểm tra hồ sơ khác (nếu có trong hệ thống).
         </p>
 
-        {submittedZyh !== '' && zyh.trim() !== submittedZyh && phase !== 'loading' && (
-          <p className="mt-3 break-words [overflow-wrap:anywhere] text-sm text-amber-800" role="status">
-            Số hồ sơ trên biểu mẫu đã thay đổi nhưng chưa được tra; kết quả/lỗi bên dưới vẫn thuộc số hồ
-            sơ đã gửi “{submittedZyh}”.
-          </p>
-        )}
-        {phase === 'loading' && (
-          <p className="mt-4 text-sm text-slate-600" role="status">
-            Đang gọi bộ xử lý DRG…
-          </p>
-        )}
+        {/* MRQC r36 S3: ba vùng sống luôn mounted, trống thì
+            sr-only — vùng sống chèn kèm nội dung không được
+            thông báo tin cậy (mẫu TinNhanClient r31); thành
+            công cũng thông báo qua vùng status (chữ sr-only,
+            kết quả hiện bên dưới cho mắt). */}
+        <p
+          className={
+            submittedZyh !== '' && zyh.trim() !== submittedZyh && phase !== 'loading'
+              ? 'mt-3 break-words [overflow-wrap:anywhere] text-sm text-amber-800'
+              : 'sr-only'
+          }
+          role="status"
+        >
+          {submittedZyh !== '' && zyh.trim() !== submittedZyh && phase !== 'loading'
+            ? `Số hồ sơ trên biểu mẫu đã thay đổi nhưng chưa được tra; kết quả/lỗi bên dưới vẫn thuộc số hồ sơ đã gửi “${submittedZyh}”.`
+            : ''}
+        </p>
+        <p className={phase === 'loading' ? 'mt-4 text-sm text-slate-600' : 'sr-only'} role="status">
+          {phase === 'loading'
+            ? 'Đang gọi bộ xử lý DRG…'
+            : phase === 'success' && single?.result
+              ? `Đã nhóm DRG xong cho số hồ sơ ${String(firstNonBlank(single.zyh, submittedZyh) ?? '')}.`
+              : ''}
+        </p>
         {phase === 'idle' && (
           <p className="mt-4 text-sm text-slate-600" data-testid="drg-empty">
             Chưa tra cứu — nhập số hồ sơ rồi bấm &ldquo;Nhóm DRG&rdquo;.
           </p>
         )}
-        {phase === 'not-found' && (
-          <p className="mt-4 break-words [overflow-wrap:anywhere] text-sm text-red-700" role="alert" data-testid="drg-error">
-            Không tìm thấy hồ sơ{submittedZyh ? ` ${submittedZyh}` : ''}: {error}
-          </p>
-        )}
-        {phase === 'error' && (
-          <p id="mrqc-drg-zyh-error" className="mt-4 break-words [overflow-wrap:anywhere] text-sm text-red-700" role="alert" data-testid="drg-error">
-            Lỗi: {error}
-          </p>
-        )}
+        <p
+          id="mrqc-drg-zyh-error"
+          className={
+            phase === 'error' || phase === 'not-found'
+              ? 'mt-4 break-words [overflow-wrap:anywhere] text-sm text-red-700'
+              : 'sr-only'
+          }
+          role="alert"
+          data-testid={phase === 'error' || phase === 'not-found' ? 'drg-error' : undefined}
+        >
+          {phase === 'not-found'
+            ? `Không tìm thấy hồ sơ${submittedZyh ? ` ${submittedZyh}` : ''}: ${error}`
+            : phase === 'error'
+              ? `Lỗi: ${error}`
+              : ''}
+        </p>
         {phase === 'success' && single?.result && (
           <div data-testid="drg-result">
             <p className="mt-4 break-words [overflow-wrap:anywhere] text-sm font-medium text-slate-800">
@@ -332,31 +360,43 @@ export function DrgGroupForm() {
           onClick={() => void runBatch()}
           aria-disabled={batchPhase === 'loading' || undefined}
           aria-busy={batchPhase === 'loading' || undefined}
+          aria-label={batchPhase === 'loading' ? 'Đang nhóm… DRG hàng loạt (2 hồ sơ mẫu kiểm chứng)' : undefined}
           className={`mt-3 min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${batchPhase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
         >
           {batchPhase === 'loading' ? 'Đang nhóm…' : 'Chạy nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)'}
         </button>
-        {batchPhase === 'loading' && (
-          <p className="mt-4 text-sm text-slate-600" role="status">
-            Đang gọi bộ xử lý DRG…
-          </p>
-        )}
-        {batchPhase === 'error' && (
-          <p className="mt-4 break-words [overflow-wrap:anywhere] text-sm text-red-700" role="alert" data-testid="drg-batch-error">
-            Lỗi: {batchError}
-          </p>
-        )}
-        {batchPhase === 'success' && batch?.results && batch.results.length === 0 && (
-          <p className="mt-4 text-sm text-slate-600" role="status">
-            Bộ xử lý không trả dòng kết quả nào cho lần chạy hàng loạt này; điều này không có nghĩa là
-            các hồ sơ kiểm chứng không tồn tại.
-          </p>
-        )}
+        {/* MRQC r36 S3: vùng sống hàng loạt luôn mounted như
+            phần một hồ sơ ở trên; chữ đếm dòng/rỗng chuyển vào
+            vùng status này thay vì mount kèm bảng kết quả. */}
+        <p
+          className={
+            batchPhase === 'loading' || (batchPhase === 'success' && batch?.results)
+              ? 'mt-4 text-sm text-slate-600'
+              : 'sr-only'
+          }
+          role="status"
+        >
+          {batchPhase === 'loading'
+            ? 'Đang gọi bộ xử lý DRG…'
+            : batchPhase === 'success' && batch?.results
+              ? batch.results.length === 0
+                ? 'Bộ xử lý không trả dòng kết quả nào cho lần chạy hàng loạt này; điều này không có nghĩa là các hồ sơ kiểm chứng không tồn tại.'
+                : `Bộ xử lý trả ${batch.results.length} dòng kết quả cho lần chạy này. Ô ghi “—” nghĩa là bộ xử lý không trả trạng thái/mã cho hồ sơ đó.`
+              : ''}
+        </p>
+        <p
+          className={
+            batchPhase === 'error'
+              ? 'mt-4 break-words [overflow-wrap:anywhere] text-sm text-red-700'
+              : 'sr-only'
+          }
+          role="alert"
+          data-testid={batchPhase === 'error' ? 'drg-batch-error' : undefined}
+        >
+          {batchPhase === 'error' ? `Lỗi: ${batchError}` : ''}
+        </p>
         {batchPhase === 'success' && batch?.results && batch.results.length > 0 && (
           <>
-          <p className="mt-4 text-sm text-slate-600" role="status">
-            Bộ xử lý trả {batch.results.length} dòng kết quả cho lần chạy này. Ô ghi “—” nghĩa là bộ xử lý không trả trạng thái/mã cho hồ sơ đó.
-          </p>
           {/* MRQC r24 S3: khung cuộn ngang là vùng cuộn có tên
               + tabIndex 0, mẫu toàn văn r21 — bảng không phần
               tử focusable nào nên bàn phím không cuộn tới cột
