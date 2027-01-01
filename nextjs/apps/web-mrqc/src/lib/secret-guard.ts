@@ -154,6 +154,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * null/[]/0/false/placeholder, GetAppToken Token JWT, lưới
  * người dùng limit=100, nhật ký lành tính và []/0/null/false
  * ngoài armor giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r35 s4: residual vòng 33/34 — cặp tên=giá trị trần giữa
+ * văn xuôi/log, URL query/fragment credential nhúng trong văn
+ * xuôi/markdown (kể cả signature/sig URL ký sẵn) và PGP MESSAGE
+ * (đầy đủ/cắt cụt thiếu END) nay fail-closed trong
+ * strip-payload.ts; credential null/rỗng/placeholder, từ trạng
+ * thái token=expired, metadata tokenLength/tokenType,
+ * shipping/opinion, limit=100/code/key/auth trần, PGP PUBLIC
+ * KEY/SIGNED MESSAGE, marker PGP MESSAGE trần/thân
+ * null/[]/0/false/placeholder, GetAppToken Token JWT, lưới
+ * người dùng limit=100, nhật ký lành tính và []/0/null/false
+ * ngoài cặp/armor giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
