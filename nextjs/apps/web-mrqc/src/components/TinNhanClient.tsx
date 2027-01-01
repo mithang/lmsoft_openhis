@@ -220,7 +220,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     // MRQC r30 S3: danh sách bác sĩ tải lỗi thì ô chọn chỉ còn
     // lựa chọn trống — chuyển focus tới ô nhập mã trực tiếp là
     // đường duy nhất dùng được, không đưa focus vào ngõ cụt.
-    if (!zyysgh.trim()) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); if (doctorsError) document.getElementById('mrqc-tin-nhan-zyysgh-direct')?.focus(); else document.getElementById('mrqc-tin-nhan-zyysgh')?.focus(); return; }
+    // MRQC r48 S3: đang tải hoặc tải xong mà không bác sĩ nào
+    // chọn được cũng là ngõ cụt như tải lỗi — cùng chuyển focus
+    // tới ô nhập trực tiếp, chỉ khi có bác sĩ thật mới vào ô chọn.
+    if (!zyysgh.trim()) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); if (!doctors.some((d) => trimmedCode(d.RYDM))) document.getElementById('mrqc-tin-nhan-zyysgh-direct')?.focus(); else document.getElementById('mrqc-tin-nhan-zyysgh')?.focus(); return; }
     if (!form.zyys.trim()) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); document.getElementById('mrqc-tin-nhan-zyys')?.focus(); return; }
     if (!form.fknr.trim()) { setFieldError('fknr'); setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); document.getElementById('mrqc-tin-nhan-fknr')?.focus(); return; }
     // dot-1668: ngày kiểm soát/thời hạn xử lý bắt buộc (DateTime gốc).

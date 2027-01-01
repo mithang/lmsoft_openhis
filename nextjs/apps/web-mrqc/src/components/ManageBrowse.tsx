@@ -373,6 +373,10 @@ export function ManageBrowse({
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     placeholder={f.placeholder}
+                    // MRQC r48 S3: placeholder là chữ đang hiện —
+                    // đưa vào tên truy cập (Label in Name) để nói
+                    // theo placeholder vẫn khớp ô, như vòng 45.
+                    aria-label={f.placeholder ? `${f.label} (${f.placeholder})` : undefined}
                     className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   />
                 )}
@@ -381,7 +385,10 @@ export function ManageBrowse({
           </div>
         ) : null}
         <div className="min-w-0 max-w-full">
-          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+          {/* MRQC r48 S3: đang tải hiện "Đang xử lý…" trơ — tên
+              truy cập bắt đầu bằng đúng chữ đang hiện kèm
+              searchLabel (Label in Name), như TinNhan vòng 45. */}
+          <AppButton type="submit" aria-label={loading ? `Đang xử lý… ${searchLabel}` : undefined} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
             {loading ? 'Đang xử lý…' : searchLabel}
           </AppButton>
         </div>
@@ -403,7 +410,9 @@ export function ManageBrowse({
                 value={clientQuery}
                 onChange={(e) => setClientQuery(e.target.value)}
                 placeholder="Nhập tên hoặc mã để lọc…"
-                aria-label={clientSearchLabel ?? 'Tìm kiếm trong danh sách đã tải'}
+                // MRQC r48 S3: placeholder nằm trong tên truy cập
+                // (Label in Name) — nói theo placeholder vẫn khớp.
+                aria-label={`${clientSearchLabel ?? 'Tìm kiếm trong danh sách đã tải'} (Nhập tên hoặc mã để lọc…)`}
                 className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               />
             </label>
@@ -553,7 +562,11 @@ export function ManageBrowse({
                 >
                   Trang trước
                 </AppButton>
-                <span className="text-sm text-slate-700">
+                {/* MRQC r48 S3: số trang là vùng status luôn
+                    mounted cùng nav — đổi trang focus vẫn ở nút
+                    Trang trước/sau, số trang mới được thông báo
+                    thay vì chỉ hiện bằng mắt. */}
+                <span role="status" className="text-sm text-slate-700">
                   Trang {effectivePage} / {totalPages}
                 </span>
                 <AppButton
