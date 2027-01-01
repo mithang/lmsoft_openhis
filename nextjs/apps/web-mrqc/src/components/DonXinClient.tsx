@@ -237,7 +237,7 @@ export function DonXinClient() {
           <p className="mt-1" role="status">Đang tải chi tiết hạng mục kiểm soát (itemDetails) từ máy chủ…</p>
         ) : itemDetailsError ? (
           <p className="mt-1 flex flex-wrap items-center gap-2">
-            <span role="alert">
+            <span className="min-w-0 break-words [overflow-wrap:anywhere]" role="alert">
               Không tải được chi tiết hạng mục kiểm soát (itemDetails): {itemDetailsError} Danh mục trống ở đây
               không có nghĩa là máy chủ không có hạng mục nào.
             </span>

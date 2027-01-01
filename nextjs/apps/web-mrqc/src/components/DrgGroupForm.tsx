@@ -191,7 +191,7 @@ export function DrgGroupForm() {
   }
 
   return (
-    <div className="mt-4 space-y-6">
+    <div className="mt-4 min-w-0 max-w-full space-y-6">
       <div role="note" aria-label="Giới hạn thật của tính năng phân nhóm DRG" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
         <p className="font-semibold">Giới hạn thật của tính năng này</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">
@@ -216,13 +216,13 @@ export function DrgGroupForm() {
             void runSingle();
           }}
         >
-          <label className="block">
+          <label className="block min-w-0 max-w-full">
             <span className="text-sm font-medium text-slate-700">Số hồ sơ</span>
             <input
               name="zyh"
               enterKeyHint="search"
               autoComplete="off"
-              className="mt-1 block min-h-[44px] w-48 rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className="mt-1 block min-h-[44px] w-48 max-w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               value={zyh}
               onChange={(e) => { setZyh(e.target.value); if (zyhInvalid) setZyhInvalid(false); }}
               placeholder="01000"
@@ -236,7 +236,7 @@ export function DrgGroupForm() {
             type="submit"
             aria-disabled={phase === 'loading' || undefined}
             aria-busy={phase === 'loading' || undefined}
-            className={`min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${phase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
+            className={`min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${phase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
           >
             {phase === 'loading' ? 'Đang nhóm…' : 'Nhóm DRG'}
           </button>
@@ -289,8 +289,9 @@ export function DrgGroupForm() {
                   <caption className="sr-only">Dữ liệu đầu vào đã gửi cho bộ máy phân nhóm</caption>
                   <tbody>
                     <tr className="border-t border-slate-200">
+                      {/* MRQC r32 S2: ô đầu vào rỗng hiện — qua cellText. */}
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Giới tính</th>
-                      <td className="break-words [overflow-wrap:anywhere] py-1">{single.input.gender}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{cellText(single.input.gender)}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Tuổi</th>
@@ -298,7 +299,7 @@ export function DrgGroupForm() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Khoa</th>
-                      <td className="break-words [overflow-wrap:anywhere] py-1">{single.input.dept}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{cellText(single.input.dept)}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Số ngày nội trú</th>
@@ -306,7 +307,7 @@ export function DrgGroupForm() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Chẩn đoán</th>
-                      <td className="break-words [overflow-wrap:anywhere] py-1">{single.input.zdList.join(', ')}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{cellText(single.input.zdList.filter((z) => z.trim() !== '').join(', '))}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -331,7 +332,7 @@ export function DrgGroupForm() {
           onClick={() => void runBatch()}
           aria-disabled={batchPhase === 'loading' || undefined}
           aria-busy={batchPhase === 'loading' || undefined}
-          className={`mt-3 min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${batchPhase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
+          className={`mt-3 min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${batchPhase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
         >
           {batchPhase === 'loading' ? 'Đang nhóm…' : 'Chạy nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)'}
         </button>
