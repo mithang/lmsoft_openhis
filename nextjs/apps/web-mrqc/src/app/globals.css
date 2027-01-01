@@ -1098,8 +1098,17 @@ summary {
      về ButtonText/ButtonFace, nên nhóm hiện tại đang đóng chỉ
      còn khác nhóm thường ở chữ đậm. Gạch chân Highlight như nút
      đang mở ở trên, neo theo đoạn tên class viền xanh như vòng
-     11; nhóm thường và chế độ khác không bị đụng. */
-  nav button[aria-haspopup='true'][class*='border-[#003087]'] {
+     11; nhóm thường và chế độ khác không bị đụng. Vòng 53 S5:
+     vòng 52 S3 bỏ thuộc tính khai popup kiểu menu khỏi nút nhóm
+     (danh mục thả xuống là điều hướng thường, chỉ còn
+     aria-expanded + aria-controls) nên neo cũ không còn khớp
+     phần tử nào; đổi neo sang aria-expanded — nút nhóm luôn
+     mang thuộc tính này ở cả trạng thái đóng lẫn mở — ghép
+     đoạn tên class viền xanh của nhóm đang chứa trang hiện
+     tại. Nhóm đang mở trùng gạch chân Highlight ở trên nên
+     không đổi hiển thị, nhóm hiện tại đang đóng lấy lại dấu,
+     nhóm thường viền trong suốt vẫn không khớp. */
+  nav button[aria-expanded][class*='border-[#003087]'] {
     border-bottom: 3px solid Highlight;
   }
   /* Vòng 31 S5: nút Xem đang chọn của ManageBrowse là nút

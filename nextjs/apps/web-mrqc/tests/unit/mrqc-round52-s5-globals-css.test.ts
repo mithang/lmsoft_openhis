@@ -20,6 +20,10 @@ import { describe, expect, it } from 'vitest';
  * - Gạch chân Highlight 3px cho đúng nút nhóm mang class viền
  *   xanh mẫu 3 như nút đang mở vòng 4; trên màn hình thường và
  *   prefers-contrast dấu xanh sẵn có giữ nguyên.
+ * - Vòng 53 S5 cập nhật neo selector: vòng 52 S3 bỏ thuộc tính
+ *   khai popup kiểu menu khỏi nút nhóm (chỉ còn aria-expanded +
+ *   aria-controls) nên neo theo aria-expanded ghép class viền
+ *   xanh; ý đồ gạch chân Highlight giữ nguyên.
  */
 const css = readFileSync(resolve(__dirname, '../../src/app/globals.css'), 'utf8');
 /* Bỏ chú thích để các khẳng định chỉ xét mã thật. */
@@ -50,7 +54,7 @@ function mediaBlock(query: string): string {
 const baseRegion = code.slice(0, code.indexOf('@media (max-width: 767px)'));
 
 const ACTIVE_GROUP_FORCED =
-  /nav button\[aria-haspopup='true'\]\[class\*='border-\[#003087\]'\]\s*\{\s*border-bottom: 3px solid Highlight;\s*\}/;
+  /nav button\[aria-expanded\]\[class\*='border-\[#003087\]'\]\s*\{\s*border-bottom: 3px solid Highlight;\s*\}/;
 
 describe('mrqc vòng 52 S5 — nút nhóm menu hiện tại còn dấu ở forced-colors', () => {
   it('không màu mới ngoài bảng mẫu 3, không gradient, không chữ CJK, ngoặc và chú thích cân', () => {
@@ -69,10 +73,12 @@ describe('mrqc vòng 52 S5 — nút nhóm menu hiện tại còn dấu ở force
     expect(shell).toContain('const groupActive = g.items.some((i) => i.href === pathname);');
     expect(shell).toContain("? 'border-[#003087] font-bold text-[#003087]'");
     expect(shell).toContain(": 'border-transparent text-slate-800 hover:bg-slate-100 hover:text-[#003087]'");
-    /* Nút nhóm mang aria-haspopup/aria-expanded, không aria-current
-       như mục đơn nên quy tắc Highlight theo aria-current không
-       phủ được nút này. */
-    expect(shell).toContain('aria-haspopup="true"');
+    /* Nút nhóm mang aria-expanded (luôn render cả đóng lẫn mở),
+       không aria-current như mục đơn nên quy tắc Highlight theo
+       aria-current không phủ được nút này; thuộc tính khai popup
+       kiểu menu đã bỏ ở vòng 52 S3. */
+    expect(shell).toContain('aria-expanded={open}');
+    expect(shell).not.toContain('aria-haspopup');
     const forced = mediaBlock('@media (forced-colors: active) {');
     expect(forced).toMatch(/\[aria-current\]:not\(\[aria-current='false'\]\)/);
     /* Vòng 4 mới gạch chân Highlight cho nút đang mở. */
