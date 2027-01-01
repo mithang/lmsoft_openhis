@@ -122,25 +122,30 @@ export function SysConfigClient() {
           <button className={`${btnCls}${loading ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-label={loading ? 'Đang tải… danh sách cấu hình' : undefined}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
         </div>
       </form>
-      {loadError ? (
-        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
+      {/* MRQC r46 S3: khối lỗi tải luôn mounted (sr-only khi
+          trống) như DonXinClient vòng 42 — vùng role="alert"
+          chèn kèm nội dung không thông báo tin cậy; nút Thử lại
+          ngoài vùng alert, chỉ hiện khi có lỗi nên không focus
+          được lúc khối đang ẩn. */}
+      <div className={loadError ? 'mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.${trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}` : ''}</span>
+        {loadError ? (
           <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách cấu hình" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedKeyword); }}>Thử lại</button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {/* MRQC r36 S3: vùng sống lỗi/thành công luôn mounted, trống
           sr-only — mount kèm nội dung không thông báo tin cậy. */}
       <p id="mrqc-sysconfig-error" role="alert" className={error ? 'break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>{error}</p>
-      {loadedKeyword !== null && trimmedCode(keyword) !== trimmedCode(loadedKeyword) && !loadError ? (
-        <p className="mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600" role="status">
-          Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; danh sách bên dưới vẫn thuộc lần tìm trước
-          {loadedKeyword.trim() ? ` với từ khóa “${loadedKeyword.trim()}”` : ' (không lọc từ khóa)'}. Bấm Truy vấn để áp dụng.
-        </p>
-      ) : null}
-      {loading && loadedKeyword !== null ? (
-        <p className="mb-2 text-sm text-slate-600" role="status">Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.</p>
-      ) : null}
+      {/* MRQC r46 S3: hai vùng status luôn mounted, trống
+          sr-only — trước đây chèn kèm nội dung khi từ khóa đổi/
+          bắt đầu tải lại nên không thông báo tin cậy. */}
+      <p className={loadedKeyword !== null && trimmedCode(keyword) !== trimmedCode(loadedKeyword) && !loadError ? 'mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600' : 'sr-only'} role="status">
+        {loadedKeyword !== null && trimmedCode(keyword) !== trimmedCode(loadedKeyword) && !loadError ? <>Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; danh sách bên dưới vẫn thuộc lần tìm trước{loadedKeyword.trim() ? ` với từ khóa “${loadedKeyword.trim()}”` : ' (không lọc từ khóa)'}. Bấm Truy vấn để áp dụng.</> : ''}
+      </p>
+      <p className={loading && loadedKeyword !== null ? 'mb-2 text-sm text-slate-600' : 'sr-only'} role="status">
+        {loading && loadedKeyword !== null ? 'Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.' : ''}
+      </p>
       <p ref={resultCountRef} tabIndex={-1} className="mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
         {loading && loadedKeyword === null
           ? 'Đang tải danh sách cấu hình…'
