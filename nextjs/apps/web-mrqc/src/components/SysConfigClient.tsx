@@ -109,10 +109,10 @@ export function SysConfigClient() {
       <form role="search" aria-label="Tìm kiếm cấu hình hệ thống" className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
         onSubmit={(e) => { e.preventDefault(); if (loading) return; void load(keyword); }}>
         <label className="min-w-0 text-sm text-slate-700">Từ khóa (Mã/Tên cấu hình)
-          <input type="search" enterKeyHint="search" autoComplete="off" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+          <input type="search" name="keyword" enterKeyHint="search" autoComplete="off" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
         <div className="flex items-end">
-          <button className={`${btnCls}${loading ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
+          <button className={`${btnCls}${loading ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-label={loading ? 'Đang tải… danh sách cấu hình' : undefined}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
         </div>
       </form>
       {loadError ? (
@@ -122,7 +122,9 @@ export function SysConfigClient() {
             onClick={() => { if (!loading) void load(requestedKeyword); }}>Thử lại</button>
         </div>
       ) : null}
-      {error ? <p id="mrqc-sysconfig-error" role="alert" className="break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
+      {/* MRQC r36 S3: vùng sống lỗi/thành công luôn mounted, trống
+          sr-only — mount kèm nội dung không thông báo tin cậy. */}
+      <p id="mrqc-sysconfig-error" role="alert" className={error ? 'break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>{error}</p>
       {loadedKeyword !== null && trimmedCode(keyword) !== trimmedCode(loadedKeyword) && !loadError ? (
         <p className="mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600" role="status">
           Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; danh sách bên dưới vẫn thuộc lần tìm trước
@@ -165,7 +167,7 @@ export function SysConfigClient() {
                       Nút thật 44px, tên truy cập theo mã, focus mẫu 3. */}
                   <button
                     type="button"
-                    aria-label={`Chọn cấu hình ${text(row.Code)} để sửa`}
+                    aria-label={`${text(row.Code)} — chọn cấu hình này để sửa`}
                     aria-pressed={trimmedCode(code) !== '' && trimmedCode(code) === trimmedCode(row.Code)}
                     onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); valueRef.current?.focus(); }}
                     className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-sm px-1 text-left font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
@@ -221,16 +223,16 @@ export function SysConfigClient() {
             } finally { setBusy(false); }
           }}>
           <label className="min-w-0 text-sm text-slate-700">Mã cấu hình<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input ref={codeRef} className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
+            <input ref={codeRef} name="code" autoComplete="off" className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
           </label>
           <label className="min-w-0 text-sm text-slate-700">Giá trị mới<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input ref={valueRef} className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
+            <input ref={valueRef} name="value" autoComplete="off" className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
           </label>
           <div className="flex items-end">
-            <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
+            <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined} aria-label={busy ? 'Đang lưu… cấu hình' : undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
           </div>
         </form>
-        {msg ? <p className="mt-2 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status"><span className="break-words [overflow-wrap:anywhere]">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</span></p> : null}
+        <p className={msg ? 'mt-2 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800' : 'sr-only'} role="status">{msg ? <span className="break-words [overflow-wrap:anywhere]">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</span> : ''}</p>
       </section>
     </section>
   );
