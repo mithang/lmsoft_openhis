@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { OrgSwitchList, type SwitchableOrg } from '@/components/OrgSwitchList';
 import { requireOperator } from '@/lib/require-operator';
+import { normalizedUserOrganizeId } from '@/lib/user-token';
 import { getOrgList, getUserOrgList } from '@/lib/baseapi';
 import { currentOrgOf } from '@/lib/current-org';
 
@@ -49,9 +50,12 @@ export default async function OrgChoosePage() {
   // Phạm vi cơ sở hiện tại của phiên: topOrganizeId là trường
   // phạm vi dữ liệu/envelope hiện có (login đặt từ
   // Sys_User.TopOrganizeId; sau khi chuyển cơ sở cả hai trường
-  // đều là cơ sở đích).
-  const { topOrganizeId, organizeId } = operator;
-  const currentOrgId = (topOrganizeId ?? organizeId ?? '').trim();
+  // đều là cơ sở đích). Vòng 62 S1 (residual vòng 61): chuẩn hóa
+  // như menu/qc route — top thật thắng, top trắng/vô hình/bẩn
+  // không chặn organizeId thật, mã kẹp khoảng trắng chuẩn hóa
+  // trước khi khớp; cả hai thiếu/trắng thì '' (chưa xác định
+  // được cơ sở hiện tại, không bịa cơ sở đầu danh sách).
+  const currentOrgId = normalizedUserOrganizeId(operator);
   const sameOrg = (id: string | null | undefined) =>
     !!id?.trim() && !!currentOrgId && id.trim().toLowerCase() === currentOrgId.toLowerCase();
 

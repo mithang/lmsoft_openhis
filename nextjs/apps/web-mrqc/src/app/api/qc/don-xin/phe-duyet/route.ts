@@ -2,7 +2,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiOperator } from '@/lib/require-operator';
-import { DEMO_ORGANIZE_ID, modifyApplyApprove } from '@/lib/manage-api';
+import { normalizedUserOrganizeId } from '@/lib/user-token';
+import { modifyApplyApprove } from '@/lib/manage-api';
 import { updateApplyStatus } from '@/lib/mrqc-api';
 import { resolveOperatorDepartmentCode } from '@/lib/baseapi';
 import { hasInvalidQueryParams } from '@/lib/query-param';
@@ -43,6 +44,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const { operator, withRefresh } = guard;
+  // Vòng 62 S1 (residual vòng 61): tổ chức phiên chuẩn hóa như
+  // menu route — topOrganizeId thật -> organizeId thật, mã cấp
+  // trên trắng/vô hình/bẩn lùi organizeId sạch; cả hai thiếu là
+  // phiên không dùng được -> 401 fail-closed trước 400/upstream,
+  // không gia hạn cookie, thay vì đọc/ghi dưới tổ chức demo.
+  const organizeId = normalizedUserOrganizeId(operator);
+  if (!organizeId) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
@@ -60,7 +73,6 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return withRefresh(NextResponse.json({ ok: false, error: 'Thiếu danh sách đơn cần phê duyệt' }, { status: 400 }));
   }
-  const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const userCode = (operator.userCode ?? operator.rygh ?? '').trim();
   // dot-1402: ApprovePerson/ApproveDept đều [Required] trên
   // MedicalApplyApproveVo (Manage) và userCode [Required] trên
