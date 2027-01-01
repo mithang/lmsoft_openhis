@@ -165,6 +165,7 @@ function GridChrome<T>({
           {searchLabel}
           <input
             type="search"
+            name={`${testId}-keyword`}
             enterKeyHint="search"
             autoComplete="off"
             data-testid={`${testId}-search`}
@@ -174,14 +175,16 @@ function GridChrome<T>({
             placeholder={searchPlaceholder}
           />
         </label>
-        <button type="submit" className={btnCls} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-label={`Tìm kiếm ${gridLabel}`}>{loading ? 'Đang xử lý…' : 'Tìm kiếm'}</button>
+        <button type="submit" className={btnCls} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-label={loading ? `Đang xử lý… tìm kiếm ${gridLabel}` : `Tìm kiếm ${gridLabel}`}>{loading ? 'Đang xử lý…' : 'Tìm kiếm'}</button>
       </form>
-      {keywordChanged ? (
-        <p className="mb-2 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600" role="status">
-          Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; kết quả bên dưới vẫn thuộc lần tìm trước
-          {applied ? ` với từ khóa “${applied}”` : ' (không lọc từ khóa)'}. Bấm Tìm kiếm để áp dụng.
-        </p>
-      ) : null}
+      {/* MRQC r37 S3: vùng sống luôn mounted, trống sr-only —
+          trước đây chỉ mount kèm nội dung khi sửa ô từ khóa nên
+          trình đọc màn hình không thông báo tin cậy. */}
+      <p className={keywordChanged ? 'mb-2 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600' : 'sr-only'} role="status">
+        {keywordChanged
+          ? `Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; kết quả bên dưới vẫn thuộc lần tìm trước${applied ? ` với từ khóa “${applied}”` : ' (không lọc từ khóa)'}. Bấm Tìm kiếm để áp dụng.`
+          : ''}
+      </p>
       {error ? (
         <div data-testid={`${testId}-error`} ref={errorRef} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           <ErrorState

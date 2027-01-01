@@ -32,8 +32,21 @@ export interface SwitchableOrg {
  * aria-label chứa nguyên văn nhãn nhìn thấy + tên/mã cơ sở,
  * trạng thái bận cũng vậy. Danh sách có h2 để điều hướng
  * theo tiêu đề tới được.
+ *
+ * Vòng 37 S3 (a11y): vùng sống thành công/lỗi luôn mounted
+ * (trống sr-only) — trước đây chỉ mount khi đã có chữ nên
+ * trình đọc màn hình không thông báo tin cậy, nhất là thông
+ * báo thành công nạp từ sessionStorage sau tải lại trang.
+ * Tên cơ sở rỗng/toàn khoảng trắng dùng cùng nhãn thay thế
+ * "Chưa có tên cơ sở" như chữ nhìn thấy (r35 S2) trong
+ * aria-label và thông báo thành công, thay tên thô kết thúc
+ * bằng ": " trơ không phân biệt được đích chuyển.
  */
 const SWITCHED_ORG_KEY = 'mrqc-org-switched-name';
+
+function orgDisplayName(org: SwitchableOrg): string {
+  return org.name.trim() ? org.name : 'Chưa có tên cơ sở';
+}
 
 export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -75,7 +88,7 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
         throw new Error(json?.error?.trim() ? json.error : 'Không chuyển được cơ sở y tế');
       }
       try {
-        window.sessionStorage.setItem(SWITCHED_ORG_KEY, org.name);
+        window.sessionStorage.setItem(SWITCHED_ORG_KEY, orgDisplayName(org));
       } catch {
         // như trên: không giữ được thông báo vẫn tải lại trang.
       }
@@ -122,8 +135,8 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
                 type="button"
                 aria-label={
                   busyId === org.organizeId
-                    ? `Đang chuyển… tới cơ sở ${org.name}${org.code ? `, mã cơ sở ${org.code}` : ''}`
-                    : `Chuyển đến cơ sở này: ${org.name}${org.code ? `, mã cơ sở ${org.code}` : ''}`
+                    ? `Đang chuyển… tới cơ sở ${orgDisplayName(org)}${org.code ? `, mã cơ sở ${org.code}` : ''}`
+                    : `Chuyển đến cơ sở này: ${orgDisplayName(org)}${org.code ? `, mã cơ sở ${org.code}` : ''}`
                 }
                 aria-disabled={busyId !== null || undefined}
                 aria-busy={busyId === org.organizeId || undefined}
@@ -138,16 +151,14 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
           </li>
         ))}
       </ul>
-      {doneName ? (
-        <p role="status" className="mt-3 border-l-4 border-l-[#003087] min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-slate-800">
-          Đã chuyển sang cơ sở: {doneName}. Dữ liệu các trang từ nay theo cơ sở này.
-        </p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="mt-3 border-l-4 border-l-red-700 min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-red-800">
-          {error}
-        </p>
-      ) : null}
+      {/* MRQC r37 S3: vùng sống luôn mounted, trống sr-only —
+          chữ đổi trong vùng đã hiện diện mới được thông báo. */}
+      <p role="status" className={doneName ? 'mt-3 border-l-4 border-l-[#003087] min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-slate-800' : 'sr-only'}>
+        {doneName ? `Đã chuyển sang cơ sở: ${doneName}. Dữ liệu các trang từ nay theo cơ sở này.` : ''}
+      </p>
+      <p role="alert" className={error ? 'mt-3 border-l-4 border-l-red-700 min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-red-800' : 'sr-only'}>
+        {error ?? ''}
+      </p>
     </div>
   );
 }
