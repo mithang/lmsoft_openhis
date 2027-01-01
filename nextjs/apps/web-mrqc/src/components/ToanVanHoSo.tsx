@@ -154,21 +154,23 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
       {isSampleData ? (
         <p
           role="note"
-          className="mx-4 mt-4 rounded-md border border-l-4 border-[#003087] bg-white px-4 py-3 text-sm font-medium text-slate-900"
+          className="mx-4 mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-l-4 border-[#003087] bg-white px-4 py-3 text-sm font-medium text-slate-900"
         >
           {SAMPLE_DATA_LABEL}
         </p>
       ) : null}
       {/* Vòng 21 S2: ô meta min-w-0 + dd bẻ chuỗi liền, giá trị dài
-          không khoảng trắng không tràn ngang mobile. */}
+          không khoảng trắng không tràn ngang mobile.
+          MRQC r41 S2: meta toàn khoảng trắng lùi về tham số
+          zyh/bllx của URL thay vì hiện gạch. */}
       {data ? (
         <dl className="grid gap-2 border-b border-slate-100 px-4 py-3 text-sm md:grid-cols-4">
           <div className="min-w-0">
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Số nhập viện</dt>
-            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{metaValue(data.meta.zyh || zyh)}</dd>          </div>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{metaValue(data.meta.zyh?.trim() ? data.meta.zyh : zyh)}</dd>          </div>
           <div className="min-w-0">
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Mã loại mẫu</dt>
-            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{metaValue(data.meta.bllx || bllx)}</dd>          </div>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{metaValue(data.meta.bllx?.trim() ? data.meta.bllx : bllx)}</dd>          </div>
           <div className="min-w-0">
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Người lập</dt>
             <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{metaValue(data.meta.ysxm || '')}</dd>          </div>

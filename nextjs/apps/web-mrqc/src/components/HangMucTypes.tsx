@@ -81,12 +81,13 @@ export function HangMucTypes() {
           Xem cây loại mẫu bệnh án đầy đủ
         </Link>
       </p>
+      {/* MRQC r41 S2: khung rỗng/chưa ghép + danh sách co/bẻ chuỗi như dòng đếm. */}
       {summary.types.length === 0 ? (
-        <p className="rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-700" role="status">
+        <p className="min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-700" role="status">
           Chưa có loại bệnh án nào trong dữ liệu trả về.
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex min-w-0 max-w-full flex-col gap-2">
           {summary.types.map((t, i) => (
             <li
               // dot-1940: id/code nguyên văn (nullableStr) — id trắng
@@ -106,7 +107,7 @@ export function HangMucTypes() {
         </ul>
       )}
       {summary.unmatchedTemplates > 0 ? (
-        <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+        <p className="mt-3 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
           {`Có ${summary.unmatchedTemplates} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc).`}
         </p>
       ) : null}
