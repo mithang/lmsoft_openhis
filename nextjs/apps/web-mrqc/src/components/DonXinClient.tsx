@@ -30,6 +30,15 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r53 S2: tên trong aria-label ô chọn phê duyệt — rỗng/
+// toàn khoảng trắng/sai kiểu hiện fallback tiếng Việt có dấu
+// thay "—" trần (mẫu nameLabel ChamDiem/HangMuc vòng 45), giá
+// trị thật đệm khoảng trắng cột char trim trước khi ghép nhãn.
+function nameLabel(v: unknown, fallback: string): string {
+  const text = fmt(v);
+  return text === '—' ? fallback : text.trim();
+}
+
 // MRQC r48 S2: ô bảng rỗng hiện gạch cho mắt, chữ tiếng Việt có
 // dấu cho trình đọc màn hình như SysConfigClient vòng 27 — trước
 // đây bảng này còn gạch trần, trình đọc đọc là "gạch ngang" hoặc
@@ -356,7 +365,7 @@ export function DonXinClient() {
                       type="checkbox"
                       name="don-xin-chon"
                       autoComplete="off"
-                      aria-label={`Chọn đơn ${fmt(r.Id)} của ${fmt(r.PatName)}, hồ sơ ${fmt(r.MedicalName)}`}
+                      aria-label={`Chọn đơn ${nameLabel(r.Id, '(không rõ số đơn)')} của ${nameLabel(r.PatName, '(không rõ họ tên)')}, hồ sơ ${nameLabel(r.MedicalName, '(không rõ tên hồ sơ)')}`}
                       checked={checked.has(id)}
                       onChange={(e) => {
                         const next = new Set(checked);
