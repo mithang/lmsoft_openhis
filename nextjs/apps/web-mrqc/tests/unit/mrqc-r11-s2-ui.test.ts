@@ -84,7 +84,8 @@ describe('MRQC r11 S2 — Nhóm DRG hết tràn ngang mobile', () => {
   });
 
   it('bảng kết quả hàng loạt 6 cột nằm trong khung cuộn ngang, không ép tràn trang', () => {
-    expect(drg).toContain('<div className="mt-4 min-w-0 max-w-full overflow-x-auto">');
+    // r24 S3: khung cuộn thêm role/tabIndex a11y sau className.
+    expect(drg).toContain('<div className="mt-4 min-w-0 max-w-full overflow-x-auto');
     expect(drg).toContain('<table className="w-full min-w-[560px] text-sm" data-testid="drg-batch-result">');
     for (const col of ['Thứ tự', 'Trạng thái xử lý', 'MDC', 'ADRG', 'DRG', 'Loại hồ sơ']) {
       expect(drg).toContain(`>${col}</th>`);

@@ -113,7 +113,11 @@ export function SysConfigClient() {
               : `Tổng số dòng: ${rows.length}`}
         {loading && loadedKeyword !== null ? ' — đang tải lại, số này là của lần tải trước' : ''}
       </p>
-      <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
+      {/* MRQC r24 S3: khung cuộn ngang là vùng cuộn có tên +
+          tabIndex 0, mẫu toàn văn r21 — nút chọn chỉ ở cột Mã
+          nên Tab không cuộn tới các cột phía phải bằng bàn
+          phím được. */}
+      <div className="overflow-x-auto rounded-md border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Bảng danh sách cấu hình hệ thống" tabIndex={0}>
         <table className="min-w-full text-left text-sm">
           <caption className="sr-only">Danh sách cấu hình hệ thống</caption>
           <thead className="bg-slate-100"><tr>

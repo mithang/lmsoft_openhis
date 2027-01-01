@@ -237,16 +237,28 @@ export function DonXinClient() {
                 <summary className="min-h-[44px] cursor-pointer font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                   Xem danh mục hạng mục kiểm soát
                 </summary>
-                <ul className="mt-1 max-h-64 overflow-y-auto">
-                  {itemDetails.map((group, groupIndex) => (
-                    <li key={`${group.Type}-${groupIndex}`} className="mt-1">
-                      <span className="font-semibold">{group.Type}</span>
-                      {group.Items.length === 0
-                        ? ': chưa có mục nào'
-                        : `: ${group.Items.map((item) => `${item.Name} (${item.Code})`).join(' · ')}`}
-                    </li>
-                  ))}
-                </ul>
+                {/* MRQC r24 S3: khung cuộn chuyển sang div vùng
+                    cuộn có tên + tabIndex 0 (mẫu toàn văn r21) —
+                    trước đây ul cuộn dọc thuần chữ, bàn phím
+                    không cuộn xuống phần danh mục bị cắt được;
+                    ul giữ nguyên ngữ nghĩa danh sách. */}
+                <div
+                  role="region"
+                  aria-label="Danh mục hạng mục kiểm soát"
+                  tabIndex={0}
+                  className="mt-1 max-h-64 overflow-y-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                >
+                  <ul>
+                    {itemDetails.map((group, groupIndex) => (
+                      <li key={`${group.Type}-${groupIndex}`} className="mt-1">
+                        <span className="font-semibold">{group.Type}</span>
+                        {group.Items.length === 0
+                          ? ': chưa có mục nào'
+                          : `: ${group.Items.map((item) => `${item.Name} (${item.Code})`).join(' · ')}`}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </details>
             ) : null}
           </>
