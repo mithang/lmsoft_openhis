@@ -630,6 +630,280 @@ function applyIndirectStrip(
   return out;
 }
 
+/**
+ * mrqc r28 s4: họ JWK/JWKS/COSE_Key — thành viên khóa riêng
+ * RFC 7518 là tên một ký tự (d/p/q/dp/dq/qi/k, oth, priv của
+ * AKP) nên không khớp mảnh credential nào và {kty:'oct',k},
+ * {kty:'RSA',n,e,d...}, JWKS {keys:[...]} qua guard/strip/
+ * schema nguyên vẹn. Nhận diện theo ngữ cảnh: kty tường minh
+ * (mọi giá trị chuỗi không rỗng, fail-closed cả kty lạ) hoặc
+ * nhãn COSE 1=1..4 (riêng -4 EC2/OKP, -3..-9 RSA, -1
+ * symmetric), hoặc hình dạng JWK mạnh khi thiếu kty (n+e+d,
+ * crv+x+d, x+y+d, k+kid/alg/use, priv+pub, p+q+dp/dq/qi/n)
+ * với giá trị dạng base64url đủ dài. JWK công khai (n/e/x/y/
+ * kid/alg/use/key_ops/x5c) và d/p/q/k nghiệp vụ ngoài ngữ cảnh
+ * (ngày/khoa/tên/email, n/e/d số liệu) giữ nguyên; thành viên
+ * riêng null không chặn, 0/false/[] trong ngữ cảnh kty vẫn
+ * fail-closed như khóa credential. Tên thành viên mã hóa
+ * percent/entity/escape (%6b/&#100;) giải trước khi so; rot13/
+ * base64 của tên một ký tự mơ hồ (x->k) không xét để không
+ * chặn oan thành viên công khai.
+ */
+const JWK_PRIVATE_MEMBERS = new Set([
+  'd', 'p', 'q', 'dp', 'dq', 'qi', 'k', 'oth', 'priv',
+]);
+const JWK_PUBLIC_MEMBERS = new Set([
+  'n', 'e', 'x', 'y', 'pub', 'crv', 'kid', 'alg', 'use',
+  'keyops', 'x5c', 'x5t', 'x5ts256', 'x5u',
+]);
+const JWK_ALG_VALUES = new Set([
+  'hs256', 'hs384', 'hs512', 'rs256', 'rs384', 'rs512',
+  'es256', 'es384', 'es512', 'es256k', 'ps256', 'ps384', 'ps512',
+  'eddsa', 'ml-dsa-44', 'ml-dsa-65', 'ml-dsa-87',
+]);
+const COSE_PRIVATE_LABELS: Record<number, readonly string[]> = {
+  1: ['-4'],
+  2: ['-4'],
+  3: ['-3', '-4', '-5', '-6', '-7', '-8', '-9'],
+  4: ['-1'],
+};
+
+function jwkMemberName(key: string): string {
+  let decoded = decodeHtmlEntities(key.trim());
+  if (/%[0-9A-Fa-f]{2}/.test(decoded)) {
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      // Percent không hợp lệ: xét nguyên văn.
+    }
+  }
+  if (/\\(u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})/.test(decoded)) {
+    decoded = decodeEscapes(decoded);
+  }
+  const trimmed = decoded.trim();
+  // Nhãn COSE giữ dấu trừ (normalizeSecretKey bỏ '-' thành số trần).
+  if (/^-?\d+$/.test(trimmed)) return trimmed;
+  return normalizeSecretKey(decoded);
+}
+
+function jwkStringValue(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  let decoded = decodeHtmlEntities(value.trim().replace(/^["']|["']$/g, ''));
+  if (/%[0-9A-Fa-f]{2}/.test(decoded)) {
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      // Percent không hợp lệ: xét nguyên văn.
+    }
+  }
+  return decoded.trim();
+}
+
+/** Tập tên thành viên riêng trong ngữ cảnh của entries, null nếu không phải JWK. */
+function jwkContextPrivateNames(
+  entries: readonly (readonly [string, unknown])[],
+): Set<string> | null {
+  const byName = new Map<string, unknown[]>();
+  for (const [key, value] of entries) {
+    const name = jwkMemberName(key);
+    const list = byName.get(name);
+    if (list) list.push(value);
+    else byName.set(name, [value]);
+  }
+  const privateNames = new Set<string>();
+  let context = false;
+  // Ngữ cảnh tường minh JWK: kty chuỗi không rỗng bất kỳ.
+  for (const value of byName.get('kty') ?? []) {
+    const kty = jwkStringValue(value);
+    if (kty !== null && kty !== '') {
+      context = true;
+      JWK_PRIVATE_MEMBERS.forEach((name) => privateNames.add(name));
+      for (let label = -9; label <= -1; label += 1) {
+        privateNames.add(String(label));
+      }
+    }
+  }
+  // Ngữ cảnh COSE_Key: nhãn 1 (kty) = 1..4, riêng theo loại khóa.
+  for (const value of byName.get('1') ?? []) {
+    const kty =
+      typeof value === 'number'
+        ? value
+        : typeof value === 'string' && /^\d+$/.test(value.trim())
+          ? Number(value.trim())
+          : null;
+    const labels = kty === null ? undefined : COSE_PRIVATE_LABELS[kty];
+    if (labels) {
+      context = true;
+      labels.forEach((label) => privateNames.add(label));
+    }
+  }
+  if (context) return privateNames;
+  // Hình dạng mạnh khi thiếu kty: giá trị khóa dạng base64url.
+  const keyLike = (name: string, minLength: number): boolean =>
+    (byName.get(name) ?? []).some((value) => {
+      const text = jwkStringValue(value);
+      return (
+        text !== null &&
+        text.length >= minLength &&
+        /^[A-Za-z0-9_-]+={0,2}$/.test(text)
+      );
+    });
+  const present = (name: string): boolean =>
+    (byName.get(name) ?? []).some(
+      (value) => value !== null && value !== undefined,
+    );
+  const algKnown = (byName.get('alg') ?? []).some((value) => {
+    const alg = jwkStringValue(value);
+    return alg !== null && JWK_ALG_VALUES.has(alg.toLowerCase());
+  });
+  const add = (names: readonly string[]) => {
+    context = true;
+    names.forEach((name) => privateNames.add(name));
+  };
+  if (keyLike('n', 8) && keyLike('e', 2) && keyLike('d', 8)) {
+    add(['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth']);
+  }
+  if (
+    present('crv') &&
+    keyLike('x', 8) &&
+    keyLike('d', 8)
+  ) {
+    add(['d']);
+  }
+  if (keyLike('x', 8) && keyLike('y', 8) && keyLike('d', 8)) {
+    add(['d']);
+  }
+  if (
+    keyLike('k', 8) &&
+    (present('kid') || algKnown || present('use') || present('keyops'))
+  ) {
+    add(['k']);
+  }
+  if (keyLike('priv', 8) && keyLike('pub', 8)) {
+    add(['priv']);
+  }
+  if (
+    keyLike('p', 8) &&
+    keyLike('q', 8) &&
+    (keyLike('dp', 8) || keyLike('dq', 8) || keyLike('qi', 8) ||
+      keyLike('n', 8))
+  ) {
+    add(['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth']);
+  }
+  if (
+    (byName.get('oth') ?? []).some(
+      (value) => value !== null && typeof value === 'object',
+    ) &&
+    (keyLike('n', 8) || keyLike('e', 2))
+  ) {
+    add(['d', 'p', 'q', 'dp', 'dq', 'qi', 'oth']);
+  }
+  if (keyLike('d', 8) && present('kid') && algKnown) {
+    add(['d']);
+  }
+  return context ? privateNames : null;
+}
+
+function jwkPrivateSecret(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  const privateNames = jwkContextPrivateNames(entries);
+  if (privateNames === null) return false;
+  return entries.some(
+    ([key, value]) =>
+      privateNames.has(jwkMemberName(key)) &&
+      value !== null &&
+      value !== undefined &&
+      !isAltNullish(value),
+  );
+}
+
+/** Cặp key/value có nhóm object (JSON trùng khóa): xét từng object riêng. */
+function jwkGroupedSecret(
+  groups: Iterable<readonly (readonly [string, unknown])[]>,
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  for (const group of groups) {
+    if (jwkPrivateSecret(group, isAltNullish)) return true;
+  }
+  return false;
+}
+
+function jwkPairGroups(
+  pairs: readonly { key: string; value: unknown; oid?: number }[],
+): Array<Array<[string, unknown]>> {
+  const groups = new Map<number, Array<[string, unknown]>>();
+  for (const pair of pairs) {
+    const oid = pair.oid ?? 0;
+    const group = groups.get(oid);
+    if (group) group.push([pair.key, pair.value]);
+    else groups.set(oid, [[pair.key, pair.value]]);
+  }
+  return [...groups.values()];
+}
+
+/** Khóa gốc là thành viên riêng trong ngữ cảnh (strip gỡ kể cả null). */
+function jwkPrivateKeys(
+  entries: readonly (readonly [string, unknown])[],
+): Set<string> {
+  const privateNames = jwkContextPrivateNames(entries);
+  const keys = new Set<string>();
+  if (privateNames === null) return keys;
+  for (const [key] of entries) {
+    if (privateNames.has(jwkMemberName(key))) keys.add(key);
+  }
+  return keys;
+}
+
+/** Gỡ thành viên riêng cấp trên cùng của bản đã strip (kty thêm muộn). */
+function applyJwkStrip(
+  out: unknown,
+  entries: readonly (readonly [string, unknown])[],
+): unknown {
+  if (isPlainObject(out)) {
+    for (const key of jwkPrivateKeys(entries)) delete out[key];
+  }
+  return out;
+}
+
+/**
+ * Khóa trùng che ngữ cảnh trên văn bản gốc (kty bị null sau che,
+ * d bí mật bị null sau che): bản parse/strip theo object không
+ * còn thấy ngữ cảnh nên gỡ sâu mọi tên thành viên riêng trong
+ * bản đã strip — chỉ khi văn bản gốc chứng minh có JWK riêng,
+ * payload lành tính không bị đụng.
+ */
+function applyJwkStripDeep(
+  out: unknown,
+  pairs: readonly { key: string; value: unknown; oid?: number }[],
+): unknown {
+  if (!jwkGroupedSecret(jwkPairGroups(pairs))) return out;
+  const seen = new Set<object>();
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!isPlainObject(value)) return;
+    for (const key of Object.keys(value)) {
+      const name = jwkMemberName(key);
+      if (
+        JWK_PRIVATE_MEMBERS.has(name) ||
+        /^-[1-9]$/.test(name)
+      ) {
+        delete value[key];
+      } else {
+        visit(value[key]);
+      }
+    }
+  };
+  visit(out);
+  return out;
+}
+
 const credentialKeyCache = new Map<string, boolean>();
 
 function isCredentialKey(key: string): boolean {
@@ -686,10 +960,22 @@ function jsonTextHasSecretKey(text: string): boolean {
   // mrqc r26 s4: ghi mọi cặp key/value trên văn bản để bắt cả
   // cặp gián tiếp bị khóa trùng che phía tên/giá trị
   // ({"name":"token","name":"xm","value":...}).
+  // mrqc r28 s4: ghi kèm id object chứa cặp để JWK trùng khóa
+  // ({"kty":"RSA","d":bí mật,"d":null}) bị bắt theo từng object,
+  // object anh em {kty}/{d:ngày} không ghép ngữ cảnh oan.
   const entries: Array<[string, unknown]> = [];
+  const grouped = new Map<number, Array<[string, unknown]>>();
+  const objectStack: number[] = [];
+  let nextObjectId = 1;
   let i = 0;
   while (i < text.length) {
     if (text[i] !== '"') {
+      if (text[i] === '{') {
+        objectStack.push(nextObjectId);
+        nextObjectId += 1;
+      } else if (text[i] === '}') {
+        objectStack.pop();
+      }
       i += 1;
       continue;
     }
@@ -738,11 +1024,18 @@ function jsonTextHasSecretKey(text: string): boolean {
               : value;
         }
         entries.push([key, value]);
+        const oid = objectStack[objectStack.length - 1] ?? 0;
+        const group = grouped.get(oid);
+        if (group) group.push([key, value]);
+        else grouped.set(oid, [[key, value]]);
       }
     }
     i = j + 1;
   }
-  return indirectPairSecret(entries);
+  return (
+    indirectPairSecret(entries) ||
+    jwkGroupedSecret(grouped.values())
+  );
 }
 
 /**
@@ -761,7 +1054,9 @@ interface LooseJsonParse {
   value: unknown;
   end: number;
   entries: number;
-  pairs: Array<{ key: string; value: unknown }>;
+  // mrqc r28 s4: oid = object chứa cặp, để JWK trùng khóa xét
+  // theo từng object thay vì ghép mọi cấp.
+  pairs: Array<{ key: string; value: unknown; oid?: number }>;
   overflow: boolean;
 }
 
@@ -771,7 +1066,8 @@ const LOOSE_QUOTE_CLOSE: Record<string, string> = {
 
 function parseLooseJson(text: string, start = 0): LooseJsonParse | null {
   let i = start;
-  const pairs: Array<{ key: string; value: unknown }> = [];
+  const pairs: Array<{ key: string; value: unknown; oid?: number }> = [];
+  let nextObjectId = 1;
   let overflow = false;
 
   const skipWs = () => {
@@ -888,6 +1184,8 @@ function parseLooseJson(text: string, start = 0): LooseJsonParse | null {
   };
 
   const parseObject = (depth: number): { ok: boolean; value: unknown } => {
+    const oid = nextObjectId;
+    nextObjectId += 1;
     i += 1; // {
     const obj: Record<string, unknown> = {};
     let entries = 0;
@@ -933,7 +1231,7 @@ function parseLooseJson(text: string, start = 0): LooseJsonParse | null {
         enumerable: true,
         configurable: true,
       });
-      pairs.push({ key, value: val.value });
+      pairs.push({ key, value: val.value, oid });
       entries += 1;
       skipWs();
       if (text[i] === ',' || text[i] === ';') i += 1;
@@ -1009,7 +1307,9 @@ function loosePairsHaveSecret(pairs: LooseJsonParse['pairs']): boolean {
       (p) => p.value !== null && p.value !== undefined && isCredentialKey(p.key),
     ) ||
     // mrqc r26 s4: cặp gián tiếp trong JSON lỏng/trùng khóa.
-    indirectPairSecret(pairs.map((p) => [p.key, p.value] as [string, unknown]))
+    indirectPairSecret(pairs.map((p) => [p.key, p.value] as [string, unknown])) ||
+    // mrqc r28 s4: JWK trong JSON lỏng/trùng khóa theo từng object.
+    jwkGroupedSecret(jwkPairGroups(pairs))
   );
 }
 
@@ -2521,6 +2821,168 @@ function indirectTextSpans(
   return spans;
 }
 
+/**
+ * mrqc r28 s4: JWK dạng văn bản cấu trúc — YAML/TOML/env nhiều
+ * dòng (kty: oct / k: bí mật, cả d trước kty), query/form trọn
+ * chuỗi (kty=oct&k=...), XML phần tử/thuộc tính và plist dict
+ * (<key>kty</key><string>oct</string><key>k</key>...) từng qua
+ * vì tên thành viên d/k không phải credential. Chỉ nhận cấu
+ * trúc rõ ràng như scanner vòng 21: mapping phải từ 2 dòng,
+ * cặp &/;/, phải parse trọn chuỗi, nên một dòng nhật ký
+ * tiền tố thời gian nhắc kty/d ngày tháng không bị chặn oan.
+ * Giá trị null/rỗng giữ nguyên, strip thay đúng span giá trị
+ * thành viên riêng bằng null.
+ */
+function jwkTextSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (
+    !/\b(?:kty|crv|priv|oth|kid|alg|pub|key_ops|keyops|dp|dq|qi|d|p|q|k|n|e|x|y)\b/i.test(text) &&
+    !/<key\s*>/i.test(text)
+  ) {
+    return [];
+  }
+  interface TextEntry {
+    key: string;
+    value: string;
+    start: number;
+    end: number;
+  }
+  const relevant = (key: string): boolean => {
+    const name = jwkMemberName(key);
+    return (
+      name === 'kty' ||
+      JWK_PRIVATE_MEMBERS.has(name) ||
+      JWK_PUBLIC_MEMBERS.has(name)
+    );
+  };
+  const spansFor = (entries: TextEntry[]): StructuredSecretSpan[] => {
+    const privateNames = jwkContextPrivateNames(
+      entries.map((entry) => [entry.key, entry.value] as [string, unknown]),
+    );
+    if (privateNames === null) return [];
+    return entries
+      .filter(
+        (entry) =>
+          privateNames.has(jwkMemberName(entry.key)) &&
+          !structuredValueNullish(entry.value, altState),
+      )
+      .map((entry) => ({
+        start: entry.start,
+        end: entry.end,
+        replacement: 'null',
+      }));
+  };
+  const spans: StructuredSecretSpan[] = [];
+
+  // Mapping nhiều dòng YAML/TOML/INI/env.
+  const mappingEntries: TextEntry[] = [];
+  let mappingLines = 0;
+  const linePattern =
+    /^(\s*(?:[-*]\s+)?)(["']?)([\p{L}\p{N}_.\-%]+)\2\s*([:=])\s*(.*?)\s*$/u;
+  for (const { line, start } of splitStructuredLines(text)) {
+    const match = linePattern.exec(line);
+    if (!match) continue;
+    mappingLines += 1;
+    if (!relevant(match[3])) continue;
+    const rawValue = match[5];
+    const valueStart =
+      start + line.trimEnd().length - rawValue.length;
+    mappingEntries.push({
+      key: match[3],
+      value: rawValue.replace(/^["']|["']$/g, ''),
+      start: valueStart,
+      end: valueStart + rawValue.length,
+    });
+  }
+  if (mappingLines >= 2) spans.push(...spansFor(mappingEntries));
+
+  // Query/form/flow trọn chuỗi: mọi đoạn đều là key=value.
+  const trimmed = text.trim();
+  if (trimmed !== '' && !/[\r\n\u2028\u2029\u0085]/.test(trimmed)) {
+    for (const separator of ['&', ';', ',']) {
+      if (!trimmed.includes(separator)) continue;
+      const segments = trimmed.split(separator);
+      if (segments.length < 2) continue;
+      const entries: TextEntry[] = [];
+      let offset = text.indexOf(trimmed);
+      let whole = true;
+      for (const segment of segments) {
+        const match = /^\s*(["']?)([\p{L}\p{N}_.\-%]+)\1\s*=\s*(.*?)\s*$/u.exec(
+          segment,
+        );
+        if (!match) {
+          whole = false;
+          break;
+        }
+        if (relevant(match[2])) {
+          const rawValue = match[3];
+          const valueStart =
+            offset + segment.trimEnd().length - rawValue.length;
+          entries.push({
+            key: match[2],
+            value: rawValue.replace(/^["']|["']$/g, ''),
+            start: valueStart,
+            end: valueStart + rawValue.length,
+          });
+        }
+        offset += segment.length + separator.length;
+      }
+      if (whole) spans.push(...spansFor(entries));
+    }
+  }
+
+  // XML phần tử/thuộc tính + plist dict key/string.
+  if (text.includes('<')) {
+    const xmlEntries: TextEntry[] = [];
+    let match: RegExpExecArray | null;
+    const elementPattern =
+      /<([A-Za-z][\w.-]*)\b[^>]*>([^<]*)<\/\1\s*>/g;
+    while ((match = elementPattern.exec(text)) !== null) {
+      if (!relevant(match[1])) continue;
+      const rawValue = match[2];
+      const valueStart =
+        match.index + match[0].indexOf(rawValue, match[1].length);
+      xmlEntries.push({
+        key: match[1],
+        value: rawValue.trim(),
+        start: valueStart,
+        end: valueStart + rawValue.length,
+      });
+    }
+    const attrPattern =
+      /\b([A-Za-z][\w.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+    while ((match = attrPattern.exec(text)) !== null) {
+      if (!relevant(match[1])) continue;
+      const rawValue = match[2] ?? match[3] ?? '';
+      const valueStart = match.index + match[0].indexOf(rawValue);
+      xmlEntries.push({
+        key: match[1],
+        value: rawValue,
+        start: valueStart,
+        end: valueStart + rawValue.length,
+      });
+    }
+    const plistPattern =
+      /<key\s*>([^<]+)<\/key\s*>\s*<(string|integer|real|date|data)\s*>([^<]*)<\/\2\s*>/g;
+    while ((match = plistPattern.exec(text)) !== null) {
+      const key = match[1].trim();
+      if (!relevant(key)) continue;
+      const rawValue = match[3];
+      const valueStart = match.index + match[0].lastIndexOf(rawValue);
+      xmlEntries.push({
+        key,
+        value: rawValue.trim(),
+        start: valueStart,
+        end: valueStart + rawValue.length,
+      });
+    }
+    spans.push(...spansFor(xmlEntries));
+  }
+  return spans;
+}
+
 function structuredSecretSpans(
   text: string,
   altState: AltTextState = null,
@@ -2553,6 +3015,8 @@ function structuredSecretSpans(
       : []),
     // mrqc r26 s4: cặp tên–giá trị gián tiếp dạng văn bản.
     ...indirectTextSpans(text, altState),
+    // mrqc r28 s4: JWK dạng văn bản cấu trúc (YAML/query/XML/plist).
+    ...jwkTextSpans(text, altState),
   ];
   // mrqc r24 s4: span cùng start giữ span ngắn nhất — hợp các
   // cách đọc cặp cho span giá trị dài ngắn khác nhau (token=X,px=0
@@ -4637,6 +5101,84 @@ function enumerationHidesSecret(
       }
     }
   }
+  // mrqc r28 s4: ownKeys giấu thành viên riêng JWK (d/k/dp...)
+  // khi ngữ cảnh kty/hình dạng hiện, hoặc giấu ngữ cảnh
+  // (kty/crv/n/e/x/y) khi thành viên riêng hiện — probe trực
+  // tiếp đúng các tên đó như credential vòng 16. JWK công khai
+  // liệt kê trung thực và d/p/q nghiệp vụ không ngữ cảnh giữ
+  // nguyên (probe không thấy descriptor/giá trị giấu).
+  {
+    const relevant = (name: string): boolean =>
+      name === 'kty' ||
+      name === '1' ||
+      JWK_PRIVATE_MEMBERS.has(name) ||
+      JWK_PUBLIC_MEMBERS.has(name) ||
+      /^-[1-9]$/.test(name);
+    const visible: Array<[string, unknown]> = [];
+    for (const key of enumerated) {
+      if (typeof key !== 'string' || !relevant(jwkMemberName(key))) {
+        continue;
+      }
+      try {
+        visible.push([key, record[key]]);
+      } catch {
+        return true;
+      }
+    }
+    if (visible.length > 0) {
+      const privateNames = jwkContextPrivateNames(visible);
+      if (privateNames !== null) {
+        const probeNames = [
+          'd', 'p', 'q', 'dp', 'dq', 'qi', 'k', 'oth', 'priv',
+          'D', 'P', 'Q', 'DP', 'DQ', 'QI', 'K',
+          '-1', '-3', '-4', '-5', '-6', '-7', '-8', '-9',
+        ];
+        for (const name of probeNames) {
+          if (enumerated.has(name)) continue;
+          if (!privateNames.has(jwkMemberName(name))) continue;
+          try {
+            if (Object.getOwnPropertyDescriptor(value, name)) return true;
+            const val = record[name];
+            if (
+              val !== null &&
+              val !== undefined &&
+              typeof val !== 'function' &&
+              !opts.isAltNullish?.(val)
+            ) {
+              return true;
+            }
+          } catch {
+            return true;
+          }
+        }
+      } else if (
+        visible.some(
+          ([key, val]) =>
+            JWK_PRIVATE_MEMBERS.has(jwkMemberName(key)) &&
+            val !== null &&
+            val !== undefined &&
+            !opts.isAltNullish?.(val),
+        )
+      ) {
+        const probed: Array<[string, unknown]> = [...visible];
+        for (const name of [
+          'kty', 'Kty', 'crv', 'n', 'e', 'x', 'y', 'pub', 'kid', 'alg',
+        ]) {
+          if (enumerated.has(name)) continue;
+          try {
+            const desc = Object.getOwnPropertyDescriptor(value, name);
+            const val = record[name];
+            if (desc || (val !== null && val !== undefined)) {
+              probed.push([name, val]);
+            }
+          } catch {
+            return true;
+          }
+        }
+        if (jwkPrivateSecret(probed, opts.isAltNullish)) return true;
+      }
+    }
+  }
   const known = new Set<string | symbol>(enumerated);
   // mrqc r17/r20 s4: probe ba lượt (trap đếm lần đọc chỉ lộ bí
   // mật từ lượt get thứ hai/thứ ba) cho cả tên credential lẫn
@@ -4908,7 +5450,9 @@ export function hasNonNullSecretField(
       indirectPairSecret(
         pairs.map((pair) => [pair.key, pair.value] as [string, unknown]),
         isAltNullish,
-      );
+      ) ||
+      // mrqc r28 s4: JWK trong cặp lỏng/trùng khóa theo từng object.
+      jwkGroupedSecret(jwkPairGroups(pairs), isAltNullish);
     if (typeof v === 'string') {
       // mrqc r13 s4: chuỗi đã là tổ tiên thì khung ngoài đang xét
       // chính nó — không đệ quy lại (tránh tăng lớp giả).
@@ -5113,6 +5657,8 @@ export function hasNonNullSecretField(
         );
         if (scanned.secret) return true;
         if (indirectPairSecret(fnEntries, isAltNullish)) return true;
+        // mrqc r28 s4: JWK gắn trên function (fn.kty/fn.k).
+        if (jwkPrivateSecret(fnEntries, isAltNullish)) return true;
         return enumerationHidesSecret(v, scanned.enumerated, { isAltNullish });
       } catch {
         return true;
@@ -5184,6 +5730,8 @@ export function hasNonNullSecretField(
     if (scanned.secret) return true;
     // mrqc r26 s4: cặp gián tiếp object và tuple [tên, bí mật].
     if (indirectPairSecret(ownEntries, isAltNullish)) return true;
+    // mrqc r28 s4: JWK/JWKS/COSE thành viên riêng trong object.
+    if (jwkPrivateSecret(ownEntries, isAltNullish)) return true;
     if (
       Array.isArray(v) &&
       ownEntries.some(
@@ -5255,6 +5803,12 @@ export function hasNonNullSecretField(
     ) {
       return true;
     }
+    // mrqc r28 s4: ngữ cảnh/thành viên JWK kế thừa qua prototype.
+    if (
+      jwkPrivateSecret([...ownEntries, ...protoEntries], isAltNullish)
+    ) {
+      return true;
+    }
     // mrqc r13 s4: subclass built-in override hook liệt kê/serialize
     // (EvilMap.entries/EvilSet.values/EvilDate.toJSON/EvilString.
     // valueOf) che dữ liệu thật khỏi lần quét thường — fail-closed;
@@ -5322,6 +5876,19 @@ export function hasNonNullSecretField(
           mapEntries
             .filter(([key]) => typeof key === 'string')
             .map(([key, val]) => [key as string, val] as [string, unknown]),
+          isAltNullish,
+        )
+      ) {
+        return true;
+      }
+      // mrqc r28 s4: Map JWK/COSE (khóa chuỗi hoặc nhãn số).
+      if (
+        jwkPrivateSecret(
+          mapEntries
+            .filter(
+              ([key]) => typeof key === 'string' || typeof key === 'number',
+            )
+            .map(([key, val]) => [String(key), val] as [string, unknown]),
           isAltNullish,
         )
       ) {
@@ -5430,6 +5997,7 @@ export function snapshotPayloadValue(value: unknown): unknown {
     // dùng chung bị sửa sau parse), prop object/function lồng hoặc
     // chuỗi chứa bí mật đều ném lỗi fail-closed cho schema.
     if (typeof v === 'function') {
+      const fnEntries: Array<[string, unknown]> = [];
       for (const key of Reflect.ownKeys(v)) {
         if (key === 'length' || key === 'name') continue;
         const desc = Object.getOwnPropertyDescriptor(v, key);
@@ -5442,6 +6010,7 @@ export function snapshotPayloadValue(value: unknown): unknown {
           continue;
         }
         const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
+        fnEntries.push([keyName, raw]);
         if (
           isCredentialKey(keyName) ||
           (raw !== null && (typeof raw === 'object' || typeof raw === 'function')) ||
@@ -5449,6 +6018,11 @@ export function snapshotPayloadValue(value: unknown): unknown {
         ) {
           throw new Error('dữ liệu không snapshot được');
         }
+      }
+      // mrqc r28 s4: JWK gắn trên function (fn.kty/fn.k) — tham
+      // chiếu dùng chung bị sửa sau parse như khóa bí mật.
+      if (jwkPrivateSecret(fnEntries)) {
+        throw new Error('dữ liệu không snapshot được');
       }
       // mrqc r16 s4: ownKeys giấu credential trên function —
       // snapshot giữ nguyên tham chiếu nên phải ném lỗi như guard.
@@ -5842,9 +6416,13 @@ function createStripper(preserve: readonly string[]) {
         if (jsonTextHasSecretKey(value.trimStart())) {
           const loosePairs = parseLooseJsonWhole(value.trimStart())?.pairs ?? [];
           return JSON.stringify(
-            applyIndirectStrip(
-              stripped,
-              loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
+            // mrqc r28 s4: JWK trùng khóa che ngữ cảnh gỡ sâu.
+            applyJwkStripDeep(
+              applyIndirectStrip(
+                stripped,
+                loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
+              ),
+              loosePairs,
             ),
           );
         }
@@ -5872,9 +6450,12 @@ function createStripper(preserve: readonly string[]) {
           JSON.stringify(stripped) !== JSON.stringify(loose.value)
         ) {
           return JSON.stringify(
-            applyIndirectStrip(
-              stripped,
-              loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            applyJwkStripDeep(
+              applyIndirectStrip(
+                stripped,
+                loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+              ),
+              loose.pairs,
             ),
           );
         }
@@ -5974,9 +6555,12 @@ function createStripper(preserve: readonly string[]) {
           }
         } else {
           out += JSON.stringify(
-            applyIndirectStrip(
-              stripped,
-              segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            applyJwkStripDeep(
+              applyIndirectStrip(
+                stripped,
+                segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+              ),
+              segment.pairs,
             ),
           );
           changed = true;
@@ -6072,10 +6656,14 @@ function createStripper(preserve: readonly string[]) {
         // mrqc r26 s4: cặp gián tiếp xét trên mọi entry đã thấy
         // (kể cả đợt khóa thêm muộn) — phía giá trị null hóa.
         const indirect = indirectPairSecret([...allEntries, ...entries]);
+        // mrqc r28 s4: thành viên riêng JWK gỡ tuyệt đối như
+        // credential (preserve không giữ được), phần công khai giữ.
+        const jwkKeys = jwkPrivateKeys([...allEntries, ...entries]);
         for (const [key, val] of entries) {
           processed.add(key);
           allEntries.push([key, val]);
           const norm = normalizeKey(key);
+          if (jwkKeys.has(key)) continue;
           if (key.trim().normalize('NFKD') === '__proto__' || isCredentialKey(key)) continue;
           if (TECHNICAL_FIELDS.has(norm) && !keep.has(norm)) continue;
           // mrqc r12 s4: toJSON hàm tự khai sẽ được JSON.stringify
@@ -6101,6 +6689,9 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r26 s4: phía tên credential xuất hiện ở đợt thêm
       // muộn sau khi phía giá trị đã strip — null hồi tố.
       applyIndirectStrip(out, allEntries);
+      // mrqc r28 s4: ngữ cảnh kty xuất hiện ở đợt thêm muộn sau
+      // khi thành viên riêng đã strip — gỡ hồi tố.
+      applyJwkStrip(out, allEntries);
       return out;
     }
     // mrqc r10 s4: container không plain (Map/Set/Date/String
