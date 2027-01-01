@@ -32,7 +32,10 @@ describe('dot-1599 MRQC residual chắc chắn', () => {
     expect(tree).toContain('visibleNodes.reduce((s, n) => s + n.templates.length, 0) + visibleUnmatched.length');
     expect(tree).toContain('mẫu khớp tìm kiếm');
     expect(tree).toContain('totalTemplates: n.templates.length');
-    expect(tree).toContain("disabled={q !== ''}");
+    // MRQC r44 S2: ghim cũ "disabled={q !== ''}" đỏ sẵn tại nền
+    // 3d9733f3e — từ vòng 13 nút mở/thu dùng aria-disabled giữ
+    // focus thay disabled thật; cập nhật ghim theo hành vi thật.
+    expect(tree).toContain("aria-disabled={q !== '' || undefined}");
     expect(tree).toContain('Đang tìm kiếm nên các loại khớp luôn mở');
     expect(tree).toContain('kể cả mẫu chưa ghép được vào loại');
     expect(tree).toContain('Hệ thống gốc không trả loại bệnh án hay mẫu bệnh án nào trong lần tải này.');
@@ -54,7 +57,9 @@ describe('dot-1599 MRQC residual chắc chắn', () => {
     expect(drg).toContain('Bộ máy phân nhóm không trả thông điệp nào cho hồ sơ này.');
     expect(drg).toContain('Bộ xử lý không trả dòng kết quả nào cho lần chạy hàng loạt này');
     expect(drg).toContain('— (bộ xử lý không trả mã)');
-    expect(drg).toContain('`Hồ sơ thật ${r.Index}`');
+    // MRQC r44 S2: Index rỗng/trắng fallback "(không rõ số hồ sơ)"
+    // thay chuỗi thô cụt đuôi (residual vòng 38).
+    expect(drg).toContain("`Hồ sơ thật ${r.Index.trim() ? r.Index.trim() : '(không rõ số hồ sơ)'}`");
     expect(drg).not.toContain("'Hồ sơ mẫu thật'");
     // Endpoint/payload giữ nguyên.
     expect(drg).toContain('fetch(`/api/qc/nhom-drg?zyh=${encodeURIComponent(target)}`)');
