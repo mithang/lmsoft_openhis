@@ -33,9 +33,10 @@ import { rejectSecretFields } from './secret-guard';
  * - Vendor KHÔNG kiểm tra role ở endpoint này — chỉ token user thật mới
  *   được gọi; xem `isAdminOperator` + ghi chú ở route về giới hạn admin.
  *
- * CÂY USER ĐÃ DỪNG: `GetOrgUserTreeWithDept` probe FAIL (busCode 10000
- * nhưng `data=null` mọi biến thể) → KHÔNG có route cây/picker, không bịa
- * node cây. Xem `/tmp/dot56-probe-summary.md` §2.
+ * CÂY USER: `GetOrgUserTreeWithDept` probe FAIL (busCode 10000 nhưng
+ * `data=null` mọi biến thể, dot-56) nên vòng 18 dựng cây chọn người
+ * dùng qua endpoint sẵn có ssoadmin/GetSysUserSelectorTree — xem
+ * lib/user-selector.ts và trang /nguoi-dung/chon.
  */
 
 // dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu

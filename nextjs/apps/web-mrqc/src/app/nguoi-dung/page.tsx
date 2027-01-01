@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 import { UsersClient } from './UsersClient';
@@ -15,8 +16,10 @@ export const dynamic = 'force-dynamic';
  * Selector đều trả SysManageNotice) — trang này gộp cả 4: danh sách + thông tin
  * cá nhân + vai trò. KHÔNG có form đổi mật khẩu (RevisePassword không có trong MRQC).
  * KHÔNG có nút tạo/sửa/xóa/reset mật khẩu/mở khóa — đó là thao tác ghi, chờ quyết #1.
- * Phần cây chọn user theo org/khoa CHƯA build: GetOrgUserTreeWithDept trả data=null
- * trên mọi biến thể (probe dot-56) — chờ xác minh Sys_Organize/config rồi probe lại.
+ * Cây chọn người dùng theo tổ chức/khoa (mục 32+34) ở /nguoi-dung/chon
+ * từ vòng 18: GetOrgUserTreeWithDept trả data=null (probe dot-56) nên
+ * dùng endpoint sẵn có ssoadmin/GetSysUserSelectorTree (logic Selector
+ * gốc), xem lib/user-selector.ts.
  */
 export const metadata: Metadata = {
   title: 'Người dùng hệ thống — MRQC | Viet HIS',
@@ -40,8 +43,14 @@ export default async function UsersPage() {
       >
         Chỉ đọc — tạo/sửa người dùng, gán/đổi vai trò, đặt lại mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi.
       </p>
-      <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-        Cây chọn người dùng theo tổ chức/khoa chưa có dữ liệu — chờ xác minh.
+      <p className="mt-2 text-sm">
+        <Link
+          prefetch={false}
+          href="/nguoi-dung/chon"
+          className="font-medium text-[#003087] hover:underline"
+        >
+          Mở cây chọn người dùng theo tổ chức/khoa
+        </Link>
       </p>
       <div className="mt-4">
         <UsersClient />

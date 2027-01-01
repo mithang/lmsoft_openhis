@@ -6,6 +6,7 @@ import {
   callSsoAdmin, isSsoAdminReadAction, normalizeGrid, normalizeRole, normalizeSysLog,
 } from '@/lib/sso-admin';
 import { parseHeldRoles } from '@/lib/user-roles';
+import { normalizeSelectorTree } from '@/lib/user-selector';
 import { stripPayload } from '@/lib/strip-payload';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasJsonContentType } from '@/lib/content-type';
@@ -13,8 +14,9 @@ import { parseJsonBody } from '@/lib/json-body';
 
 /**
  * POST /api/sso-admin {action, keyword?, page?, rows?} — BFF dot-162 chỉ
- * 2 action ĐỌC của BaseAPI api/ssoadmin (GetSysLogGridJson nhật ký +
- * GetRoleGridJson vai trò chỉ-đọc). Danh tính/topOrganizeId từ session
+ * action ĐỌC của BaseAPI api/ssoadmin (GetSysLogGridJson nhật ký +
+ * GetRoleGridJson vai trò chỉ-đọc + GetRoleList vai trò đang giữ +
+ * GetSysUserSelectorTree cây chọn người dùng vòng 18). Danh tính/topOrganizeId từ session
  * server-side (lib/sso-admin), browser không khai được. 401 chưa login,
  * 400 tham số sai, 403 action ngoài allowlist, 502 upstream lỗi.
  */
@@ -25,6 +27,12 @@ const BodySchema = z.object({
   rows: z.number().int().min(1).max(100).optional().default(20),
   // dot-2026: chỉ GetRoleList — mã người dùng đích.
   targetUserId: z.string().trim().min(1).max(100).optional(),
+  // Vòng 18 S1: chỉ GetSysUserSelectorTree — mã vai trò đánh dấu
+  // checkstate + cờ hiển thị cây gốc; tổ chức lấy từ phiên.
+  keyValue: z.string().trim().min(1).max(100).optional(),
+  isShowEmpty: z.boolean().optional(),
+  isExpand: z.boolean().optional(),
+  isContansChildOrg: z.boolean().optional(),
 // dot-1695: .strict() — khóa lạ (vd organizeId) bị strip im lặng,
 // đọc dữ liệu tổ chức phiên như đã lọc; client gửi đúng 4 khóa.
 }).strict();
@@ -55,12 +63,24 @@ export async function POST(req: NextRequest) {
   if (!isSsoAdminReadAction(parsed.data.action)) {
     return withRefresh(NextResponse.json({ ok: false, error: 'Thao tác không nằm trong danh sách cho phép' }, { status: 403 }));
   }
-  const { action, keyword, page, rows, targetUserId } = parsed.data;
+  const {
+    action, keyword, page, rows, targetUserId,
+    keyValue, isShowEmpty, isExpand, isContansChildOrg,
+  } = parsed.data;
   if (action === 'GetRoleList' && !targetUserId) {
     return withRefresh(NextResponse.json({ ok: false, error: 'Thiếu mã người dùng đích' }, { status: 400 }));
   }
   try {
-    const raw = await callSsoAdmin(operator, action, { keyword, page, rows, targetUserId });
+    const raw = await callSsoAdmin(operator, action, {
+      keyword, page, rows, targetUserId,
+      keyValue, isShowEmpty, isExpand, isContansChildOrg,
+    });
+    if (action === 'GetSysUserSelectorTree') {
+      // Lệch shape TreeViewModel -> ném lỗi, route trả 502 tường
+      // minh thay vì cây rỗng giả (normalizeSelectorTree fail-closed).
+      const nodes = normalizeSelectorTree(raw);
+      return withRefresh(NextResponse.json({ ok: true, data: nodes, count: nodes.length }));
+    }
     if (action === 'GetRoleList') {
       const roles = parseHeldRoles(raw);
       // dot-2160: upstream lệch shape List<RoleTreeNode> → 502 tường
