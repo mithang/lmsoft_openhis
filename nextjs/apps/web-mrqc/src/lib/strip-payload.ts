@@ -531,6 +531,12 @@ function isExactCredentialName(key: string): boolean {
   // segment key trần lành tính (publicKey); presharedKeyLength
   // đã trả false ở hậu tố metadata trên.
   if (joined.includes('presharedkey')) return true;
+  // mrqc r51 s4: storedKey/serverKey là thành phần verifier
+  // SCRAM (MongoDB system.users) dù segment key trần lành tính;
+  // storedKeyLength/serverKeyLength đã trả false ở trên.
+  if (joined.includes('storedkey') || joined.includes('serverkey')) {
+    return true;
+  }
   if (segments.length > 1 && segments.includes('auth')) {
     const others = segments.filter((segment) => segment !== 'auth');
     if (
@@ -5246,6 +5252,125 @@ function passwordHashSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r51 s4: verifier mật khẩu còn sót sau vòng 40 — SCRAM
+ * PostgreSQL/MongoDB (SCRAM-SHA-256$<iter>:<salt>$<StoredKey>:
+ * <ServerKey>, cả SHA-1/384/512 và -PLUS), hash SQL Server
+ * sys.sql_logins (header 0x0100 + salt 4 + SHA-1 20 byte,
+ * 0x0200 + salt 4 + SHA-512 64 byte; dạng hex có/không 0x và
+ * base64 varbinary) và ASP.NET Identity (v2 0x00 + salt 16 +
+ * subkey 32, v3 0x01 + prf/iter/saltlen BE + salt + subkey,
+ * base64/base64url) nằm dưới khóa lành tính/giữa văn xuôi
+ * từng lọt nguyên vẹn vì không kèm tên credential và vòng 40
+ * ghi ASP.NET Identity base64 là residual. Đây là vật liệu
+ * offline cracking nên chặn theo cấu trúc chặt từng họ: đúng
+ * độ dài StoredKey/ServerKey theo thuật toán, đúng tổng độ
+ * dài/header phiên bản, header v3 parse được (prf 0–2, iter
+ * 1–10^7, salt 8–64, subkey 16–64) và byte đủ phân biệt.
+ * Nhắc tên thuật toán, bản cắt cụt/sai độ dài khóa, phiên bản
+ * lạ, placeholder EXAMPLE/x lặp/toàn 0/một byte lặp và
+ * metadata thuật toán giữ nguyên. Residual: hash hex trần
+ * không tiền tố (NTLM/SHA-256) mơ hồ với checksum, thành phần
+ * SCRAM dưới tên generic, verifier dạng mảng byte.
+ */
+function passwordVerifierSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/scram|0[xX]|[A-Za-z0-9+/_-]{34}/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const placeholder = (value: string) =>
+    /example|placeholder|redacted/i.test(value) ||
+    /x{8,}/i.test(value) ||
+    /^(.)\1+$/.test(value);
+  // Vật liệu thật phân biệt nhiều byte; toàn 0/một byte lặp là
+  // placeholder tài liệu.
+  const material = (bytes: Uint8Array) => new Set(bytes).size >= 8;
+  const push = (start: number, length: number) =>
+    spans.push({ start, end: start + length, replacement: 'null' });
+
+  // SCRAM: StoredKey/ServerKey đúng độ dài đầu ra thuật toán.
+  const scramKeyLengths: Record<string, number> = {
+    '1': 20, '256': 32, '384': 48, '512': 64,
+  };
+  // ServerKey có thể bị cắt cụt khi dump/log: salt + StoredKey
+  // đúng độ dài đã là vật liệu verifier, vẫn fail-closed.
+  const scramPattern =
+    /(?<![A-Za-z0-9_-])SCRAM-SHA-(1|256|384|512)(?:-PLUS)?\$(\d{1,7}):([A-Za-z0-9+/_-]{11,}={0,2})\$([A-Za-z0-9+/_-]{20,}={0,2})(?::([A-Za-z0-9+/_-]{20,}={0,2}))?(?![A-Za-z0-9+/=_-])/gi;
+  let match: RegExpExecArray | null;
+  while ((match = scramPattern.exec(text)) !== null) {
+    const [, algo, iterations, salt, stored, server] = match;
+    if (placeholder(match[0])) continue;
+    const iter = Number(iterations);
+    if (iter < 1 || iter > 10_000_000) continue;
+    const saltBytes = decodeBase64Token(salt);
+    const storedBytes = decodeBase64Token(stored);
+    const serverBytes =
+      server === undefined ? new Uint8Array() : decodeBase64Token(server);
+    const keyLength = scramKeyLengths[algo];
+    if (
+      saltBytes === null || storedBytes === null || serverBytes === null ||
+      saltBytes.length < 8 || saltBytes.length > 64 ||
+      storedBytes.length !== keyLength ||
+      (server !== undefined && serverBytes.length !== keyLength) ||
+      !material(Uint8Array.from([...saltBytes, ...storedBytes, ...serverBytes]))
+    ) {
+      continue;
+    }
+    push(match.index, match[0].length);
+  }
+
+  // SQL Server dạng hex: 0100 + 48 hex / 0200 + 136 hex, có
+  // hoặc không tiền tố 0x/0X; token hex dài hơn không cắt cửa sổ.
+  for (const pattern of [
+    /(?<![A-Za-z0-9_-])(?:0[xX])?0100[0-9A-Fa-f]{48}(?![0-9A-Fa-f])/g,
+    /(?<![A-Za-z0-9_-])(?:0[xX])?0200[0-9A-Fa-f]{136}(?![0-9A-Fa-f])/g,
+  ]) {
+    while ((match = pattern.exec(text)) !== null) {
+      const hex = match[0].replace(/^0[xX]/, '');
+      const bytes = decodeHexToken(hex);
+      if (bytes !== null && material(bytes.slice(2))) {
+        push(match.index, match[0].length);
+      }
+    }
+  }
+
+  // Dạng base64/base64url của SQL Server varbinary và ASP.NET
+  // Identity: token đứng độc lập, giải mã rồi parse header.
+  const tokenPattern =
+    /(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/_-]{34,512}={0,2}(?![A-Za-z0-9+/=_-])/g;
+  while ((match = tokenPattern.exec(text)) !== null) {
+    const token = match[0];
+    if (placeholder(token)) continue;
+    const bytes = decodeBase64Token(token);
+    if (bytes === null) continue;
+    const u32be = (offset: number) =>
+      bytes[offset] * 2 ** 24 + bytes[offset + 1] * 2 ** 16 +
+      bytes[offset + 2] * 256 + bytes[offset + 3];
+    const isMssql =
+      ((bytes.length === 26 && bytes[0] === 1) ||
+        (bytes.length === 70 && bytes[0] === 2)) &&
+      bytes[1] === 0 &&
+      material(bytes.slice(2));
+    const isAspNetV2 =
+      bytes.length === 49 && bytes[0] === 0 && material(bytes.slice(1));
+    let isAspNetV3 = false;
+    if (bytes[0] === 1 && bytes.length >= 13 + 8 + 16) {
+      const prf = u32be(1);
+      const iterations = u32be(5);
+      const saltLength = u32be(9);
+      const subkeyLength = bytes.length - 13 - saltLength;
+      isAspNetV3 =
+        prf <= 2 &&
+        iterations >= 1 && iterations <= 10_000_000 &&
+        saltLength >= 8 && saltLength <= 64 &&
+        subkeyLength >= 16 && subkeyLength <= 64 &&
+        material(bytes.slice(13));
+    }
+    if (isMssql || isAspNetV2 || isAspNetV3) {
+      push(match.index, token.length);
+    }
+  }
+  return spans;
+}
+
+/**
  * mrqc r41 s4: dump credential Windows/AD định dạng cố định
  * trần — residual trực tiếp vòng 40 (NTLM hex trần mơ hồ với
  * checksum nên không chặn, nhưng bố cục dump thì không mơ hồ):
@@ -8403,6 +8528,8 @@ function structuredSecretSpansUncached(
     ...webhookUrlSecretSpans(text),
     // mrqc r40 s4: hash mật khẩu định dạng cố định trần.
     ...passwordHashSecretSpans(text),
+    // mrqc r51 s4: verifier SCRAM/SQL Server/ASP.NET trần.
+    ...passwordVerifierSecretSpans(text),
     // mrqc r41 s4: dump credential Windows/AD định dạng cố định trần.
     ...windowsDumpSecretSpans(text),
     // mrqc r42 s4: khóa riêng ví crypto định dạng cố định trần.
@@ -11190,6 +11317,8 @@ export function hasNonNullSecretField(
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
             passwordHashSecretSpans(text).length > 0 ||
+            // mrqc r51 s4: verifier mật khẩu bị khóa trùng che.
+            passwordVerifierSecretSpans(text).length > 0 ||
             // mrqc r41 s4: dump Windows/AD bị khóa trùng che.
             windowsDumpSecretSpans(text).length > 0 ||
             // mrqc r42 s4: khóa riêng ví crypto bị khóa trùng che.
@@ -11243,6 +11372,8 @@ export function hasNonNullSecretField(
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
               passwordHashSecretSpans(text).length > 0 ||
+              // mrqc r51 s4: verifier mật khẩu bị khóa trùng che.
+              passwordVerifierSecretSpans(text).length > 0 ||
               // mrqc r41 s4: dump Windows/AD bị khóa trùng che.
               windowsDumpSecretSpans(text).length > 0 ||
               // mrqc r42 s4: khóa riêng ví crypto bị khóa trùng che.
