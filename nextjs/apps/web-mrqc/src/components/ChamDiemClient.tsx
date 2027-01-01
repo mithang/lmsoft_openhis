@@ -323,20 +323,26 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         </div>
       </form>
 
-      {typesError ? (
-        <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert">{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
+      {/* MRQC r46 S3: khối lỗi tải luôn mounted (sr-only khi
+          trống) như DonXinClient vòng 42 — vùng role="alert"
+          chèn kèm nội dung không thông báo tin cậy; nút Thử lại
+          ngoài vùng alert, chỉ hiện khi có lỗi nên không focus
+          được lúc khối đang ẩn, và còn mounted suốt lúc thử lại
+          vì lỗi không bị xóa lúc bắt đầu tải. */}
+      <div className={typesError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span role="alert">{typesError ? `${typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.` : ''}</span>
+        {typesError ? (
           <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!typesLoading) void loadTypes(true); }}>Thử lại</button>
-        </div>
-      ) : null}
-      {loadError ? (
-        <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert"><span id="mrqc-cham-diem-load-error">{loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.</span></span>
+        ) : null}
+      </div>
+      <div className={loadError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span role="alert"><span id="mrqc-cham-diem-load-error">{loadError ? `${loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.` : ''}</span></span>
+        {loadError ? (
           <button type="button" ref={loadRetryRef} aria-label="Thử lại tải bảng chấm điểm" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? undefined); }}>Thử lại</button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {/* MRQC r35 S3: vùng sống luôn mounted, trống sr-only. */}
       <p id="mrqc-cham-diem-error" className={error ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'} role="alert">
         {error ?? ''}

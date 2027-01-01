@@ -342,24 +342,30 @@ export function HangMucClient() {
         </div>
       </form>
 
-      {typesError ? (
-        <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert">{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
+      {/* MRQC r46 S3: khối lỗi tải luôn mounted (sr-only khi
+          trống) như DonXinClient vòng 42 — vùng role="alert"
+          chèn kèm nội dung không thông báo tin cậy; nút Thử lại
+          ngoài vùng alert, chỉ hiện khi có lỗi nên không focus
+          được lúc khối đang ẩn, và còn mounted suốt lúc thử lại
+          vì lỗi không bị xóa lúc bắt đầu tải. */}
+      <div className={typesError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span role="alert">{typesError ? `${typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.` : ''}</span>
+        {typesError ? (
           <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!typesLoading) void loadTypes(true); }}>Thử lại</button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {/* MRQC r35 S3: vùng sống luôn mounted, trống sr-only. */}
       <p className={loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800' : 'sr-only'} role="status">
         {loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? `Ô loại mẫu đã thay đổi nhưng chưa tải lại; danh sách bên dưới và thao tác lưu/xóa vẫn thuộc loại mẫu ${trimmedCode(loadedFor)} đã tải.` : ''}
       </p>
-      {loadError ? (
-        <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
+      <div className={loadError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span role="alert">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.` : ''}</span>
+        {loadError ? (
           <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách hạng mục" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? blmbId); }}>Thử lại</button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <p id="mrqc-hang-muc-error" className={error ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'} role="alert">
         {error ?? ''}
       </p>
