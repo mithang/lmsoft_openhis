@@ -4,6 +4,7 @@ import { ApiClient } from '@his-next/api-client';
 import { mrqcApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { stripPayload } from './strip-payload';
 import { typedRows } from './manage-api';
+import { normalizedIdentityText } from './user-token';
 import { rejectSecretFields } from './secret-guard';
 
 /**
@@ -220,9 +221,22 @@ export function formatMrqcTimestamp(d = new Date()): string {
 
 const TOKEN_TTL_MS = 20 * 60 * 1000;
 const TOKEN_REFRESH_BEFORE_MS = 60_000;
-let cachedToken: { token: string; expiresAtMs: number } | null = null;
+/**
+ * Vòng 37 S1: ô cache/inflight khóa theo đúng đầu vào cấp
+ * token (mẫu getServiceToken vòng 10) — trước đây một ô dùng
+ * chung mọi credential nên đổi SVC_NEXTJS_ACCOUNT/mật khẩu
+ * trong env vẫn trả GUID token mint cho credential cũ tới khi
+ * cache hết hạn (~19 phút), đường cache-hit còn không đọc env
+ * nên tài khoản đã gỡ/bẩn vẫn dùng token cũ. Khóa gồm tài
+ * khoản đã chuẩn hóa hai đầu (cùng luật normalizedIdentityText
+ * vòng 13–14 như getServiceToken cùng env đó) và dấu vân tay
+ * SHA-256 của mật khẩu — chỉ để nhận biết xoay credential,
+ * không lưu mật khẩu/MD5 mật khẩu (MD5 mới là credential gửi
+ * Auth/GetToken) vào trạng thái cache.
+ */
+let cachedToken: { key: string; token: string; expiresAtMs: number } | null = null;
 /** Vòng 30 S1: gộp các lần xin token song song thành 1 request (mẫu dot-185). */
-let inflightToken: Promise<string> | null = null;
+let inflightToken: { key: string; promise: Promise<string> } | null = null;
 
 /**
  * GUID token MRQC.API qua tài khoản dịch vụ; tự xin lại khi sắp hết hạn.
@@ -232,32 +246,48 @@ let inflightToken: Promise<string> | null = null;
  * dịch vụ đã khóa/đổi mật khẩu vẫn bị dùng mãi và mọi gọi QC
  * hỏng vĩnh viễn tới khi cổng rảnh gần 19 phút. Xin lại mỗi
  * ~19 phút là một request rẻ, đổi lấy chốt thu hồi có hiệu lực.
+ * Vòng 37 S1: credential env được đọc + chuẩn hóa TRƯỚC khi xét
+ * cache — tài khoản trắng/bẩn ký tự vô hình giữa chuỗi
+ * fail-closed như thiếu cấu hình (không trả token cache cũ,
+ * không gửi tài khoản lookalike cho Auth/GetToken), đổi tài
+ * khoản/mật khẩu là xin token mới ngay dù cache chưa hết hạn.
  */
 export async function getMrqcToken(): Promise<string> {
-  if (cachedToken && cachedToken.expiresAtMs - Date.now() > TOKEN_REFRESH_BEFORE_MS) {
+  const account = normalizedIdentityText(svcNextjsAccount());
+  if (!account) {
+    throw new Error('Thiếu cấu hình SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
+  }
+  const key = JSON.stringify([
+    account,
+    createHash('sha256').update(svcNextjsPassword(), 'utf-8').digest('hex'),
+  ]);
+  if (
+    cachedToken?.key === key &&
+    cachedToken.expiresAtMs - Date.now() > TOKEN_REFRESH_BEFORE_MS
+  ) {
     return cachedToken.token;
   }
-  if (inflightToken) return inflightToken;
+  if (inflightToken?.key === key) return inflightToken.promise;
   const promise = (async (): Promise<string> => {
   const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
   const res = await client().post(
     '/api/Auth/GetToken',
     {
-      Account: svcNextjsAccount(),
+      Account: account,
       Password: passwordMd5,
       TokenType: MRQC_TOKEN_TYPE,
       Timestamp: formatMrqcTimestamp(),
     },
     GetTokenDataSchema,
   );
-  cachedToken = { token: res.token, expiresAtMs: Date.now() + TOKEN_TTL_MS };
+  cachedToken = { key, token: res.token, expiresAtMs: Date.now() + TOKEN_TTL_MS };
   return res.token;
   })();
-  inflightToken = promise;
+  inflightToken = { key, promise };
   try {
     return await promise;
   } finally {
-    if (inflightToken === promise) inflightToken = null;
+    if (inflightToken?.promise === promise) inflightToken = null;
   }
 }
 
