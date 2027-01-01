@@ -276,11 +276,13 @@ export function PatientSearch() {
           <h2 className="break-words [overflow-wrap:anywhere] text-base font-semibold text-slate-900">
             Hồ sơ {fmt(selected.Xm)} — số nhập viện {zyh}
           </h2>
-          {filtersChanged ? (
-            <p className="mt-1 text-sm text-amber-800" role="status">
-              Hồ sơ đang chọn thuộc lần tìm trước; bộ lọc đã thay đổi nhưng chưa được tìm lại.
-            </p>
-          ) : null}
+          {/* MRQC r47 S3: vùng status luôn mounted trong khối hồ
+              sơ đang chọn, trống sr-only — trước đây chỉ mount
+              kèm chữ khi bộ lọc vừa đổi nên không thông báo tin
+              cậy (mẫu vòng 42/43/46). */}
+          <p className={filtersChanged ? 'mt-1 text-sm text-amber-800' : 'sr-only'} role="status">
+            {filtersChanged ? 'Hồ sơ đang chọn thuộc lần tìm trước; bộ lọc đã thay đổi nhưng chưa được tìm lại.' : ''}
+          </p>
           <p className="mt-1 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
             Khoa {fmt(firstNonBlank(selected.DeptName, selected.DeptCode))} · Giường {fmt(firstNonBlank(selected.BedName, selected.BedCode))} · Bác sĩ{' '}
             {/* dot-1969: ZYYS toàn khoảng trắng chặn RyysGh qua ?? (sót dot-1960). */}
