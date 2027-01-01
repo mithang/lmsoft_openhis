@@ -427,9 +427,10 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
  *   token mới hỏng và ném lỗi tường minh. Lỗi khác (kể cả
  *   40001 FAILOfAuth — có thể là phân quyền, không phải token
  *   chết) giữ nguyên: không thử lại, không hủy cache.
- * Caller hiện tại (baseapi/sso-admin/users) nối wrapper thay
- * cho getUserToken/getServiceToken trực tiếp ở vòng sau —
- * phạm vi vòng này chỉ lib token/session/auth.
+ * Vòng 54 S1: caller thật (baseapi/sso-admin/users) đã nối
+ * wrapper thay cho getUserToken/getServiceToken trực tiếp —
+ * mọi gọi BaseAPI bằng JWT cache đều tự hủy/xin lại/thử lại
+ * 1 lần khi token chết phía máy chủ.
  */
 function invalidateCachedToken(
   map: Map<string, CachedToken>,

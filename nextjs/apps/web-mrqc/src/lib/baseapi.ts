@@ -18,8 +18,8 @@ import {
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import {
-  getServiceToken,
-  getUserToken,
+  callWithServiceToken,
+  callWithUserToken,
   normalizedIdentityText,
   normalizedUserOrganizeId,
 } from './user-token';
@@ -588,16 +588,32 @@ function svcEnvelope<T>(data: T, operator?: SvcOperatorContext | null) {
   };
 }
 
-async function svcAuth(operator?: SvcOperatorContext | null) {
-  const token = await getServiceToken(svcOrganizeId(operator));
-  return { headers: { Authorization: `Bearer ${token}` } };
+/**
+ * Vòng 54 S1 (nối wrapper vòng 53 vào caller thật): mọi gọi
+ * BaseAPI bằng JWT dịch vụ cache đi qua callWithServiceToken —
+ * token chết phía máy chủ (401/INVALIDTOKEN/TOKEN_IS_EXPIRED,
+ * action chưa được xử lý) thì hủy đúng token hỏng, xin lại và
+ * thử lại đúng 1 lần, kể cả đường ghi SwithOrg; lỗi khác giữ
+ * nguyên không thử lại. OrganizeId khóa token tính một lần từ
+ * cùng svcOrganizeId với envelope nên token/envelope không lệch
+ * tổ chức ở cả hai lần thử.
+ */
+async function svcPostParsed<S extends z.ZodTypeAny>(
+  operator: SvcOperatorContext | null | undefined,
+  path: string,
+  body: unknown,
+  schema: S,
+): Promise<z.output<S>> {
+  return callWithServiceToken(svcOrganizeId(operator), (token) =>
+    postParsed(path, body, schema, { headers: { Authorization: `Bearer ${token}` } }),
+  );
 }
 
 export async function getOrgList(operator?: SvcOperatorContext | null) {
   // organizeId/topOrganizeId là dữ liệu tường minh (chon-co-so/menu khớp org
   // hiện tại) — giữ; credential/field kỹ thuật khác vẫn strip.
   return stripPayload(
-    await postParsed('/api/organize/OrgList', svcEnvelope('', operator), SysOrgVoRowsSchema, await svcAuth(operator)),
+    await svcPostParsed(operator, '/api/organize/OrgList', svcEnvelope('', operator), SysOrgVoRowsSchema),
     ['organizeId', 'topOrganizeId'],
   );
 }
@@ -618,11 +634,11 @@ export async function getUserOrgList(operator: OperatorModel) {
     throw new Error('Phiên đăng nhập thiếu mã người dùng nên chưa tra được danh sách cơ sở');
   }
   return stripPayload(
-    await postParsed(
+    await svcPostParsed(
+      operator,
       '/api/organize/GetMedicalOrganizeListByUserId',
       svcEnvelope(userId, operator),
       SysOrgVoRowsSchema,
-      await svcAuth(operator),
     ),
     ['organizeId', 'topOrganizeId'],
   );
@@ -667,11 +683,11 @@ export async function switchOrgOperator(
     throw new OrgSwitchRejectedError('Cơ sở y tế đích không hợp lệ');
   }
   const dstnContext: SvcOperatorContext = { organizeId: dstn, topOrganizeId: dstn };
-  const next = await postParsed(
+  const next = await svcPostParsed(
+    dstnContext,
     '/api/login/SwithOrg',
     svcEnvelope({ UserId: userId, DstnOrgId: dstn }, dstnContext),
     OperatorModelSchema,
-    await svcAuth(dstnContext),
   );
   const nextUserId = normalizedIdentityText(next.userId);
   const nextOrgId = normalizedIdentityText(next.organizeId);
@@ -700,7 +716,7 @@ export async function switchOrgOperator(
 
 export async function getDepartList(operator?: SvcOperatorContext | null) {
   return stripPayload(
-    await postParsed('/api/organize/GetsysDepartList', svcEnvelope('', operator), SysDepartmentRowsSchema, await svcAuth(operator)),
+    await svcPostParsed(operator, '/api/organize/GetsysDepartList', svcEnvelope('', operator), SysDepartmentRowsSchema),
   );
 }
 
@@ -726,13 +742,12 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
   // đã parse, đúng cửa sổ thực gửi. stripPayload giữ
   // organizeId/topOrganizeId như cũ.
   return stripPayload(
-    await postParsed('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), SysUserSvcPageSchema(req.offset, req.limit), await svcAuth(operator)),
+    await svcPostParsed(operator, '/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), SysUserSvcPageSchema(req.offset, req.limit)),
     ['organizeId', 'topOrganizeId'],
   );
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
-  const auth = await svcAuth(operator);
   // Session BFF chỉ có danh tính CheckPwd (không roleIdList): enrich vai trò
   // thật của người dùng đã đăng nhập qua BuildLoginStatusOpr bằng JWT dịch vụ
   // (mẫu web-sso dot-63), rồi mới xin menu theo vai trò — không menu giả.
@@ -740,7 +755,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     operator.roleIdList && operator.roleIdList.length > 0
       ? operator
       : operator.userId
-        ? await postParsed('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema, auth)
+        ? await svcPostParsed(operator, '/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema)
         : operator;
   const req = MenuAuthRequestSchema.parse({
     RoleIdList: full.roleIdList ?? [],
@@ -749,7 +764,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     UserId: full.userId ?? operator.userId ?? undefined,
     ValidLimit: true,
   });
-  return stripPayload(await postParsed('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema, auth));
+  return stripPayload(await svcPostParsed(operator, '/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema));
 }
 
 /**
@@ -764,12 +779,11 @@ export async function resolveOperatorDepartmentCode(operator: OperatorModel): Pr
   const existing = operator.departmentCode?.trim();
   if (existing) return existing;
   if (!operator.userId) return null;
-  const auth = await svcAuth(operator);
-  const full = await postParsed(
+  const full = await svcPostParsed(
+    operator,
     '/api/login/BuildLoginStatusOpr',
     svcEnvelope(operator.userId, operator),
     OperatorModelSchema,
-    auth,
   );
   return full.departmentCode?.trim() || null;
 }
@@ -792,7 +806,6 @@ export async function resolveOperatorDepartmentCode(operator: OperatorModel): Pr
 export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuNode[]> {
   const userId = operator.userId ?? undefined;
   if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const token = await getUserToken(operator);
   const req = MenuAuthRequestSchema.parse({
     RoleIdList: [],
     IsRoot: false,
@@ -801,22 +814,26 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
     ValidLimit: true,
     MenuAppId: baseApiAppId(),
   });
-  const raw = await postParsed(
-    '/api/system/GetMenuListbyAppId',
-    // Vòng 12 S1: envelope cùng mã đã chuẩn hóa với JWT user
-    // (normalizedUserOrganizeId) — trắng/vô hình cả hai cấp
-    // thì bỏ field như topOrganizeId null trước đây, không
-    // gửi mã trắng lệch JWT org ''.
-    { ...envelope(req), OrganizeId: normalizedUserOrganizeId(operator) || undefined },
-    BaseApiMenuRowsSchema,
-    { headers: { Authorization: `Bearer ${token}` } },
+  // Vòng 54 S1: JWT user qua callWithUserToken (wrapper vòng 53)
+  // — token chết phía máy chủ thì hủy cache, xin lại, thử lại 1 lần.
+  const raw = await callWithUserToken(operator, (token) =>
+    postParsed(
+      '/api/system/GetMenuListbyAppId',
+      // Vòng 12 S1: envelope cùng mã đã chuẩn hóa với JWT user
+      // (normalizedUserOrganizeId) — trắng/vô hình cả hai cấp
+      // thì bỏ field như topOrganizeId null trước đây, không
+      // gửi mã trắng lệch JWT org ''.
+      { ...envelope(req), OrganizeId: normalizedUserOrganizeId(operator) || undefined },
+      BaseApiMenuRowsSchema,
+      { headers: { Authorization: `Bearer ${token}` } },
+    ),
   );
   return raw.map(normalizeMenuNode);
 }
 
 /** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, schema typed AuthAppVO dot-2356. */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
-  return stripPayload(await postParsed('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRegAppRowsSchema, await svcAuth(operator)));
+  return stripPayload(await svcPostParsed(operator, '/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRegAppRowsSchema));
 }
 
 /**
@@ -847,11 +864,11 @@ export async function getItemDetailsList(
   }
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   return stripPayload(
-    await postParsed(
+    await svcPostParsed(
+      { topOrganizeId: organizeId },
       '/api/system/GetItemDetailsList',
       { AppId: 'His.NextJS', OrganizeId: organizeId, Timestamp: formatDotNetTimestamp() },
       SysItemExtendRowsSchema,
-      await svcAuth({ topOrganizeId: organizeId }),
     ),
   );
 }
