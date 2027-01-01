@@ -337,6 +337,15 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * trúc, placeholder/toàn 0, metadata, GetAppToken Token JWT,
  * lưới người dùng limit=100, nhật ký lành tính và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r52 s4: mã QR Wi-Fi trần (WIFI:T:WPA;S:<ssid>;
+ * P:<mật khẩu>;;, trường mật khẩu tên một ký tự P) nay
+ * fail-closed theo ngữ pháp trường QR trong strip-payload.ts;
+ * mạng mở nopass không P, chỉ SSID, P rỗng/null/placeholder/
+ * che sao, nhắc định dạng, khóa công khai DPP, metadata,
+ * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
