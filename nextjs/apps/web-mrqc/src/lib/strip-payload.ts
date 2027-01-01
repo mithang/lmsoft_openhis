@@ -4493,6 +4493,115 @@ function passwordHashSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r41 s4: dump credential Windows/AD định dạng cố định
+ * trần — residual trực tiếp vòng 40 (NTLM hex trần mơ hồ với
+ * checksum nên không chặn, nhưng bố cục dump thì không mơ hồ):
+ * SAM/pwdump/secretsdump user:RID:LM:NT::: (kể cả DOMAIN\user,
+ * LM trống), NetNTLMv1/v2 dạng Responder/hashcat
+ * user::domain:challenge:proof:blob, Kerberos hashcat
+ * $krb5asrep$/$krb5tgs$/$krb5pa$ và cached domain credential
+ * $DCC2$<iter>#user#hash nằm dưới khóa lành tính/giữa văn xuôi
+ * từng lọt nguyên vẹn vì không kèm tên credential nào. Đây là
+ * vật liệu credential (pass-the-hash/offline cracking) nên chặn
+ * theo bố cục chặt từng họ; nhắc tên giao thức, dòng passwd
+ * uid/gid, SAM rỗng cả LM+NT (hằng số mật khẩu trống),
+ * placeholder thân lặp một ký tự, bản cắt cụt và MAC/IPv6/giờ
+ * giữ nguyên.
+ */
+function windowsDumpSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/::|krb5|DCC2|:\d{3,}:/i.test(text)) return [];
+  const hex = '[0-9a-fA-F]';
+  const user = String.raw`[A-Za-z0-9._$-]+(?:\\[A-Za-z0-9._$-]+)?`;
+  // Hằng số LM/NT của mật khẩu trống — cả hai cùng rỗng mới là
+  // không có vật liệu; một phía thật vẫn là dump credential.
+  const emptyLm = 'aad3b435b51404eeaad3b435b51404ee';
+  const emptyNt = '31d6cfe0d16ae931b73c59d7e0c089c0';
+  const placeholder = (value: string) =>
+    /example|placeholder|redacted/i.test(value) ||
+    /^(.)\1+$/.test(value);
+  const patterns: Array<{
+    pattern: RegExp;
+    material: (match: RegExpExecArray) => boolean;
+  }> = [
+    {
+      // SAM/pwdump: user:RID:LM(32hex|trống):NT(32hex) + ::: tùy chọn.
+      pattern: new RegExp(
+        String.raw`(?<![\w\\.-])${user}:\d{3,10}:(${hex}{32})?:(${hex}{32})(?:::{2,3})?(?![0-9a-fA-F:])`,
+        'g',
+      ),
+      material: (match) => {
+        const lm = (match[1] ?? '').toLowerCase();
+        const nt = match[2].toLowerCase();
+        if (placeholder(match[2])) return false;
+        if (lm && placeholder(match[1])) return false;
+        return !(lm === emptyLm && nt === emptyNt);
+      },
+    },
+    {
+      // NetNTLMv2: user::domain:challenge(16):proof(32):blob(hex dài).
+      pattern: new RegExp(
+        String.raw`(?<![\w\\.-])${user}::[A-Za-z0-9._-]+:${hex}{16}:(${hex}{32}):${hex}{32,}(?![0-9a-fA-F])`,
+        'g',
+      ),
+      material: (match) => !placeholder(match[1]),
+    },
+    {
+      // NetNTLMv1: user::domain:lmResponse(48):ntResponse(48):challenge(16).
+      pattern: new RegExp(
+        String.raw`(?<![\w\\.-])${user}::[A-Za-z0-9._-]+:(${hex}{48}):${hex}{48}:${hex}{16}(?![0-9a-fA-F:])`,
+        'g',
+      ),
+      material: (match) => !placeholder(match[1]),
+    },
+    {
+      // Kerberos AS-REP: $krb5asrep$<etype>$user@REALM:checksum$edata.
+      pattern: new RegExp(
+        String.raw`\$krb5asrep\$\d+\$[^\s:$@]+@[^\s:$]+:${hex}{16,64}\$(${hex}{32,})(?![0-9a-fA-F])`,
+        'g',
+      ),
+      material: (match) => !placeholder(match[1]),
+    },
+    {
+      // Kerberos TGS: $krb5tgs$<etype>$*user$REALM$service*$checksum$edata.
+      pattern: new RegExp(
+        String.raw`\$krb5tgs\$\d+\$\*?[^\s$]+\$[^\s$]+\$[^\s$]+\*?\$${hex}{16,64}\$(${hex}{32,})(?![0-9a-fA-F])`,
+        'g',
+      ),
+      material: (match) => !placeholder(match[1]),
+    },
+    {
+      // Kerberos pre-auth: $krb5pa$<etype>$user$REALM$salt$edata.
+      pattern: new RegExp(
+        String.raw`\$krb5pa\$\d+\$[^\s$]+\$[^\s$]+\$[^\s$]*\$(${hex}{32,})(?![0-9a-fA-F])`,
+        'g',
+      ),
+      material: (match) => !placeholder(match[1]),
+    },
+    {
+      // Cached domain credential: $DCC2$<iter>#user#hash(32hex).
+      pattern: new RegExp(
+        String.raw`\$DCC2\$\d+#[^#\s]+#(${hex}{32})(?![0-9a-fA-F])`,
+        'gi',
+      ),
+      material: (match) => !placeholder(match[1]),
+    },
+  ];
+  const spans: StructuredSecretSpan[] = [];
+  for (const { pattern, material } of patterns) {
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      if (!material(match)) continue;
+      spans.push({
+        start: match.index,
+        end: match.index + match[0].length,
+        replacement: 'null',
+      });
+    }
+  }
+  return spans;
+}
+
+/**
  * mrqc r25 s4: container bảng cột-hàng còn sót — CSV/TSV/PSV
  * (kể cả CSV dấu ; kiểu Excel châu Âu, ô quote chứa dấu phân
  * cách), markdown table, bảng HTML th/td và SQL INSERT danh sách
@@ -6417,6 +6526,8 @@ function structuredSecretSpansUncached(
     ...webhookUrlSecretSpans(text),
     // mrqc r40 s4: hash mật khẩu định dạng cố định trần.
     ...passwordHashSecretSpans(text),
+    // mrqc r41 s4: dump credential Windows/AD định dạng cố định trần.
+    ...windowsDumpSecretSpans(text),
     ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
     ...mappingBlockSpans(text, 0, false, altState),
     ...pairListSpans(text, 0, false, altState),
@@ -9186,6 +9297,8 @@ export function hasNonNullSecretField(
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
             passwordHashSecretSpans(text).length > 0 ||
+            // mrqc r41 s4: dump Windows/AD bị khóa trùng che.
+            windowsDumpSecretSpans(text).length > 0 ||
             (altState === null
               ? jsonTextHasSecretKey(text)
               : looseSecret(parseLooseJsonWhole(text)?.pairs ?? [])) ||
@@ -9223,6 +9336,8 @@ export function hasNonNullSecretField(
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
               passwordHashSecretSpans(text).length > 0 ||
+              // mrqc r41 s4: dump Windows/AD bị khóa trùng che.
+              windowsDumpSecretSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
               walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
               encodedCandidateSecret()

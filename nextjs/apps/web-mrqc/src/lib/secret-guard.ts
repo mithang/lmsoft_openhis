@@ -227,6 +227,17 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * Cùng vòng: fixture placeholder vòng 39 khôi phục host Slack
  * thật bằng chuỗi ghép (bản hooks.example.com xanh vì không
  * khớp pattern nào, mất coverage miễn trừ placeholder).
+ *
+ * mrqc r41 s4: dump credential Windows/AD định dạng cố định
+ * trần (SAM/pwdump user:RID:LM:NT:::, NetNTLMv1/v2
+ * user::domain:challenge:proof:blob, Kerberos $krb5asrep$/
+ * $krb5tgs$/$krb5pa$, $DCC2$ cached domain credential) dưới
+ * khóa lành tính/giữa văn xuôi nay fail-closed trong
+ * strip-payload.ts; nhắc giao thức, dòng passwd uid/gid, SAM
+ * rỗng cả LM+NT, placeholder/cắt cụt, MAC/IPv6/giờ, metadata,
+ * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
