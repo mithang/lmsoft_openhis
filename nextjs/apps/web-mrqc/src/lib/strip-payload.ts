@@ -3343,6 +3343,62 @@ function jwtAndPemSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r37 s4: token vendor tiền tố cố định trần — residual
+ * vòng 36. Token thật của hãng (GitHub ghp_/github_pat_,
+ * GitLab glpat-, AWS AKIA/ASIA, Stripe sk_live/rk_live/whsec_,
+ * OpenAI/Anthropic sk-proj-/sk-ant-, Slack xoxb-/xapp-,
+ * Google AIza/ya29., SendGrid SG., npm_/pypi-/dop_v1_/hf_/
+ * shpat_/sq0atp-/AGE-SECRET-KEY-1/hvs./lin_api_/secret_/
+ * glsa_/sbp_/SK hex/key- hex/dp.st./sntrys_) nằm dưới khóa
+ * lành tính/giữa văn xuôi không kèm tên credential nào nên
+ * scanner tên khóa/cặp cho qua nguyên vẹn. Nhận diện theo
+ * tiền tố + độ dài/charset tối thiểu của từng hãng, biên trái
+ * không phải ký tự từ/gạch để từ ghép (task-force/risk-...)
+ * không khớp; khóa công khai pk_live/pk_test, tiền tố trần/
+ * thân ngắn, placeholder thân lặp một ký tự hoặc chứa
+ * EXAMPLE/PLACEHOLDER/REDACTED giữ nguyên. Thân hex thuần
+ * phải trộn chữ số + a-f, thân sk- phải trộn số + chữ hoa để
+ * slug/mã định danh lành tính không bị chặn oan.
+ */
+const VENDOR_TOKEN_HINT =
+  /gh[pousr]_|github_pat_|glpat-|AKIA|ASIA|ABIA|ACCA|(?:sk|rk)_(?:live|test)_|whsec_|sk-|xox[baprs]-|xapp-|AIza|ya29\.|SG\.|npm_|pypi-|do[oprt]_v1_|hf_|shp(?:at|ca|pa|ss)_|sq0(?:atp|csp)-|AGE-SECRET-KEY-1|hv[sb]\.|lin_api_|secret_|glsa_|sbp_|SK[0-9a-f]|key-|dp\.(?:st|sa|ct|scim|audit)\.|sntrys_/;
+const VENDOR_TOKEN_PATTERN =
+  /(?<![A-Za-z0-9_-])(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20,}|(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}(?![0-9A-Z])|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{16,}|sk-(?:proj-|ant-api03-)?[A-Za-z0-9_-]{32,}|xox[baprs]-[A-Za-z0-9-]{10,}|xapp-[0-9]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|ya29\.[0-9A-Za-z_-]{20,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|npm_[A-Za-z0-9]{36,}|pypi-[A-Za-z0-9_-]{32,}|do[oprt]_v1_[0-9a-f]{64}|hf_[A-Za-z0-9]{34,}|shp(?:at|ca|pa|ss)_[0-9a-fA-F]{32,}|sq0(?:atp|csp)-[A-Za-z0-9_-]{22,}|AGE-SECRET-KEY-1[0-9A-Z]{58,}|hv[sb]\.[A-Za-z0-9_-]{24,}|lin_api_[A-Za-z0-9]{32,}|secret_[A-Za-z0-9]{43,}|glsa_[A-Za-z0-9_-]{32,}|sbp_[0-9a-f]{40,}|SK[0-9a-f]{32}(?![0-9a-f])|key-[0-9a-f]{32}(?![0-9a-f])|dp\.(?:st|sa|ct|scim|audit)\.[A-Za-z0-9_-]{20,}|sntrys_[A-Za-z0-9_=-]{20,})/g;
+
+function vendorTokenMaterial(token: string): boolean {
+  if (/EXAMPLE|PLACEHOLDER|REDACTED/i.test(token)) return false;
+  const body = token.replace(/^[^A-Za-z0-9]+/, '');
+  // Placeholder thân lặp một ký tự (ghp_xxxx..., sk_live_xxxx).
+  if (/(.)\1{15,}/.test(token)) return false;
+  if (/^(?:do[oprt]_v1_|shp(?:at|ca|pa|ss)_|sbp_|SK|key-)/.test(token)) {
+    return /[0-9]/.test(body) && /[a-fA-F]/.test(body);
+  }
+  if (token.startsWith('sk-')) {
+    return /[0-9]/.test(token) && /[A-Z]/.test(token);
+  }
+  if (/^(?:AKIA|ASIA|ABIA|ACCA)/.test(token)) {
+    return /[0-9]/.test(token.slice(4));
+  }
+  return true;
+}
+
+function vendorTokenSpans(text: string): StructuredSecretSpan[] {
+  if (!VENDOR_TOKEN_HINT.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  VENDOR_TOKEN_PATTERN.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = VENDOR_TOKEN_PATTERN.exec(text)) !== null) {
+    if (!vendorTokenMaterial(match[0])) continue;
+    spans.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/**
  * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
  * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
  * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
@@ -5914,6 +5970,8 @@ function structuredSecretSpansUncached(
   if (text.length > 4_000_000) return [];
   const spans = [
     ...jwtAndPemSpans(text),
+    // mrqc r37 s4: token vendor tiền tố cố định trần.
+    ...vendorTokenSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -8676,6 +8734,8 @@ export function hasNonNullSecretField(
             // trùng che trong JSON strict như trên.
             embeddedPairSpans(text, altState).length > 0 ||
             pgpMessageArmorSpans(text).length > 0 ||
+            // mrqc r37 s4: token vendor bị khóa trùng che.
+            vendorTokenSpans(text).length > 0 ||
             (altState === null
               ? jsonTextHasSecretKey(text)
               : looseSecret(parseLooseJsonWhole(text)?.pairs ?? [])) ||
@@ -8707,6 +8767,8 @@ export function hasNonNullSecretField(
               // khóa trùng che trong JSON lỏng như trên.
               embeddedPairSpans(text, altState).length > 0 ||
               pgpMessageArmorSpans(text).length > 0 ||
+              // mrqc r37 s4: token vendor bị khóa trùng che.
+              vendorTokenSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
               walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
               encodedCandidateSecret()
