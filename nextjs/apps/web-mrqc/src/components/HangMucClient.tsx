@@ -438,7 +438,7 @@ export function HangMucClient() {
                 <span className="flex min-w-0 max-w-full flex-wrap gap-2">
                   <button
                     type="button"
-                    aria-label={`Sửa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}
+                    aria-label={`Sửa hạng mục ${nameLabel(r.Name, '(không rõ tên hạng mục)')}, mã ${nameLabel(r.Code, '(không rõ mã hạng mục)')}`}
                     className="min-h-[44px] min-w-[44px] rounded-md border border-slate-300 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]"
                     onClick={(e) => {
                       editTriggerRef.current = e.currentTarget;
@@ -471,7 +471,7 @@ export function HangMucClient() {
                     // MRQC r51 S3: đang xóa hiện "Đang xóa…" nên tên
                     // truy cập phải bắt đầu đúng chữ đó (Label-in-
                     // Name), kèm aria-busy đúng dòng đang xóa.
-                    aria-label={removingRow === r ? `Đang xóa… hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}` : `Xóa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}
+                    aria-label={removingRow === r ? `Đang xóa… hạng mục ${nameLabel(r.Name, '(không rõ tên hạng mục)')}, mã ${nameLabel(r.Code, '(không rõ mã hạng mục)')}` : `Xóa hạng mục ${nameLabel(r.Name, '(không rõ tên hạng mục)')}, mã ${nameLabel(r.Code, '(không rõ mã hạng mục)')}`}
                     aria-busy={removingRow === r || undefined}
                     aria-disabled={removingId !== null || undefined}
                     className={`min-h-[44px] min-w-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]${removingId !== null ? ' cursor-not-allowed opacity-50' : ''}`}

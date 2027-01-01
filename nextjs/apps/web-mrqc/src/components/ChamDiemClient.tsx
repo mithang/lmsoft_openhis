@@ -404,7 +404,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
                   max="20"
                   step="1"
                   inputMode="numeric"
-                  aria-label={`Số lỗi hạng mục ${fmt(r.Code)} ${fmt(r.Name)}, nhập từ 0 đến 20`}
+                  aria-label={`Số lỗi hạng mục ${nameLabel(r.Code, '(không rõ mã hạng mục)')} ${nameLabel(r.Name, '(không rõ tên hạng mục)')}, nhập từ 0 đến 20`}
                   value={qxs[String(r.__qxsKey)] ?? '0'}
                   onChange={(e) => { setQxs({ ...qxs, [String(r.__qxsKey)]: e.target.value }); if (invalidQxsKey === String(r.__qxsKey)) { setInvalidQxsKey(null); setError(null); } }}
                   aria-invalid={invalidQxsKey === String(r.__qxsKey) ? true : undefined}
