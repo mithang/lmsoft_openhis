@@ -663,6 +663,182 @@ function applyIndirectStrip(
 }
 
 /**
+ * mrqc r32 s4: descriptor tự khai báo nhạy cảm — giá trị bí mật
+ * nằm ở khóa generic (value/content/data/key/defaultValue) còn
+ * dấu nhạy cảm ở field anh em cùng object: cờ boolean
+ * sensitive/masked/secret/confidential=true (kể cả 'true'/1),
+ * hoặc type/kind/fieldType/inputType/classification/sensitivity
+ * = password/secret/CONCEALED/sensitive/masked/confidential/
+ * credential. Scanner theo tên khóa không thấy credential nào
+ * (trừ secret:true bị gỡ mà value generic vẫn còn) nên cả
+ * guard/strip/schema từng cho qua nguyên vẹn. Marker + giá trị
+ * generic non-null (kể cả 0/false/[] như khóa credential) cùng
+ * object fail-closed; sensitive:false/masked:false, type lành
+ * tính, giá trị null, marker không kèm giá trị generic (định
+ * nghĩa form type=password + label/required) và marker/giá trị
+ * ở hai object anh em khác nhau giữ nguyên.
+ */
+const DESCRIPTOR_BOOL_MARKER_KEYS = new Set([
+  'sensitive', 'issensitive', 'masked', 'ismasked',
+  'secret', 'issecret', 'confidential', 'isconfidential',
+]);
+const DESCRIPTOR_TYPE_KEYS = new Set([
+  'type', 'kind', 'format', 'inputtype', 'fieldtype', 'datatype',
+  'valuetype', 'classification', 'sensitivity', 'visibility',
+]);
+const DESCRIPTOR_TYPE_VALUES = new Set([
+  'password', 'passwd', 'passphrase', 'secret', 'concealed',
+  'sensitive', 'masked', 'confidential', 'credential',
+  'credentials',
+]);
+const DESCRIPTOR_VALUE_KEYS = new Set([
+  'value', 'values', 'content', 'val', 'data', 'text', 'key',
+  'default', 'defaultvalue', 'settingvalue', 'currentvalue',
+  'rawvalue', 'actualvalue',
+]);
+
+function descriptorMarkerTruthy(value: unknown): boolean {
+  if (value === true || value === 1) return true;
+  if (typeof value !== 'string') return false;
+  const norm = normalizeSecretKey(value);
+  return (
+    norm === 'true' || norm === 'yes' || norm === 'y' ||
+    norm === '1' || DESCRIPTOR_TYPE_VALUES.has(norm)
+  );
+}
+
+function descriptorTypeMarker(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(descriptorTypeMarker);
+  if (typeof value !== 'string') return false;
+  return DESCRIPTOR_TYPE_VALUES.has(normalizeSecretKey(value));
+}
+
+/** Họ marker đã chứng minh: cờ boolean và/hoặc type nhạy cảm. */
+function descriptorKinds(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+): Set<'bool' | 'type'> {
+  const kinds = new Set<'bool' | 'type'>();
+  const markers: Array<{ keyNorm: string; valueNorm: string }> = [];
+  const presentValues: Array<{ keyNorm: string; value: unknown }> = [];
+  for (const [key, val] of entries) {
+    const norm = normalizeSecretKey(key);
+    if (DESCRIPTOR_BOOL_MARKER_KEYS.has(norm) && descriptorMarkerTruthy(val)) {
+      kinds.add('bool');
+      markers.push({ keyNorm: norm, valueNorm: '' });
+    } else if (DESCRIPTOR_TYPE_KEYS.has(norm) && descriptorTypeMarker(val)) {
+      kinds.add('type');
+      markers.push({
+        keyNorm: norm,
+        valueNorm: typeof val === 'string' ? normalizeSecretKey(val) : '',
+      });
+    }
+    if (
+      DESCRIPTOR_VALUE_KEYS.has(norm) &&
+      val !== null &&
+      val !== undefined &&
+      !isAltNullish(val)
+    ) {
+      presentValues.push({ keyNorm: norm, value: val });
+    }
+  }
+  if (presentValues.length === 0) return new Set();
+  // Kubernetes Secret {kind:'Secret', data:{...}} là họ vòng 30:
+  // descriptor không nuốt nguyên khối data, k8s strip từng khóa.
+  if (
+    markers.length > 0 &&
+    markers.every(
+      (marker) => marker.keyNorm === 'kind' && marker.valueNorm === 'secret',
+    ) &&
+    presentValues.every(
+      (present) =>
+        present.keyNorm === 'data' &&
+        present.value !== null &&
+        typeof present.value === 'object',
+    )
+  ) {
+    return new Set();
+  }
+  return kinds;
+}
+
+function descriptorSecret(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  return descriptorKinds(entries, isAltNullish).size > 0;
+}
+
+function descriptorGroupedSecret(
+  groups: Iterable<readonly (readonly [string, unknown])[]>,
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  for (const group of groups) {
+    if (descriptorSecret(group, isAltNullish)) return true;
+  }
+  return false;
+}
+
+function descriptorValueKey(key: string): boolean {
+  return DESCRIPTOR_VALUE_KEYS.has(normalizeSecretKey(key));
+}
+
+/** Null đúng giá trị generic của bản đã strip khi descriptor có bí mật. */
+function applyDescriptorStrip(
+  out: unknown,
+  entries: readonly (readonly [string, unknown])[],
+): unknown {
+  if (isPlainObject(out) && descriptorSecret(entries)) {
+    for (const key of Object.keys(out)) {
+      if (descriptorValueKey(key)) out[key] = null;
+    }
+  }
+  return out;
+}
+
+/**
+ * Khóa trùng che marker trên văn bản gốc (sensitive:true bị
+ * sensitive:false che, type password bị type text che): bản parse
+ * không còn marker nên null giá trị generic ở mọi object có hình
+ * dạng descriptor cùng họ đã chứng minh (khóa cờ boolean / khóa
+ * type kèm khóa giá trị generic); object anh em họ khác giữ nguyên.
+ */
+function applyDescriptorStripDeep(
+  out: unknown,
+  pairs: readonly { key: string; value: unknown; oid?: number }[],
+): unknown {
+  const kinds = new Set<'bool' | 'type'>();
+  for (const group of jwkPairGroups(pairs)) {
+    descriptorKinds(group).forEach((kind) => kinds.add(kind));
+  }
+  if (kinds.size === 0) return out;
+  const seen = new Set<object>();
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!isPlainObject(value)) return;
+    const norms = Object.keys(value).map((key) => normalizeSecretKey(key));
+    const shaped =
+      (kinds.has('bool') &&
+        norms.some((norm) => DESCRIPTOR_BOOL_MARKER_KEYS.has(norm))) ||
+      (kinds.has('type') &&
+        norms.some((norm) => DESCRIPTOR_TYPE_KEYS.has(norm)));
+    if (shaped) {
+      for (const key of Object.keys(value)) {
+        if (descriptorValueKey(key)) value[key] = null;
+      }
+    }
+    Object.values(value).forEach(visit);
+  };
+  visit(out);
+  return out;
+}
+
+/**
  * mrqc r28 s4: họ JWK/JWKS/COSE_Key — thành viên khóa riêng
  * RFC 7518 là tên một ký tự (d/p/q/dp/dq/qi/k, oth, priv của
  * AKP) nên không khớp mảnh credential nào và {kty:'oct',k},
@@ -1919,7 +2095,10 @@ function jsonTextHasSecretKey(text: string): boolean {
     ) &&
       secretManagerGroupedSecret(
         jwkPairGroups(parseLooseJsonWhole(text)?.pairs ?? []),
-      ))
+      )) ||
+    // mrqc r32 s4: descriptor trùng khóa che marker, xét theo
+    // từng object để anh em khác object không ghép oan.
+    descriptorGroupedSecret(grouped.values())
   );
 }
 
@@ -2200,7 +2379,9 @@ function loosePairsHaveSecret(pairs: LooseJsonParse['pairs']): boolean {
     // mrqc r30 s4: Kubernetes Secret trong JSON lỏng/trùng khóa.
     k8sGroupedSecret(jwkPairGroups(pairs)) ||
     // mrqc r31 s4: secret-manager trong JSON lỏng/trùng khóa.
-    secretManagerGroupedSecret(jwkPairGroups(pairs))
+    secretManagerGroupedSecret(jwkPairGroups(pairs)) ||
+    // mrqc r32 s4: descriptor trong JSON lỏng/trùng khóa.
+    descriptorGroupedSecret(jwkPairGroups(pairs))
   );
 }
 
@@ -4586,6 +4767,313 @@ function secretManagerTextSpans(
   return spans;
 }
 
+/**
+ * mrqc r32 s4: descriptor tự khai báo dạng văn bản cấu trúc —
+ * YAML/TOML mapping (sensitive/masked/type + value/key cùng khối,
+ * cả thứ tự ngược, mục danh sách/section là ranh giới), query/
+ * form/logfmt trọn chuỗi (sensitive=true&value=..., cả trong URL)
+ * và XML (phần tử anh em sensitive/type + value, thuộc tính
+ * marker trên thẻ cha/thẻ tự đóng kèm thuộc tính giá trị).
+ * Marker tắt, type lành tính, giá trị null/rỗng và văn xuôi nhắc
+ * sensitive/password giữ nguyên; span là đúng giá trị generic.
+ */
+function descriptorTextSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (
+    !/sensitive|masked|password|secret|concealed|confidential|credential/i.test(
+      text,
+    )
+  ) {
+    return [];
+  }
+  const spans: StructuredSecretSpan[] = [];
+  const unquote = (raw: string): string =>
+    raw.trim().replace(/^["']|["']$/g, '');
+  const isMarker = (norm: string, raw: string): boolean =>
+    (DESCRIPTOR_BOOL_MARKER_KEYS.has(norm) &&
+      descriptorMarkerTruthy(unquote(raw))) ||
+    (DESCRIPTOR_TYPE_KEYS.has(norm) && descriptorTypeMarker(unquote(raw)));
+
+  // Mapping nhiều dòng YAML/TOML/INI/env.
+  if (/[\r\n\u2028\u2029\u0085]/.test(text)) {
+    interface MapEntry {
+      doc: number;
+      lineIndex: number;
+      indent: number;
+      listStart: boolean;
+      norm: string;
+      raw: string;
+      start: number;
+      end: number;
+    }
+    const entries: MapEntry[] = [];
+    const boundaryLines = new Set<number>();
+    const mappingPattern =
+      /^(\s*)(-\s+)?["']?([\p{L}\p{N}_.\-/]+)["']?\s*[:=]\s*(.*)$/u;
+    let doc = 0;
+    splitStructuredLines(text).forEach(({ line, start }, lineIndex) => {
+      const trimmed = line.trim();
+      if (trimmed === '---') {
+        doc += 1;
+        boundaryLines.add(lineIndex);
+        return;
+      }
+      if (/^\[[^\]]+\]$/.test(trimmed)) {
+        boundaryLines.add(lineIndex);
+        return;
+      }
+      const match = mappingPattern.exec(line);
+      if (!match) return;
+      const raw = match[4].replace(/\s+#.*$/, '');
+      const value = raw.trim();
+      const at =
+        line.length - match[4].length + (raw.length - raw.trimStart().length);
+      entries.push({
+        doc,
+        lineIndex,
+        indent: match[1].length,
+        listStart: match[2] !== undefined,
+        norm: normalizeSecretKey(match[3]),
+        raw: value,
+        start: start + at,
+        end: start + at + value.length,
+      });
+    });
+    for (const marker of entries) {
+      if (!isMarker(marker.norm, marker.raw)) continue;
+      for (const valueEntry of entries) {
+        if (valueEntry.doc !== marker.doc) continue;
+        if (!DESCRIPTOR_VALUE_KEYS.has(valueEntry.norm)) continue;
+        if (Math.abs(valueEntry.lineIndex - marker.lineIndex) > 8) continue;
+        if (
+          valueEntry.raw === '' ||
+          structuredValueNullish(valueEntry.raw, altState)
+        ) {
+          continue;
+        }
+        const [from, to] = [
+          Math.min(marker.lineIndex, valueEntry.lineIndex),
+          Math.max(marker.lineIndex, valueEntry.lineIndex),
+        ];
+        let crosses = false;
+        for (let line = from + 1; line < to; line += 1) {
+          if (boundaryLines.has(line)) crosses = true;
+        }
+        const minIndent = Math.min(marker.indent, valueEntry.indent);
+        for (const entry of entries) {
+          if (entry.lineIndex <= from || entry.lineIndex >= to) continue;
+          // Mục danh sách mới hoặc khóa cha thụt lề ít hơn là
+          // ranh giới object khác.
+          if (entry.listStart || entry.indent < minIndent) crosses = true;
+        }
+        // Value của mục trước, marker của mục sau: marker mở mục
+        // danh sách mới sau value cũng là ranh giới.
+        if (
+          valueEntry.lineIndex < marker.lineIndex &&
+          marker.listStart
+        ) {
+          crosses = true;
+        }
+        if (!crosses) {
+          spans.push({
+            start: valueEntry.start,
+            end: valueEntry.end,
+            replacement: 'null',
+          });
+        }
+      }
+    }
+  }
+
+  // Query/form/logfmt/flow trọn chuỗi, hoặc phần query của URL.
+  const pairCandidates: Array<{ body: string; offset: number }> = [];
+  const trimmedText = text.trim();
+  pairCandidates.push({
+    body: trimmedText,
+    offset: text.indexOf(trimmedText),
+  });
+  const queryAt = text.indexOf('?');
+  if (queryAt >= 0) {
+    const rest = text.slice(queryAt + 1);
+    const body = rest.split(/[\s#"'<>]/)[0];
+    if (body !== trimmedText) {
+      pairCandidates.push({ body, offset: queryAt + 1 });
+    }
+  }
+  for (const { body, offset } of pairCandidates) {
+    if (!body.includes('=')) continue;
+    const separators = /[&;,]/.test(body) ? /[&;,]/ : /\s+/;
+    const segments: Array<{ raw: string; start: number }> = [];
+    let cursor = 0;
+    for (const raw of body.split(separators)) {
+      const at = body.indexOf(raw, cursor);
+      segments.push({ raw, start: offset + at });
+      cursor = at + raw.length;
+    }
+    const pairs = segments.map(({ raw, start }) => {
+      const match = /^([^\s=&;,]+)=([^\s&;,]*)$/.exec(raw.trim());
+      if (!match) return null;
+      const lead = raw.length - raw.trimStart().length;
+      let key = match[1];
+      let value = match[2];
+      try {
+        key = decodeURIComponent(key.replace(/\+/g, ' '));
+        value = decodeURIComponent(value.replace(/\+/g, ' '));
+      } catch {
+        // Percent không hợp lệ: xét nguyên văn.
+      }
+      return {
+        norm: normalizeSecretKey(key),
+        value,
+        start: start + lead + match[1].length + 1,
+        end: start + lead + match[1].length + 1 + match[2].length,
+      };
+    });
+    if (pairs.length < 2 || pairs.some((pair) => pair === null)) continue;
+    const valid = pairs.filter((pair) => pair !== null);
+    if (!valid.some((pair) => isMarker(pair.norm, pair.value))) continue;
+    for (const pair of valid) {
+      if (!DESCRIPTOR_VALUE_KEYS.has(pair.norm)) continue;
+      if (pair.value === '' || structuredValueNullish(pair.value, altState)) {
+        continue;
+      }
+      spans.push({ start: pair.start, end: pair.end, replacement: 'null' });
+    }
+  }
+
+  // XML: thuộc tính marker + thuộc tính/phần tử giá trị, phần tử anh em.
+  if (text.includes('<')) {
+    const innerSpan = (
+      raw: string,
+      rawOffset: number,
+    ): { start: number; end: number } => {
+      const lead = raw.length - raw.trimStart().length;
+      return {
+        start: rawOffset + lead,
+        end: rawOffset + lead + raw.trim().length,
+      };
+    };
+    const tagPattern =
+      /<([A-Za-z][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
+    let tagMatch: RegExpExecArray | null;
+    while ((tagMatch = tagPattern.exec(text)) !== null) {
+      const attrsRaw = tagMatch[2];
+      const attrsOffset = tagMatch.index + tagMatch[0].indexOf(attrsRaw);
+      const attrs: Array<{
+        norm: string;
+        value: string;
+        start: number;
+        end: number;
+      }> = [];
+      const attrPattern = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+      let attrMatch: RegExpExecArray | null;
+      while ((attrMatch = attrPattern.exec(attrsRaw)) !== null) {
+        const value = attrMatch[2] ?? attrMatch[3] ?? '';
+        const valueAt =
+          attrsOffset + attrMatch.index + attrMatch[0].indexOf(value);
+        attrs.push({
+          norm: normalizeSecretKey(attrMatch[1]),
+          value,
+          start: valueAt,
+          end: valueAt + value.length,
+        });
+      }
+      if (!attrs.some((attr) => isMarker(attr.norm, attr.value))) continue;
+      for (const attr of attrs) {
+        if (!DESCRIPTOR_VALUE_KEYS.has(attr.norm)) continue;
+        if (attr.value === '' || structuredValueNullish(attr.value, altState)) {
+          continue;
+        }
+        spans.push({ start: attr.start, end: attr.end, replacement: 'null' });
+      }
+      // Thẻ cha mang marker, phần tử giá trị là con trực tiếp.
+      if (tagMatch[3] !== '/') {
+        const after = tagMatch.index + tagMatch[0].length;
+        const childPattern =
+          /<(value|content|data|key)\b[^>]*>([\s\S]*?)<\/\1\s*>/i;
+        const child = childPattern.exec(text.slice(after, after + 1000));
+        if (child) {
+          const between = text.slice(after, after + child.index);
+          if (!/<\/[A-Za-z]/.test(between)) {
+            const raw = child[2];
+            if (
+              raw.trim() !== '' &&
+              !structuredValueNullish(raw.trim(), altState)
+            ) {
+              const rawOffset =
+                after + child.index + child[0].indexOf(raw);
+              spans.push({
+                ...innerSpan(raw, rawOffset),
+                replacement: 'null',
+              });
+            }
+          }
+        }
+      }
+    }
+    // Phần tử anh em marker/giá trị, cả hai thứ tự, không qua
+    // thẻ đóng của phần tử cha.
+    interface XmlElement {
+      norm: string;
+      value: string;
+      start: number;
+      end: number;
+      innerStart: number;
+      innerEnd: number;
+    }
+    const elements: XmlElement[] = [];
+    const elementPattern =
+      /<([A-Za-z][\w:.-]*)\b[^>]*>([^<]*)<\/\1\s*>/g;
+    let elementMatch: RegExpExecArray | null;
+    while ((elementMatch = elementPattern.exec(text)) !== null) {
+      const norm = normalizeSecretKey(elementMatch[1]);
+      const relevant =
+        DESCRIPTOR_BOOL_MARKER_KEYS.has(norm) ||
+        DESCRIPTOR_TYPE_KEYS.has(norm) ||
+        DESCRIPTOR_VALUE_KEYS.has(norm);
+      if (!relevant) continue;
+      const raw = elementMatch[2];
+      const rawOffset =
+        elementMatch.index + elementMatch[0].indexOf(raw);
+      const span = innerSpan(raw, rawOffset);
+      elements.push({
+        norm,
+        value: raw.trim(),
+        start: elementMatch.index,
+        end: elementMatch.index + elementMatch[0].length,
+        innerStart: span.start,
+        innerEnd: span.end,
+      });
+    }
+    for (const marker of elements) {
+      if (!isMarker(marker.norm, marker.value)) continue;
+      for (const valueElement of elements) {
+        if (!DESCRIPTOR_VALUE_KEYS.has(valueElement.norm)) continue;
+        if (
+          valueElement.value === '' ||
+          structuredValueNullish(valueElement.value, altState)
+        ) {
+          continue;
+        }
+        const [from, to] =
+          marker.end <= valueElement.start
+            ? [marker.end, valueElement.start]
+            : [valueElement.end, marker.start];
+        if (to - from > 1000) continue;
+        if (/<\/[A-Za-z]/.test(text.slice(from, to))) continue;
+        spans.push({
+          start: valueElement.innerStart,
+          end: valueElement.innerEnd,
+          replacement: 'null',
+        });
+      }
+    }
+  }
+  return spans;
+}
+
 function structuredSecretSpans(
   text: string,
   altState: AltTextState = null,
@@ -4627,6 +5115,8 @@ function structuredSecretSpans(
     ...k8sTextSpans(text, altState),
     // mrqc r31 s4: container secret-manager YAML/TOML.
     ...secretManagerTextSpans(text, altState),
+    // mrqc r32 s4: descriptor sensitive/masked/type + giá trị generic.
+    ...descriptorTextSpans(text, altState),
     ...xmlColumnarSpans(text, altState),
     ...binaryPlistSpans(text),
   ];
@@ -6912,6 +7402,11 @@ function enumerationHidesSecret(
       'encrypteddata', 'data', 'requestid', 'leaseid',
       'leaseduration', 'renewable', 'wrapinfo', 'metadata',
       'datacrc32c', 'parameter', 'parameters',
+      // mrqc r32 s4: phía marker/giá trị của descriptor.
+      'sensitive', 'issensitive', 'masked', 'ismasked',
+      'confidential', 'isconfidential', 'fieldtype', 'inputtype',
+      'classification', 'sensitivity', 'visibility', 'content',
+      'key', 'defaultvalue', 'values', 'val', 'text',
     ]);
     const visible: Array<[string, unknown]> = [];
     for (const key of enumerated) {
@@ -6938,6 +7433,14 @@ function enumerationHidesSecret(
         'wrap_info', 'wrapInfo', 'metadata', 'Metadata',
         'dataCrc32c', 'parameter', 'Parameter', 'parameters',
         'Parameters',
+        // mrqc r32 s4: probe phía còn thiếu của descriptor.
+        'sensitive', 'Sensitive', 'isSensitive', 'masked',
+        'Masked', 'isMasked', 'confidential', 'isConfidential',
+        'fieldType', 'FieldType', 'inputType', 'InputType',
+        'classification', 'Classification', 'sensitivity',
+        'Sensitivity', 'visibility', 'Visibility', 'key', 'Key',
+        'content', 'Content', 'defaultValue', 'DefaultValue',
+        'values', 'Values', 'val', 'text', 'Text',
       ]) {
         if (enumerated.has(name)) continue;
         try {
@@ -6951,6 +7454,9 @@ function enumerationHidesSecret(
         }
       }
       if (secretManagerSecret(probed, opts.isAltNullish)) return true;
+      // mrqc r32 s4: ownKeys giấu một phía descriptor (giấu value
+      // khi sensitive/type hiện, giấu marker khi value/key hiện).
+      if (descriptorSecret(probed, opts.isAltNullish)) return true;
     }
   }
   const known = new Set<string | symbol>(enumerated);
@@ -7232,7 +7738,9 @@ export function hasNonNullSecretField(
       // mrqc r30 s4: Kubernetes Secret trong cặp lỏng/trùng khóa.
       k8sGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
       // mrqc r31 s4: secret-manager trong cặp lỏng/trùng khóa.
-      secretManagerGroupedSecret(jwkPairGroups(pairs), isAltNullish);
+      secretManagerGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
+      // mrqc r32 s4: descriptor trong cặp lỏng/trùng khóa.
+      descriptorGroupedSecret(jwkPairGroups(pairs), isAltNullish);
     if (typeof v === 'string') {
       // mrqc r13 s4: chuỗi đã là tổ tiên thì khung ngoài đang xét
       // chính nó — không đệ quy lại (tránh tăng lớp giả).
@@ -7445,6 +7953,8 @@ export function hasNonNullSecretField(
         if (k8sSecret(fnEntries, isAltNullish)) return true;
         // mrqc r31 s4: secret-manager gắn trên function.
         if (secretManagerSecret(fnEntries, isAltNullish)) return true;
+        // mrqc r32 s4: descriptor gắn trên function.
+        if (descriptorSecret(fnEntries, isAltNullish)) return true;
         return enumerationHidesSecret(v, scanned.enumerated, { isAltNullish });
       } catch {
         return true;
@@ -7524,6 +8034,8 @@ export function hasNonNullSecretField(
     if (k8sSecret(ownEntries, isAltNullish)) return true;
     // mrqc r31 s4: container secret-manager theo ngữ cảnh.
     if (secretManagerSecret(ownEntries, isAltNullish)) return true;
+    // mrqc r32 s4: descriptor tự khai báo + giá trị generic.
+    if (descriptorSecret(ownEntries, isAltNullish)) return true;
     if (
       Array.isArray(v) &&
       ownEntries.some(
@@ -7616,6 +8128,12 @@ export function hasNonNullSecretField(
     // mrqc r31 s4: ngữ cảnh secret-manager kế thừa qua prototype.
     if (
       secretManagerSecret([...ownEntries, ...protoEntries], isAltNullish)
+    ) {
+      return true;
+    }
+    // mrqc r32 s4: marker/giá trị descriptor kế thừa qua prototype.
+    if (
+      descriptorSecret([...ownEntries, ...protoEntries], isAltNullish)
     ) {
       return true;
     }
@@ -7729,6 +8247,17 @@ export function hasNonNullSecretField(
       // mrqc r31 s4: Map Type/Value, request_id/data... secret-manager.
       if (
         secretManagerSecret(
+          mapEntries
+            .filter(([key]) => typeof key === 'string')
+            .map(([key, val]) => [key as string, val] as [string, unknown]),
+          isAltNullish,
+        )
+      ) {
+        return true;
+      }
+      // mrqc r32 s4: Map sensitive/value cũng là descriptor.
+      if (
+        descriptorSecret(
           mapEntries
             .filter(([key]) => typeof key === 'string')
             .map(([key, val]) => [key as string, val] as [string, unknown]),
@@ -7873,6 +8402,10 @@ export function snapshotPayloadValue(value: unknown): unknown {
       }
       // mrqc r31 s4: secret-manager gắn trên function như trên.
       if (secretManagerSecret(fnEntries)) {
+        throw new Error('dữ liệu không snapshot được');
+      }
+      // mrqc r32 s4: descriptor gắn trên function như trên.
+      if (descriptorSecret(fnEntries)) {
         throw new Error('dữ liệu không snapshot được');
       }
       // mrqc r16 s4: ownKeys giấu credential trên function —
@@ -8270,6 +8803,7 @@ function createStripper(preserve: readonly string[]) {
             // mrqc r28 s4: JWK trùng khóa che ngữ cảnh gỡ sâu.
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
             // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
+            applyDescriptorStripDeep(
             applySecretManagerStripDeep(
             applyK8sStrip(
               applyColumnarStrip(
@@ -8283,6 +8817,8 @@ function createStripper(preserve: readonly string[]) {
                 loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            loosePairs,
             ),
             loosePairs,
             ),
@@ -8314,6 +8850,7 @@ function createStripper(preserve: readonly string[]) {
           return JSON.stringify(
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
             // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
+            applyDescriptorStripDeep(
             applySecretManagerStripDeep(
             applyK8sStrip(
               applyColumnarStrip(
@@ -8327,6 +8864,8 @@ function createStripper(preserve: readonly string[]) {
                 loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            loose.pairs,
             ),
             loose.pairs,
             ),
@@ -8430,6 +8969,7 @@ function createStripper(preserve: readonly string[]) {
           out += JSON.stringify(
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
             // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
+            applyDescriptorStripDeep(
             applySecretManagerStripDeep(
             applyK8sStrip(
               applyColumnarStrip(
@@ -8443,6 +8983,8 @@ function createStripper(preserve: readonly string[]) {
                 segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            segment.pairs,
             ),
             segment.pairs,
             ),
@@ -8540,6 +9082,9 @@ function createStripper(preserve: readonly string[]) {
         // mrqc r26 s4: cặp gián tiếp xét trên mọi entry đã thấy
         // (kể cả đợt khóa thêm muộn) — phía giá trị null hóa.
         const indirect = indirectPairSecret([...allEntries, ...entries]);
+        // mrqc r32 s4: descriptor xét trên mọi entry đã thấy,
+        // giá trị generic null hóa (preserve không cứu được).
+        const descriptor = descriptorSecret([...allEntries, ...entries]);
         // mrqc r28 s4: thành viên riêng JWK gỡ tuyệt đối như
         // credential (preserve không giữ được), phần công khai giữ.
         const jwkKeys = jwkPrivateKeys([...allEntries, ...entries]);
@@ -8554,7 +9099,8 @@ function createStripper(preserve: readonly string[]) {
           // gọi sau strip và có thể trả bí mật — bỏ, giữ dữ liệu thật.
           if (key === 'toJSON' && typeof val === 'function') continue;
           out[key] =
-            indirect && indirectKeyKind(key) === 'value'
+            (indirect && indirectKeyKind(key) === 'value') ||
+            (descriptor && descriptorValueKey(key))
               ? null
               : walk(val, jsonDepth, depth + 1, ancestors);
         }
@@ -8585,6 +9131,54 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r31 s4: ngữ cảnh secret-manager xuất hiện ở đợt thêm
       // muộn sau khi giá trị đã strip — null giá trị hồi tố.
       applySecretManagerStrip(out, allEntries);
+      // mrqc r32 s4: marker descriptor xuất hiện ở đợt thêm muộn
+      // sau khi giá trị generic đã strip — null hồi tố.
+      applyDescriptorStrip(out, allEntries);
+      // mrqc r32 s4: Proxy ownKeys giấu phía ngữ cảnh (marker/
+      // tên credential/Type SecureString) trong khi phía giá trị
+      // generic hiện và đã được sao chép — probe trực tiếp phía
+      // còn thiếu như guard rồi null hồi tố; object lành tính
+      // liệt kê trung thực không thấy phía giấu nên giữ nguyên.
+      {
+        if (
+          allEntries.some(
+            ([key, val]) =>
+              DESCRIPTOR_VALUE_KEYS.has(normalizeSecretKey(key)) &&
+              val !== null &&
+              val !== undefined,
+          )
+        ) {
+          const probed: Array<[string, unknown]> = [];
+          for (const name of [
+            'sensitive', 'Sensitive', 'isSensitive', 'masked',
+            'Masked', 'isMasked', 'confidential', 'isConfidential',
+            'fieldType', 'inputType', 'classification',
+            'sensitivity', 'visibility', 'type', 'Type', 'kind',
+            'Kind', 'name', 'Name', 'key', 'Key', 'field',
+            'header', 'code', 'path', 'value', 'Value', 'values',
+            'content', 'Content', 'val', 'data', 'Data', 'text',
+            'default', 'defaultValue', 'payload', 'Payload',
+            'id', 'Id', 'ID', 'spec', 'Spec', 'encryptedData',
+            'request_id', 'requestId', 'lease_id', 'leaseId',
+            'lease_duration', 'leaseDuration', 'renewable',
+            'wrap_info', 'wrapInfo', 'metadata', 'Metadata',
+            'dataCrc32c',
+          ]) {
+            if (processed.has(name)) continue;
+            const desc = Object.getOwnPropertyDescriptor(v, name);
+            const val = (v as Record<string, unknown>)[name];
+            if (desc || (val !== null && val !== undefined)) {
+              probed.push([name, val]);
+            }
+          }
+          if (probed.length > 0) {
+            const combined = [...allEntries, ...probed];
+            applyIndirectStrip(out, combined);
+            applySecretManagerStrip(out, combined);
+            applyDescriptorStrip(out, combined);
+          }
+        }
+      }
       return out;
     }
     // mrqc r10 s4: container không plain (Map/Set/Date/String
