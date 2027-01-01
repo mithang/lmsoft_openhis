@@ -138,14 +138,14 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
                 type="button"
                 aria-label={
                   busyId === org.organizeId
-                    ? `Đang chuyển… tới cơ sở ${orgDisplayName(org)}${org.code ? `, mã cơ sở ${org.code}` : ''}`
-                    : `Chuyển đến cơ sở này: ${orgDisplayName(org)}${org.code ? `, mã cơ sở ${org.code}` : ''}`
+                    ? `Đang chuyển… tới cơ sở ${orgDisplayName(org)}${org.code?.trim() ? `, mã cơ sở ${org.code.trim()}` : ''}`
+                    : `Chuyển đến cơ sở này: ${orgDisplayName(org)}${org.code?.trim() ? `, mã cơ sở ${org.code.trim()}` : ''}`
                 }
                 aria-disabled={busyId !== null || undefined}
                 aria-busy={busyId === org.organizeId || undefined}
                 className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
                   busyId !== null ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#00205c]'
-                }`}
+                } min-w-[44px]`}
                 onClick={() => void switchOrg(org)}
               >
                 {busyId === org.organizeId ? 'Đang chuyển…' : 'Chuyển đến cơ sở này'}
