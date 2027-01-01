@@ -390,6 +390,14 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * CCCD/mã bệnh nhân, GetAppToken Token JWT, lưới người dùng
  * limit=100, nhật ký lành tính và []/0/null/false giữ
  * nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r57 s4: residual vòng 42–56 — mnemonic BIP39 trần
+ * (12/15/18/21/24 từ tiếng Anh thuộc wordlist 2048 từ +
+ * checksum SHA-256 hợp lệ, cả dạng mảng từ) nay fail-closed
+ * trong strip-payload.ts; sai checksum, 11 từ, văn xuôi
+ * tiếng Anh/tiếng Việt, GetAppToken Token JWT, lưới người
+ * dùng limit=100, nhật ký lành tính và []/0/null/false giữ
+ * nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
