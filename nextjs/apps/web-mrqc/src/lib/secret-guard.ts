@@ -346,6 +346,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r53 s4: tên khóa tài nguyên Azure trần (AccountKey
+ * trong connection string Storage/Cosmos, primaryKey/
+ * secondaryKey, subscriptionKey, SharedAccessSignature) nay
+ * fail-closed theo tên khóa trong strip-payload.ts;
+ * AccountName/EndpointSuffix/UseDevelopmentStorage không kèm
+ * khóa, URL blob không sig, metadata accountKeyLength/
+ * primaryKeyName, khóa null/placeholder, GetAppToken Token
+ * JWT, lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
