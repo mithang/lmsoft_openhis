@@ -149,8 +149,13 @@ const inflight = new Map<string, Promise<string>>();
 export function normalizedUserOrganizeId(
   operator: Pick<OperatorModel, 'topOrganizeId' | 'organizeId'>,
 ): string {
+  // Vòng 14 S1: dùng chung normalizedIdentityText thay cho
+  // isBlankIdentityText + trim — mã bẩn ký tự vô hình ở
+  // giữa ('org<ZWSP>1') coi như không hợp lệ, lùi cấp dưới
+  // sạch, thay vì vào thẳng JWT/khóa cache lệch envelope.
   for (const candidate of [operator.topOrganizeId, operator.organizeId]) {
-    if (!isBlankIdentityText(candidate)) return (candidate as string).trim();
+    const normalized = normalizedIdentityText(candidate);
+    if (normalized) return normalized;
   }
   return '';
 }
@@ -171,13 +176,33 @@ export function normalizedUserOrganizeId(
  * không gộp hai danh tính chỉ khác nhau ở giữa chuỗi.
  * Trắng toàn bộ/sai kiểu -> '' để caller fail-closed hoặc
  * lùi ứng viên kế như luật vòng 9.
+ *
+ * Vòng 14 S1 (residual vòng 13): ký tự vô hình/điều khiển
+ * nằm GIỮA chuỗi ('acc<ZWSP>1', bidi override, variation
+ * selector) trước đây lọt qua chuẩn hóa hai đầu vào thẳng
+ * Account/UserCode/UserName xin cấp AuthCenter, mã tổ chức
+ * và khóa cache/inflight — chuỗi đó không khớp tài khoản/
+ * tổ chức thật hoặc khớp một danh tính lookalike khác,
+ * cùng một người dạng sạch/dạng bẩn giữa thành hai JWT.
+ * Nay sau khi bỏ hai đầu, còn ký tự Cc/Cf/Cs/variation
+ * selector ở giữa thì coi như không hợp lệ ('') để caller
+ * lùi ứng viên sạch hoặc fail-closed như trắng toàn bộ.
+ * KHÔNG strip giữa chuỗi: strip sẽ gộp hai danh tính chỉ
+ * khác nhau ký tự vô hình thành một, lookalike nhận token
+ * của tài khoản sạch. Dấu tiếng Việt dạng kết hợp (Mn sau
+ * chữ gốc) và khoảng trắng giữa tên là nội dung thật, giữ
+ * nguyên.
  */
+const INVISIBLE_IDENTITY_CHAR_RE =
+  /[\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u;
+
 export function normalizedIdentityText(value: unknown): string {
   if (isBlankIdentityText(value)) return '';
-  return (value as string).replace(
-    /^[\s\p{Cc}\p{Cf}]+|[\s\p{Cc}\p{Cf}]+$/gu,
+  const trimmed = (value as string).replace(
+    /^[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+|[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+$/gu,
     '',
   );
+  return INVISIBLE_IDENTITY_CHAR_RE.test(trimmed) ? '' : trimmed;
 }
 
 export async function getUserToken(operator: OperatorModel): Promise<string> {
@@ -256,14 +281,12 @@ const serviceCache = new Map<string, CachedToken>();
 const serviceInflight = new Map<string, Promise<string>>();
 
 export async function getServiceToken(organizeId?: string | null): Promise<string> {
-  const org =
-    typeof organizeId === 'string' && !isBlankIdentityText(organizeId)
-      ? organizeId.trim()
-      : '';
-  const rawAccount = process.env.SVC_NEXTJS_ACCOUNT;
-  const account = isBlankIdentityText(rawAccount)
-    ? null
-    : (rawAccount as string).trim();
+  // Vòng 14 S1: cùng luật normalizedIdentityText — tổ chức/
+  // tài khoản dịch vụ bẩn ký tự vô hình ở giữa coi như
+  // rỗng/chưa cấu hình (lùi app-token như trắng vòng 10)
+  // thay vì xin JWT cho danh tính lookalike.
+  const org = normalizedIdentityText(organizeId);
+  const account = normalizedIdentityText(process.env.SVC_NEXTJS_ACCOUNT) || null;
   const key = account
     ? JSON.stringify(['user', account, org])
     : JSON.stringify(['app']);
