@@ -3,7 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ErrorState, LoadingState } from '@his-next/ui-web';
+import { LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
 import {
   heldRolesOf, roleIdSetMatches, roleOptionsOf, type HeldRole, type RoleOption,
@@ -74,6 +74,13 @@ export function languageTypeLabel(v: unknown): string {
 export function UserDetailClient({ account }: { account: string }) {
   const [row, setRow] = useState<UserRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // MRQC r48 S3: trạng thái đang thử lại tải hồ sơ + ref chặn
+  // gửi trùng, nút Thử lại và tiêu đề hồ sơ để trả focus khi
+  // thử lại thành công thay vì rơi về body.
+  const [loadRetrying, setLoadRetrying] = useState(false);
+  const loadRetryingRef = useRef(false);
+  const loadRetryRef = useRef<HTMLButtonElement>(null);
+  const profileHeadingRef = useRef<HTMLHeadingElement>(null);
   const [roles, setRoles] = useState<HeldRole[] | null>(null);
   const [rolesError, setRolesError] = useState<string | null>(null);
 
@@ -81,10 +88,22 @@ export function UserDetailClient({ account }: { account: string }) {
   // chỉ có đường quay lại danh sách); phản hồi muộn của tài khoản cũ
   // không ghi đè tài khoản mới.
   const seqRef = useRef(0);
-  const load = useCallback(async () => {
+  const load = useCallback(async (fromRetry = false) => {
+    // MRQC r48 S3: thử lại không xóa lỗi lúc bắt đầu — khối lỗi
+    // kèm nút Thử lại đang focus phải còn mounted suốt lúc thử
+    // lại, chỉ xóa khi tải thành công (lỗi lại cập nhật tại
+    // chỗ); tải đầu/đổi tài khoản vẫn xóa hồ sơ/lỗi cũ như trước.
+    if (fromRetry && loadRetryingRef.current) return;
     const seq = ++seqRef.current;
-    setRow(null);
-    setLoadError(null);
+    if (!fromRetry) {
+      loadRetryingRef.current = false;
+      setLoadRetrying(false);
+      setRow(null);
+      setLoadError(null);
+    } else {
+      loadRetryingRef.current = true;
+      setLoadRetrying(true);
+    }
     try {
       const r = await fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, {
         credentials: 'same-origin',
@@ -103,9 +122,20 @@ export function UserDetailClient({ account }: { account: string }) {
       }
       if (seq !== seqRef.current) return;
       setRow(body.data);
+      setLoadError(null);
+      // MRQC r48 S3: thử lại thành công thì nút Thử lại biến mất
+      // theo khối lỗi — focus vẫn ở nút đó thì chuyển tới tiêu
+      // đề hồ sơ vừa tải; tải đầu không chuyển focus.
+      if (fromRetry && document.activeElement === loadRetryRef.current)
+        requestAnimationFrame(() => profileHeadingRef.current?.focus());
     } catch (e: unknown) {
       if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+    } finally {
+      if (seq === seqRef.current) {
+        loadRetryingRef.current = false;
+        setLoadRetrying(false);
+      }
     }
   }, [account]);
 
@@ -154,29 +184,59 @@ export function UserDetailClient({ account }: { account: string }) {
     };
   }, [row]);
 
-  if (loadError) {
-    return (
-      <div className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]" data-testid="nguoi-dung-detail-error">
-        <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => void load()} />
+  return (
+    <div
+      className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]"
+      data-testid={loadError ? 'nguoi-dung-detail-error' : row === null ? 'nguoi-dung-detail-loading' : 'nguoi-dung-detail'}
+    >
+      {/* MRQC r48 S3: vùng status + khối lỗi luôn mounted (trống
+          sr-only) — trước đây ErrorState/LoadingState chèn kèm
+          nội dung nên không thông báo tin cậy, nút Thử lại tên
+          trơ và bị tháo cùng khối lỗi khi bấm thử lại làm focus
+          rơi về body. Nút Thử lại ngoài vùng sống, giữ mounted
+          suốt lúc thử lại (mẫu ManageBrowse vòng 33). */}
+      <p role="status" className="sr-only">
+        {loadError
+          ? loadRetrying
+            ? 'Đang thử lại tải hồ sơ người dùng…'
+            : ''
+          : row === null
+            ? 'Đang tải hồ sơ người dùng…'
+            : `Đã tải hồ sơ người dùng ${account}`}
+      </p>
+      <div className={loadError ? 'flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError ? `Không tải được hồ sơ người dùng: ${loadError}` : ''}</span>
+        {loadError ? (
+          <button
+            type="button"
+            ref={loadRetryRef}
+            aria-label={`Thử lại tải hồ sơ người dùng ${account}`}
+            aria-disabled={loadRetrying || undefined}
+            aria-busy={loadRetrying || undefined}
+            className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadRetrying ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loadRetrying) void load(true); }}
+          >
+            Thử lại
+          </button>
+        ) : null}
+      </div>
+      {loadError ? (
         <p className="mt-4">
           <Link prefetch={false} href="/nguoi-dung" className="inline-flex min-h-[44px] items-center text-sm font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             <span aria-hidden="true">←</span> Quay lại danh sách người dùng
           </Link>
         </p>
-      </div>
-    );
-  }
-  if (row === null) {
-    return (
-      <div className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]" data-testid="nguoi-dung-detail-loading">
+      ) : row === null ? (
         <LoadingState label="Đang tải hồ sơ người dùng…" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]" data-testid="nguoi-dung-detail">
-      <dl className="min-w-0 max-w-full rounded-md border border-slate-200 bg-white px-4 py-2">
+      ) : (
+        <>
+          {/* MRQC r48 S3: mục hồ sơ có tiêu đề h2 như hai mục
+              Vai trò/Phiên bên dưới, cũng là đích trả focus khi
+              thử lại thành công. */}
+          <h2 ref={profileHeadingRef} tabIndex={-1} className="text-lg font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+            Hồ sơ người dùng<span className="sr-only"> {account}</span>
+          </h2>
+          <dl className="mt-1 min-w-0 max-w-full rounded-md border border-slate-200 bg-white px-4 py-2">
         <Field label="Tài khoản" value={text(row.account)} />
         <Field label="Tên nhân viên" value={text(row.name)} />
         <Field label="Mã nhân viên" value={text(row.gh)} />
@@ -203,14 +263,17 @@ export function UserDetailClient({ account }: { account: string }) {
         <h2 id="roles-heading" className="text-lg font-semibold text-slate-900">
           Vai trò đang giữ
         </h2>
-        <div className="mt-1 break-words rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
+        <div className="mt-1 break-words rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles" aria-busy={(roles === null && !rolesError) || undefined}>
           {/* MRQC r44 S3: vùng alert/status luôn mounted (trống
               sr-only) — trước đây chèn kèm nội dung nên trình
               đọc màn hình không thông báo tin cậy; trạng thái
               trống đi qua vùng status để được thông báo khi
               tải xong. */}
           <span role="alert" className={rolesError ? undefined : 'sr-only'}>{rolesError ? `Chưa tải được vai trò: ${rolesError}` : ''}</span>
-          <span role="status" className={!rolesError && (roles === null || roles.length === 0) ? undefined : 'sr-only'}>{rolesError ? '' : roles === null ? 'Đang tải vai trò…' : roles.length === 0 ? 'Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.' : ''}</span>
+          {/* MRQC r48 S3: có vai trò thì status ghi số đã tải
+              (sr-only) thay vì đổi sang trống — tải xong không
+              còn nghe như im lặng. */}
+          <span role="status" className={!rolesError && (roles === null || roles.length === 0) ? undefined : 'sr-only'}>{rolesError ? '' : roles === null ? 'Đang tải vai trò…' : roles.length === 0 ? 'Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.' : `Đã tải ${roles.length} vai trò đang giữ`}</span>
           {!rolesError && roles !== null && roles.length > 0 ? (
             <ul className="flex min-w-0 max-w-full flex-wrap gap-2">
               {roles.map((r) => (
@@ -248,6 +311,8 @@ export function UserDetailClient({ account }: { account: string }) {
           <span aria-hidden="true">←</span> Quay lại danh sách người dùng
         </Link>
       </p>
+        </>
+      )}
     </div>
   );
 }
@@ -451,7 +516,7 @@ function RoleAssignSection({
       <h2 ref={headingRef} id="role-assign-heading" tabIndex={-1} className="text-lg font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
         Gán vai trò<span className="sr-only"> cho tài khoản {account}</span>
       </h2>
-      <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-3" data-testid="nguoi-dung-role-assign">
+      <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-3" data-testid="nguoi-dung-role-assign" aria-busy={(saving || (options === null && !loadError)) || undefined}>
         {/* MRQC r44 S3: bốn vùng sống luôn mounted (trống
             sr-only) — trước đây thông báo/lỗi/đang tải chèn
             kèm nội dung nên trình đọc màn hình không thông
@@ -461,7 +526,9 @@ function RoleAssignSection({
         <p role="status" className={msg ? 'mb-3 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800' : 'sr-only'} data-testid="role-assign-msg">{msg ?? ''}</p>
         <p role="alert" className={error ? 'mb-3 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900' : 'sr-only'} data-testid="role-assign-error">{error ?? ''}</p>
         <p role="alert" className={loadError ? 'min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-700' : 'sr-only'}>{loadError ? `Chưa tải được danh sách vai trò: ${loadError}` : ''}</p>
-        <p role="status" className={!loadError && (options === null || options.length === 0) ? 'text-sm text-slate-700' : 'sr-only'}>{loadError ? '' : options === null ? 'Đang tải danh sách vai trò…' : options.length === 0 ? 'Tổ chức hiện tại chưa có vai trò nào để gán.' : ''}</p>
+        {/* MRQC r48 S3: như vai trò đang giữ — có lựa chọn thì
+            status ghi số đã tải (sr-only) thay vì sang trống. */}
+        <p role="status" className={!loadError && (options === null || options.length === 0) ? 'text-sm text-slate-700' : 'sr-only'}>{loadError ? '' : options === null ? 'Đang tải danh sách vai trò…' : options.length === 0 ? 'Tổ chức hiện tại chưa có vai trò nào để gán.' : `Đã tải danh sách vai trò: ${options.length} vai trò để chọn`}</p>
         {loadError ? (
           <button type="button" className={`${btnGhost} mt-2`} aria-label={`Thử lại tải danh sách vai trò cho tài khoản ${account}`} onClick={retryLoad}>Thử lại</button>
         ) : options === null || options.length === 0 ? null : (
