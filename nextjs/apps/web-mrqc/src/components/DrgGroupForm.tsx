@@ -71,6 +71,10 @@ function GroupCodes({ result }: { result: GroupResult }) {
   );
 }
 
+// MRQC r16 S2: bảng hàng loạt — trạng thái/mã rỗng hiện '—' (có chú
+// thích trên bảng) thay ô trống, như thẻ tra một hồ sơ ở GroupCodes.
+const cellText = (v: string) => (v && v.trim() !== '' ? v : '—');
+
 function EngineMessages({ messages, label }: { messages: string[]; label?: string }) {
   return (
     <div className="mt-4">
@@ -346,6 +350,10 @@ export function DrgGroupForm() {
           </p>
         )}
         {batchPhase === 'success' && batch?.results && batch.results.length > 0 && (
+          <>
+          <p className="mt-4 text-sm text-slate-600">
+            Ô ghi “—” nghĩa là bộ xử lý không trả trạng thái/mã cho hồ sơ đó.
+          </p>
           <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm" data-testid="drg-batch-result">
             <caption className="sr-only">Kết quả chạy nhóm DRG hàng loạt</caption>
@@ -362,12 +370,12 @@ export function DrgGroupForm() {
             <tbody>
               {batch.results.map((r, i) => (
                 <tr key={uniqueRowKey(r.Index, i)} className="border-t border-slate-200 align-top">
-                  <td className="py-2 pr-2 font-medium">{r.Index}</td>
-                  <td className="py-2 pr-2">{r.status}</td>
-                  <td className="py-2 pr-2">{r.mdc}</td>
-                  <td className="py-2 pr-2">{r.adrg}</td>
-                  <td className="py-2 pr-2 font-semibold">{r.drg}</td>
-                  <td className="py-2">
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2 font-medium">{r.Index}</td>
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{cellText(r.status)}</td>
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{cellText(r.mdc)}</td>
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{cellText(r.adrg)}</td>
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2 font-semibold">{cellText(r.drg)}</td>
+                  <td className="break-words [overflow-wrap:anywhere] py-2">
                     {r.isVendorExample
                       ? 'Ví dụ mẫu của nhà cung cấp (không phải hồ sơ thật)'
                       : `Hồ sơ thật ${r.Index}`}
@@ -377,6 +385,7 @@ export function DrgGroupForm() {
             </tbody>
           </table>
           </div>
+          </>
         )}
         {batchPhase === 'success' && batch?.results && (
           <div className="mt-4">
