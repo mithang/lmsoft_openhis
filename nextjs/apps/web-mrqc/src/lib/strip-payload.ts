@@ -128,6 +128,34 @@ const SECRET_KEY_FOLD: Record<string, string> = {
   'օ': 'o', 'տ': 't', 'ո': 'n', 'ե': 'e', 'կ': 'k', 'պ': 'p', 'ր': 'r',
   'հ': 'h', 'մ': 'm', 'ն': 'n',
   'Ꮲ': 'p', 'Ꮤ': 't',
+  // mrqc r13 s4: Armenian/Coptic/Cherokee thường/Cyrillic/IPA/
+  // Latin-stroke còn sót (pաssword/ⲧoken/ꭺpiKey/sєcret/apıkey/
+  // paßword từng không khớp mảnh nào). Chữ hoa qua toLowerCase
+  // rồi fold lượt hai nên chỉ cần dạng thường.
+  'ա': 'a', 'բ': 'b', 'գ': 'g', 'դ': 'd', 'զ': 'z', 'է': 'e',
+  'թ': 't', 'ի': 'i', 'լ': 'l', 'խ': 'x', 'յ': 'y', 'ջ': 'j',
+  'ռ': 'r', 'ս': 's', 'վ': 'v', 'ւ': 'w', 'փ': 'p', 'ֆ': 'f', 'ք': 'q',
+  'ⲁ': 'a', 'ⲃ': 'b', 'ⲅ': 'g', 'ⲇ': 'd', 'ⲉ': 'e', 'ⲍ': 'z',
+  'ⲏ': 'h', 'ⲓ': 'i', 'ⲕ': 'k', 'ⲗ': 'l', 'ⲙ': 'm', 'ⲛ': 'n',
+  'ⲟ': 'o', 'ⲡ': 'p', 'ⲣ': 'p', 'ⲥ': 'c', 'ⲧ': 't', 'ⲩ': 'u',
+  'ⲭ': 'x', 'ⲱ': 'w',
+  'ꭰ': 'd', 'ꭱ': 'r', 'ꭲ': 'i', 'ꭳ': 'o', 'ꭴ': 'u', 'ꭵ': 'i',
+  'ꭶ': 'g', 'ꭺ': 'a', 'ꭻ': 'j', 'ꭼ': 'e', 'ꮋ': 'h', 'ꮁ': 'p',
+  'ꮇ': 'm', 'ꮎ': 'o', 'ꮑ': 'n', 'ꮓ': 'z', 'ꮐ': 'g', 'ꮜ': 'u',
+  'ꮝ': 's', 'ꮟ': 'b', 'ꮦ': 't', 'ꮩ': 'v', 'ꮮ': 'l', 'ꮯ': 'c',
+  'ꮲ': 'p', 'ꮤ': 't', 'ꮶ': 'k', 'ꮹ': 'w', 'ꮿ': 'y',
+  'є': 'e', 'г': 'r', 'л': 'n', 'п': 'n', 'я': 'r', 'э': 'e',
+  'д': 'd', 'з': 'z', 'ш': 'w', 'ц': 'u', 'ф': 'p', 'ь': 'b',
+  'ѵ': 'v', 'ѡ': 'w', 'ґ': 'r', 'ӏ': 'i', 'ԥ': 'p', 'ю': 'io',
+  'ı': 'i', 'ĸ': 'k', 'ƒ': 'f', 'ʛ': 'g', 'ʞ': 'k',
+  'ʗ': 'c', 'ʊ': 'u', 'ʌ': 'v', 'ʍ': 'w', 'ʎ': 'y', 'ɐ': 'a',
+  'ɘ': 'e', 'ʚ': 'e', 'ƀ': 'b', 'ƈ': 'c', 'ɗ': 'd', 'ɓ': 'b',
+  'ɇ': 'e', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'ø': 'o', 'ð': 'd',
+  'þ': 'p', 'ł': 'l', 'đ': 'd', 'ħ': 'h', 'ŧ': 't', 'ɣ': 'r',
+  'ɟ': 'j', 'ʄ': 'j', 'ƙ': 'k', 'ƚ': 'l', 'ɬ': 'l', 'ɳ': 'n',
+  'ƞ': 'n', 'ɼ': 'r', 'ɽ': 'r', 'ɹ': 'r', 'ʂ': 's', 'ƨ': 's',
+  'ƭ': 't', 'Ʊ': 'u', 'Ʋ': 'v', 'ƴ': 'y', 'ɨ': 'i', 'ɩ': 'i',
+  'ʅ': 'l', 'ʩ': 'f', 'ɒ': 'a', 'ɷ': 'w', 'ʘ': 'o',
 };
 
 function foldSecretKey(key: string): string {
@@ -140,9 +168,98 @@ function foldSecretKey(key: string): string {
   ).replace(/[^a-z0-9]+/g, '');
 }
 
+/** mrqc r13 s4: HTML entity named/numeric, kể cả thiếu dấu ; cuối. */
+const HTML_ENTITY_NAMED: Record<string, string> = {
+  quot: '"', amp: '&', lt: '<', gt: '>', apos: "'",
+  tab: '\t', newline: '\n', colon: ':', sol: '/', bsol: '\\',
+  comma: ',', period: '.', semi: ';', equals: '=', lpar: '(',
+  rpar: ')', lsqb: '[', rsqb: ']', lcub: '{', rcub: '}',
+  excl: '!', num: '#', dollar: '$', percnt: '%', ast: '*',
+  plus: '+', hyphen: '-', lowbar: '_', grave: '`', vert: '|',
+  tilde: '~', circ: '^', quest: '?', commat: '@',
+};
+
+function decodeHtmlEntities(value: string): string {
+  return value.replace(
+    /&(#\d+|#x[0-9A-Fa-f]+|[A-Za-z]+);?/g,
+    (whole, body: string) => {
+      if (body.startsWith('#')) {
+        const code = body[1] === 'x' || body[1] === 'X'
+          ? Number.parseInt(body.slice(2), 16)
+          : Number.parseInt(body.slice(1), 10);
+        return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+      }
+      return HTML_ENTITY_NAMED[body.toLowerCase()] ?? whole;
+    },
+  );
+}
+
+function rot13Text(value: string): string {
+  return value.replace(/[a-zA-Z]/g, (ch) => {
+    const base = ch <= 'Z' ? 65 : 97;
+    return String.fromCharCode(((ch.charCodeAt(0) - base + 13) % 26) + base);
+  });
+}
+
+/**
+ * mrqc r13 s4: khóa mã hóa — &#116;oken/tok%65n/tok\u0065n literal/
+ * base64-hex của token/rot13 gbxra/đảo ngược nekot từng không khớp
+ * mảnh bí mật nào sau fold nên qua guard/strip nguyên vẹn. Giải mã
+ * ứng viên của chính khóa rồi fold so mảnh; khóa lành tính mã hóa
+ * (&#97;uthor/YXV0aG9y/nhgube/rohtua) giải ra author nên không
+ * chặn oan. Base64/hex chỉ xét khi giải ra UTF-8 dạng tên field.
+ */
+function decodedKeyVariants(key: string): string[] {
+  const out: string[] = [rot13Text(key), [...key].reverse().join('')];
+  if (key.includes('&')) out.push(decodeHtmlEntities(key));
+  if (/%[0-9A-Fa-f]{2}/.test(key)) {
+    try {
+      out.push(decodeURIComponent(key));
+    } catch {
+      // % không hợp lệ: không phải lớp mã hóa.
+    }
+  }
+  if (/%u[0-9A-Fa-f]{4}/i.test(key)) {
+    out.push(key.replace(/%u([0-9A-Fa-f]{4})/gi, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16))));
+  }
+  if (/\\(u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})/.test(key)) {
+    out.push(decodeEscapes(key));
+  }
+  const compact = key.trim();
+  const fieldName = /^[A-Za-z][A-Za-z0-9 _-]*$/;
+  if (
+    compact.length >= 4 &&
+    compact.length % 4 !== 1 &&
+    /^[A-Za-z0-9+/=_-]+$/.test(compact)
+  ) {
+    try {
+      const normalized = compact.replace(/-/g, '+').replace(/_/g, '/');
+      const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
+      const decoded = bytesToUtf8(Uint8Array.from(binary, (ch) => ch.charCodeAt(0)));
+      if (decoded !== null && fieldName.test(decoded)) out.push(decoded);
+    } catch {
+      // Không phải base64 hợp lệ.
+    }
+  }
+  if (compact.length >= 6 && compact.length % 2 === 0 && /^[0-9A-Fa-f]+$/.test(compact)) {
+    const bytes = new Uint8Array(compact.length / 2);
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Number.parseInt(compact.slice(i * 2, i * 2 + 2), 16);
+    }
+    const decoded = bytesToUtf8(bytes);
+    if (decoded !== null && fieldName.test(decoded)) out.push(decoded);
+  }
+  return out;
+}
+
 function isCredentialKey(key: string): boolean {
   const norm = foldSecretKey(key);
-  return SECRET_KEY_PARTS.some((p) => norm.includes(p));
+  if (SECRET_KEY_PARTS.some((p) => norm.includes(p))) return true;
+  return decodedKeyVariants(key).some((variant) => {
+    const folded = foldSecretKey(variant);
+    return SECRET_KEY_PARTS.some((p) => folded.includes(p));
+  });
 }
 
 /**
@@ -478,6 +595,8 @@ function loosePairsHaveSecret(pairs: LooseJsonParse['pairs']): boolean {
 interface DecodedCandidate {
   decoded: string;
   encode: (stripped: string) => string;
+  /** rot13/đảo ngược là cách đọc khác của cùng lớp, không lồng thêm. */
+  sameLayer?: 'rot13' | 'reversed';
 }
 
 function bytesToUtf8(bytes: Uint8Array): string | null {
@@ -488,14 +607,92 @@ function bytesToUtf8(bytes: Uint8Array): string | null {
   }
 }
 
-function utf8ToBase64(text: string, urlSafe: boolean, padded: boolean): string {
-  const bytes = new TextEncoder().encode(text);
+/** mrqc r13 s4: giải escape \uXXXX/\u{XXXX}/\xXX/octal trong chuỗi. */
+function decodeEscapes(value: string): string {
+  return value.replace(
+    /\\(u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2}|[0-7]{3})/g,
+    (whole, body: string) => {
+      if (body.startsWith('u{')) {
+        const code = Number.parseInt(body.slice(2, -1), 16);
+        return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+      }
+      if (body.startsWith('u')) {
+        return String.fromCharCode(Number.parseInt(body.slice(1), 16));
+      }
+      if (body.startsWith('x')) {
+        return String.fromCharCode(Number.parseInt(body.slice(1), 16));
+      }
+      return String.fromCharCode(Number.parseInt(body, 8));
+    },
+  );
+}
+
+function bytesToUtf16(bytes: Uint8Array, littleEndian: boolean): string | null {
+  if (bytes.length % 2 !== 0) return null;
+  try {
+    return new TextDecoder(littleEndian ? 'utf-16le' : 'utf-16be', { fatal: true })
+      .decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+function utf16ToBytes(text: string, littleEndian: boolean): Uint8Array {
+  const bytes = new Uint8Array(text.length * 2);
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    bytes[i * 2] = littleEndian ? code & 0xff : code >> 8;
+    bytes[i * 2 + 1] = littleEndian ? code >> 8 : code & 0xff;
+  }
+  return bytes;
+}
+
+function bytesToBase64(bytes: Uint8Array, urlSafe: boolean, padded: boolean): string {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   let out = btoa(binary);
   if (urlSafe) out = out.replace(/\+/g, '-').replace(/\//g, '_');
   if (!padded) out = out.replace(/=+$/, '');
   return out;
+}
+
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function decodeBase32(compact: string): Uint8Array | null {
+  const core = compact.replace(/=+$/, '').toUpperCase();
+  if (![0, 2, 4, 5, 7].includes(core.length % 8)) return null;
+  const bytes: number[] = [];
+  let bits = 0;
+  let value = 0;
+  for (const ch of core) {
+    const digit = BASE32_ALPHABET.indexOf(ch);
+    if (digit === -1) return null;
+    value = (value << 5) | digit;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Uint8Array.from(bytes);
+}
+
+function encodeBase32(text: string, padded: boolean, lower: boolean): string {
+  const bytes = new TextEncoder().encode(text);
+  let bits = 0;
+  let value = 0;
+  let out = '';
+  for (const byte of bytes) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      out += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) out += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  if (padded) out = out.padEnd(Math.ceil(out.length / 8) * 8, '=');
+  return lower ? out.toLowerCase() : out;
 }
 
 function decodeCandidates(value: string): DecodedCandidate[] {
@@ -510,22 +707,23 @@ function decodeCandidates(value: string): DecodedCandidate[] {
       // % không hợp lệ trong text thường: không phải lớp mã hóa.
     }
   }
-  if (/&(#\d+|#x[0-9A-Fa-f]+|quot|amp|lt|gt|apos);/i.test(value)) {
-    const named: Record<string, string> = {
-      quot: '"', amp: '&', lt: '<', gt: '>', apos: "'",
-    };
-    const decoded = value.replace(
-      /&(#\d+|#x[0-9A-Fa-f]+|quot|amp|lt|gt|apos);/gi,
-      (whole, body: string) => {
-        if (body.startsWith('#')) {
-          const code = body[1] === 'x' || body[1] === 'X'
-            ? Number.parseInt(body.slice(2), 16)
-            : Number.parseInt(body.slice(1), 10);
-          return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
-        }
-        return named[body.toLowerCase()] ?? whole;
-      },
-    );
+  // mrqc r13 s4: %uXXXX (unicode URL-encode kiểu cũ).
+  if (/%u[0-9A-Fa-f]{4}/i.test(value)) {
+    const decoded = value.replace(/%u([0-9A-Fa-f]{4})/gi, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)));
+    if (decoded !== value) {
+      out.push({
+        decoded,
+        encode: (s) => s.split('').map((ch) =>
+          (/[^\x20-\x7e]/.test(ch) || '"\\{}[]'.includes(ch)
+            ? `%u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`
+            : ch)).join(''),
+      });
+    }
+  }
+  // mrqc r13 s4: HTML entity named mở rộng + thiếu dấu ; cuối.
+  if (/&(#\d+|#x[0-9A-Fa-f]+|quot|amp|lt|gt|apos|tab|newline|colon|sol|bsol|comma|period|semi|equals|lpar|rpar|lsqb|rsqb|lcub|rcub|excl|num|dollar|percnt|ast|plus|hyphen|lowbar|grave|vert|tilde|circ|quest|commat);?/i.test(value)) {
+    const decoded = decodeHtmlEntities(value);
     if (decoded !== value) {
       out.push({
         decoded,
@@ -537,9 +735,9 @@ function decodeCandidates(value: string): DecodedCandidate[] {
       });
     }
   }
-  if (/\\u[0-9A-Fa-f]{4}/.test(value)) {
-    const decoded = value.replace(/\\u([0-9A-Fa-f]{4})/g, (_, hex: string) =>
-      String.fromCharCode(Number.parseInt(hex, 16)));
+  // mrqc r13 s4: escape \xXX/\u{XXXX}/octal ngoài \uXXXX vòng 11.
+  if (/\\(u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2}|[0-7]{3})/.test(value)) {
+    const decoded = decodeEscapes(value);
     if (decoded !== value) {
       out.push({
         decoded,
@@ -551,7 +749,89 @@ function decodeCandidates(value: string): DecodedCandidate[] {
       });
     }
   }
+  // mrqc r13 s4: quoted-printable (=7B=22token...) và chuỗi lồng
+  // NUL kiểu UTF-16 đọc như UTF-8 ({\0"token"\0...}).
+  if (/(^|[^=])=[0-9A-Fa-f]{2}/.test(value)) {
+    const bytes: number[] = [];
+    for (let i = 0; i < value.length; i += 1) {
+      if (value[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(value.slice(i + 1, i + 3))) {
+        bytes.push(Number.parseInt(value.slice(i + 1, i + 3), 16));
+        i += 2;
+      } else if (value[i] === '=' && (value[i + 1] === '\n' || value[i + 1] === '\r')) {
+        while (value[i + 1] === '\n' || value[i + 1] === '\r') i += 1;
+      } else {
+        for (const byte of new TextEncoder().encode(value[i])) bytes.push(byte);
+      }
+    }
+    const decoded = bytesToUtf8(Uint8Array.from(bytes));
+    if (
+      decoded !== null &&
+      (looksLikeJsonContainerOrString(decoded) ||
+        embeddedJsonSegments(decoded).segments.length > 0)
+    ) {
+      out.push({
+        decoded,
+        encode: (s) => [...new TextEncoder().encode(s)]
+          .map((byte) => `=${byte.toString(16).toUpperCase().padStart(2, '0')}`)
+          .join(''),
+      });
+    }
+  }
+  if (value.includes('\0')) {
+    const decoded = value.replace(/\0/g, '');
+    if (decoded !== value && looksLikeJsonContainerOrString(decoded)) {
+      out.push({
+        decoded,
+        encode: (s) => (s === '' ? s : `${s.split('').join('\0')}\0`),
+      });
+    }
+  }
+  // mrqc r13 s4: rot13/đảo ngược của JSON — ứng viên chỉ khi bản
+  // giải mở đầu như JSON; vòng ping-pong rot13/đảo ngược chặn bằng
+  // tập chuỗi tổ tiên ở guard/strip, không đệ quy vô hạn.
+  const rot13Decoded = rot13Text(value);
+  if (rot13Decoded !== value && looksLikeJsonContainerOrString(rot13Decoded)) {
+    out.push({ decoded: rot13Decoded, encode: (s) => rot13Text(s), sameLayer: 'rot13' });
+  }
+  const reversedDecoded = [...value].reverse().join('');
+  if (reversedDecoded !== value && looksLikeJsonContainerOrString(reversedDecoded)) {
+    out.push({
+      decoded: reversedDecoded,
+      encode: (s) => [...s].reverse().join(''),
+      sameLayer: 'reversed',
+    });
+  }
   const compact = value.trim().replace(/\s+/g, '');
+  // mrqc r13 s4: byte base64/hex còn có thể là UTF-16LE/BE của JSON
+  // (kiểu .NET/PowerShell) — ưu tiên bản UTF-16 khi bản UTF-8 chứa
+  // NUL, tránh strip nhầm trên bản đọc UTF-8 của cùng byte.
+  const pushByteCandidates = (
+    bytes: Uint8Array,
+    encodeBytes: (bytes: Uint8Array) => string,
+  ) => {
+    let utf16Found = false;
+    for (const littleEndian of [true, false]) {
+      const decoded = bytesToUtf16(bytes, littleEndian);
+      if (decoded !== null && looksLikeJsonContainerOrString(decoded)) {
+        utf16Found = true;
+        out.push({
+          decoded,
+          encode: (s) => encodeBytes(utf16ToBytes(s, littleEndian)),
+        });
+      }
+    }
+    const decoded = bytesToUtf8(bytes);
+    if (
+      decoded !== null &&
+      looksLikeJsonContainerOrString(decoded) &&
+      !(utf16Found && decoded.includes('\0'))
+    ) {
+      out.push({
+        decoded,
+        encode: (s) => encodeBytes(new TextEncoder().encode(s)),
+      });
+    }
+  };
   if (
     compact.length >= 12 &&
     compact.length <= 4_000_000 &&
@@ -564,10 +844,7 @@ function decodeCandidates(value: string): DecodedCandidate[] {
       const normalized = compact.replace(/-/g, '+').replace(/_/g, '/');
       const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
       const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
-      const decoded = bytesToUtf8(bytes);
-      if (decoded !== null && looksLikeJsonContainerOrString(decoded)) {
-        out.push({ decoded, encode: (s) => utf8ToBase64(s, urlSafe, padded) });
-      }
+      pushByteCandidates(bytes, (b) => bytesToBase64(b, urlSafe, padded));
     } catch {
       // Không phải base64 hợp lệ: text thường.
     }
@@ -582,14 +859,23 @@ function decodeCandidates(value: string): DecodedCandidate[] {
     for (let i = 0; i < bytes.length; i += 1) {
       bytes[i] = Number.parseInt(compact.slice(i * 2, i * 2 + 2), 16);
     }
-    const decoded = bytesToUtf8(bytes);
-    if (decoded !== null && looksLikeJsonContainerOrString(decoded)) {
-      out.push({
-        decoded,
-        encode: (s) => [...new TextEncoder().encode(s)]
-          .map((byte) => byte.toString(16).padStart(2, '0'))
-          .join(''),
-      });
+    pushByteCandidates(bytes, (b) =>
+      [...b].map((byte) => byte.toString(16).padStart(2, '0')).join(''));
+  }
+  // mrqc r13 s4: base32 (RFC 4648, hoa/thường, có/không padding).
+  if (
+    compact.length >= 16 &&
+    compact.length <= 4_000_000 &&
+    /^[A-Za-z2-7]+={0,6}$/.test(compact)
+  ) {
+    const bytes = decodeBase32(compact);
+    if (bytes !== null) {
+      const decoded = bytesToUtf8(bytes);
+      if (decoded !== null && looksLikeJsonContainerOrString(decoded)) {
+        const padded = compact.endsWith('=');
+        const lower = compact === compact.toLowerCase();
+        out.push({ decoded, encode: (s) => encodeBase32(s, padded, lower) });
+      }
     }
   }
   return out;
@@ -709,6 +995,7 @@ function embeddedJsonSegments(
     }
     if (
       loose.entries > 0 &&
+      loose.pairs.length > 0 &&
       loose.value !== null &&
       typeof loose.value === 'object'
     ) {
@@ -751,8 +1038,97 @@ export function hasNonNullSecretField(
     jsonDepth: number,
     isTop: boolean,
     depth: number,
+    ancestors: ReadonlySet<string> = new Set(),
+    altState: 'rot13' | 'reversed' | 'both' | null = null,
   ): boolean => {
+    // mrqc r13 s4: trong cách đọc rot13/đảo ngược, literal
+    // null/false/true biến đổi theo (ahyy/snyfr/gehr, llun/eslaf/
+    // eurt) vẫn là null/false/true — JSON lành tính {"token":null}
+    // không bị báo oan qua cách đọc thay thế.
+    const altLiteral = (word: string): string =>
+      altState === 'rot13'
+        ? rot13Text(word)
+        : altState === 'reversed'
+          ? [...word].reverse().join('')
+          : altState === 'both'
+            ? [...rot13Text(word)].reverse().join('')
+            : word;
+    const isAltNullish = (val: unknown): boolean =>
+      altState !== null &&
+      typeof val === 'string' &&
+      [
+        'null', 'false', 'true', 'None', 'False', 'True',
+        'undefined', 'nil', 'NaN', 'Infinity',
+      ].some((word) => val === altLiteral(word));
+    const looseSecret = (pairs: LooseJsonParse['pairs']): boolean =>
+      pairs.some(
+        (pair) =>
+          pair.value !== null &&
+          pair.value !== undefined &&
+          !isAltNullish(pair.value) &&
+          isCredentialKey(pair.key),
+      );
     if (typeof v === 'string') {
+      // mrqc r13 s4: chuỗi đã là tổ tiên thì khung ngoài đang xét
+      // chính nó — không đệ quy lại (tránh tăng lớp giả).
+      if (ancestors.has(v)) return false;
+      // mrqc r13 s4: ứng viên mã hóa xét cả khi chuỗi parse được ở
+      // gốc (rot13 JSON {"gbxra":...} parse thành khóa lành tính);
+      // tập tổ tiên chặn ping-pong rot13/đảo ngược vô hạn.
+      const encodedCandidateSecret = (): boolean => {
+        const candidates = decodeCandidates(v).filter(
+          (c) => !ancestors.has(c.decoded),
+        );
+        if (jsonDepth >= MAX_JSON_STRING_DEPTH) {
+          return candidates.some(
+            (c) =>
+              !c.sameLayer &&
+              (looksLikeJsonContainerOrString(c.decoded) ||
+                embeddedJsonSegments(c.decoded).segments.length > 0),
+          ) || candidates.some(
+            (c) =>
+              c.sameLayer &&
+              walk(
+                c.decoded, seen, jsonDepth, false, depth,
+                new Set(ancestors).add(v),
+                altState === null ? c.sameLayer
+                  : altState === c.sameLayer ? null : 'both',
+              ),
+          );
+        }
+        const nextAncestors = new Set(ancestors).add(v);
+        return candidates.some((candidate) =>
+          walk(
+            candidate.decoded,
+            seen,
+            jsonDepth + (candidate.sameLayer ? 0 : 1),
+            false,
+            depth,
+            nextAncestors,
+            candidate.sameLayer
+              ? altState === null
+                ? candidate.sameLayer
+                : altState === candidate.sameLayer
+                  ? null
+                  : 'both'
+              : null,
+          ),
+        );
+      };
+      const embeddedSecret = (): boolean => {
+        const embedded = embeddedJsonSegments(v);
+        if (jsonDepth >= MAX_JSON_STRING_DEPTH) return embedded.segments.length > 0;
+        if (embedded.overflow && textHasSecretKeyHint(v)) return true;
+        const nextAncestors = new Set(ancestors).add(v);
+        return embedded.segments.some(
+          (segment) =>
+            (altState === null && jsonTextHasSecretKey(segment.text)) ||
+            looseSecret(segment.pairs) ||
+            // Quét chính văn bản đoạn (không chỉ bản parse) để lớp
+            // mã hóa trong đoạn (rot13...) cũng bị xét.
+            walk(segment.text, seen, jsonDepth, false, depth, nextAncestors, altState),
+        );
+      };
       // mrqc r10 s4: trimStart bỏ cả BOM đầu chuỗi — JSON có BOM
       // từng parse lỗi và bị coi như text thường, giữ nguyên bí mật.
       const text = v.trimStart();
@@ -771,7 +1147,13 @@ export function hasNonNullSecretField(
         if (nested) {
           if (jsonDepth >= MAX_JSON_STRING_DEPTH) return true;
           // Khóa trùng bí mật-trước-null chỉ thấy trên văn bản gốc.
-          return jsonTextHasSecretKey(text) || walk(parsed, seen, jsonDepth + 1, false, depth);
+          return (
+            (altState === null
+              ? jsonTextHasSecretKey(text)
+              : looseSecret(parseLooseJsonWhole(text)?.pairs ?? [])) ||
+            walk(parsed, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
+            encodedCandidateSecret()
+          );
         }
         // mrqc r12 s4: JSON một-nháy/malformed toàn chuỗi — parse
         // lỏng rồi quét như một lớp JSON; cặp key/value parser ghi
@@ -787,37 +1169,50 @@ export function hasNonNullSecretField(
           if (looseNested) {
             if (jsonDepth >= MAX_JSON_STRING_DEPTH) return true;
             return (
-              loosePairsHaveSecret(loose.pairs) ||
-              walk(loose.value, seen, jsonDepth + 1, false, depth)
+              looseSecret(loose.pairs) ||
+              walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
+              encodedCandidateSecret()
             );
           }
         }
       }
-      // mrqc r11 s4: chuỗi mã hóa (URL/HTML/base64/hex/\uXXXX) và
-      // JSON nhúng trong text tự do không parse được ở gốc — giải
-      // mã/trích đoạn rồi quét như một lớp JSON nữa, vượt giới hạn
-      // lớp thì fail-closed thay vì giữ nguyên văn chưa kiểm chứng.
-      const candidates = decodeCandidates(v);
-      const embedded = embeddedJsonSegments(v);
-      const hasLayer =
-        candidates.some(
-          (c) => looksLikeJsonContainerOrString(c.decoded) || embeddedJsonSegments(c.decoded).segments.length > 0,
-        ) || embedded.segments.length > 0;
-      if (jsonDepth >= MAX_JSON_STRING_DEPTH) return hasLayer;
-      if (embedded.overflow && textHasSecretKeyHint(v)) return true;
-      for (const candidate of candidates) {
-        if (walk(candidate.decoded, seen, jsonDepth + 1, false, depth)) return true;
+      // mrqc r11/r13 s4: chuỗi mã hóa và JSON nhúng trong text tự
+      // do không parse được ở gốc — giải mã/trích đoạn rồi quét như
+      // một lớp JSON nữa, vượt giới hạn lớp thì fail-closed thay vì
+      // giữ nguyên văn chưa kiểm chứng.
+      return encodedCandidateSecret() || embeddedSecret();
+    }
+    // mrqc r13 s4: bí mật gắn trên function (fn.token/fn.meta) và
+    // Symbol description là JSON bí mật từng không được quét vì
+    // typeof không phải object. Function không sao chép snapshot
+    // được nên accessor own (getter lật giá trị TOCTOU) fail-closed.
+    if (typeof v === 'function') {
+      if (depth > MAX_OBJECT_DEPTH) return true;
+      if (seen.has(v)) return false;
+      seen.add(v);
+      try {
+        return Reflect.ownKeys(v).some((key) => {
+          if (key === 'length' || key === 'name') return false;
+          const desc = Object.getOwnPropertyDescriptor(v, key);
+          if (desc && (desc.get || desc.set)) return true;
+          const val = (v as unknown as Record<PropertyKey, unknown>)[key];
+          const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
+          if (
+            key !== 'prototype' &&
+            val !== null &&
+            val !== undefined &&
+            isCredentialKey(keyName)
+          ) {
+            return true;
+          }
+          return walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState);
+        });
+      } catch {
+        return true;
       }
-      for (const segment of embedded.segments) {
-        if (
-          jsonTextHasSecretKey(segment.text) ||
-          loosePairsHaveSecret(segment.pairs) ||
-          walk(segment.parsed, seen, jsonDepth + 1, false, depth)
-        ) {
-          return true;
-        }
-      }
-      return false;
+    }
+    if (typeof v === 'symbol') {
+      return walk(v.description ?? '', seen, jsonDepth, false, depth, ancestors, altState);
     }
     if (v === null || typeof v !== 'object') return false;
     if (depth > MAX_OBJECT_DEPTH) return true;
@@ -842,12 +1237,13 @@ export function hasNonNullSecretField(
       if (
         val !== null &&
         val !== undefined &&
+        !isAltNullish(val) &&
         !(isTop && allow.has(keyName)) &&
         isCredentialKey(keyName)
       ) {
         return true;
       }
-      return walk(val, seen, jsonDepth, false, depth + 1);
+      return walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState);
     });
     if (ownSecret) return true;
     // mrqc r11 s4: bí mật kế thừa qua prototype (Object.create/
@@ -875,37 +1271,103 @@ export function hasNonNullSecretField(
         if (
           val !== null &&
           val !== undefined &&
+          !isAltNullish(val) &&
           !(isTop && allow.has(keyName)) &&
           isCredentialKey(keyName)
         ) {
           return true;
         }
-        return walk(val, seen, jsonDepth, false, depth + 1);
+        return walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState);
       });
       if (protoSecret) return true;
       proto = Object.getPrototypeOf(proto) as object | null;
     }
+    // mrqc r13 s4: subclass built-in override hook liệt kê/serialize
+    // (EvilMap.entries/EvilSet.values/EvilDate.toJSON/EvilString.
+    // valueOf) che dữ liệu thật khỏi lần quét thường — fail-closed;
+    // subclass lành tính không override vẫn qua như cũ.
+    const builtinProto =
+      v instanceof Map ? Map.prototype
+      : v instanceof Set ? Set.prototype
+      : v instanceof Date ? Date.prototype
+      : v instanceof String ? String.prototype
+      : v instanceof Number ? Number.prototype
+      : v instanceof Boolean ? Boolean.prototype
+      : v instanceof RegExp ? RegExp.prototype
+      : null;
+    if (builtinProto !== null && Object.getPrototypeOf(v) !== builtinProto) {
+      const hooks: PropertyKey[] = [
+        'toJSON', Symbol.toPrimitive, Symbol.iterator, 'entries',
+        'values', 'keys', 'get', 'has', 'forEach', 'valueOf',
+        'toString', 'getTime', 'exec',
+      ];
+      let owner: object | null = Object.getPrototypeOf(v) as object | null;
+      const seenOwners = new Set<object>();
+      while (owner !== null && owner !== builtinProto && !seenOwners.has(owner)) {
+        seenOwners.add(owner);
+        if (hooks.some((hook) => Object.getOwnPropertyDescriptor(owner, hook))) {
+          return true;
+        }
+        owner = Object.getPrototypeOf(owner) as object | null;
+      }
+    }
+    // mrqc r13 s4: byte JSON bí mật trong TypedArray/ArrayBuffer/
+    // DataView (UTF-8/UTF-16) — own-key chỉ là chỉ số nên từng sót;
+    // byte lành tính không chứa field bí mật vẫn qua. Vượt trần
+    // quét byte thì fail-closed như giới hạn lớp JSON.
+    if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer) {
+      const bytes = ArrayBuffer.isView(v)
+        ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength)
+        : new Uint8Array(v);
+      if (bytes.byteLength > 4_000_000) return true;
+      const texts = [
+        bytesToUtf8(bytes),
+        bytesToUtf16(bytes, true),
+        bytesToUtf16(bytes, false),
+      ];
+      if (
+        texts.some(
+          (text) =>
+            text !== null &&
+            looksLikeJsonContainerOrString(text) &&
+            walk(text, seen, jsonDepth, false, depth + 1, ancestors, altState),
+        )
+      ) {
+        return true;
+      }
+    }
+    // mrqc r13 s4: đọc Map/Set/String bằng method nội bộ, không qua
+    // override của subclass/Proxy; Map key String-wrapper/mảng tên
+    // khóa (new String('token')/['token']) cũng là khóa bí mật.
     if (v instanceof Map) {
-      return [...v.entries()].some(([key, val]) => {
+      return [...Map.prototype.entries.call(v)].some(([key, val]) => {
         const keyName =
           typeof key === 'string'
             ? key
             : typeof key === 'symbol'
               ? (key.description ?? '')
-              : null;
-        if (keyName !== null && val !== null && val !== undefined && isCredentialKey(keyName)) {
+              : key instanceof String
+                ? String.prototype.valueOf.call(key)
+                : Array.isArray(key) && key.every((part) => typeof part === 'string')
+                  ? key.join('')
+                  : null;
+        if (keyName !== null && val !== null && val !== undefined && !isAltNullish(val) && isCredentialKey(keyName)) {
           return true;
         }
         return (
-          walk(key, seen, jsonDepth, false, depth + 1) ||
-          walk(val, seen, jsonDepth, false, depth + 1)
+          walk(key, seen, jsonDepth, false, depth + 1, ancestors, altState) ||
+          walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState)
         );
       });
     }
     if (v instanceof Set) {
-      return [...v.values()].some((item) => walk(item, seen, jsonDepth, false, depth + 1));
+      return [...Set.prototype.values.call(v)].some((item) =>
+        walk(item, seen, jsonDepth, false, depth + 1, ancestors, altState),
+      );
     }
-    if (v instanceof String) return walk(v.valueOf(), seen, jsonDepth, false, depth);
+    if (v instanceof String) {
+      return walk(String.prototype.valueOf.call(v), seen, jsonDepth, false, depth, ancestors, altState);
+    }
     return false;
     } catch {
       return true;
@@ -966,8 +1428,8 @@ function hasForeignAccessor(value: object): boolean {
  * property cùng tên); Map/Set/Date/RegExp/wrapper thật dựng lại
  * cùng kiểu với phần tử đã snapshot; Proxy bọc built-in không có
  * internal slot nên ném lỗi để caller fail-closed. Chu trình giữ
- * cấu trúc, lồng quá MAX_OBJECT_DEPTH ném lỗi. Hàm giữ nguyên
- * tham chiếu (method/code, không phải dữ liệu payload).
+ * cấu trúc, lồng quá MAX_OBJECT_DEPTH ném lỗi. Hàm chỉ giữ tham
+ * chiếu khi own-prop nguyên thủy lành tính (mrqc r13 s4).
  */
 const snapshotObjects = new WeakSet<object>();
 
@@ -975,6 +1437,34 @@ export function snapshotPayloadValue(value: unknown): unknown {
   const seen = new WeakMap<object, unknown>();
 
   const snap = (v: unknown, depth: number): unknown => {
+    // mrqc r13 s4: function không sao chép được nên chỉ giữ tham
+    // chiếu khi own-prop là dữ liệu nguyên thủy lành tính; accessor
+    // (getter lật giá trị), khóa bí mật (kể cả null — tham chiếu
+    // dùng chung bị sửa sau parse), prop object/function lồng hoặc
+    // chuỗi chứa bí mật đều ném lỗi fail-closed cho schema.
+    if (typeof v === 'function') {
+      for (const key of Reflect.ownKeys(v)) {
+        if (key === 'length' || key === 'name') continue;
+        const desc = Object.getOwnPropertyDescriptor(v, key);
+        if (desc && (desc.get || desc.set)) {
+          throw new Error('dữ liệu không snapshot được');
+        }
+        const raw = (v as unknown as Record<PropertyKey, unknown>)[key];
+        if (key === 'prototype') {
+          if (hasNonNullSecretField(raw)) throw new Error('dữ liệu không snapshot được');
+          continue;
+        }
+        const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
+        if (
+          isCredentialKey(keyName) ||
+          (raw !== null && (typeof raw === 'object' || typeof raw === 'function')) ||
+          hasNonNullSecretField(raw)
+        ) {
+          throw new Error('dữ liệu không snapshot được');
+        }
+      }
+      return v;
+    }
     if (v === null || typeof v !== 'object') return v;
     if (depth > MAX_OBJECT_DEPTH) {
       throw new Error('dữ liệu lồng quá sâu');
@@ -1179,6 +1669,29 @@ function isStableValue(
     ) {
       return false;
     }
+    // mrqc r13 s4: subclass built-in (Map/Set/Date/String/Number/
+    // Boolean/RegExp/TypedArray) có thể override hook liệt kê/
+    // serialize che dữ liệu thật — không trả nguyên tham chiếu,
+    // chốt snapshot dựng lại kiểu gốc rồi strip bản snapshot.
+    const builtinProto =
+      value instanceof Map ? Map.prototype
+      : value instanceof Set ? Set.prototype
+      : value instanceof Date ? Date.prototype
+      : value instanceof String ? String.prototype
+      : value instanceof Number ? Number.prototype
+      : value instanceof Boolean ? Boolean.prototype
+      : value instanceof RegExp ? RegExp.prototype
+      : null;
+    if (builtinProto !== null && Object.getPrototypeOf(value) !== builtinProto) {
+      return false;
+    }
+    if (
+      ArrayBuffer.isView(value) &&
+      Object.getPrototypeOf(value) !==
+        (value.constructor as { prototype?: unknown }).prototype
+    ) {
+      return false;
+    }
     if (value instanceof Map) Map.prototype.has.call(value, undefined);
     if (value instanceof Set) Set.prototype.has.call(value, undefined);
     if (value instanceof Date) Date.prototype.getTime.call(value);
@@ -1228,7 +1741,15 @@ function createStripper(preserve: readonly string[]) {
    * liệu nghiệp vụ/display); chỉ khi có field bị loại mới stringify lại.
    * `jsonDepth` = số lớp chuỗi JSON đã bọc quanh chuỗi này.
    */
-  function walkString(value: string, jsonDepth: number, depth = 0): string | null {
+  function walkString(
+    value: string,
+    jsonDepth: number,
+    depth = 0,
+    ancestors: ReadonlySet<string> = new Set(),
+  ): string | null {
+    // mrqc r13 s4: chuỗi tổ tiên đang được khung ngoài strip —
+    // lần gọi đệ quy cùng chuỗi trả nguyên để không tăng lớp giả.
+    if (ancestors.has(value)) return value;
     if (looksLikeJsonContainerOrString(value)) {
       let parsed: unknown;
       try {
@@ -1239,15 +1760,17 @@ function createStripper(preserve: readonly string[]) {
       }
       if (Array.isArray(parsed) || isPlainObject(parsed)) {
         if (jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
-        const stripped = walk(parsed, jsonDepth + 1, depth + 1);
-        return JSON.stringify(stripped) === JSON.stringify(parsed) ? value : JSON.stringify(stripped);
-      }
-      if (typeof parsed === 'string' && looksLikeJsonContainerOrString(parsed)) {
+        const stripped = walk(parsed, jsonDepth + 1, depth + 1, ancestors);
+        if (JSON.stringify(stripped) !== JSON.stringify(parsed)) {
+          return JSON.stringify(stripped);
+        }
+        // mrqc r13 s4: bản parse không đổi vẫn phải xét lớp mã hóa
+        // của chính chuỗi (rot13 JSON khóa lành tính ở gốc) ở dưới.
+      } else if (typeof parsed === 'string' && looksLikeJsonContainerOrString(parsed)) {
         // Lớp bọc string: giữ nguyên số lớp mã hóa, chỉ strip lớp trong.
-        const inner = walkString(parsed, jsonDepth + 1, depth + 1);
-        if (inner === parsed) return value;
+        const inner = walkString(parsed, jsonDepth + 1, depth + 1, ancestors);
         if (inner === null) return null;
-        return JSON.stringify(inner);
+        if (inner !== parsed) return JSON.stringify(inner);
       }
       // mrqc r12 s4: JSON một-nháy/malformed toàn chuỗi — strip
       // trên bản parse lỏng; lành tính giữ nguyên văn một-nháy,
@@ -1256,21 +1779,22 @@ function createStripper(preserve: readonly string[]) {
       if (loose?.overflow) return null;
       if (loose && loose.value !== null && typeof loose.value === 'object') {
         if (jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
-        const stripped = walk(loose.value, jsonDepth + 1, depth + 1);
-        return !loosePairsHaveSecret(loose.pairs) &&
-          JSON.stringify(stripped) === JSON.stringify(loose.value)
-          ? value
-          : JSON.stringify(stripped);
+        const stripped = walk(loose.value, jsonDepth + 1, depth + 1, ancestors);
+        if (
+          loosePairsHaveSecret(loose.pairs) ||
+          JSON.stringify(stripped) !== JSON.stringify(loose.value)
+        ) {
+          return JSON.stringify(stripped);
+        }
       }
       if (
         loose &&
         typeof loose.value === 'string' &&
         looksLikeJsonContainerOrString(loose.value)
       ) {
-        const inner = walkString(loose.value, jsonDepth + 1, depth + 1);
-        if (inner === loose.value) return value;
+        const inner = walkString(loose.value, jsonDepth + 1, depth + 1, ancestors);
         if (inner === null) return null;
-        return JSON.stringify(inner);
+        if (inner !== loose.value) return JSON.stringify(inner);
       }
     }
     // mrqc r11 s4: lớp mã hóa URL/HTML/base64/hex/\uXXXX và JSON
@@ -1279,15 +1803,23 @@ function createStripper(preserve: readonly string[]) {
     // giữ nguyên văn, vượt giới hạn lớp/vượt trần quét kèm dấu
     // hiệu khóa bí mật thì null hóa fail-closed như guard.
     for (const candidate of decodeCandidates(value)) {
+      // mrqc r13 s4: tập tổ tiên chặn ping-pong rot13/đảo ngược.
+      if (ancestors.has(candidate.decoded)) continue;
       const candidateHasLayer =
         looksLikeJsonContainerOrString(candidate.decoded) ||
         embeddedJsonSegments(candidate.decoded).segments.length > 0;
       if (!candidateHasLayer) continue;
-      if (jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
-      const stripped = walkString(candidate.decoded, jsonDepth + 1, depth + 1);
+      if (!candidate.sameLayer && jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
+      const stripped = walkString(
+        candidate.decoded,
+        jsonDepth + (candidate.sameLayer ? 0 : 1),
+        depth + 1,
+        new Set(ancestors).add(value),
+      );
       if (stripped === null) return null;
       if (stripped !== candidate.decoded) return candidate.encode(stripped);
     }
+    if (ancestors.has(value)) return value;
     const embedded = embeddedJsonSegments(value);
     if (embedded.overflow && textHasSecretKeyHint(value)) return null;
     if (embedded.segments.length > 0) {
@@ -1296,13 +1828,27 @@ function createStripper(preserve: readonly string[]) {
       let cursor = 0;
       let changed = false;
       for (const segment of embedded.segments) {
-        const stripped = walk(segment.parsed, jsonDepth + 1, depth + 1);
+        const stripped = walk(segment.parsed, jsonDepth + 1, depth + 1, ancestors);
         out += value.slice(cursor, segment.start);
         if (
           !loosePairsHaveSecret(segment.pairs) &&
           JSON.stringify(stripped) === JSON.stringify(segment.parsed)
         ) {
-          out += segment.text;
+          // mrqc r13 s4: đoạn parse không đổi vẫn xét lớp mã hóa
+          // của chính đoạn (rot13 JSON nhúng trong text).
+          const segmentStripped = walkString(
+            segment.text,
+            jsonDepth,
+            depth + 1,
+            new Set(ancestors).add(value),
+          );
+          if (segmentStripped === null) {
+            out += 'null';
+            changed = true;
+          } else {
+            out += segmentStripped;
+            if (segmentStripped !== segment.text) changed = true;
+          }
         } else {
           out += JSON.stringify(stripped);
           changed = true;
@@ -1315,8 +1861,18 @@ function createStripper(preserve: readonly string[]) {
     return value;
   }
 
-  function walk(v: unknown, jsonDepth: number, depth = 0): unknown {
-    if (typeof v === 'string') return walkString(v, jsonDepth, depth);
+  function walk(
+    v: unknown,
+    jsonDepth: number,
+    depth = 0,
+    ancestors: ReadonlySet<string> = new Set(),
+  ): unknown {
+    if (typeof v === 'string') return walkString(v, jsonDepth, depth, ancestors);
+    // mrqc r13 s4: function/Symbol chứa bí mật (gắn trên function,
+    // description là JSON bí mật) null hóa; lành tính giữ nguyên.
+    if (typeof v === 'function' || typeof v === 'symbol') {
+      return hasNonNullSecretField(v) ? null : v;
+    }
     if (v === null || typeof v !== 'object') return v;
     // mrqc r10 s4: lồng cực sâu null hóa nhánh, không tràn stack.
     if (depth > MAX_OBJECT_DEPTH) return null;
@@ -1324,13 +1880,18 @@ function createStripper(preserve: readonly string[]) {
     // nào (isArray/getPrototypeOf/entries/ownKeys) null hóa nhánh
     // fail-closed thay vì throw ra caller.
     try {
-      return walkObject(v, jsonDepth, depth);
+      return walkObject(v, jsonDepth, depth, ancestors);
     } catch {
       return null;
     }
   }
 
-  function walkObject(v: object, jsonDepth: number, depth: number): unknown {
+  function walkObject(
+    v: object,
+    jsonDepth: number,
+    depth: number,
+    ancestors: ReadonlySet<string>,
+  ): unknown {
     const cacheKey = `${jsonDepth}:${depth}`;
     if (Array.isArray(v)) {
       if (v.length > MAX_ARRAY_LENGTH) return null;
@@ -1342,7 +1903,7 @@ function createStripper(preserve: readonly string[]) {
         seen.set(v, byDepth);
       }
       byDepth.set(cacheKey, out);
-      for (const item of v) out.push(walk(item, jsonDepth, depth + 1));
+      for (const item of v) out.push(walk(item, jsonDepth, depth + 1, ancestors));
       return out;
     }
     if (isPlainObject(v)) {
@@ -1361,7 +1922,7 @@ function createStripper(preserve: readonly string[]) {
         // mrqc r12 s4: toJSON hàm tự khai sẽ được JSON.stringify
         // gọi sau strip và có thể trả bí mật — bỏ, giữ dữ liệu thật.
         if (key === 'toJSON' && typeof val === 'function') continue;
-        out[key] = walk(val, jsonDepth, depth + 1);
+        out[key] = walk(val, jsonDepth, depth + 1, ancestors);
       }
       return out;
     }
@@ -1383,7 +1944,7 @@ function createStripper(preserve: readonly string[]) {
     } catch {
       return null;
     }
-    return walk(snapshot, jsonDepth, depth + 1);
+    return walk(snapshot, jsonDepth, depth + 1, ancestors);
   }
 
   /**
@@ -1432,13 +1993,23 @@ function createStripper(preserve: readonly string[]) {
     }
     if (Array.isArray(parsed) || isPlainObject(parsed)) {
       if (jsonDepth >= MAX_JSON_STRING_DEPTH) return null;
-      return JSON.stringify(walk(parsed, jsonDepth + 1));
+      const stripped = walk(parsed, jsonDepth + 1);
+      if (JSON.stringify(stripped) !== JSON.stringify(parsed)) {
+        return JSON.stringify(stripped);
+      }
+      // mrqc r13 s4: bản parse không đổi vẫn xét lớp mã hóa của
+      // chính chuỗi (rot13 JSON) trước khi trả bản chuẩn hóa.
+      const candidate = walkString(value, jsonDepth);
+      if (candidate === null) return null;
+      return candidate !== value ? candidate : JSON.stringify(stripped);
     }
     if (typeof parsed === 'string' && looksLikeJsonContainerOrString(parsed)) {
       const inner = stripJsonStringTop(parsed, onInvalid, jsonDepth + 1);
-      if (inner === parsed) return value;
       if (inner === null || inner === undefined) return null;
-      return JSON.stringify(inner);
+      if (inner !== parsed) return JSON.stringify(inner);
+      const candidate = walkString(value, jsonDepth);
+      if (candidate === null) return null;
+      return candidate;
     }
     if (parsed !== undefined) return value;
     // mrqc r12 s4: một-nháy/malformed/mã hóa/nhúng không còn giữ
