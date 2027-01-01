@@ -32,7 +32,7 @@ const DETAILS = [
 
 export function NoticeGroups() {
   return (
-    <div className="mt-4" data-testid="notice-groups">
+    <div className="mt-4 min-w-0 max-w-full" data-testid="notice-groups">
       <ManageBrowse
         apiPath="/api/qc/thong-bao/nhom"
         defaultParams={{}}

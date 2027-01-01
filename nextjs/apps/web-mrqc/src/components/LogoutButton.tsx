@@ -41,7 +41,7 @@ export function LogoutButton() {
       {/* MRQC r13 S3: aria-disabled thay disabled/loading tự khóa —
           focus không rơi về body khi đang đăng xuất/lỗi, guard
           busyRef vẫn chặn bấm đúp. */}
-      <AppButton variant="secondary" aria-disabled={busy || undefined} aria-busy={busy || undefined} className={`${busy ? 'cursor-not-allowed opacity-50' : ''}`} onClick={() => void logout()}>
+      <AppButton variant="secondary" aria-disabled={busy || undefined} aria-busy={busy || undefined} className={`min-w-[44px] max-w-full whitespace-normal break-words [overflow-wrap:anywhere] ${busy ? 'cursor-not-allowed opacity-50' : ''}`} onClick={() => void logout()}>
         {busy ? 'Đang xử lý…' : 'Đăng xuất'}
       </AppButton>
       {error ? (

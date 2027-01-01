@@ -63,7 +63,11 @@ export function UnreadNoticeBadge() {
         aria-hidden="true"
         className="ml-1 inline-block max-w-full break-all rounded-full bg-[#003087] px-2 py-0.5 text-sm font-bold text-white"
       >
-        ({count})
+        {/* MRQC r36 S2: nút menu Shell chứa badge dùng
+            whitespace-nowrap kế thừa xuống chữ số, vô hiệu hóa
+            break-all của viên thuốc — span riêng gỡ nowrap để
+            số chưa đọc rất lớn bẻ dòng thay vì tràn menu mobile. */}
+        <span className="whitespace-normal break-all">({count})</span>
       </span>
     </span>
   );

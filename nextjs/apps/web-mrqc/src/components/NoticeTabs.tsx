@@ -82,7 +82,7 @@ export function NoticeTabs() {
   };
   return (
     <div className="mt-4 min-w-0 max-w-full" data-testid="notice-tabs">
-      <div role="tablist" aria-label="Thông báo chưa đọc / chờ xử lý" className="flex flex-wrap gap-1">
+      <div role="tablist" aria-label="Thông báo chưa đọc / chờ xử lý" className="flex min-w-0 max-w-full flex-wrap gap-1">
         <button
           type="button"
           role="tab"
@@ -93,7 +93,7 @@ export function NoticeTabs() {
           data-testid="notice-tab-chua-doc"
           onClick={() => setTab('chua-doc')}
           onKeyDown={onTabKeyDown}
-          className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'chua-doc' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
+          className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'chua-doc' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'} min-w-[44px]`}
         >
           Chưa đọc
         </button>
@@ -107,7 +107,7 @@ export function NoticeTabs() {
           data-testid="notice-tab-cho-xu-ly"
           onClick={() => setTab('cho-xu-ly')}
           onKeyDown={onTabKeyDown}
-          className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'cho-xu-ly' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
+          className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'cho-xu-ly' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'} min-w-[44px]`}
         >
           Chờ xử lý
         </button>
