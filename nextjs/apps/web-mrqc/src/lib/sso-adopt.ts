@@ -262,11 +262,29 @@ function ssoTokenFingerprint(token: string): string {
   return createHash('sha256').update(token.toLowerCase()).digest('hex');
 }
 
+/**
+ * Vòng 46 S1 (residual vòng 45): id phiên trần dạng UUID là
+ * id nội bộ do createSession mint — signed-only (secret mạnh/
+ * production) từ chối id trần ở resolvePresentedSessionId nên
+ * gắn liên kết bằng hàm đó làm phiên adopt không bao giờ được
+ * ghi ở production và revoke không hủy được phiên anh em.
+ * Đường nội bộ này nhận id trần dạng UUID như destroySession/
+ * sessionCookieHeader: chỉ gắn/hủy phiên đã validate, biết id
+ * trần vẫn không giả danh được (getSession giữ signed-only).
+ * Cookie đã ký trình kèm (adopt-keep) vẫn qua
+ * resolvePresentedSessionId như cũ.
+ */
+const BARE_SESSION_ID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function linkSessionToSsoToken(
   token: string,
-  presentedSessionId: string | undefined | null,
+  sessionId: string | undefined | null,
 ): void {
-  const bareId = resolvePresentedSessionId(presentedSessionId);
+  const bareId =
+    sessionId && BARE_SESSION_ID_RE.test(sessionId)
+      ? sessionId
+      : resolvePresentedSessionId(sessionId);
   if (!bareId) return;
   const fingerprint = ssoTokenFingerprint(token);
   if (revokedSsoTokenFingerprints.has(fingerprint)) return;
