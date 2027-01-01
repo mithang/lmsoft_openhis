@@ -249,6 +249,22 @@ main[tabindex='-1']:focus {
   background-color: var(--his-mau3-surface);
 }
 
+/* Vòng 24 S5: nút thử lại/xóa viền border-red-300 chỉ đạt
+   1,90:1 trên trắng và 1,74:1 trên nền hộp lỗi, dưới chuẩn 3:1
+   cho ranh giới điều khiển mà vòng 19 đã áp cho viền xám tùy ý;
+   gạch chân decoration-amber-300 của mẫu chưa ghép ở BllxTree
+   chỉ 1,39:1 trên nền cảnh báo, trong khi decoration-slate-300
+   ở trên đã được nhuộm về viền điều khiển. Cả hai về màu chữ
+   ngữ nghĩa sẵn có của chính phần tử như vòng 21 đã làm ở
+   prefers-contrast, không thêm màu mới; khung cảnh báo/lỗi
+   không phải điều khiển giữ viền nhạt ở chế độ thường. */
+button.border-red-300 {
+  border-color: currentColor;
+}
+.decoration-amber-300 {
+  text-decoration-color: currentColor;
+}
+
 /* Vòng 19 S5b: màn chọn người dùng vòng 18 viền ô tìm kiếm,
    textarea kết quả và nút phụ bằng mã tùy ý nhạt hơn viền điều
    khiển mẫu 3 (selector theo đoạn mã trong tên class như vòng 11
@@ -509,6 +525,15 @@ summary {
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
   }
+  /* Vòng 24 S5: trạng thái tải/rỗng/lỗi dùng chung của ui-web
+     chặn min-h-[160px]; đệm py-8 của nó đã thu ở trên nhưng
+     chiều cao tối thiểu 160px vẫn chiếm gần nửa khung nhìn
+     xoay ngang, đẩy nhãn trạng thái khỏi tầm nhìn cùng thanh
+     trên và menu. Bỏ chiều cao tối thiểu ở màn thấp, nội dung
+     trạng thái giữ nguyên. */
+  .min-h-\[160px\] {
+    min-height: 0;
+  }
 }
 
 /* Người dùng xin tương phản cao hơn: chữ phụ và viền thường đậm
@@ -689,6 +714,17 @@ summary {
   [aria-pressed='true']:hover {
     background-color: var(--his-mau3-blue);
     color: var(--his-mau3-surface);
+  }
+  /* Vòng 24 S5: nút aria-expanded đang mở (nhóm menu Shell khi
+     nhóm không phải trang hiện tại nên viền dưới còn trong suốt,
+     nút đóng/mở và Mở rộng tất cả của BllxTree) chỉ khác nút
+     đóng ở mũi tên hoặc dấu cộng/trừ; forced-colors vòng 4 đã
+     gạch chân Highlight cho trạng thái này, chế độ tương phản
+     cao hơn gạch chân dày xanh mẫu 3 tương ứng. Khối
+     forced-colors đứng sau khối này nên khi cả hai cùng bật,
+     gạch chân Highlight vẫn thắng. */
+  [aria-expanded='true'] {
+    border-bottom: 3px solid var(--his-mau3-blue);
   }
 }
 
@@ -1243,6 +1279,56 @@ summary {
     background-color: transparent;
     color: var(--his-mau3-text);
     font-weight: 700;
+  }
+  /* Vòng 24 S5: nhãn ô kiểm trong li là nội dung thật chứ không
+     phải nhãn biểu mẫu — danh sách vai trò của UserDetailClient
+     và tên người dùng trong cây chọn người dùng bị
+     label:has(input) ở trên ẩn mất khỏi bản in. Hiện lại kèm ô
+     vuông trạng thái thay ô kiểm đã ẩn, dòng đã chọn đậm chữ;
+     nhãn tùy chọn hiển thị trong fieldset và nhãn biểu mẫu
+     thường vẫn ẩn. Ô kiểm trong ô bảng của DonXinClient chỉ
+     hiện dấu khi dòng đã được chọn để phê duyệt. */
+  main li > label:has(> input[type='checkbox']) {
+    display: flex !important;
+    min-height: 0;
+  }
+  main li > label:has(> input[type='checkbox'])::before {
+    content: '☐';
+  }
+  main li > label:has(> input[type='checkbox']:checked) {
+    font-weight: 700;
+  }
+  main li > label:has(> input[type='checkbox']:checked)::before {
+    content: '☑';
+  }
+  main td label:has(> input[type='checkbox']:checked) {
+    display: inline-flex !important;
+    min-height: 0;
+    min-width: 0;
+  }
+  main td label:has(> input[type='checkbox']:checked)::before {
+    content: '☑';
+  }
+  /* Vòng 24 S5: nút lọc trạng thái dạng viên của DonXinClient
+     và TinNhanClient bị ẩn cùng mọi nút ở trên nên bản in không
+     nói danh sách đang lọc theo trạng thái nào, cùng cảnh nhãn
+     tab vòng 23; chỉ nút đang chọn hiện như tiêu đề chữ thường,
+     nút chưa chọn vẫn ẩn. */
+  button.rounded-full[aria-pressed='true'] {
+    display: inline-block !important;
+    min-height: 0;
+    margin-bottom: 0.5rem;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+    color: var(--his-mau3-text);
+    font-weight: 700;
+  }
+  /* Vòng 24 S5: trạng thái tải/rỗng/lỗi dùng chung chặn
+     min-h-[160px] như ở màn thấp; trên giấy chiều cao tối thiểu
+     đó chỉ để khoảng trắng lớn quanh một nhãn ngắn. */
+  .min-h-\[160px\] {
+    min-height: 0 !important;
   }
   /* Vòng 19 S5b: nút In hồ sơ của toàn văn vòng 18 phải in đúng
      văn bản hồ sơ, không in kèm cây bệnh án và biểu mẫu phía trên
