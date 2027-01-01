@@ -1019,6 +1019,32 @@ function textHasSecretKeyHint(text: string): boolean {
 }
 
 /**
+ * mrqc r14 s4: container mờ không quét được nội dung bằng own-key
+ * — Promise/thenable (bí mật chỉ lộ khi consumer await sau kiểm),
+ * WeakMap/WeakSet/WeakRef/FinalizationRegistry (internal slot, WeakRef
+ * còn trỏ tới object sửa được sau kiểm). Snapshot/strip vòng 12
+ * đã fail-closed Promise/WeakMap/WeakSet, nhưng guard đơn lẻ từng
+ * trả false và thenable plain-object/WeakRef còn qua schema/strip
+ * nguyên vẹn. Nay mọi cửa cùng hợp đồng: không kiểm chứng được
+ * thì fail-closed. `then` dữ liệu không phải hàm (chuỗi/0/null/
+ * []) không phải thenable nên giữ nguyên; đọc `then` ném lỗi
+ * (Proxy/getter) để caller fail-closed như các trap khác.
+ */
+function isOpaqueContainerOrThenable(value: object): boolean {
+  if (
+    value instanceof Promise ||
+    value instanceof WeakMap ||
+    value instanceof WeakSet ||
+    (typeof WeakRef !== 'undefined' && value instanceof WeakRef) ||
+    (typeof FinalizationRegistry !== 'undefined' &&
+      value instanceof FinalizationRegistry)
+  ) {
+    return true;
+  }
+  return typeof (value as { then?: unknown }).then === 'function';
+}
+
+/**
  * Có field bí mật non-null ở bất kỳ cấp nào không — quét đệ quy
  * object/mảng/chuỗi JSON lồng tối đa 5 lớp mã hóa (vượt giới hạn
  * fail-closed như strip). Bí mật null/thiếu và []/0/null/false
@@ -1191,6 +1217,8 @@ export function hasNonNullSecretField(
       if (seen.has(v)) return false;
       seen.add(v);
       try {
+        // mrqc r14 s4: function thenable lộ bí mật khi await.
+        if (isOpaqueContainerOrThenable(v)) return true;
         return Reflect.ownKeys(v).some((key) => {
           if (key === 'length' || key === 'name') return false;
           const desc = Object.getOwnPropertyDescriptor(v, key);
@@ -1222,6 +1250,9 @@ export function hasNonNullSecretField(
     // getPrototypeOf/instanceof/Map-Set-String nội bộ) fail-closed
     // true thay vì throw ra caller.
     try {
+    // mrqc r14 s4: Promise/thenable/WeakMap/WeakSet/WeakRef mờ —
+    // nội dung không quét được nên fail-closed như snapshot/strip.
+    if (isOpaqueContainerOrThenable(v)) return true;
     if (Array.isArray(v) && v.length > MAX_ARRAY_LENGTH) return true;
     // mrqc r10 s4: quét mọi own-key (kể cả Symbol/non-enumerable và
     // thuộc tính gắn thêm trên mảng) thay Object.entries; Map/Set/
@@ -1880,6 +1911,10 @@ function createStripper(preserve: readonly string[]) {
     // nào (isArray/getPrototypeOf/entries/ownKeys) null hóa nhánh
     // fail-closed thay vì throw ra caller.
     try {
+      // mrqc r14 s4: thenable plain-object/mảng và WeakRef không
+      // strip theo field được — null hóa nhánh fail-closed thay vì
+      // giữ `then`/bản sao WeakRef hỏng cho consumer await/deref.
+      if (isOpaqueContainerOrThenable(v)) return null;
       return walkObject(v, jsonDepth, depth, ancestors);
     } catch {
       return null;
