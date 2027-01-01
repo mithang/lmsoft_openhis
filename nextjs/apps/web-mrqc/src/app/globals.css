@@ -457,6 +457,24 @@ summary {
   [aria-disabled='true'] {
     opacity: 1;
   }
+  /* Vòng 16 S5: hai quy tắc trả opacity ở trên chưa từng thắng
+     utility biến thể — Tailwind biên dịch disabled:opacity-40/50
+     thành class kèm pseudo-class (độ ưu tiên 0,2,0) và
+     aria-disabled:opacity-50 thành class kèm thuộc tính (0,2,0),
+     trong khi button:disabled vòng 6 chỉ 0,1,1 và
+     [aria-disabled='true'] vòng 11 chỉ 0,1,0; nút phân trang
+     UsersClient/SsoAdminGrids, nút cây BllxTree và mọi AppButton
+     vẫn mờ 40–50% khi người dùng đã xin tương phản cao hơn.
+     Nhân đôi pseudo-class/thuộc tính như vòng 8/12: 0,2,1 thắng
+     utility disabled, 0,2,0 hòa utility aria-disabled và thắng
+     nhờ đứng sau @tailwind utilities. */
+  button:disabled:disabled,
+  input:disabled:disabled,
+  select:disabled:disabled,
+  textarea:disabled:disabled,
+  [aria-disabled='true'][aria-disabled='true'] {
+    opacity: 1;
+  }
   [class*='D0D7DE'] {
     border-top-color: var(--his-mau3-control-border);
     border-right-color: var(--his-mau3-control-border);
@@ -581,6 +599,20 @@ summary {
     border-color: GrayText;
     /* Vòng 6 S5: disabled:opacity-40/50 trong src vẫn áp ở chế độ
        này, chồng lên GrayText làm chữ khóa gần như không đọc được. */
+    opacity: 1;
+  }
+  /* Vòng 16 S5: cùng cảnh cascade như ở prefers-contrast —
+     utility disabled:opacity-40/50 và aria-disabled:opacity-50
+     (độ ưu tiên 0,2,0) thắng danh sách disabled ở trên (0,1,1 và
+     0,1,0) nên opacity: 1 chưa từng áp lên các nút đó, chữ
+     GrayText vẫn bị mờ thêm 40–50%. Selector nhân đôi dưới đây
+     thắng/hòa-rồi-thắng nhờ đứng sau utilities; màu chữ và viền
+     GrayText ở trên đã thắng class màu thường nên không nhắc lại. */
+  button:disabled:disabled,
+  input:disabled:disabled,
+  select:disabled:disabled,
+  textarea:disabled:disabled,
+  [aria-disabled='true'][aria-disabled='true'] {
     opacity: 1;
   }
   ::placeholder {
