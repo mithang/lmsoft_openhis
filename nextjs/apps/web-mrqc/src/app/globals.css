@@ -196,6 +196,26 @@ header button:focus-visible:focus-visible {
   outline-offset: -3px;
 }
 
+/* Vòng 44 S5: viền vẽ vào trong ở hai quy tắc trên nằm trên nền
+   trắng của nút/liên kết rộng nên vẫn thấy, nhưng ô kiểm trong
+   hai khung cuộn (chọn đơn DonXinClient trong bảng cuộn ngang,
+   chọn người dùng UserSelectorClient trong cây cuộn hai chiều)
+   chỉ là hộp 20px, mặt hộp khi đã chọn nhuộm xanh mẫu 3 bằng
+   accent-color vòng 1 nên viền xanh lùi vào trong nằm trọn
+   trên mặt hộp cùng mã xanh, tương phản 1:1 và mất dấu focus
+   bàn phím ở ô đã chọn. Trả riêng ô kiểm về offset tách ra
+   ngoài 2px như quy tắc nền vòng 12: nhãn chạm 44px quanh ô
+   chọn đơn chừa 12px mỗi phía, đệm p-3 của khung cây cũng
+   chừa 12px nên viền tách ra không bị mép khung cắt. Độ ưu
+   tiên 0,4,1 thắng quy tắc lùi vào trong ở chế độ thường,
+   prefers-contrast (-4px) và forced-colors nên không phải
+   nhắc lại trong từng khối media; bề dày và màu viền vẫn theo
+   từng chế độ vì quy tắc này chỉ khai offset. */
+.overflow-x-auto input[type='checkbox']:focus-visible:focus-visible,
+.overflow-auto input[type='checkbox']:focus-visible:focus-visible {
+  outline-offset: 2px;
+}
+
 /* Vòng 9 S5: skip-link của Shell nhảy tới main tabindex -1; đích
    đến là toàn bộ nội dung chính chứ không phải một điều khiển, nên
    không vẽ viền focus quanh cả vùng nội dung (mẫu GOV.UK/NHS).
