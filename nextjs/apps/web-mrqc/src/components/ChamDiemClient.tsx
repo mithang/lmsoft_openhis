@@ -27,6 +27,8 @@ function fmt(v: unknown): string {
 // khoảng trắng/sai kiểu hiện fallback tiếng Việt có dấu thay
 // vì "—"/mã thô trần, tên đệm khoảng trắng (cột char) trim
 // trước khi hiện để nhãn ô chọn không dài đệm trên mobile.
+// MRQC r60 S2: ô bảng cũng qua nameLabel thay fmt() trần —
+// rỗng hiện fallback có dấu, giá trị thật trim đệm cột char.
 function nameLabel(v: unknown, fallback: string): string {
   const text = fmt(v);
   return text === '—' ? fallback : text.trim();
@@ -66,7 +68,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   const [blmc, setBlmc] = useState('');
   // MRQC r42 S2: initialZyh trắng/rỗng từ URL như vắng mặt, lùi
   // mặc định — trước đây ô hiện trắng nhưng giữ giá trị đệm.
-  const [zyh, setZyh] = useState(initialZyh?.trim() ? initialZyh : '01000');
+  // MRQC r60 S2: initialZyh đệm khoảng trắng hai đầu cũng trim
+  // trước khi vào ô, không giữ đệm trong ô Số nhập viện.
+  const [zyh, setZyh] = useState(initialZyh?.trim() ? initialZyh.trim() : '01000');
   const [rows, setRows] = useState<Row[]>([]);
   const [qxs, setQxs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -280,7 +284,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
       if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Lưu điểm chấm thất bại');
-      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu điểm chấm'} (loại mẫu ${saveBllx}, số nhập viện ${saveZyh})`);
+      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu điểm chấm'} (loại mẫu ${trimmedCode(saveBllx)}, số nhập viện ${trimmedCode(saveZyh)})`);
       await load(loadedFor);
       // MRQC r51 S3: như HangMuc/DonXin — focus về thông báo kết
       // quả, không phụ thuộc nút Lưu còn mounted sau tải lại.
@@ -388,9 +392,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         <AppTable
           caption="Bảng chấm điểm kiểm soát chất lượng"
           columns={[
-            { key: 'code', header: 'Mã hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Code))}</span> },
-            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Name))}</span> },
-            { key: 'score', header: 'Điểm trừ mỗi lỗi', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Score))}</span> },
+            { key: 'code', header: 'Mã hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Code, '(không rõ mã hạng mục)'))}</span> },
+            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Name, '(không rõ tên hạng mục)'))}</span> },
+            { key: 'score', header: 'Điểm trừ mỗi lỗi', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Score, '(không rõ điểm trừ mỗi lỗi)'))}</span> },
             {
               key: 'qxs',
               header: 'Số lỗi',
@@ -413,7 +417,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
                 />
               ),
             },
-            { key: 'remark', header: 'Ghi chú', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Remark))}</span> },
+            { key: 'remark', header: 'Ghi chú', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Remark, '(không rõ ghi chú)'))}</span> },
           ]}
           rows={rows}
           loading={loading}
