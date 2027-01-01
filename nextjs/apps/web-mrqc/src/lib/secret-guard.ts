@@ -466,6 +466,17 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r64 s4: residual vòng 57/63 — mnemonic Electrum trần
+ * 12/24 từ thuộc wordlist BIP39 nhưng không checksum BIP39,
+ * tiền tố phiên bản HMAC-SHA512 "Seed version" 01/100/101/
+ * 102, nay fail-closed trong strip-payload.ts (kể cả mảng từ
+ * và tách field word1..word12); sai tiền tố đồng thời sai
+ * checksum BIP39, 11 từ, nhắc tên Electrum/Monero, metadata
+ * electrumEnabled, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

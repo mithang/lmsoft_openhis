@@ -1038,6 +1038,7 @@ function splitJoinedSecret(joined: string): boolean {
       pasetoSecretSpans(candidate).length > 0 ||
       bip39MnemonicSecretSpans(candidate).length > 0 ||
       slip39ShareSecretSpans(candidate).length > 0 ||
+      electrumMnemonicSecretSpans(candidate).length > 0 ||
       ibanSecretSpans(candidate).length > 0 ||
       paymentCardSecretSpans(candidate).length > 0 ||
       recoveryKeySecretSpans(candidate).length > 0 ||
@@ -6350,6 +6351,284 @@ function slip39ShareArrayWindows(
 }
 
 /**
+ * mrqc r64 s4: mnemonic Electrum trần (residual vòng 57/63)
+ * — cụm 12 từ (hoặc 24 từ) thuộc wordlist tiếng Anh 2048 từ
+ * dùng chung BIP39 nhưng không có checksum BIP39: tính hợp
+ * lệ nằm ở tiền tố phiên bản của HMAC-SHA512(key=
+ * "Seed version", cụm đã chuẩn hóa chữ thường, một khoảng
+ * trắng giữa các từ) — 01 standard, 100 segwit, 101 2FA,
+ * 102 2FA segwit. Cụm Electrum thật gần như luôn sai
+ * checksum BIP39 nên scanner vòng 57 bỏ qua, nằm dưới khóa
+ * lành tính/giữa văn xuôi từng lọt nguyên vẹn; lộ cụm là
+ * dẫn xuất được toàn bộ khóa ví. Chặn theo đúng đặc tả
+ * Electrum (mọi từ thuộc wordlist, tiền tố HMAC khớp),
+ * ngăn cách khoảng trắng/tab/xuống dòng/dấu phẩy/chấm phẩy/
+ * gạch nối/quote mảng JSON, không phân biệt hoa thường, kể
+ * cả cụm trong dãy từ dài hơn và dạng mảng từ
+ * (electrumMnemonicArrayWindows). Sai tiền tố phiên bản
+ * đồng thời sai checksum BIP39, 11 từ, văn xuôi Anh/Việt
+ * và nhắc tên Electrum/Monero giữ nguyên như checksum
+ * BIP39 vòng 57. Residual: mnemonic Monero 25/13 từ
+ * (wordlist 1626 từ riêng), Electrum cũ pre-2.0 cùng
+ * wordlist 1626 không checksum, wordlist phi-Anh, dạng
+ * đánh số và cột mnemonic mỗi từ một ô.
+ */
+const SHA512_MASK = (1n << 64n) - 1n;
+let sha512ConstantsCache: { h: bigint[]; k: bigint[] } | null = null;
+
+/**
+ * Hằng số SHA-512 theo FIPS 180-4: H là phần thập phân căn
+ * bậc hai của 8 số nguyên tố đầu, K là phần thập phân căn
+ * bậc ba của 80 số nguyên tố đầu, nhân 2^64 — suy bằng căn
+ * nguyên BigInt lúc chạy thay vì chép tay 88 hằng 64 bit.
+ */
+function sha512Constants(): { h: bigint[]; k: bigint[] } {
+  if (sha512ConstantsCache !== null) return sha512ConstantsCache;
+  const primes: number[] = [];
+  for (let candidate = 2; primes.length < 80; candidate += 1) {
+    if (primes.every((prime) => candidate % prime !== 0)) {
+      primes.push(candidate);
+    }
+  }
+  const integerRoot = (value: bigint, degree: number): bigint => {
+    const power = BigInt(degree - 1);
+    let root =
+      1n << BigInt(Math.ceil(value.toString(2).length / degree));
+    for (;;) {
+      const next = (power * root + value / root ** power) / BigInt(degree);
+      if (next >= root) return root;
+      root = next;
+    }
+  };
+  sha512ConstantsCache = {
+    h: primes
+      .slice(0, 8)
+      .map((prime) => integerRoot(BigInt(prime) << 128n, 2) & SHA512_MASK),
+    k: primes.map(
+      (prime) => integerRoot(BigInt(prime) << 192n, 3) & SHA512_MASK,
+    ),
+  };
+  return sha512ConstantsCache;
+}
+
+/** SHA-512 thuần (strip chạy cả phía client, không node:crypto). */
+function sha512Bytes(data: Uint8Array): Uint8Array {
+  const { h: initial, k } = sha512Constants();
+  const state = [...initial];
+  const padded = new Uint8Array(
+    Math.ceil((data.length + 17) / 128) * 128,
+  );
+  padded.set(data);
+  padded[data.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setBigUint64(padded.length - 8, BigInt(data.length * 8));
+  const rotr = (value: bigint, bits: number): bigint =>
+    ((value >> BigInt(bits)) | (value << BigInt(64 - bits))) &
+    SHA512_MASK;
+  const w = new Array<bigint>(80).fill(0n);
+  for (let block = 0; block < padded.length; block += 128) {
+    for (let i = 0; i < 16; i += 1) {
+      w[i] = view.getBigUint64(block + i * 8);
+    }
+    for (let i = 16; i < 80; i += 1) {
+      const s0 =
+        rotr(w[i - 15], 1) ^ rotr(w[i - 15], 8) ^ (w[i - 15] >> 7n);
+      const s1 =
+        rotr(w[i - 2], 19) ^ rotr(w[i - 2], 61) ^ (w[i - 2] >> 6n);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) & SHA512_MASK;
+    }
+    let [a, b, c, d, e, f, g, h] = state;
+    for (let i = 0; i < 80; i += 1) {
+      const sum1 = rotr(e, 14) ^ rotr(e, 18) ^ rotr(e, 41);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + sum1 + ch + k[i] + w[i]) & SHA512_MASK;
+      const sum0 = rotr(a, 28) ^ rotr(a, 34) ^ rotr(a, 39);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (sum0 + maj) & SHA512_MASK;
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) & SHA512_MASK;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) & SHA512_MASK;
+    }
+    const round = [a, b, c, d, e, f, g, h];
+    for (let i = 0; i < 8; i += 1) {
+      state[i] = (state[i] + round[i]) & SHA512_MASK;
+    }
+  }
+  const out = new Uint8Array(64);
+  const outView = new DataView(out.buffer);
+  state.forEach((word, i) => outView.setBigUint64(i * 8, word));
+  return out;
+}
+
+const electrumValidCache = new Map<string, boolean>();
+
+/** Tiền tố phiên bản Electrum của cụm đã chuẩn hóa có hợp lệ. */
+function electrumMnemonicValid(words: readonly string[]): boolean {
+  const phrase = words.join(' ');
+  const cached = electrumValidCache.get(phrase);
+  if (cached !== undefined) return cached;
+  const key = 'Seed version';
+  const inner = new Uint8Array(128 + phrase.length);
+  const outer = new Uint8Array(128 + 64);
+  for (let i = 0; i < 128; i += 1) {
+    const keyByte = i < key.length ? key.charCodeAt(i) : 0;
+    inner[i] = keyByte ^ 0x36;
+    outer[i] = keyByte ^ 0x5c;
+  }
+  for (let i = 0; i < phrase.length; i += 1) {
+    inner[128 + i] = phrase.charCodeAt(i);
+  }
+  outer.set(sha512Bytes(inner), 128);
+  const digest = sha512Bytes(outer);
+  // 01 standard (byte đầu 0x01); 100/101/102 segwit/2FA/
+  // 2FA segwit (byte đầu 0x10, nibble cao byte hai 0/1/2).
+  const valid =
+    digest[0] === 0x01 ||
+    (digest[0] === 0x10 && digest[1] >> 4 <= 2);
+  if (electrumValidCache.size >= 1024) electrumValidCache.clear();
+  electrumValidCache.set(phrase, valid);
+  return valid;
+}
+
+/**
+ * Cửa sổ cụm Electrum hợp lệ trong dãy từ (null = từ ngoài
+ * wordlist/dấu ngắt dãy), cùng nguyên tắc cửa sổ BIP39 vòng
+ * 57: ưu tiên cửa sổ dài nhất mà phần còn lại không lẻ dưới
+ * 12 từ (hai cụm 12 nối nhau không bị cửa sổ 24 nuốt mất).
+ */
+function electrumMnemonicWindows(
+  words: readonly (string | null)[],
+): Array<[number, number]> {
+  const windows: Array<[number, number]> = [];
+  let start = 0;
+  while (start < words.length) {
+    if (words[start] === null) {
+      start += 1;
+      continue;
+    }
+    let runEnd = start;
+    while (runEnd < words.length && words[runEnd] !== null) {
+      runEnd += 1;
+    }
+    let at = start;
+    while (at < runEnd) {
+      const remaining = runEnd - at;
+      const candidates = [24, 12]
+        .filter((count) => count <= remaining)
+        .sort((a, b) => {
+          const orphanA = remaining - a > 0 && remaining - a < 12 ? 1 : 0;
+          const orphanB = remaining - b > 0 && remaining - b < 12 ? 1 : 0;
+          return orphanA - orphanB || b - a;
+        });
+      let matched = 0;
+      for (const count of candidates) {
+        if (
+          electrumMnemonicValid(words.slice(at, at + count) as string[])
+        ) {
+          matched = count;
+          break;
+        }
+      }
+      if (matched > 0) {
+        windows.push([at, at + matched]);
+        at += matched;
+      } else {
+        at += 1;
+      }
+    }
+    start = runEnd;
+  }
+  return windows;
+}
+
+function electrumMnemonicSecretSpans(
+  text: string,
+): StructuredSecretSpan[] {
+  // Cụm ngắn nhất 12 từ 3 chữ + 11 dấu ngăn cách.
+  if (text.length < 47 || !/[\s,]/.test(text)) return [];
+  const tokens: Array<{
+    start: number;
+    end: number;
+    word: string | null;
+  }> = [];
+  const pattern = /[A-Za-z]{3,8}/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = start > 0 ? text[start - 1] : '';
+    const after = end < text.length ? text[end] : '';
+    // Mảnh của từ dài hơn/số dính liền không phải từ đứng riêng.
+    const standalone =
+      !/[A-Za-z0-9]/.test(before) && !/[A-Za-z0-9]/.test(after);
+    const lower = match[0].toLowerCase();
+    tokens.push({
+      start,
+      end,
+      word: standalone && BIP39_WORD_INDEX.has(lower) ? lower : null,
+    });
+  }
+  if (tokens.filter((token) => token.word !== null).length < 12) {
+    return [];
+  }
+  // Dấu ngăn cách giữa hai từ kề nhau phải thuần khoảng trắng
+  // (kể cả NBSP/ideographic space), phẩy/chấm phẩy/gạch nối/
+  // pipe/quote mảng JSON hoặc dạng mã hóa của khoảng trắng;
+  // văn xuôi/chữ số/thẻ HTML ở giữa làm đứt dãy như BIP39.
+  const separator =
+    /^(?:[\s\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000,;|'"-]|%20|%09|%0a|%0d|\+|&#32;|&nbsp;)+$/i;
+  const words: Array<string | null> = [];
+  tokens.forEach((token, position) => {
+    if (position > 0) {
+      const gap = text.slice(tokens[position - 1].end, token.start);
+      if (gap.length > 16 || !separator.test(gap)) words.push(null);
+    }
+    words.push(token.word);
+  });
+  // Chỉ số trong words lệch token do null ngắt dãy chèn vào;
+  // ánh xạ cửa sổ về token thật qua danh sách vị trí token.
+  const spans: StructuredSecretSpan[] = [];
+  let tokenCursor = 0;
+  const indexToToken = new Map<number, number>();
+  tokens.forEach((token, position) => {
+    if (position > 0) {
+      const gap = text.slice(tokens[position - 1].end, token.start);
+      if (gap.length > 16 || !separator.test(gap)) tokenCursor += 1;
+    }
+    indexToToken.set(tokenCursor, position);
+    tokenCursor += 1;
+  });
+  for (const [from, to] of electrumMnemonicWindows(words)) {
+    const first = tokens[indexToToken.get(from)!];
+    const last = tokens[indexToToken.get(to - 1)!];
+    spans.push({
+      start: first.start,
+      end: last.end,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/** Mảng từ Electrum (["abandon", ...]) dưới khóa lành tính. */
+function electrumMnemonicArrayWindows(
+  value: readonly unknown[],
+): Array<[number, number]> {
+  if (value.length < 12) return [];
+  const words = value.map((item) => {
+    if (typeof item !== 'string') return null;
+    const lower = item.trim().toLowerCase();
+    return BIP39_WORD_INDEX.has(lower) ? lower : null;
+  });
+  return electrumMnemonicWindows(words);
+}
+
+/**
  * mrqc r60 s4: khóa bí mật Stellar StrKey trần (secret seed)
  * — 56 ký tự base32 RFC 4648 của byte phiên bản 0x90 +
  * payload 32 byte + CRC16-XModem little-endian, nên luôn bắt
@@ -11164,6 +11443,8 @@ function structuredSecretSpansUncached(
     ...bip39MnemonicSecretSpans(text),
     // mrqc r63 s4: share mnemonic SLIP-0039 trần.
     ...slip39ShareSecretSpans(text),
+    // mrqc r64 s4: mnemonic Electrum trần.
+    ...electrumMnemonicSecretSpans(text),
     // mrqc r58 s4: authority user:password@host thiếu scheme trần.
     ...bareAuthoritySecretSpans(text, altState),
     // mrqc r60 s4: khóa bí mật Stellar StrKey (secret seed) trần.
@@ -14088,6 +14369,8 @@ export function hasNonNullSecretField(
             bip39MnemonicSecretSpans(text).length > 0 ||
             // mrqc r63 s4: share SLIP-0039 bị khóa trùng che.
             slip39ShareSecretSpans(text).length > 0 ||
+            // mrqc r64 s4: mnemonic Electrum bị khóa trùng che.
+            electrumMnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -14161,6 +14444,8 @@ export function hasNonNullSecretField(
             bip39MnemonicSecretSpans(text).length > 0 ||
             // mrqc r63 s4: share SLIP-0039 bị khóa trùng che.
             slip39ShareSecretSpans(text).length > 0 ||
+            // mrqc r64 s4: mnemonic Electrum bị khóa trùng che.
+            electrumMnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -14533,6 +14818,10 @@ export function hasNonNullSecretField(
     }
     // mrqc r63 s4: mảng từ share SLIP-0039 checksum hợp lệ.
     if (Array.isArray(v) && slip39ShareArrayWindows(v).length > 0) {
+      return true;
+    }
+    // mrqc r64 s4: mảng từ mnemonic Electrum tiền tố hợp lệ.
+    if (Array.isArray(v) && electrumMnemonicArrayWindows(v).length > 0) {
       return true;
     }
     // mrqc r61 s4: mảng mảnh ghép thành bí mật chặt.
@@ -15484,6 +15773,13 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r63 s4: phần tử thuộc cửa sổ share SLIP-0039
       // null hóa như mnemonic BIP39 trên.
       for (const [from, to] of slip39ShareArrayWindows(v)) {
+        for (let index = from; index < to; index += 1) {
+          mnemonicIndices.add(index);
+        }
+      }
+      // mrqc r64 s4: phần tử thuộc cửa sổ mnemonic Electrum
+      // null hóa như mnemonic BIP39 trên.
+      for (const [from, to] of electrumMnemonicArrayWindows(v)) {
         for (let index = from; index < to; index += 1) {
           mnemonicIndices.add(index);
         }

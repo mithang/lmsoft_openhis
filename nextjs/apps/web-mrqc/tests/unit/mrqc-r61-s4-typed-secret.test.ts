@@ -350,7 +350,10 @@ describe('mrqc r61 s4 — secret tách field/mảng mảnh', () => {
       {
         part1: WORDS.slice(0, 6).join(' '),
         // Từ cuối khác hẳn cụm gốc và ngoài pool sinh cụm.
-        part2: [...WORDS.slice(6, 11), 'zoo'].join(' '),
+        // mrqc r64 s4: 'zoo' ở vị trí này tình cờ khớp tiền tố
+        // Electrum segwit 100 nên nay là cụm hợp lệ thật, đổi
+        // sang 'zebra' sai cả checksum BIP39 lẫn tiền tố.
+        part2: [...WORDS.slice(6, 11), 'zebra'].join(' '),
       },
       // CCCD/GUID/limit tách field và ghi chú đánh số lành tính.
       { part1: '079201', part2: '001234', note: 'limit=100' },
