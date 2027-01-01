@@ -162,6 +162,21 @@ input:-webkit-autofill {
   outline-color: var(--his-mau3-surface);
 }
 
+/* Vòng 38 S5: nút Đăng xuất là phần tử bấm được còn lại trong
+   thanh trên xanh đậm của Shell nhưng không mang class
+   outline-white như liên kết ở trên, nên viền focus 3px vòng 12
+   vẫn xanh mẫu 3 tách khỏi nút 2px và nằm trọn trên nền thanh
+   trên cùng mã xanh, tương phản 1:1; vòng ring của AppButton
+   cũng xanh mẫu 3 trên cùng nền, chỉ dải ring-offset trắng sát
+   nút trắng còn lại. Selector neo theo header nhân đôi
+   pseudo-class (độ ưu tiên 0,2,1) trả màu viền về token trắng
+   mẫu 3 như liên kết; bề dày và offset vẫn theo quy tắc nền,
+   4px ở prefers-contrast và Highlight ở forced-colors giữ
+   nguyên, nút ngoài thanh trên không bị đụng. */
+header button:focus-visible:focus-visible {
+  outline-color: var(--his-mau3-surface);
+}
+
 /* Vòng 4 S5: trong khung cuộn ngang, viền focus tách ra ngoài bị
    mép khung cắt mất ở cột đầu/cuối bảng; vẽ vào trong phần tử để
    vòng focus luôn đủ 3px. Độ ưu tiên cao hơn :focus-visible thường
@@ -1034,6 +1049,12 @@ summary {
      về Highlight ở forced-colors như mọi viền focus; selector
      cùng dạng 0,3,0 mới thắng quy tắc trắng ở ngoài khối này. */
   .focus-visible\:outline-white:focus-visible:focus-visible {
+    outline-color: Highlight;
+  }
+  /* Vòng 38 S5: viền trắng của nút trong thanh trên ở chế độ
+     thường cũng phải về Highlight như liên kết ở trên; selector
+     cùng dạng 0,2,1 và đứng sau quy tắc trắng mới thắng. */
+  header button:focus-visible:focus-visible {
     outline-color: Highlight;
   }
   /* Vòng 9 S5: 5 ô outline-none + focus:ring-2 trong src dựa vào
