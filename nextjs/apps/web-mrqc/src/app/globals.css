@@ -2305,8 +2305,31 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
   a[href='#mrqc-main-content'] {
     display: none !important;
   }
+  /* Vòng 60 S5: quy tắc tắt outline focus vòng 32 chỉ nhắm
+     chính phần tử đang :focus-visible, nhưng viền focus nhãn
+     ô kiểm vòng 58 (forced-colors) và vòng 59
+     (prefers-contrast) nằm trên nhãn cha theo ô kiểm con
+     :focus-visible, nhãn tự nó không khớp :focus-visible nên
+     khung viền vẫn in quanh dòng nhãn vai trò/người dùng được
+     hiện lại trên giấy từ vòng 24 khi in lúc ô kiểm đang focus
+     bàn phím. Viền hover cũng vậy: Highlight vòng 10/11/58 cho
+     a/button/summary/tr/label và xanh mẫu 3 vòng 59 cho nhãn
+     ô kiểm chưa bị tắt ở trạng thái :hover nào trong khối in
+     nên phần tử đang được rê chuột lúc bấm in mang khung chọn
+     lên giấy. Mở rộng cùng quy tắc bằng selector hover trần
+     (phủ cả nhãn chọn đơn DonXinClient, không nhân đôi
+     selector nhãn vòng 57–59) và nhãn theo ô kiểm con
+     focus-visible; outline dữ liệu của thanh tỉ lệ div.h-2
+     vòng 22 không nằm trong danh sách nên vẫn in, trên màn
+     hình mọi viền hover/focus giữ nguyên ở mọi chế độ. */
   :focus-visible:focus-visible,
-  .outline-none:focus {
+  .outline-none:focus,
+  a:hover,
+  button:hover,
+  summary:hover,
+  tr:hover,
+  label:hover,
+  label:has(> input[type='checkbox']:focus-visible) {
     outline: none !important;
   }
 }
