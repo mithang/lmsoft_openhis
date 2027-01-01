@@ -443,6 +443,17 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký lành
  * tính và []/0/null/false giữ nguyên, schema ở đây tự hưởng
  * như trên.
+ *
+ * mrqc r62 s4: residual vòng 60/61 — seed/khóa riêng hex có
+ * ngữ cảnh khóa (tên field seed/walletSeed/entropy/privkey/
+ * hạt giống chứa hex 32/64/128, hoặc anh em khai curve/
+ * algorithm/type khóa riêng kèm hex 64/128 generic) nay
+ * fail-closed trong strip-payload.ts; hex 64 trần không ngữ
+ * cảnh (mơ hồ hash), hash/sha256/checksum/txHash, khóa công
+ * khai kèm curve, seed null/placeholder/metadata, CCCD/GUID,
+ * GetAppToken Token + MustChangePassword, lưới người dùng
+ * limit=100, nhật ký lành tính và []/0/null/false giữ
+ * nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
