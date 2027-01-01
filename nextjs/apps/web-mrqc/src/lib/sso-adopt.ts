@@ -221,6 +221,44 @@ export async function validateSsoToken(
   return operator;
 }
 
+type RedisRevoker = Pick<Redis, 'del'>;
+
+/**
+ * Vòng 41 S1 (residual vòng 39–40): hủy token SSO phía máy chủ
+ * khi đăng xuất — đúng gốc .NET OperatorProvider.RemoveCurrent()
+ * (xóa cookie + RedisHelper.Remove(token)). Trước đây logout chỉ
+ * hủy phiên BFF + xóa cookie SSO trong trình duyệt này (vòng 39),
+ * khóa `OHIS:<token>` vẫn sống trong Redis tới hết hạn trượt nên
+ * bản sao token ở máy/tab khác vẫn adopt lại được đúng người vừa
+ * đăng xuất, không cần mật khẩu. Nay route logout gọi hàm này
+ * trước khi trả 200: DEL đúng khóa của token trình kèm.
+ * - Cổng dạng GUID vòng 27 áp dụng như validate: token sai dạng
+ *   không chạm Redis, cookie tự chế không xóa được khóa OHIS
+ *   ngoài họ phiên (Clinic:Token...) trong namespace dùng chung.
+ * - Best-effort, không bao giờ ném: DEL=0 (khóa đã mất/hết hạn)
+ *   là đã hủy; lỗi cấu hình/kết nối/timeout 5 giây (cùng mốc
+ *   validate) trả false để route vẫn đăng xuất cục bộ + xóa
+ *   cookie — Redis hỏng không được kẹt người dùng trong phiên,
+ *   token sót tự hết hạn trượt 30 phút nếu không ai dùng tiếp.
+ * - Chỉ hủy đúng token trình kèm; phiên BFF đã mint ở cổng khác
+ *   là store riêng từng cổng, không bị chạm ở đây (residual:
+ *   sống tới hết idle/trần tuyệt đối của cổng đó).
+ * `client` chỉ để test chích fake Redis như validateSsoToken.
+ */
+export async function revokeSsoToken(
+  token: string | undefined | null,
+  client?: RedisRevoker,
+): Promise<boolean> {
+  if (!token || !SSO_TOKEN_GUID_RE.test(token)) return false;
+  try {
+    const redis = client ?? redisClient();
+    await withTimeout(redis.del(ssoRedisKey(token)), 5000);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Vòng 32 S1 (gợi ý vòng 31, mẫu web-base-web vòng 31 S5 /
  * web-base-hosp dot-2515): đối chiếu danh tính SSO hiện tại

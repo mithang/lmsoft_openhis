@@ -838,9 +838,10 @@ export function clearSessionCookieHeader(): string {
  * mật khẩu. Thuộc tính khớp cookie gốc HttpWebHelper.WriteCookie
  * (HttpOnly, SameSite=Lax, Path=/ mặc định của ASP.NET; Secure khi
  * production như clearSessionCookieHeader) để trình duyệt xóa đúng
- * cookie đã set; giá trị rỗng, không echo token. Phiên SSO phía
- * Redis không bị chạm ở đây — token không còn trong trình duyệt
- * nên không adopt lại được từ máy này.
+ * cookie đã set; giá trị rỗng, không echo token. Header này chỉ
+ * xóa cookie ở trình duyệt; vòng 41 S1 route logout hủy thêm
+ * khóa Redis `OHIS:<token>` qua revokeSsoToken (sso-adopt.ts)
+ * để bản sao token nơi khác cũng không adopt lại được.
  */
 export function clearSsoCookieHeader(): string {
   const secure = isProductionEnv() ? '; Secure' : '';
