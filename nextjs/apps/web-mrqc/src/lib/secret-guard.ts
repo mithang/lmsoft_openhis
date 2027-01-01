@@ -179,6 +179,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false ngoài cặp giữ nguyên, schema
  * ở đây tự hưởng như trên.
+ *
+ * mrqc r37 s4: residual vòng 36 — token vendor tiền tố cố
+ * định trần (ghp_/github_pat_/glpat-/AKIA/sk_live/whsec_/
+ * sk-proj-/xoxb-/AIza/ya29./SG./npm_/hf_/shpat_...) dưới khóa
+ * lành tính/giữa văn xuôi nay fail-closed theo định dạng
+ * từng hãng trong strip-payload.ts; khóa công khai pk_live,
+ * tiền tố trần/thân ngắn, placeholder EXAMPLE/thân x lặp,
+ * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false ngoài token giữ nguyên,
+ * schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
