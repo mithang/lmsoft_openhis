@@ -1739,4 +1739,24 @@ summary {
     background-color: var(--his-mau3-blue);
     print-color-adjust: exact;
   }
+  /* Vòng 32 S5: skip-link của Shell là thẻ a anh em đứng trước
+     header, không thuộc danh sách ẩn điều hướng ở đầu khối in;
+     thường ngày nó ẩn nhờ sr-only nhưng khi đang focus utility
+     focus:not-sr-only/focus:absolute/focus:min-h-[44px]/
+     focus:bg-white (độ ưu tiên 0,2,0) thắng quy tắc thẻ a trần
+     ở trên nên hộp bỏ qua điều hướng hiện nguyên ở góc trên
+     trang in đầu. Viền focus 3px xanh mẫu 3 vòng 12 (4px ở
+     prefers-contrast, Highlight ở forced-colors) cũng không
+     giới hạn media và khối in chưa tắt outline ở đâu, nên liên
+     kết trong main in như chữ thường, summary và tabpanel đang
+     focus đều mang khung chọn lên giấy. Ẩn hẳn skip-link theo
+     href đích và tắt outline focus khi in; trên màn hình viền
+     focus giữ nguyên ở mọi chế độ. */
+  a[href='#mrqc-main-content'] {
+    display: none !important;
+  }
+  :focus-visible:focus-visible,
+  .outline-none:focus {
+    outline: none !important;
+  }
 }
