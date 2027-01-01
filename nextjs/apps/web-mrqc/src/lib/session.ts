@@ -129,8 +129,22 @@ import type { OperatorModel } from '@his-next/shared-types';
  * khi rygh bẩn giữa chuỗi hoặc sai kiểu, kể cả khi
  * userId/userCode sạch; rygh null/trắng toàn bộ giữ
  * nguyên vì là trường phụ, không phải danh tính bắt buộc.
+ *
+ * Vòng 23 S1: biên snapshot tự loại trường bí mật — trước đây
+ * ý định không giữ token trong store chỉ thực thi thủ công ở
+ * từng caller (sso-adopt không map token/access_token,
+ * switchOrgOperator xóa tay 4 dạng token/access_token/Token/
+ * AccessToken) nhưng OperatorModelSchema passthrough nên
+ * accessToken camelCase cùng userPassword/userSecretkey/
+ * apiKey... backend trả kèm vẫn vào snapshot qua
+ * createSession/updateSessionOperator, nằm trong store suốt
+ * đời phiên và getSession trả ra mọi caller. Nay
+ * cloneOperatorValue bỏ mọi khóa chứa mảnh bí mật theo
+ * SECRET_KEY_PARTS dùng chung với strip-payload ở mọi cấp
+ * lồng; trường nghiệp vụ/passthrough thật giữ nguyên.
  */
 import { SESSION_COOKIE } from './cookies';
+import { normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
 /** Trần tuyệt đối của phiên trượt — 12 giờ từ lúc mint (vòng 2 S1). */
@@ -318,6 +332,18 @@ export function hasOperatorIdentity(
 const OPERATOR_SNAPSHOT_MAX_DEPTH = 32;
 const CLONE_INVALID = Symbol('clone-invalid');
 
+/**
+ * Vòng 23 S1: khóa bí mật theo cùng luật mảnh dùng chung với
+ * strip-payload (chuẩn hóa NFKD/bỏ dấu phân cách rồi chứa
+ * mảnh) — accessToken/access_token/Token/userPassword/
+ * userSecretkey/apiKey/authorization/sessionId đều khớp, khóa
+ * nghiệp vụ thật của operator không chứa mảnh nào.
+ */
+function isOperatorSecretKey(key: string): boolean {
+  const normalized = normalizeSecretKey(key);
+  return SECRET_KEY_PARTS.some((part) => normalized.includes(part));
+}
+
 function cloneOperatorValue(
   value: unknown,
   depth: number,
@@ -355,6 +381,10 @@ function cloneOperatorValue(
     seen.set(obj, out);
     for (const [key, entry] of Object.entries(obj)) {
       if (key === '__proto__') continue;
+      // Vòng 23 S1: trường bí mật không vào snapshot ở bất kỳ
+      // cấp lồng nào, kể cả caller quên xóa tay trước khi mint/
+      // cập nhật phiên (accessToken camelCase từng lọt qua).
+      if (isOperatorSecretKey(key)) continue;
       const copied = cloneOperatorValue(entry, depth + 1, seen);
       if (copied === CLONE_INVALID) return CLONE_INVALID;
       out[key] = copied;
