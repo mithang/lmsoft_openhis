@@ -1062,7 +1062,14 @@ function isOpaqueContainerOrThenable(value: object): boolean {
     value instanceof WeakSet ||
     (typeof WeakRef !== 'undefined' && value instanceof WeakRef) ||
     (typeof FinalizationRegistry !== 'undefined' &&
-      value instanceof FinalizationRegistry)
+      value instanceof FinalizationRegistry) ||
+    // mrqc r16 s4: Blob/File + stream — nội dung nằm trong
+    // internal slot, chỉ lộ khi consumer text()/đọc stream sau
+    // kiểm, own-key không quét được nên mờ như Promise.
+    (typeof Blob !== 'undefined' && value instanceof Blob) ||
+    (typeof ReadableStream !== 'undefined' && value instanceof ReadableStream) ||
+    (typeof WritableStream !== 'undefined' && value instanceof WritableStream) ||
+    (typeof TransformStream !== 'undefined' && value instanceof TransformStream)
   ) {
     return true;
   }
@@ -1073,6 +1080,145 @@ function isOpaqueContainerOrThenable(value: object): boolean {
   if (typeof record[Symbol.asyncIterator] === 'function') return true;
   const iterator = record[Symbol.iterator];
   return typeof iterator === 'function' && !BUILTIN_ITERATORS.has(iterator);
+}
+
+/**
+ * mrqc r16 s4: Proxy ownKeys nói dối — Reflect.ownKeys là cửa
+ * liệt kê duy nhất guard/snapshot dùng, nên ownKeys trap giấu
+ * khóa credential khỏi danh sách trong khi get/descriptor/has
+ * vẫn lộ bí mật khi consumer đọc trực tiếp theo tên sau kiểm
+ * (guard đơn lẻ từng trả false; schema/strip/snapshot chỉ loại
+ * thầm field giấu thay vì fail-closed đồng bộ). Không API liệt
+ * kê nào bypass được ownKeys trap, nên đối chiếu bằng probe trực
+ * tiếp các tên credential phổ biến (kể cả Symbol.for) không nằm
+ * trong danh sách đã liệt kê + chỉ số mảng bị giấu: own descriptor
+ * tồn tại mà không được liệt kê (kể cả token:null — liệt kê nói
+ * dối về khóa credential thì lần đọc sau không kiểm chứng được,
+ * khác token:null liệt kê trung thực), credential ảo chỉ get lộ,
+ * hoặc phần tử mảng giấu chứa bí mật đều fail-closed. Method tên
+ * credential trên prototype (session()/refreshSession) và bí mật
+ * null kế thừa/vắng mặt giữ nguyên như cũ; `allowTopKeys` cấp
+ * trên cùng (Token hợp lệ) được bỏ qua đúng khóa đó. Residual
+ * không đóng được mà vẫn giữ proxy lành tính: khóa tên lành tính
+ * bị giấu chứa bí mật lồng, tên credential ngoài danh sách probe,
+ * trap đếm lần đọc/ownKeys lật sau mọi lần đối chiếu — snapshot/
+ * strip vẫn chốt bản sao nên consumer của hai cửa đó không giữ
+ * tham chiếu proxy gốc.
+ */
+const HIDDEN_CREDENTIAL_PROBE_BASE = [
+  'password', 'passwd', 'pwd', 'passphrase', 'secret', 'secretKey',
+  'clientSecret', 'token', 'accessToken', 'refreshToken', 'idToken',
+  'authToken', 'userToken', 'sessionToken', 'apiKey', 'accessKey',
+  'privateKey', 'signingKey', 'encryptionKey', 'masterKey', 'authKey',
+  'authorization', 'cookie', 'credential', 'credentials', 'session',
+  'sessionId', 'sessionKey', 'bearer', 'jwt', 'hmac', 'userPassword',
+  'currentPassword', 'newPassword',
+] as const;
+
+const HIDDEN_CREDENTIAL_PROBE_KEYS: readonly (string | symbol)[] = (() => {
+  const keys = new Set<string | symbol>(SECRET_KEY_PARTS);
+  for (const base of HIDDEN_CREDENTIAL_PROBE_BASE) {
+    keys.add(base);
+    keys.add(base.charAt(0).toUpperCase() + base.slice(1));
+    keys.add(base.toUpperCase());
+    keys.add(base.toLowerCase());
+    keys.add(Symbol.for(base));
+  }
+  for (const snake of [
+    'access_token', 'refresh_token', 'id_token', 'auth_token',
+    'api_key', 'secret_key', 'client_secret', 'private_key',
+    'session_id', 'user_password', 'access-key', 'api-key',
+  ]) {
+    keys.add(snake);
+  }
+  keys.add('APIKey');
+  return [...keys];
+})();
+
+function enumerationHidesSecret(
+  value: object,
+  enumerated: ReadonlySet<string | symbol>,
+  opts: {
+    allowTopKeys?: ReadonlySet<string>;
+    isTop?: boolean;
+    isAltNullish?: (val: unknown) => boolean;
+  } = {},
+): boolean {
+  const record = value as Record<PropertyKey, unknown>;
+  // Khóa đã liệt kê nhưng descriptor lệch get: credential bịa
+  // không descriptor, descriptor chứa bí mật nhưng get trả
+  // null/lành tính (hoặc ngược lại) — snapshot/guard không được
+  // chốt theo một mặt rồi để mặt kia lộ bí mật cho consumer.
+  for (const key of enumerated) {
+    const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
+    const credential =
+      isCredentialKey(keyName) &&
+      !(opts.isTop && opts.allowTopKeys?.has(keyName));
+    const desc = Object.getOwnPropertyDescriptor(value, key);
+    if (!desc) {
+      if (credential) return true;
+      continue;
+    }
+    if ('value' in desc) {
+      const val = record[key];
+      if (desc.value !== val) {
+        if (
+          credential &&
+          desc.value !== null && desc.value !== undefined &&
+          !opts.isAltNullish?.(desc.value)
+        ) {
+          return true;
+        }
+        if (hasNonNullSecretField(desc.value) || hasNonNullSecretField(val)) {
+          return true;
+        }
+      }
+    }
+  }
+  for (const name of HIDDEN_CREDENTIAL_PROBE_KEYS) {
+    if (enumerated.has(name)) continue;
+    if (opts.isTop && typeof name === 'string' && opts.allowTopKeys?.has(name)) {
+      continue;
+    }
+    // Own descriptor mà ownKeys không liệt kê: liệt kê nói dối.
+    if (Object.getOwnPropertyDescriptor(value, name)) return true;
+    const val = record[name];
+    if (val === null || val === undefined || opts.isAltNullish?.(val)) continue;
+    // Method trên prototype không phải field bí mật (như quét
+    // prototype bỏ qua method); get lệch method gốc thì không.
+    let owner: object | null = Object.getPrototypeOf(value) as object | null;
+    const seenOwners = new Set<object>();
+    let isMethod = false;
+    while (owner !== null && !seenOwners.has(owner)) {
+      seenOwners.add(owner);
+      const desc = Object.getOwnPropertyDescriptor(owner, name);
+      if (desc) {
+        isMethod = 'value' in desc && typeof desc.value === 'function' && val === desc.value;
+        break;
+      }
+      owner = Object.getPrototypeOf(owner) as object | null;
+    }
+    if (!isMethod) return true;
+  }
+  if (Array.isArray(value)) {
+    const length = value.length;
+    if (length > MAX_ARRAY_LENGTH) return true;
+    for (let index = 0; index < length; index += 1) {
+      const key = String(index);
+      if (enumerated.has(key)) continue;
+      const desc = Object.getOwnPropertyDescriptor(value, key);
+      if (desc) {
+        // Chỉ số giấu accessor lật giá trị được; phần tử dữ liệu
+        // lành tính bị giấu giữ nguyên, chứa bí mật thì chặn.
+        if (desc.get || desc.set) return true;
+        if (hasNonNullSecretField(desc.value)) return true;
+        continue;
+      }
+      const val = record[key];
+      if (val !== undefined && hasNonNullSecretField(val)) return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -1239,6 +1385,29 @@ export function hasNonNullSecretField(
       // giữ nguyên văn chưa kiểm chứng.
       return encodedCandidateSecret() || embeddedSecret();
     }
+    // mrqc r16 s4: quét own-key rồi tái liệt kê đối chiếu —
+    // getter/trap thêm khóa trong lúc quét (mutation) hoặc ownKeys
+    // luân phiên giấu/hiện khóa từng lọt vì danh sách khóa chụp
+    // một lần. Khóa mới xuất hiện được quét như khóa gốc; getter
+    // lazy thêm field lành tính một lần rồi ổn định giữ nguyên,
+    // liệt kê vẫn đổi ở lần đối chiếu thứ hai thì fail-closed.
+    const scanEnumerated = (
+      target: object,
+      scan: (keys: readonly (string | symbol)[]) => boolean,
+    ): { secret: boolean; enumerated: ReadonlySet<string | symbol> } => {
+      const enumerated = new Set<string | symbol>();
+      const initial = Reflect.ownKeys(target);
+      initial.forEach((key) => enumerated.add(key));
+      if (scan(initial)) return { secret: true, enumerated };
+      for (let round = 0; round < 2; round += 1) {
+        const added = Reflect.ownKeys(target).filter((key) => !enumerated.has(key));
+        if (added.length === 0) return { secret: false, enumerated };
+        added.forEach((key) => enumerated.add(key));
+        if (scan(added)) return { secret: true, enumerated };
+        if (round === 1) return { secret: true, enumerated };
+      }
+      return { secret: false, enumerated };
+    };
     // mrqc r13 s4: bí mật gắn trên function (fn.token/fn.meta) và
     // Symbol description là JSON bí mật từng không được quét vì
     // typeof không phải object. Function không sao chép snapshot
@@ -1250,22 +1419,35 @@ export function hasNonNullSecretField(
       try {
         // mrqc r14 s4: function thenable lộ bí mật khi await.
         if (isOpaqueContainerOrThenable(v)) return true;
-        return Reflect.ownKeys(v).some((key) => {
-          if (key === 'length' || key === 'name') return false;
-          const desc = Object.getOwnPropertyDescriptor(v, key);
-          if (desc && (desc.get || desc.set)) return true;
-          const val = (v as unknown as Record<PropertyKey, unknown>)[key];
-          const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
-          if (
-            key !== 'prototype' &&
-            val !== null &&
-            val !== undefined &&
-            isCredentialKey(keyName)
-          ) {
-            return true;
-          }
-          return walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState);
-        });
+        const scanned = scanEnumerated(v, (keys) =>
+          keys.some((key) => {
+            if (key === 'length' || key === 'name') return false;
+            const desc = Object.getOwnPropertyDescriptor(v, key);
+            if (desc && (desc.get || desc.set)) return true;
+            const val = (v as unknown as Record<PropertyKey, unknown>)[key];
+            const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
+            const credential = key !== 'prototype' && isCredentialKey(keyName);
+            // mrqc r16 s4: khóa credential bịa không descriptor,
+            // hoặc descriptor chứa bí mật nhưng get trả null.
+            if (credential && !desc) return true;
+            if (
+              credential &&
+              ((val !== null && val !== undefined) ||
+                (desc && 'value' in desc && desc.value !== null && desc.value !== undefined))
+            ) {
+              return true;
+            }
+            if (
+              desc && 'value' in desc && desc.value !== val &&
+              walk(desc.value, seen, jsonDepth, false, depth + 1, ancestors, altState)
+            ) {
+              return true;
+            }
+            return walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState);
+          }),
+        );
+        if (scanned.secret) return true;
+        return enumerationHidesSecret(v, scanned.enumerated, { isAltNullish });
       } catch {
         return true;
       }
@@ -1288,26 +1470,48 @@ export function hasNonNullSecretField(
     // mrqc r10 s4: quét mọi own-key (kể cả Symbol/non-enumerable và
     // thuộc tính gắn thêm trên mảng) thay Object.entries; Map/Set/
     // String wrapper quét cả phần tử/giá trị bọc bên trong.
-    const ownSecret = Reflect.ownKeys(v).some((key) => {
-      let val: unknown;
-      try {
-        val = (v as Record<PropertyKey, unknown>)[key];
-      } catch {
-        return true;
-      }
-      const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
-      if (
-        val !== null &&
-        val !== undefined &&
-        !isAltNullish(val) &&
-        !(isTop && allow.has(keyName)) &&
-        isCredentialKey(keyName)
-      ) {
-        return true;
-      }
-      return walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState);
-    });
-    if (ownSecret) return true;
+    // mrqc r16 s4: đối chiếu descriptor với get (descriptor chứa
+    // bí mật nhưng get trả null/lành tính, khóa credential bịa
+    // không descriptor), tái liệt kê bắt mutation/ownKeys luân
+    // phiên, rồi probe tên credential/chỉ số mảng bị giấu.
+    const scanned = scanEnumerated(v, (keys) =>
+      keys.some((key) => {
+        const desc = Object.getOwnPropertyDescriptor(v, key);
+        let val: unknown;
+        try {
+          val = (v as Record<PropertyKey, unknown>)[key];
+        } catch {
+          return true;
+        }
+        const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
+        const credential =
+          isCredentialKey(keyName) && !(isTop && allow.has(keyName));
+        if (credential && !desc) return true;
+        if (
+          credential &&
+          ((val !== null && val !== undefined && !isAltNullish(val)) ||
+            (desc && 'value' in desc && desc.value !== null &&
+              desc.value !== undefined && !isAltNullish(desc.value)))
+        ) {
+          return true;
+        }
+        if (
+          desc && 'value' in desc && desc.value !== val &&
+          walk(desc.value, seen, jsonDepth, false, depth + 1, ancestors, altState)
+        ) {
+          return true;
+        }
+        return walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState);
+      }),
+    );
+    if (scanned.secret) return true;
+    if (
+      enumerationHidesSecret(v, scanned.enumerated, {
+        allowTopKeys: allow, isTop, isAltNullish,
+      })
+    ) {
+      return true;
+    }
     // mrqc r11 s4: bí mật kế thừa qua prototype (Object.create/
     // getter trên prototype class) từng sót vì chỉ quét own-key,
     // strip trả nguyên container không plain. Quét chuỗi prototype
@@ -1525,6 +1729,11 @@ export function snapshotPayloadValue(value: unknown): unknown {
           throw new Error('dữ liệu không snapshot được');
         }
       }
+      // mrqc r16 s4: ownKeys giấu credential trên function —
+      // snapshot giữ nguyên tham chiếu nên phải ném lỗi như guard.
+      if (enumerationHidesSecret(v, new Set(Reflect.ownKeys(v)))) {
+        throw new Error('dữ liệu không snapshot được');
+      }
       return v;
     }
     if (v === null || typeof v !== 'object') return v;
@@ -1535,21 +1744,49 @@ export function snapshotPayloadValue(value: unknown): unknown {
     if (seen.has(v)) return seen.get(v);
 
     const copyOwn = (out: object, skipExisting: boolean) => {
-      for (const key of Reflect.ownKeys(v)) {
-        if (skipExisting && key in out) continue;
-        const desc = Object.getOwnPropertyDescriptor(v, key);
-        const raw = (v as Record<PropertyKey, unknown>)[key];
-        // toJSON/Symbol.toPrimitive hàm tự khai được serialize/
-        // ép kiểu gọi sau snapshot — bỏ, chỉ giữ dữ liệu.
-        if ((key === 'toJSON' || key === Symbol.toPrimitive) && typeof raw === 'function') {
-          continue;
+      const copied = new Set<PropertyKey>();
+      const copyKeys = (keys: readonly PropertyKey[]) => {
+        for (const key of keys) {
+          copied.add(key);
+          if (skipExisting && key in out) continue;
+          const desc = Object.getOwnPropertyDescriptor(v, key);
+          const raw = (v as Record<PropertyKey, unknown>)[key];
+          // toJSON/Symbol.toPrimitive hàm tự khai được serialize/
+          // ép kiểu gọi sau snapshot — bỏ, chỉ giữ dữ liệu.
+          if ((key === 'toJSON' || key === Symbol.toPrimitive) && typeof raw === 'function') {
+            continue;
+          }
+          Object.defineProperty(out, key, {
+            value: snap(raw, depth + 1),
+            writable: true,
+            enumerable: desc?.enumerable ?? true,
+            configurable: true,
+          });
         }
-        Object.defineProperty(out, key, {
-          value: snap(raw, depth + 1),
-          writable: true,
-          enumerable: desc?.enumerable ?? true,
-          configurable: true,
-        });
+      };
+      copyKeys(Reflect.ownKeys(v));
+      // mrqc r16 s4: getter/trap thêm khóa trong lúc sao chép —
+      // khóa mới chứa bí mật thì ném lỗi fail-closed thay vì bỏ
+      // thầm, khóa lành tính (lazy) được sao chép giữ nguyên;
+      // liệt kê vẫn đổi ở lần đối chiếu thứ hai thì ném lỗi.
+      for (let round = 0; round < 2; round += 1) {
+        const added = Reflect.ownKeys(v).filter((key) => !copied.has(key));
+        if (added.length === 0) return;
+        if (round === 1) throw new Error('dữ liệu không snapshot được');
+        for (const key of added) {
+          const desc = Object.getOwnPropertyDescriptor(v, key);
+          const raw = (v as Record<PropertyKey, unknown>)[key];
+          const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
+          if (
+            (isCredentialKey(keyName) && raw !== null && raw !== undefined) ||
+            (desc && 'value' in desc && desc.value !== raw &&
+              hasNonNullSecretField(desc.value)) ||
+            hasNonNullSecretField(raw)
+          ) {
+            throw new Error('dữ liệu không snapshot được');
+          }
+        }
+        copyKeys(added);
       }
     };
     const register = (out: object): object => {
@@ -1564,6 +1801,13 @@ export function snapshotPayloadValue(value: unknown): unknown {
     // consumer await/iterate ra bí mật sau kiểm; đặt trước mọi
     // nhánh built-in để mảng/Map gắn đè iterator/next cũng bị chặn.
     if (isOpaqueContainerOrThenable(v)) {
+      throw new Error('dữ liệu không snapshot được');
+    }
+    // mrqc r16 s4: ownKeys giấu credential/chỉ số mảng chứa bí
+    // mật — ném lỗi fail-closed đồng bộ guard thay vì sao chép
+    // bản thiếu field giấu (loại thầm). Chỉ số mảng lành tính bị
+    // giấu vẫn được sao chép ở nhánh mảng dưới đây.
+    if (enumerationHidesSecret(v, new Set(Reflect.ownKeys(v)))) {
       throw new Error('dữ liệu không snapshot được');
     }
     if (v instanceof Date) {
@@ -1631,24 +1875,53 @@ export function snapshotPayloadValue(value: unknown): unknown {
       const length = v.length;
       if (length > MAX_ARRAY_LENGTH) throw new Error('mảng quá lớn');
       const out = register([]) as unknown[];
+      const copied = new Set<PropertyKey>(['length']);
       for (let index = 0; index < length; index += 1) {
+        copied.add(String(index));
         if (Object.getOwnPropertyDescriptor(v, String(index))) {
           out[index] = snap(v[index], depth + 1);
+        } else {
+          // Phần tử ảo lành tính (descriptor giấu, get lộ) giữ
+          // nguyên; lỗ thưa thật get undefined nên vẫn là lỗ.
+          const virtual = v[index];
+          if (virtual !== undefined) out[index] = snap(virtual, depth + 1);
         }
       }
       out.length = length;
-      for (const key of Reflect.ownKeys(v)) {
-        if (key === 'length') continue;
-        if (typeof key === 'string' && /^(0|[1-9]\d*)$/.test(key) && Number(key) < length) {
-          continue;
+      const copyExtra = (keys: readonly PropertyKey[]) => {
+        for (const key of keys) {
+          copied.add(key);
+          if (key === 'length') continue;
+          if (typeof key === 'string' && /^(0|[1-9]\d*)$/.test(key) && Number(key) < length) {
+            continue;
+          }
+          const desc = Object.getOwnPropertyDescriptor(v, key);
+          Object.defineProperty(out, key, {
+            value: snap((v as unknown as Record<PropertyKey, unknown>)[key], depth + 1),
+            writable: true,
+            enumerable: desc?.enumerable ?? true,
+            configurable: true,
+          });
         }
-        const desc = Object.getOwnPropertyDescriptor(v, key);
-        Object.defineProperty(out, key, {
-          value: snap((v as unknown as Record<PropertyKey, unknown>)[key], depth + 1),
-          writable: true,
-          enumerable: desc?.enumerable ?? true,
-          configurable: true,
-        });
+      };
+      copyExtra(Reflect.ownKeys(v));
+      // mrqc r16 s4: mutation thêm khóa trong lúc sao chép mảng
+      // như copyOwn — bí mật ném lỗi, lành tính sao chép giữ.
+      for (let round = 0; round < 2; round += 1) {
+        const added = Reflect.ownKeys(v).filter((key) => !copied.has(key));
+        if (added.length === 0) break;
+        if (round === 1) throw new Error('dữ liệu không snapshot được');
+        for (const key of added) {
+          const raw = (v as unknown as Record<PropertyKey, unknown>)[key];
+          const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
+          if (
+            (isCredentialKey(keyName) && raw !== null && raw !== undefined) ||
+            hasNonNullSecretField(raw)
+          ) {
+            throw new Error('dữ liệu không snapshot được');
+          }
+        }
+        copyExtra(added);
       }
       return out;
     }
@@ -1989,14 +2262,29 @@ function createStripper(preserve: readonly string[]) {
         seen.set(v, byDepth);
       }
       byDepth.set(cacheKey, out);
-      for (const [key, val] of Object.entries(v)) {
-        const norm = normalizeKey(key);
-        if (key.trim().normalize('NFKD') === '__proto__' || isCredentialKey(key)) continue;
-        if (TECHNICAL_FIELDS.has(norm) && !keep.has(norm)) continue;
-        // mrqc r12 s4: toJSON hàm tự khai sẽ được JSON.stringify
-        // gọi sau strip và có thể trả bí mật — bỏ, giữ dữ liệu thật.
-        if (key === 'toJSON' && typeof val === 'function') continue;
-        out[key] = walk(val, jsonDepth, depth + 1, ancestors);
+      const processed = new Set<string>();
+      const processEntries = (entries: [string, unknown][]) => {
+        for (const [key, val] of entries) {
+          processed.add(key);
+          const norm = normalizeKey(key);
+          if (key.trim().normalize('NFKD') === '__proto__' || isCredentialKey(key)) continue;
+          if (TECHNICAL_FIELDS.has(norm) && !keep.has(norm)) continue;
+          // mrqc r12 s4: toJSON hàm tự khai sẽ được JSON.stringify
+          // gọi sau strip và có thể trả bí mật — bỏ, giữ dữ liệu thật.
+          if (key === 'toJSON' && typeof val === 'function') continue;
+          out[key] = walk(val, jsonDepth, depth + 1, ancestors);
+        }
+      };
+      processEntries(Object.entries(v));
+      // mrqc r16 s4: getter/trap thêm khóa trong lúc strip đọc —
+      // tái entries để khóa lành tính mới không bị strip thầm và
+      // khóa credential mới vẫn bị loại theo cùng luật; liệt kê
+      // vẫn đổi ở lần đối chiếu thứ hai thì null hóa fail-closed.
+      for (let round = 0; round < 2; round += 1) {
+        const added = Object.entries(v).filter(([key]) => !processed.has(key));
+        if (added.length === 0) break;
+        if (round === 1) return null;
+        processEntries(added);
       }
       return out;
     }
