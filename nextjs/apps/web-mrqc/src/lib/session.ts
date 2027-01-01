@@ -170,7 +170,7 @@ import type { OperatorModel } from '@his-next/shared-types';
  * lành tính shipping/passport và metadata pinLength/otpCount/
  * passRate giữ nguyên như hợp đồng strip-payload.
  */
-import { SESSION_COOKIE } from './cookies';
+import { SESSION_COOKIE, SSO_COOKIE } from './cookies';
 import {
   hasNonNullSecretField,
   normalizeSecretKey,
@@ -828,4 +828,21 @@ export function clearSessionCookieHeader(): string {
   // không xóa đúng cookie (dot-513 carry 6, dot-529).
   const secure = isProductionEnv() ? '; Secure' : '';
   return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
+}
+
+/**
+ * Vòng 39 S1: header xóa cookie SSO .NET khi đăng xuất. Chỉ xóa
+ * cookie phiên BFF thì cookie SSO còn sống trong trình duyệt và
+ * middleware tự chuyển trang được bảo vệ sang sso-adopt, mint lại
+ * phiên đúng người vừa đăng xuất trên máy dùng chung, không cần
+ * mật khẩu. Thuộc tính khớp cookie gốc HttpWebHelper.WriteCookie
+ * (HttpOnly, SameSite=Lax, Path=/ mặc định của ASP.NET; Secure khi
+ * production như clearSessionCookieHeader) để trình duyệt xóa đúng
+ * cookie đã set; giá trị rỗng, không echo token. Phiên SSO phía
+ * Redis không bị chạm ở đây — token không còn trong trình duyệt
+ * nên không adopt lại được từ máy này.
+ */
+export function clearSsoCookieHeader(): string {
+  const secure = isProductionEnv() ? '; Secure' : '';
+  return `${SSO_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
 }

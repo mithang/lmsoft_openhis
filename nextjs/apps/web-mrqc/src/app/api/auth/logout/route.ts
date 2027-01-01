@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { hasJsonContentType } from '@/lib/content-type';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
-import { clearSessionCookieHeader, destroySession, SESSION_COOKIE } from '@/lib/session';
+import {
+  clearSessionCookieHeader,
+  clearSsoCookieHeader,
+  destroySession,
+  SESSION_COOKIE,
+} from '@/lib/session';
 
 export async function POST(req: NextRequest) {
   // dot-1703: query/body lạ (vd ?dryRun=1 hoặc {dryRun:true}) trước
@@ -31,5 +36,12 @@ export async function POST(req: NextRequest) {
   destroySession(req.cookies.get(SESSION_COOKIE)?.value);
   const res = NextResponse.json({ ok: true });
   res.headers.set('Set-Cookie', clearSessionCookieHeader());
+  // Vòng 39 S1: xóa thêm cookie SSO .NET (append, không ghi đè
+  // header trên) — còn cookie SSO thì middleware tự adopt lại
+  // phiên người vừa đăng xuất trên máy dùng chung, không cần mật
+  // khẩu (xem clearSsoCookieHeader ở lib/session). Chỉ nhánh đăng
+  // xuất thành công mới xóa; guard 400/415 phía trên giữ nguyên
+  // cả hai phiên.
+  res.headers.append('Set-Cookie', clearSsoCookieHeader());
   return res;
 }
