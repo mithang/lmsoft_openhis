@@ -253,7 +253,7 @@ export function BllxTree() {
                   </button>
                   <button
                     type="button"
-                    aria-label={`Xem chi tiết loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
+                    aria-label={`${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))} — xem chi tiết loại`}
                     aria-pressed={selectedType === node.type}
                     aria-controls={selectedType === node.type ? 'mrqc-bllx-detail' : undefined}
                     onClick={(e) => {
@@ -290,7 +290,7 @@ export function BllxTree() {
                         <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="py-1">
                           <button
                             type="button"
-                    aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
+                    aria-label={`${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)}) — xem chi tiết mẫu`}
                     aria-pressed={selectedTemplate === tpl}
                     aria-controls={selectedTemplate === tpl ? 'mrqc-bllx-detail' : undefined}
                             onClick={(e) => {
@@ -329,7 +329,7 @@ export function BllxTree() {
                 <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="py-1">
                   <button
                     type="button"
-                    aria-label={`Xem chi tiết mẫu ${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)})`}
+                    aria-label={`${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)}) — xem chi tiết mẫu`}
                     aria-pressed={selectedTemplate === tpl}
                     aria-controls={selectedTemplate === tpl ? 'mrqc-bllx-detail' : undefined}
                     onClick={(e) => {

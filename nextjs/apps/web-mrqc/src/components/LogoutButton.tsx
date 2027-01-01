@@ -44,11 +44,12 @@ export function LogoutButton() {
       <AppButton variant="secondary" aria-disabled={busy || undefined} aria-busy={busy || undefined} className={`min-w-[44px] max-w-full whitespace-normal break-words [overflow-wrap:anywhere] ${busy ? 'cursor-not-allowed opacity-50' : ''}`} onClick={() => void logout()}>
         {busy ? 'Đang xử lý…' : 'Đăng xuất'}
       </AppButton>
-      {error ? (
-        <span role="alert" className="max-w-full min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-white px-2 py-1 text-sm font-medium text-red-800">
-          {error}
-        </span>
-      ) : null}
+      {/* MRQC r39 S3: vùng role="alert" luôn mounted, trống
+          sr-only — chèn kèm nội dung không được thông báo
+          tin cậy khi đăng xuất lỗi. */}
+      <span role="alert" className={error ? 'max-w-full min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-white px-2 py-1 text-sm font-medium text-red-800' : 'sr-only'}>
+        {error ?? ''}
+      </span>
     </span>
   );
 }

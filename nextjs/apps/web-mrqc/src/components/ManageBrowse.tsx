@@ -352,6 +352,8 @@ export function ManageBrowse({
                 {f.label}
                 {f.options ? (
                   <select
+                    name={f.name}
+                    autoComplete="off"
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
                     className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
@@ -364,6 +366,8 @@ export function ManageBrowse({
                   </select>
                 ) : (
                   <input
+                    name={f.name}
+                    autoComplete="off"
                     type={f.type === 'date' ? 'date' : 'text'}
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
@@ -392,6 +396,7 @@ export function ManageBrowse({
               {clientSearchLabel ?? 'Tìm kiếm trong danh sách đã tải'}
               <input
                 type="search"
+                name="manage-client-query"
                 enterKeyHint="search"
                 autoComplete="off"
                 value={clientQuery}
@@ -406,6 +411,8 @@ export function ManageBrowse({
             <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
               {clientFilter.label}
               <select
+                name="manage-client-filter"
+                autoComplete="off"
                 value={clientFilterValue}
                 onChange={(e) => setClientFilterValue(e.target.value)}
                 aria-label={clientFilter.label}
@@ -449,19 +456,29 @@ export function ManageBrowse({
               ? `Đang tải ${caption}…`
               : `${countText}${loading ? ' — đang tải lại…' : ''}`}
         </p>
-        {error ? (
-          // MRQC r33 S3: khối lỗi tự vẽ (mẫu PatientSearch vòng 26)
-          // thay ErrorState dùng chung — nút Thử lại của ErrorState
-          // chỉ tên trơ, không ref/aria-disabled nên focus rơi về
-          // body khi thử lại và bấm đúp gửi trùng. Nhánh lỗi xét
-          // trước loading để khối còn mounted suốt lúc thử lại.
-          <div className="flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-            <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">
-              Không tải được dữ liệu:{' '}
-              {requestedChanged
-                ? `${error} Thử lại sẽ tải lại đúng điều kiện của lần yêu cầu trước, chưa áp dụng điều kiện hiện tại trên biểu mẫu.`
-                : error}
-            </span>
+        {/* MRQC r33 S3: khối lỗi tự vẽ (mẫu PatientSearch vòng 26)
+            thay ErrorState dùng chung — nút Thử lại của ErrorState
+            chỉ tên trơ, không ref/aria-disabled nên focus rơi về
+            body khi thử lại và bấm đúp gửi trùng.
+            MRQC r39 S3: khối luôn mounted, trống sr-only — vùng
+            role="alert" chèn kèm nội dung không được thông báo
+            tin cậy; nút Thử lại ngoài vùng sống, chỉ hiện khi có
+            lỗi và còn mounted suốt lúc thử lại (lỗi không xóa
+            lúc bắt đầu tải). */}
+        <div className={error ? 'flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+          <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">
+            {error ? (
+              <>
+                Không tải được dữ liệu:{' '}
+                {requestedChanged
+                  ? `${error} Thử lại sẽ tải lại đúng điều kiện của lần yêu cầu trước, chưa áp dụng điều kiện hiện tại trên biểu mẫu.`
+                  : error}
+              </>
+            ) : (
+              ''
+            )}
+          </span>
+          {error ? (
             <button
               type="button"
               ref={loadRetryRef}
@@ -473,8 +490,9 @@ export function ManageBrowse({
             >
               Thử lại
             </button>
-          </div>
-        ) : loading ? (
+          ) : null}
+        </div>
+        {error ? null : loading ? (
           <LoadingState label="Đang tải dữ liệu thật từ hệ thống gốc…" />
         ) : (
           <>

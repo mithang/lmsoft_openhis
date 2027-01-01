@@ -226,8 +226,8 @@ function GridChrome<T>({
           <nav aria-label={`Phân trang ${gridLabel}`} className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">Trang {grid.page} trên {Math.max(1, grid.total)}</span>
             <span className="flex gap-2">
-              <button type="button" className={ghostCls} aria-disabled={loading || page <= 1 || undefined} aria-label={page > 1 ? `Trang trước ${gridLabel}, tới trang ${page - 1}` : `Trang trước ${gridLabel}`} onClick={() => { if (!loading && page > 1) setPage(page - 1); }}>Trước</button>
-              <button type="button" className={ghostCls} aria-disabled={loading || page >= Math.max(1, grid.total) || undefined} aria-label={page < Math.max(1, grid.total) ? `Trang sau ${gridLabel}, tới trang ${page + 1}` : `Trang sau ${gridLabel}`} onClick={() => { if (!loading && page < Math.max(1, grid.total)) setPage(page + 1); }}>Sau</button>
+              <button type="button" className={ghostCls} aria-disabled={loading || page <= 1 || undefined} aria-label={page > 1 ? `Trước — trang trước ${gridLabel}, tới trang ${page - 1}` : `Trước — trang trước ${gridLabel}`} onClick={() => { if (!loading && page > 1) setPage(page - 1); }}>Trước</button>
+              <button type="button" className={ghostCls} aria-disabled={loading || page >= Math.max(1, grid.total) || undefined} aria-label={page < Math.max(1, grid.total) ? `Sau — trang sau ${gridLabel}, tới trang ${page + 1}` : `Sau — trang sau ${gridLabel}`} onClick={() => { if (!loading && page < Math.max(1, grid.total)) setPage(page + 1); }}>Sau</button>
             </span>
           </nav>
         </div>

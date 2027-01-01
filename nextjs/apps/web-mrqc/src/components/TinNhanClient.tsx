@@ -307,7 +307,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <h2 className="text-base font-semibold text-slate-900">Gửi tin kiểm soát chất lượng</h2>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Người nhận — bác sĩ điều trị<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-          <select ref={doctorsSelectRef} id="mrqc-tin-nhan-zyysgh" required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} aria-busy={doctorsLoading || undefined} className={inputCls}>
+          <select ref={doctorsSelectRef} id="mrqc-tin-nhan-zyysgh" name="zyysgh" autoComplete="off" required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} aria-busy={doctorsLoading || undefined} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
             {showDirectCodeOption ? (
               <option value={zyysgh}>Mã đã nhập trực tiếp: {zyysgh.trim()}</option>
@@ -330,29 +330,35 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           {/* MRQC r30 S3: ô nhập trực tiếp cùng describedby gộp
               như ô chọn — lỗi tải danh sách bác sĩ nghe được ngay
               tại đường nhập thay thế, không chỉ ở ô chọn. */}
-          <input id="mrqc-tin-nhan-zyysgh-direct" autoComplete="off" value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} placeholder="Mã bác sĩ điều trị" className={inputCls} />
+          <input id="mrqc-tin-nhan-zyysgh-direct" name="zyysghDirect" autoComplete="off" value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} placeholder="Mã bác sĩ điều trị" className={inputCls} />
         </label>
         {/* MRQC r32 S2: span lỗi co/bẻ chuỗi liền, nút Thử lại đủ 44x44. */}
-        {doctorsError ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-2 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-            <span id="mrqc-tin-nhan-doctors-error" role="alert">{doctorsError} Danh sách bác sĩ trống ở đây không có nghĩa là chưa có bác sĩ nào — vẫn nhập mã người nhận trực tiếp được.</span>
+        {/* MRQC r39 S3: khối lỗi bác sĩ luôn mounted, trống
+            sr-only — vùng role="alert" (id đích aria-describedby
+            của hai ô mã bác sĩ) chèn kèm nội dung không được
+            thông báo tin cậy; nút Thử lại ngoài vùng sống. */}
+        <div className={doctorsError ? 'flex min-w-0 flex-wrap items-center gap-2 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+          <span id="mrqc-tin-nhan-doctors-error" role="alert">{doctorsError ? `${doctorsError} Danh sách bác sĩ trống ở đây không có nghĩa là chưa có bác sĩ nào — vẫn nhập mã người nhận trực tiếp được.` : ''}</span>
+          {doctorsError ? (
             <button type="button" aria-label="Thử lại tải danh sách bác sĩ" aria-disabled={doctorsLoading || undefined} aria-busy={doctorsLoading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${doctorsLoading ? ' cursor-not-allowed opacity-50' : ''}`}
               onClick={() => { if (!doctorsLoading) void loadDoctors(true); }}>Thử lại</button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
           {fields.map((f) => (
             <label key={f.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
               {f.label}{f.required ? <><span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span></> : ''}
               {f.type === 'textarea' ? (
-                <textarea id={`mrqc-tin-nhan-${f.name}`} required={f.required} rows={3} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={`${inputCls} py-2`} />
+                <textarea id={`mrqc-tin-nhan-${f.name}`} name={f.name} autoComplete="off" required={f.required} rows={3} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={`${inputCls} py-2`} />
               ) : f.options ? (
-                <select id={`mrqc-tin-nhan-${f.name}`} required={f.required} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
+                <select id={`mrqc-tin-nhan-${f.name}`} name={f.name} autoComplete="off" required={f.required} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
                   {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               ) : (
                 <input
                   id={`mrqc-tin-nhan-${f.name}`}
+                  name={f.name}
+                  autoComplete="off"
                   required={f.required}
                   type={f.type ?? 'text'}
                   value={form[f.name]}
@@ -384,17 +390,19 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       </p>
 
       <h2 className="mt-6 text-lg font-semibold text-slate-900">Tin chờ xử lý</h2>
-      {dclError ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span className="min-w-0 break-words [overflow-wrap:anywhere]" role="alert">{dclError} Danh sách trống ở đây không có nghĩa là không có tin chờ xử lý nào.</span>
-          {/* MRQC r29 S3: đang thử lại được báo kèm ngữ cảnh phía
-              này — aria-busy trên nút đang focus không thành lời,
-              LoadingState của bảng chỉ nói chung "Đang tải…". */}
-          {loadingLists ? <span role="status" className="sr-only">Đang thử lại tải tin chờ xử lý…</span> : null}
+      {/* MRQC r39 S3: như khối lỗi bác sĩ — luôn mounted, trống
+          sr-only; nút Thử lại ngoài vùng sống. */}
+      <div className={dclError ? 'mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span className="min-w-0 break-words [overflow-wrap:anywhere]" role="alert">{dclError ? `${dclError} Danh sách trống ở đây không có nghĩa là không có tin chờ xử lý nào.` : ''}</span>
+        {/* MRQC r29 S3: đang thử lại được báo kèm ngữ cảnh phía
+            này — aria-busy trên nút đang focus không thành lời,
+            LoadingState của bảng chỉ nói chung "Đang tải…". */}
+        <span role="status" className="sr-only">{dclError && loadingLists ? 'Đang thử lại tải tin chờ xử lý…' : ''}</span>
+        {dclError ? (
           <button type="button" ref={dclRetryRef} aria-label="Thử lại tải tin chờ xử lý" aria-disabled={loadingLists || undefined} aria-busy={loadingLists || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loadingLists) void loadSent(requestedStatus); }}>Thử lại</button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {/* MRQC r31 S3: dòng đếm luôn mounted (trống sr-only khi
           lỗi/chưa tải) để số mới được thông báo, vẫn là đích
           focus khi thử lại thành công vòng 26. */}
@@ -467,10 +475,11 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           <button
             key={s.value}
             type="button"
-            // MRQC r29 S3: tên truy cập kèm ngữ cảnh lọc (chứa
-            // nguyên chữ nhìn thấy) — danh sách nút của trình
-            // đọc màn hình biết lọc trạng thái tin đã gửi nào.
-            aria-label={`Lọc tin đã gửi theo trạng thái: ${s.label}`}
+            // MRQC r29 S3: tên truy cập kèm ngữ cảnh lọc — danh
+            // sách nút của trình đọc màn hình biết lọc trạng
+            // thái tin đã gửi nào. MRQC r39 S3 (Label in Name):
+            // tên bắt đầu bằng đúng chữ trạng thái đang hiện.
+            aria-label={`${s.label} — lọc tin đã gửi theo trạng thái`}
             aria-pressed={status === s.value}
             onClick={() => {
               setStatus(s.value);
@@ -490,16 +499,17 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           </button>
         ))}
       </div>
-      {sentError ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span className="min-w-0 break-words [overflow-wrap:anywhere]" role="alert">{sentError} Danh sách trống ở đây không có nghĩa là chưa có tin đã gửi nào.</span>
-          {/* MRQC r29 S3: như phía tin chờ xử lý — status sr-only
-              báo đang thử lại phía tin đã gửi. */}
-          {loadingLists ? <span role="status" className="sr-only">Đang thử lại tải tin đã gửi…</span> : null}
+      {/* MRQC r39 S3: như phía tin chờ xử lý — luôn mounted. */}
+      <div className={sentError ? 'mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span className="min-w-0 break-words [overflow-wrap:anywhere]" role="alert">{sentError ? `${sentError} Danh sách trống ở đây không có nghĩa là chưa có tin đã gửi nào.` : ''}</span>
+        {/* MRQC r29 S3: như phía tin chờ xử lý — status sr-only
+            báo đang thử lại phía tin đã gửi. */}
+        <span role="status" className="sr-only">{sentError && loadingLists ? 'Đang thử lại tải tin đã gửi…' : ''}</span>
+        {sentError ? (
           <button type="button" ref={sentRetryRef} aria-label="Thử lại tải tin đã gửi" aria-disabled={loadingLists || undefined} aria-busy={loadingLists || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loadingLists) void loadSent(requestedStatus); }}>Thử lại</button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {/* MRQC r31 S3: như dòng đếm tin chờ xử lý — luôn mounted,
           lọc từ trạng thái lỗi sang thành công số mới vẫn được
           thông báo dù focus ở nút lọc. */}
