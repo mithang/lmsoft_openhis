@@ -119,6 +119,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * passRate/authMethod/derivedKeyLength, GetAppToken Token JWT,
  * lưới người dùng limit=100, nhật ký lành tính và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r31 s4: residual vòng 30 — container secret-manager theo
+ * ngữ cảnh (Vault KV data.data/data + lease/request, AWS SSM
+ * SecureString + Value, GCP payload.data + dataCrc32c/name
+ * secrets/versions, Azure Key Vault value + id
+ * vault.azure.net/secrets, SealedSecret encryptedData) nay
+ * fail-closed trong strip-payload.ts; parameter String, payload
+ * topic, id keys/, data.data thiếu dấu Vault, GetAppToken Token
+ * JWT, lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

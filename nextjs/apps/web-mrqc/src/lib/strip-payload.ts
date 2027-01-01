@@ -1391,6 +1391,406 @@ function applyK8sStrip(
 }
 
 /**
+ * mrqc r31 s4: container secret-manager theo ngữ cảnh (residual
+ * vòng 30) — giá trị bí mật nằm ở khóa tùy ý/generic nên scanner
+ * theo tên khóa cho qua: Vault KV (data.data/data khóa tùy ý kèm
+ * dấu lease/request, hoặc metadata destroyed/deletion_time của
+ * KV v2), AWS SSM Type=SecureString + Value, GCP Secret Manager
+ * payload.data kèm dataCrc32c hoặc name .../secrets/.../versions/,
+ * Azure Key Vault value + id ...vault.azure.net/secrets/... và
+ * SealedSecret encryptedData khóa tùy ý. Nhận diện theo ngữ cảnh
+ * mạnh cùng object: giá trị non-null (kể cả 0/false/[] như khóa
+ * credential) fail-closed, null/container rỗng lành tính.
+ * Parameter String/StringList, payload topic, id keys/, data.data
+ * nghiệp vụ thiếu dấu Vault, request_id đơn lẻ và metadata giữ
+ * nguyên, không chặn oan. Docker secret/config inspect cùng hình
+ * dạng không phân biệt được nên vẫn là residual.
+ */
+type SecretManagerKind = 'vault' | 'ssm' | 'gcp' | 'azure' | 'sealed';
+
+const VAULT_MARKER_KEYS = [
+  'requestid', 'leaseid', 'leaseduration', 'renewable', 'wrapinfo',
+] as const;
+
+function secretManagerEntriesOf(
+  value: unknown,
+): Array<[string, unknown]> | null {
+  if (value instanceof Map) {
+    return [...Map.prototype.entries.call(value)]
+      .filter(
+        (pair): pair is [string, unknown] => typeof pair[0] === 'string',
+      )
+      .map(([key, val]) => [key, val] as [string, unknown]);
+  }
+  if (isPlainObject(value)) return Object.entries(value);
+  return null;
+}
+
+function secretManagerByNorm(
+  entries: readonly (readonly [string, unknown])[],
+): Map<string, unknown[]> {
+  const byNorm = new Map<string, unknown[]>();
+  for (const [key, value] of entries) {
+    const norm = normalizeSecretKey(key);
+    const list = byNorm.get(norm);
+    if (list) list.push(value);
+    else byNorm.set(norm, [value]);
+  }
+  return byNorm;
+}
+
+function secretManagerPresent(
+  value: unknown,
+  isAltNullish: (val: unknown) => boolean,
+): boolean {
+  return value !== null && value !== undefined && !isAltNullish(value);
+}
+
+/** Dict khóa tùy ý có ít nhất một giá trị non-null (kể cả 0/false/[]). */
+function secretManagerDictPresent(
+  value: unknown,
+  isAltNullish: (val: unknown) => boolean,
+): boolean {
+  const entries = secretManagerEntriesOf(value);
+  if (entries !== null) {
+    return entries.some(([, item]) =>
+      secretManagerPresent(item, isAltNullish),
+    );
+  }
+  if (Array.isArray(value)) {
+    return value.some((item) => secretManagerPresent(item, isAltNullish));
+  }
+  return secretManagerPresent(value, isAltNullish);
+}
+
+function vaultMetadataContext(
+  byNorm: Map<string, unknown[]>,
+): boolean {
+  const metadata = (byNorm.get('metadata') ?? [])
+    .map(secretManagerEntriesOf)
+    .find((entries) => entries !== null);
+  if (!metadata) return false;
+  const keys = new Set(metadata.map(([key]) => normalizeSecretKey(key)));
+  return (
+    (keys.has('destroyed') || keys.has('deletiontime')) &&
+    (keys.has('createdtime') || keys.has('version'))
+  );
+}
+
+/** Các họ secret-manager có bí mật non-null trong entries này. */
+function secretManagerKinds(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+): Set<SecretManagerKind> {
+  const kinds = new Set<SecretManagerKind>();
+  const byNorm = secretManagerByNorm(entries);
+  const present = (name: string): boolean =>
+    (byNorm.get(name) ?? []).some((value) =>
+      secretManagerPresent(value, isAltNullish),
+    );
+  const textOf = (name: string): string[] =>
+    (byNorm.get(name) ?? [])
+      .map((value) => jwkStringValue(value))
+      .filter((value): value is string => value !== null);
+
+  // AWS SSM SecureString: Type tường minh + Value generic.
+  if (
+    textOf('type').some((value) => value.toLowerCase() === 'securestring') &&
+    present('value')
+  ) {
+    kinds.add('ssm');
+  }
+  // Azure Key Vault: id ...vault.azure.net/secrets/... + value.
+  if (
+    textOf('id').some((value) =>
+      /(?:vault\.azure\.(?:net|cn)|managedhsm\.azure\.net)\/secrets\//i.test(
+        value,
+      ),
+    ) &&
+    present('value')
+  ) {
+    kinds.add('azure');
+  }
+  // GCP Secret Manager: payload.data + dataCrc32c, hoặc name
+  // projects/.../secrets/.../versions/... + payload; cả cấp
+  // payload trần {data, dataCrc32c}.
+  const gcpName = textOf('name').some(
+    (value) =>
+      value.includes('projects/') &&
+      /(?:^|\/)secrets\/[^/]+\/versions\/[^/]+/.test(value),
+  );
+  if (byNorm.has('datacrc32c') && present('data')) kinds.add('gcp');
+  for (const payload of byNorm.get('payload') ?? []) {
+    const payloadEntries = secretManagerEntriesOf(payload);
+    if (payloadEntries === null) {
+      if (gcpName && secretManagerPresent(payload, isAltNullish)) {
+        kinds.add('gcp');
+      }
+      continue;
+    }
+    const payloadByNorm = secretManagerByNorm(payloadEntries);
+    const dataPresent = (payloadByNorm.get('data') ?? []).some((value) =>
+      secretManagerPresent(value, isAltNullish),
+    );
+    if (dataPresent && (gcpName || payloadByNorm.has('datacrc32c'))) {
+      kinds.add('gcp');
+    }
+  }
+  // SealedSecret: encryptedData khóa tùy ý (trực tiếp hoặc spec).
+  if (
+    (byNorm.get('encrypteddata') ?? []).some((value) =>
+      secretManagerDictPresent(value, isAltNullish),
+    )
+  ) {
+    kinds.add('sealed');
+  }
+  for (const spec of byNorm.get('spec') ?? []) {
+    const specEntries = secretManagerEntriesOf(spec);
+    if (specEntries === null) continue;
+    const specByNorm = secretManagerByNorm(specEntries);
+    if (
+      (specByNorm.get('encrypteddata') ?? []).some((value) =>
+        secretManagerDictPresent(value, isAltNullish),
+      )
+    ) {
+      kinds.add('sealed');
+    }
+  }
+  // Vault KV: dấu lease/request (>=2) + data khóa tùy ý; KV v2
+  // data.data còn nhận diện qua metadata destroyed/deletion_time
+  // ngay cả khi dấu lease bị khóa trùng che ở cấp ngoài.
+  const markers = VAULT_MARKER_KEYS.filter((name) => byNorm.has(name)).length;
+  for (const data of byNorm.get('data') ?? []) {
+    const dataEntries = secretManagerEntriesOf(data);
+    if (dataEntries !== null) {
+      const dataByNorm = secretManagerByNorm(dataEntries);
+      const inner = dataByNorm.get('data');
+      if (inner !== undefined) {
+        if (
+          (markers >= 2 || vaultMetadataContext(dataByNorm)) &&
+          inner.some((value) =>
+            secretManagerDictPresent(value, isAltNullish),
+          )
+        ) {
+          kinds.add('vault');
+        }
+        continue;
+      }
+    }
+    if (
+      (markers >= 2 || vaultMetadataContext(byNorm)) &&
+      secretManagerDictPresent(data, isAltNullish)
+    ) {
+      // KV v1 (dấu lease) hoặc chính trường data của KV v2
+      // {data: {...}, metadata: {destroyed/deletion_time...}}.
+      kinds.add('vault');
+    }
+  }
+  return kinds;
+}
+
+function secretManagerSecret(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  return secretManagerKinds(entries, isAltNullish).size > 0;
+}
+
+/** Cặp key/value có nhóm object (JSON trùng khóa): xét từng object riêng. */
+function secretManagerGroupedKinds(
+  groups: Iterable<readonly (readonly [string, unknown])[]>,
+  isAltNullish: (val: unknown) => boolean = () => false,
+): Set<SecretManagerKind> {
+  const kinds = new Set<SecretManagerKind>();
+  for (const group of groups) {
+    secretManagerKinds(group, isAltNullish).forEach((kind) =>
+      kinds.add(kind),
+    );
+  }
+  return kinds;
+}
+
+function secretManagerGroupedSecret(
+  groups: Iterable<readonly (readonly [string, unknown])[]>,
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  return secretManagerGroupedKinds(groups, isAltNullish).size > 0;
+}
+
+/** Null mọi giá trị trong dict khóa tùy ý của bản đã strip. */
+function nullSecretManagerDict(holder: Record<string, unknown>, key: string): void {
+  const value = holder[key];
+  if (isPlainObject(value)) {
+    for (const inner of Object.keys(value)) value[inner] = null;
+  } else if (value instanceof Map) {
+    const clone = new Map(value);
+    for (const inner of clone.keys()) clone.set(inner, null);
+    holder[key] = clone;
+  } else if (Array.isArray(value)) {
+    holder[key] = value.map(() => null);
+  } else if (value !== null && value !== undefined) {
+    holder[key] = null;
+  }
+}
+
+/**
+ * Null đúng giá trị bí mật của container secret-manager trong bản
+ * đã strip khi ngữ cảnh đã chứng minh từ entries cùng object (kể
+ * cả phía ngữ cảnh xuất hiện ở đợt khóa thêm muộn); metadata/khóa
+ * và []/0/null/false ngoài container giữ nguyên, preserve không
+ * cứu được giá trị bí mật.
+ */
+function applySecretManagerStrip(
+  out: unknown,
+  entries: readonly (readonly [string, unknown])[],
+): unknown {
+  if (!isPlainObject(out)) return out;
+  const kinds = secretManagerKinds(entries);
+  if (kinds.size === 0) return out;
+  for (const key of Object.keys(out)) {
+    const norm = normalizeSecretKey(key);
+    if ((kinds.has('ssm') || kinds.has('azure')) && norm === 'value') {
+      out[key] = null;
+    } else if (kinds.has('gcp') && norm === 'payload') {
+      const payload = out[key];
+      if (isPlainObject(payload)) {
+        for (const inner of Object.keys(payload)) {
+          if (normalizeSecretKey(inner) === 'data') payload[inner] = null;
+        }
+      } else if (payload !== null && payload !== undefined) {
+        out[key] = null;
+      }
+    } else if (kinds.has('gcp') && norm === 'data') {
+      // Cấp payload trần {data, dataCrc32c} đã chứng minh ở entries.
+      const byNorm = secretManagerByNorm(entries);
+      if (byNorm.has('datacrc32c')) out[key] = null;
+    } else if (kinds.has('sealed') && norm === 'encrypteddata') {
+      nullSecretManagerDict(out, key);
+    } else if (kinds.has('sealed') && norm === 'spec') {
+      const spec = out[key];
+      if (isPlainObject(spec)) {
+        for (const inner of Object.keys(spec)) {
+          if (normalizeSecretKey(inner) === 'encrypteddata') {
+            nullSecretManagerDict(spec, inner);
+          }
+        }
+      }
+    } else if (kinds.has('vault') && norm === 'data') {
+      const data = out[key];
+      if (isPlainObject(data)) {
+        const innerKey = Object.keys(data).find(
+          (inner) => normalizeSecretKey(inner) === 'data',
+        );
+        if (innerKey !== undefined) {
+          // KV v2: chỉ null data.data, metadata giữ nguyên.
+          nullSecretManagerDict(data, innerKey);
+        } else {
+          for (const inner of Object.keys(data)) data[inner] = null;
+        }
+      } else {
+        nullSecretManagerDict(out, key);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Khóa trùng che ngữ cảnh trên văn bản gốc (Type SecureString bị
+ * String che, id secrets bị id lành tính che...): bản parse không
+ * còn ngữ cảnh nên null đúng đường giá trị ở mọi object có hình
+ * dạng container của họ đã chứng minh — object anh em thiếu phía
+ * ngữ cảnh (value trần, payload topic không name, data.data
+ * nghiệp vụ không dấu Vault) giữ nguyên.
+ */
+function applySecretManagerStripDeep(
+  out: unknown,
+  pairs: readonly { key: string; value: unknown; oid?: number }[],
+): unknown {
+  const kinds = secretManagerGroupedKinds(jwkPairGroups(pairs));
+  if (kinds.size === 0) return out;
+  const seen = new Set<object>();
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!isPlainObject(value)) return;
+    const byNorm = secretManagerByNorm(Object.entries(value));
+    for (const key of Object.keys(value)) {
+      const norm = normalizeSecretKey(key);
+      if (
+        ((kinds.has('ssm') && byNorm.has('type')) ||
+          (kinds.has('azure') && byNorm.has('id'))) &&
+        norm === 'value'
+      ) {
+        value[key] = null;
+      } else if (
+        kinds.has('gcp') &&
+        norm === 'payload' &&
+        byNorm.has('name')
+      ) {
+        const payload = value[key];
+        if (isPlainObject(payload)) {
+          for (const inner of Object.keys(payload)) {
+            if (normalizeSecretKey(inner) === 'data') payload[inner] = null;
+          }
+        } else if (payload !== null && payload !== undefined) {
+          value[key] = null;
+        }
+      } else if (
+        kinds.has('gcp') &&
+        norm === 'data' &&
+        byNorm.has('datacrc32c')
+      ) {
+        value[key] = null;
+      } else if (kinds.has('sealed') && norm === 'encrypteddata') {
+        nullSecretManagerDict(value, key);
+      } else if (kinds.has('sealed') && norm === 'spec') {
+        const spec = value[key];
+        if (isPlainObject(spec)) {
+          for (const inner of Object.keys(spec)) {
+            if (normalizeSecretKey(inner) === 'encrypteddata') {
+              nullSecretManagerDict(spec, inner);
+            }
+          }
+        }
+      } else if (
+        kinds.has('vault') &&
+        norm === 'data' &&
+        (VAULT_MARKER_KEYS.some((name) => byNorm.has(name)) ||
+          vaultMetadataContext(byNorm) ||
+          (() => {
+            const data = value[key];
+            return (
+              isPlainObject(data) &&
+              vaultMetadataContext(
+                secretManagerByNorm(Object.entries(data)),
+              )
+            );
+          })())
+      ) {
+        const data = value[key];
+        if (isPlainObject(data)) {
+          const innerKey = Object.keys(data).find(
+            (inner) => normalizeSecretKey(inner) === 'data',
+          );
+          if (innerKey !== undefined) nullSecretManagerDict(data, innerKey);
+          else for (const inner of Object.keys(data)) data[inner] = null;
+        } else {
+          nullSecretManagerDict(value, key);
+        }
+      }
+    }
+    for (const key of Object.keys(value)) visit(value[key]);
+  };
+  visit(out);
+  return out;
+}
+
+/**
  * Số lớp chuỗi JSON lồng tối đa được parse/strip đệ quy (ContentData là
  * lớp 1, double-encoded là lớp 2...). 5 lớp thừa xa hợp đồng thật
  * (MsgSendVo là field scalar); chuỗi JSON hợp lệ lồng sâu hơn bị null hóa
@@ -1510,6 +1910,14 @@ function jsonTextHasSecretKey(text: string): boolean {
     // ConfigMap sau) — cặp lỏng giữ cả hai kind cùng object.
     (/"(?:kind|stringData|binaryData)"/i.test(text) &&
       k8sGroupedSecret(
+        jwkPairGroups(parseLooseJsonWhole(text)?.pairs ?? []),
+      )) ||
+    // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh
+    // (Type SecureString/id secrets/data Vault bị che phía sau).
+    (/request_?id|lease|securestring|datacrc32c|encrypteddata|vault\.azure|secrets\//i.test(
+      text,
+    ) &&
+      secretManagerGroupedSecret(
         jwkPairGroups(parseLooseJsonWhole(text)?.pairs ?? []),
       ))
   );
@@ -1790,7 +2198,9 @@ function loosePairsHaveSecret(pairs: LooseJsonParse['pairs']): boolean {
     // mrqc r29 s4: columnar trong JSON lỏng/trùng khóa theo object.
     columnarGroupedSecret(jwkPairGroups(pairs)) ||
     // mrqc r30 s4: Kubernetes Secret trong JSON lỏng/trùng khóa.
-    k8sGroupedSecret(jwkPairGroups(pairs))
+    k8sGroupedSecret(jwkPairGroups(pairs)) ||
+    // mrqc r31 s4: secret-manager trong JSON lỏng/trùng khóa.
+    secretManagerGroupedSecret(jwkPairGroups(pairs))
   );
 }
 
@@ -4003,6 +4413,179 @@ function k8sTextSpans(
   return spans;
 }
 
+/**
+ * mrqc r31 s4: container secret-manager dạng YAML/TOML — ngữ cảnh
+ * cùng tài liệu (Type: SecureString, id vault.azure.net/secrets,
+ * name projects/.../secrets/.../versions hoặc dataCrc32c, dấu
+ * lease/request của Vault, kind SealedSecret/encryptedData) với
+ * giá trị ở khóa generic/tùy ý (Value/value/payload.data, khối
+ * data/encryptedData thụt lề, section TOML [data]/
+ * [spec.encryptedData]) mà mapping scanner theo tên khóa không
+ * thấy credential. Span là đúng giá trị non-null; parameter
+ * String, payload topic, data.data nghiệp vụ thiếu dấu Vault,
+ * metadata Vault và nhật ký nhắc SecureString giữ nguyên.
+ */
+function secretManagerTextSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (
+    !/securestring|vault\.azure|secrets\/|encrypteddata|sealedsecret|datacrc32c|request_?id|lease/i.test(
+      text,
+    )
+  ) {
+    return [];
+  }
+  const lines = splitStructuredLines(text);
+  const docs: Array<Array<{ line: string; start: number }>> = [[]];
+  for (const entry of lines) {
+    if (entry.line.trim() === '---') docs.push([]);
+    else docs[docs.length - 1].push(entry);
+  }
+  const spans: StructuredSecretSpan[] = [];
+  const valueSpan = (
+    entry: { line: string; start: number },
+    rawValue: string,
+  ) => {
+    const core = rawValue.replace(/\s+#.*$/, '');
+    const value = core.trim();
+    if (value === '' || structuredValueNullish(value, altState)) return;
+    const at = entry.line.length - rawValue.length +
+      (core.length - core.trimStart().length);
+    spans.push({
+      start: entry.start + at,
+      end: entry.start + at + value.length,
+      replacement: 'null',
+    });
+  };
+  const mappingPattern =
+    /^(\s*)(?:[-*]\s+)?["']?([\p{L}\p{N}_.\-/]+)["']?\s*[:=]\s*(.*)$/u;
+  const unquote = (raw: string): string =>
+    raw.replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, '');
+
+  for (const doc of docs) {
+    const mappings = doc
+      .map((entry) => {
+        const match = mappingPattern.exec(entry.line);
+        return match
+          ? {
+              entry,
+              indent: match[1].length,
+              key: normalizeSecretKey(match[2]),
+              raw: match[3],
+              value: unquote(match[3]),
+            }
+          : null;
+      })
+      .filter((item) => item !== null);
+    const hasKey = (key: string): boolean =>
+      mappings.some((item) => item.key === key);
+    const ssm = mappings.some(
+      (item) =>
+        item.key === 'type' && item.value.toLowerCase() === 'securestring',
+    );
+    const azure = mappings.some(
+      (item) =>
+        item.key === 'id' &&
+        /(?:vault\.azure\.(?:net|cn)|managedhsm\.azure\.net)\/secrets\//i.test(
+          item.value,
+        ),
+    );
+    const gcp =
+      hasKey('datacrc32c') ||
+      mappings.some(
+        (item) =>
+          item.key === 'name' &&
+          item.value.includes('projects/') &&
+          /(?:^|\/)secrets\/[^/]+\/versions\/[^/]+/.test(item.value),
+      );
+    const sealed =
+      hasKey('encrypteddata') ||
+      mappings.some(
+        (item) =>
+          item.key === 'kind' &&
+          item.value.toLowerCase() === 'sealedsecret',
+      ) ||
+      doc.some(({ line }) =>
+        /^\s*\[[^\]]*encrypteddata\]\s*$/i.test(line),
+      );
+    const markers = VAULT_MARKER_KEYS.filter((name) => hasKey(name)).length;
+    const vault =
+      markers >= 2 ||
+      ((hasKey('destroyed') || hasKey('deletiontime')) &&
+        (hasKey('createdtime') || hasKey('version')));
+    if (!ssm && !azure && !gcp && !sealed && !vault) continue;
+
+    for (const item of mappings) {
+      if ((ssm || azure) && item.key === 'value') {
+        valueSpan(item.entry, item.raw);
+      }
+      if (gcp && item.key === 'data' && item.raw.trim() !== '') {
+        valueSpan(item.entry, item.raw);
+      }
+    }
+    if (!vault && !sealed) continue;
+    // Khối data/encryptedData thụt lề (YAML) hoặc section TOML.
+    let blockIndent: number | null = null;
+    let metadataIndent: number | null = null;
+    let sectionBlock = false;
+    for (const entry of doc) {
+      const section = /^\s*\[([^\]]+)\]\s*$/.exec(entry.line);
+      if (section) {
+        const name = section[1].trim().toLowerCase();
+        sectionBlock =
+          (vault && /(?:^|\.)data$/.test(name)) ||
+          (sealed && /(?:^|\.)encrypteddata$/.test(name));
+        blockIndent = null;
+        metadataIndent = null;
+        continue;
+      }
+      const match = mappingPattern.exec(entry.line);
+      if (!match) {
+        if (
+          blockIndent !== null &&
+          entry.line.trim() !== '' &&
+          entry.line.length - entry.line.trimStart().length > blockIndent &&
+          metadataIndent === null
+        ) {
+          valueSpan(entry, entry.line.trim());
+        }
+        continue;
+      }
+      const indent = match[1].length;
+      const key = normalizeSecretKey(match[2]);
+      const raw = match[3];
+      if (metadataIndent !== null && indent > metadataIndent) continue;
+      if (metadataIndent !== null && indent <= metadataIndent) {
+        metadataIndent = null;
+      }
+      if (sectionBlock) {
+        if (raw.trim() !== '') valueSpan(entry, raw);
+        continue;
+      }
+      if (blockIndent !== null && indent <= blockIndent) {
+        blockIndent = null;
+      }
+      const isBlockHeader =
+        (vault && key === 'data') || (sealed && key === 'encrypteddata');
+      if (isBlockHeader && blockIndent === null) {
+        if (raw.trim() === '' || raw.trim() === '{}') blockIndent = indent;
+        else valueSpan(entry, raw);
+        continue;
+      }
+      if (blockIndent !== null && indent > blockIndent) {
+        if (key === 'metadata' && raw.trim() === '') {
+          metadataIndent = indent;
+          continue;
+        }
+        // Tiêu đề lồng (data.data của KV v2) không phải giá trị.
+        if (raw.trim() !== '') valueSpan(entry, raw);
+      }
+    }
+  }
+  return spans;
+}
+
 function structuredSecretSpans(
   text: string,
   altState: AltTextState = null,
@@ -4042,6 +4625,8 @@ function structuredSecretSpans(
     ...yamlColumnarSpans(text, altState),
     // mrqc r30 s4: manifest Kubernetes Secret YAML/TOML.
     ...k8sTextSpans(text, altState),
+    // mrqc r31 s4: container secret-manager YAML/TOML.
+    ...secretManagerTextSpans(text, altState),
     ...xmlColumnarSpans(text, altState),
     ...binaryPlistSpans(text),
   ];
@@ -6073,6 +6658,9 @@ const HIDDEN_CONTAINER_PROBE_BASE_KEYS: readonly string[] = [
   'rows', 'columns', 'records', 'columnNames', 'fieldNames',
   // mrqc r30 s4: phía ngữ cảnh/dữ liệu của Kubernetes Secret.
   'kind', 'stringData', 'binaryData',
+  // mrqc r31 s4: phía container secret-manager bị giấu.
+  'spec', 'Spec', 'parameter', 'Parameter', 'parameters', 'Parameters',
+  'encryptedData', 'payload', 'Payload',
   'attributes', 'fields', 'record', 'row', 'item', 'result', 'response',
   'request', 'context', 'env', 'environment', 'private', 'internal',
   'hidden', 'cache', 'store', 'vault', 'key', 'keys', 'code', 'login',
@@ -6311,6 +6899,58 @@ function enumerationHidesSecret(
         }
       }
       if (k8sSecret(probed, opts.isAltNullish)) return true;
+    }
+  }
+  // mrqc r31 s4: ownKeys giấu một phía của container secret-
+  // manager (giấu Value khi Type SecureString hiện, giấu Type/
+  // payload/spec/data khi phía còn lại hiện) — probe trực tiếp
+  // phía còn thiếu như k8s vòng 30; container lành tính liệt kê
+  // trung thực giữ nguyên (probe không thấy giá trị giấu).
+  {
+    const relevant = new Set([
+      'type', 'value', 'name', 'payload', 'id', 'kind', 'spec',
+      'encrypteddata', 'data', 'requestid', 'leaseid',
+      'leaseduration', 'renewable', 'wrapinfo', 'metadata',
+      'datacrc32c', 'parameter', 'parameters',
+    ]);
+    const visible: Array<[string, unknown]> = [];
+    for (const key of enumerated) {
+      if (
+        typeof key !== 'string' ||
+        !relevant.has(normalizeSecretKey(key))
+      ) {
+        continue;
+      }
+      try {
+        visible.push([key, record[key]]);
+      } catch {
+        return true;
+      }
+    }
+    if (visible.length > 0) {
+      const probed: Array<[string, unknown]> = [...visible];
+      for (const name of [
+        'type', 'Type', 'value', 'Value', 'name', 'Name',
+        'payload', 'Payload', 'id', 'Id', 'ID', 'kind', 'Kind',
+        'spec', 'Spec', 'encryptedData', 'data', 'Data',
+        'request_id', 'requestId', 'lease_id', 'leaseId',
+        'lease_duration', 'leaseDuration', 'renewable',
+        'wrap_info', 'wrapInfo', 'metadata', 'Metadata',
+        'dataCrc32c', 'parameter', 'Parameter', 'parameters',
+        'Parameters',
+      ]) {
+        if (enumerated.has(name)) continue;
+        try {
+          const desc = Object.getOwnPropertyDescriptor(value, name);
+          const val = record[name];
+          if (desc || (val !== null && val !== undefined)) {
+            probed.push([name, val]);
+          }
+        } catch {
+          return true;
+        }
+      }
+      if (secretManagerSecret(probed, opts.isAltNullish)) return true;
     }
   }
   const known = new Set<string | symbol>(enumerated);
@@ -6590,7 +7230,9 @@ export function hasNonNullSecretField(
       // mrqc r29 s4: columnar trong cặp lỏng/trùng khóa theo object.
       columnarGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
       // mrqc r30 s4: Kubernetes Secret trong cặp lỏng/trùng khóa.
-      k8sGroupedSecret(jwkPairGroups(pairs), isAltNullish);
+      k8sGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
+      // mrqc r31 s4: secret-manager trong cặp lỏng/trùng khóa.
+      secretManagerGroupedSecret(jwkPairGroups(pairs), isAltNullish);
     if (typeof v === 'string') {
       // mrqc r13 s4: chuỗi đã là tổ tiên thì khung ngoài đang xét
       // chính nó — không đệ quy lại (tránh tăng lớp giả).
@@ -6801,6 +7443,8 @@ export function hasNonNullSecretField(
         if (columnarSecret(fnEntries, isAltNullish)) return true;
         // mrqc r30 s4: Secret gắn trên function (fn.kind/fn.stringData).
         if (k8sSecret(fnEntries, isAltNullish)) return true;
+        // mrqc r31 s4: secret-manager gắn trên function.
+        if (secretManagerSecret(fnEntries, isAltNullish)) return true;
         return enumerationHidesSecret(v, scanned.enumerated, { isAltNullish });
       } catch {
         return true;
@@ -6878,6 +7522,8 @@ export function hasNonNullSecretField(
     if (columnarSecret(ownEntries, isAltNullish)) return true;
     // mrqc r30 s4: Kubernetes Secret kind + data/stringData.
     if (k8sSecret(ownEntries, isAltNullish)) return true;
+    // mrqc r31 s4: container secret-manager theo ngữ cảnh.
+    if (secretManagerSecret(ownEntries, isAltNullish)) return true;
     if (
       Array.isArray(v) &&
       ownEntries.some(
@@ -6964,6 +7610,12 @@ export function hasNonNullSecretField(
     // mrqc r30 s4: ngữ cảnh Secret kế thừa qua prototype.
     if (
       k8sSecret([...ownEntries, ...protoEntries], isAltNullish)
+    ) {
+      return true;
+    }
+    // mrqc r31 s4: ngữ cảnh secret-manager kế thừa qua prototype.
+    if (
+      secretManagerSecret([...ownEntries, ...protoEntries], isAltNullish)
     ) {
       return true;
     }
@@ -7066,6 +7718,17 @@ export function hasNonNullSecretField(
       // mrqc r30 s4: Map kind/stringData cũng là Kubernetes Secret.
       if (
         k8sSecret(
+          mapEntries
+            .filter(([key]) => typeof key === 'string')
+            .map(([key, val]) => [key as string, val] as [string, unknown]),
+          isAltNullish,
+        )
+      ) {
+        return true;
+      }
+      // mrqc r31 s4: Map Type/Value, request_id/data... secret-manager.
+      if (
+        secretManagerSecret(
           mapEntries
             .filter(([key]) => typeof key === 'string')
             .map(([key, val]) => [key as string, val] as [string, unknown]),
@@ -7206,6 +7869,10 @@ export function snapshotPayloadValue(value: unknown): unknown {
       }
       // mrqc r30 s4: Secret gắn trên function như khóa bí mật.
       if (k8sSecret(fnEntries)) {
+        throw new Error('dữ liệu không snapshot được');
+      }
+      // mrqc r31 s4: secret-manager gắn trên function như trên.
+      if (secretManagerSecret(fnEntries)) {
         throw new Error('dữ liệu không snapshot được');
       }
       // mrqc r16 s4: ownKeys giấu credential trên function —
@@ -7602,6 +8269,8 @@ function createStripper(preserve: readonly string[]) {
           return JSON.stringify(
             // mrqc r28 s4: JWK trùng khóa che ngữ cảnh gỡ sâu.
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
+            // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
+            applySecretManagerStripDeep(
             applyK8sStrip(
               applyColumnarStrip(
                 applyJwkStripDeep(
@@ -7614,6 +8283,8 @@ function createStripper(preserve: readonly string[]) {
                 loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            loosePairs,
             ),
           );
         }
@@ -7642,6 +8313,8 @@ function createStripper(preserve: readonly string[]) {
         ) {
           return JSON.stringify(
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
+            // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
+            applySecretManagerStripDeep(
             applyK8sStrip(
               applyColumnarStrip(
                 applyJwkStripDeep(
@@ -7654,6 +8327,8 @@ function createStripper(preserve: readonly string[]) {
                 loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            loose.pairs,
             ),
           );
         }
@@ -7754,6 +8429,8 @@ function createStripper(preserve: readonly string[]) {
         } else {
           out += JSON.stringify(
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
+            // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
+            applySecretManagerStripDeep(
             applyK8sStrip(
               applyColumnarStrip(
                 applyJwkStripDeep(
@@ -7766,6 +8443,8 @@ function createStripper(preserve: readonly string[]) {
                 segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            segment.pairs,
             ),
           );
           changed = true;
@@ -7903,6 +8582,9 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r30 s4: kind Secret xuất hiện ở đợt thêm muộn sau
       // khi data/stringData đã strip — null giá trị hồi tố.
       applyK8sStrip(out, allEntries);
+      // mrqc r31 s4: ngữ cảnh secret-manager xuất hiện ở đợt thêm
+      // muộn sau khi giá trị đã strip — null giá trị hồi tố.
+      applySecretManagerStrip(out, allEntries);
       return out;
     }
     // mrqc r10 s4: container không plain (Map/Set/Date/String
