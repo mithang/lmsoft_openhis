@@ -187,8 +187,12 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     }
   }
 
+  // MRQC r24 S2: w-full + min-w-0 + max-w-full như ChamDiemClient
+  // vòng 9 — select người nhận lấy bề rộng nội tại theo nhãn
+  // "tên bác sĩ (mã)" dài nhất ép tràn ngang mobile; nhãn bọc
+  // kèm min-w-0 để flex item không tràn theo.
   const inputCls =
-    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+    'min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
   const fields: { name: keyof typeof form; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[] }[] = [
     { name: 'xm', label: 'Họ tên bệnh nhân' },
     { name: 'jzh', label: 'Số nhập viện' },
@@ -207,7 +211,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     <div className="mt-4">
       <form noValidate onSubmit={send} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
         <h2 className="text-base font-semibold text-slate-900">Gửi tin kiểm soát chất lượng</h2>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Người nhận — bác sĩ điều trị<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
           <select required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={fieldError === 'zyysgh' ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
@@ -231,7 +235,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã người nhận trực tiếp
           <input value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={fieldError === 'zyysgh' ? 'mrqc-tin-nhan-error' : undefined} placeholder="Mã bác sĩ điều trị" className={inputCls} />
         </label>
@@ -244,10 +248,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         ) : null}
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((f) => (
-            <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            <label key={f.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
               {f.label}{f.required ? <><span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span></> : ''}
               {f.type === 'textarea' ? (
-                <textarea required={f.required} rows={3} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={inputCls} />
+                <textarea required={f.required} rows={3} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={`${inputCls} py-2`} />
               ) : f.options ? (
                 <select required={f.required} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
                   {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

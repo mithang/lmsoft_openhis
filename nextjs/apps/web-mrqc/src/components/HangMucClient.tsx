@@ -249,8 +249,12 @@ export function HangMucClient() {
     }
   }
 
+  // MRQC r24 S2: w-full + min-w-0 + max-w-full như ChamDiemClient
+  // vòng 9 — select loại mẫu lấy bề rộng nội tại theo nhãn option
+  // dài nhất (tên loại mẫu từ dữ liệu gốc) ép tràn ngang mobile;
+  // nhãn bọc kèm min-w-0 để flex item không tràn theo.
   const inputCls =
-    'min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+    'min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
   return (
     <div className="mt-4">
@@ -264,7 +268,7 @@ export function HangMucClient() {
         role="search"
         aria-label="Biểu mẫu tải hạng mục theo loại mẫu bệnh án"
       >
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Loại mẫu bệnh án
           <select value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} className={inputCls}>
             <option value="">— Chọn loại mẫu —</option>
@@ -275,7 +279,7 @@ export function HangMucClient() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã loại mẫu trực tiếp
           <input value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
         </label>
@@ -423,15 +427,15 @@ export function HangMucClient() {
           {form.Id ? `Sửa hạng mục #${form.Id}` : 'Thêm hạng mục kiểm soát chất lượng'}
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên hạng mục<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input required value={form.Name} onChange={(e) => { setForm({ ...form, Name: e.target.value }); if (fieldError === 'Name') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Name' ? true : undefined} aria-describedby={fieldError === 'Name' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên loại mẫu<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input required value={form.Bllmbmc} onChange={(e) => { setForm({ ...form, Bllmbmc: e.target.value }); if (fieldError === 'Bllmbmc') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Bllmbmc' ? true : undefined} aria-describedby={fieldError === 'Bllmbmc' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Loại kiểm soát<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <select required value={form.zklx} onChange={(e) => { setForm({ ...form, zklx: e.target.value }); if (fieldError === 'zklx') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zklx' ? true : undefined} aria-describedby={fieldError === 'zklx' ? 'mrqc-hang-muc-error' : undefined} className={inputCls}>
               <option value="">— Chọn loại kiểm soát —</option>
@@ -439,15 +443,15 @@ export function HangMucClient() {
               <option value="2">2 — Mẫu bệnh án</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Điểm trừ<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input required type="number" min="0" step="0.01" value={form.Score} onChange={(e) => { setForm({ ...form, Score: e.target.value }); if (fieldError === 'Score') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Score' ? true : undefined} aria-describedby={fieldError === 'Score' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Thứ tự hiển thị
             <input type="number" min="0" step="1" value={form.Px} onChange={(e) => { setForm({ ...form, Px: e.target.value }); if (fieldError === 'Px') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Px' ? true : undefined} aria-describedby={fieldError === 'Px' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Ghi chú<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input required value={form.Remark} onChange={(e) => { setForm({ ...form, Remark: e.target.value }); if (fieldError === 'Remark') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Remark' ? true : undefined} aria-describedby={fieldError === 'Remark' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
