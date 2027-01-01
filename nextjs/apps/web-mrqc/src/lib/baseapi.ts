@@ -675,7 +675,11 @@ export async function switchOrgOperator(
   );
   const nextUserId = normalizedIdentityText(next.userId);
   const nextOrgId = normalizedIdentityText(next.organizeId);
-  if (!nextUserId || nextUserId !== userId) {
+  // Vòng 19 S4: userId GUID/tài khoản khớp không phân biệt
+  // hoa/thường như cơ sở đích ở dưới và gốc SwithOrg
+  // (OrdinalIgnoreCase) — backend trả GUID hoa khác phiên
+  // không phải đổi người.
+  if (!nextUserId || nextUserId.toLowerCase() !== userId.toLowerCase()) {
     throw new OrgSwitchRejectedError('Chuyển đổi cơ sở y tế thất bại: thông tin người dùng trả về không khớp phiên đăng nhập');
   }
   if (!nextOrgId || nextOrgId.toLowerCase() !== dstn.toLowerCase()) {
