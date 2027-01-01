@@ -1636,6 +1636,18 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
   .no-print {
     display: none !important;
   }
+  /* Vòng 50 S5: thẻ lọc phía máy khách của ManageBrowse là div
+     viền + đệm p-4 chứa duy nhất nhãn bọc ô tìm kiếm/ô chọn
+     (loại bệnh án, mẫu bệnh án, nhóm thông báo, hai tab thông
+     báo), không phải form role=search như khối tìm kiếm chính
+     nên không thuộc danh sách ẩn ở trên; nhãn và ô nhập bị ẩn
+     nhưng khung div còn lại in thành hộp viền rỗng phía trên
+     bảng. Ẩn hẳn thẻ theo tên trường thật của hai ô lọc, trên
+     màn hình thẻ lọc giữ nguyên ở mọi chế độ. */
+  div:has(> label > input[name='manage-client-query']),
+  div:has(> label > select[name='manage-client-filter']) {
+    display: none !important;
+  }
   body {
     background: #fff;
     color: var(--his-mau3-text);
