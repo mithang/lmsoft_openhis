@@ -20,7 +20,7 @@ interface SysConfigRow {
   LastModifyTime?: string | null;
 }
 
-const inputCls = 'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+const inputCls = 'min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 const btnCls = 'min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
 // dot-1884: ô toàn khoảng trắng/rỗng/vắng (cột char đệm) hiện '—' như
@@ -105,10 +105,10 @@ export function SysConfigClient() {
   useEffect(() => { void load(''); }, [load]);
 
   return (
-    <section className="mt-4" data-testid="sys-config">
+    <section className="mt-4 min-w-0 max-w-full" data-testid="sys-config">
       <form role="search" aria-label="Tìm kiếm cấu hình hệ thống" className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
         onSubmit={(e) => { e.preventDefault(); if (loading) return; void load(keyword); }}>
-        <label className="text-sm text-slate-700">Từ khóa (Mã/Tên cấu hình)
+        <label className="min-w-0 text-sm text-slate-700">Từ khóa (Mã/Tên cấu hình)
           <input type="search" enterKeyHint="search" autoComplete="off" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
         <div className="flex items-end">
@@ -117,14 +117,14 @@ export function SysConfigClient() {
       </form>
       {loadError ? (
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
+          <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
           <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách cấu hình" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedKeyword); }}>Thử lại</button>
         </div>
       ) : null}
-      {error ? <p id="mrqc-sysconfig-error" role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
+      {error ? <p id="mrqc-sysconfig-error" role="alert" className="break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       {loadedKeyword !== null && trimmedCode(keyword) !== trimmedCode(loadedKeyword) && !loadError ? (
-        <p className="mb-2 text-sm text-slate-600" role="status">
+        <p className="mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600" role="status">
           Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; danh sách bên dưới vẫn thuộc lần tìm trước
           {loadedKeyword.trim() ? ` với từ khóa “${loadedKeyword.trim()}”` : ' (không lọc từ khóa)'}. Bấm Truy vấn để áp dụng.
         </p>
@@ -132,7 +132,7 @@ export function SysConfigClient() {
       {loading && loadedKeyword !== null ? (
         <p className="mb-2 text-sm text-slate-600" role="status">Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.</p>
       ) : null}
-      <p ref={resultCountRef} tabIndex={-1} className="mb-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
+      <p ref={resultCountRef} tabIndex={-1} className="mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
         {loading && loadedKeyword === null
           ? 'Đang tải danh sách cấu hình…'
           : loadError
@@ -168,7 +168,7 @@ export function SysConfigClient() {
                     aria-label={`Chọn cấu hình ${text(row.Code)} để sửa`}
                     aria-pressed={trimmedCode(code) !== '' && trimmedCode(code) === trimmedCode(row.Code)}
                     onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); valueRef.current?.focus(); }}
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center break-words rounded-sm px-1 text-left font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-sm px-1 text-left font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {text(row.Code)}
                   </button>
@@ -181,7 +181,7 @@ export function SysConfigClient() {
               </tr>
             ))}
             {!rows.length && !loading && !loadError && loadedKeyword !== null ? (
-              <tr><td className="px-3 py-4 text-slate-500" colSpan={6}>
+              <tr><td className="break-words [overflow-wrap:anywhere] px-3 py-4 text-slate-500" colSpan={6}>
                 {loadedKeyword.trim()
                   ? `Không tìm thấy dòng cấu hình nào khớp từ khóa “${loadedKeyword.trim()}”.`
                   : 'Chưa có dòng cấu hình nào trong dữ liệu trả về của tổ chức này.'}
@@ -220,17 +220,17 @@ export function SysConfigClient() {
               setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));
             } finally { setBusy(false); }
           }}>
-          <label className="text-sm text-slate-700">Mã cấu hình<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
+          <label className="min-w-0 text-sm text-slate-700">Mã cấu hình<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input ref={codeRef} className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
           </label>
-          <label className="text-sm text-slate-700">Giá trị mới<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
+          <label className="min-w-0 text-sm text-slate-700">Giá trị mới<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input ref={valueRef} className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
           </label>
           <div className="flex items-end">
             <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
           </div>
         </form>
-        {msg ? <p className="mt-2 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</p> : null}
+        {msg ? <p className="mt-2 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status"><span className="break-words [overflow-wrap:anywhere]">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</span></p> : null}
       </section>
     </section>
   );
