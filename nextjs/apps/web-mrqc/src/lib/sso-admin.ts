@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { formatDotNetTimestamp, type OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { hasNonNullSecretField } from './secret-guard';
-import { BFF_APP_ID, getUserToken, normalizedUserOrganizeId } from './user-token';
+import {
+  BFF_APP_ID,
+  getUserToken,
+  normalizedIdentityText,
+  normalizedUserOrganizeId,
+} from './user-token';
 
 /**
  * dot-193 — callSsoAdmin RÚT GỌN cho portal MRQC (mẫu web-sso
@@ -23,9 +28,14 @@ export function isSsoAdminReadAction(v: unknown): v is SsoAdminReadAction {
 /** Danh tính server-side gắn vào Data của mọi request ssoadmin. */
 export function ssoAdminIdentity(operator: OperatorModel) {
   return {
-    userCode: operator.userCode ?? operator.userName ?? '',
-    userId: operator.userId ?? '',
-    staffId: operator.staffId ?? '',
+    // Vòng 13 S1: danh tính envelope chuẩn hóa hai đầu cùng
+    // luật với JWT user (user-token.ts), không mã thô kẹp
+    // khoảng trắng/vô hình lệch danh tính token đã cấp.
+    userCode:
+      normalizedIdentityText(operator.userCode) ||
+      normalizedIdentityText(operator.userName),
+    userId: normalizedIdentityText(operator.userId),
+    staffId: normalizedIdentityText(operator.staffId),
     // Vòng 12 S1: cùng mã đã chuẩn hóa với JWT user, không mã thô.
     topOrganizeId: normalizedUserOrganizeId(operator),
     roleIdList: operator.roleIdList ?? [],

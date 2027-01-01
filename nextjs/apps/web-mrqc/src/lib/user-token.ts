@@ -155,19 +155,40 @@ export function normalizedUserOrganizeId(
   return '';
 }
 
+/**
+ * Vòng 13 S1 (residual vòng 9–12): account/userName chuẩn
+ * hóa hai đầu như mã tổ chức vòng 12 và tài khoản dịch vụ
+ * vòng 10. Trước đây getUserToken gửi Account/UserCode/
+ * UserName thô cho AuthCenter và khóa cache/inflight theo
+ * dạng thô: userCode kẹp khoảng trắng/ký tự vô hình hai
+ * đầu vào thẳng chuỗi tài khoản xin cấp (khoảng trắng đầu
+ * không được SQL bỏ qua như khoảng trắng cuối nên có thể
+ * không khớp tài khoản thật), cùng một người viết dạng
+ * kẹp và dạng sạch thành hai khóa/hai JWT cho một danh
+ * tính. Chỉ bỏ khoảng trắng + ký tự điều khiển/định dạng
+ * vô hình ở hai đầu — nội dung thật ở giữa (khoảng trắng
+ * giữa tên, dấu tiếng Việt dạng kết hợp) giữ nguyên,
+ * không gộp hai danh tính chỉ khác nhau ở giữa chuỗi.
+ * Trắng toàn bộ/sai kiểu -> '' để caller fail-closed hoặc
+ * lùi ứng viên kế như luật vòng 9.
+ */
+export function normalizedIdentityText(value: unknown): string {
+  if (isBlankIdentityText(value)) return '';
+  return (value as string).replace(
+    /^[\s\p{Cc}\p{Cf}]+|[\s\p{Cc}\p{Cf}]+$/gu,
+    '',
+  );
+}
+
 export async function getUserToken(operator: OperatorModel): Promise<string> {
-  // Ứng viên theo thứ tự cũ, rồi chốt trắng: userCode rỗng/trắng
-  // mà userName thật thì account thật là userName.
-  const account = operator.userCode ?? operator.userName ?? '';
-  const effectiveAccount = !isBlankIdentityText(account)
-    ? account
-    : !isBlankIdentityText(operator.userName)
-      ? (operator.userName as string)
-      : '';
+  // Ứng viên theo thứ tự cũ, rồi chốt trắng + chuẩn hóa hai
+  // đầu (vòng 13): userCode rỗng/trắng mà userName thật thì
+  // account thật là userName đã chuẩn hóa.
+  const effectiveAccount =
+    normalizedIdentityText(operator.userCode) ||
+    normalizedIdentityText(operator.userName);
   if (!effectiveAccount) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const userName = isBlankIdentityText(operator.userName)
-    ? effectiveAccount
-    : (operator.userName as string);
+  const userName = normalizedIdentityText(operator.userName) || effectiveAccount;
   const organizeId = normalizedUserOrganizeId(operator);
   const key = JSON.stringify([effectiveAccount, userName, organizeId]);
   const cached = freshCachedToken(cache, key);
