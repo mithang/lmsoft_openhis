@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ManageBrowse } from './ManageBrowse';
 
 /**
@@ -62,6 +62,32 @@ type Tab = 'cho-xu-ly' | 'chua-doc';
 
 export function NoticeTabs() {
   const [tab, setTab] = useState<Tab>('chua-doc');
+  // MRQC r57 S3: panel tab cũ tháo khỏi DOM khi chuyển tab — kích
+  // hoạt tab kia bằng trình đọc màn hình/giọng nói (focus không
+  // chuyển vào nút tab) trong lúc focus đang ở ô tìm kiếm/nút
+  // Xem/nút Thử lại/tabpanel của panel cũ thì phần tử đang giữ
+  // focus bị tháo và focus rơi về body. Ghi nhận trường hợp đó
+  // trước khi chuyển, vẽ xong đưa focus về nút tab vừa chọn;
+  // focus ở ngoài vùng này hoặc đang ở nút tab thì không cướp.
+  const rescueFocusRef = useRef<Tab | null>(null);
+  const selectTab = (next: Tab) => {
+    if (next === tab) return;
+    const ae = document.activeElement;
+    if (
+      ae instanceof HTMLElement &&
+      ae.closest('[data-testid="notice-tabs"]') !== null &&
+      ae.getAttribute('role') !== 'tab'
+    ) {
+      rescueFocusRef.current = next;
+    }
+    setTab(next);
+  };
+  useEffect(() => {
+    if (rescueFocusRef.current === tab) {
+      rescueFocusRef.current = null;
+      document.getElementById(`notice-tab-${tab}`)?.focus();
+    }
+  }, [tab]);
   // dot-1629: tab có id/aria-controls + vùng tabpanel tương ứng, phím
   // mũi tên/Home/End chuyển tab theo mẫu ARIA tabs (trước đây chỉ có
   // role=tab/aria-selected trơ, trình đọc màn hình không biết vùng nội dung).
@@ -82,7 +108,7 @@ export function NoticeTabs() {
     else if (e.key === 'End') next = order[order.length - 1];
     if (!next) return;
     e.preventDefault();
-    setTab(next);
+    selectTab(next);
     document.getElementById(`notice-tab-${next}`)?.focus();
   };
   return (
@@ -96,7 +122,7 @@ export function NoticeTabs() {
           aria-selected={tab === 'chua-doc'}
           tabIndex={tab === 'chua-doc' ? 0 : -1}
           data-testid="notice-tab-chua-doc"
-          onClick={() => setTab('chua-doc')}
+          onClick={() => selectTab('chua-doc')}
           onKeyDown={onTabKeyDown}
           className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'chua-doc' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'} min-w-[44px]`}
         >
@@ -110,7 +136,7 @@ export function NoticeTabs() {
           aria-selected={tab === 'cho-xu-ly'}
           tabIndex={tab === 'cho-xu-ly' ? 0 : -1}
           data-testid="notice-tab-cho-xu-ly"
-          onClick={() => setTab('cho-xu-ly')}
+          onClick={() => selectTab('cho-xu-ly')}
           onKeyDown={onTabKeyDown}
           className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'cho-xu-ly' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'} min-w-[44px]`}
         >
