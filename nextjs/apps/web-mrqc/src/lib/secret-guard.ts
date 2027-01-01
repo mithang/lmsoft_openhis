@@ -129,6 +129,14 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * topic, id keys/, data.data thiếu dấu Vault, GetAppToken Token
  * JWT, lưới người dùng limit=100, nhật ký lành tính và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r32 s4: descriptor tự khai báo nhạy cảm + giá trị generic
+ * ({value, sensitive:true}, {type:'password'|'secret'|
+ * 'CONCEALED', value}, {masked:true, key/value}) nay fail-closed
+ * trong strip-payload.ts; sensitive:false/masked:false, type
+ * lành tính, giá trị null, GetAppToken Token JWT, lưới người
+ * dùng limit=100, nhật ký lành tính và []/0/null/false ngoài
+ * descriptor giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
