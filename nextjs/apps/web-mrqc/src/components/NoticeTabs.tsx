@@ -81,7 +81,7 @@ export function NoticeTabs() {
     document.getElementById(`notice-tab-${next}`)?.focus();
   };
   return (
-    <div className="mt-4" data-testid="notice-tabs">
+    <div className="mt-4 min-w-0 max-w-full" data-testid="notice-tabs">
       <div role="tablist" aria-label="Thông báo chưa đọc / chờ xử lý" className="flex flex-wrap gap-1">
         <button
           type="button"
@@ -93,7 +93,7 @@ export function NoticeTabs() {
           data-testid="notice-tab-chua-doc"
           onClick={() => setTab('chua-doc')}
           onKeyDown={onTabKeyDown}
-          className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'chua-doc' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
+          className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'chua-doc' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
         >
           Chưa đọc
         </button>
@@ -107,13 +107,13 @@ export function NoticeTabs() {
           data-testid="notice-tab-cho-xu-ly"
           onClick={() => setTab('cho-xu-ly')}
           onKeyDown={onTabKeyDown}
-          className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'cho-xu-ly' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
+          className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${tab === 'cho-xu-ly' ? 'bg-[#003087] text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
         >
           Chờ xử lý
         </button>
       </div>
       {tab === 'chua-doc' ? (
-        <div role="tabpanel" id="notice-panel-chua-doc" aria-labelledby="notice-tab-chua-doc" tabIndex={0} className="focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#003087]">
+        <div role="tabpanel" id="notice-panel-chua-doc" aria-labelledby="notice-tab-chua-doc" tabIndex={0} className="min-w-0 max-w-full focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#003087]">
         <ManageBrowse
           apiPath="/api/qc/thong-bao/chua-doc"
           defaultParams={{}}
@@ -130,7 +130,7 @@ export function NoticeTabs() {
         />
         </div>
       ) : (
-        <div role="tabpanel" id="notice-panel-cho-xu-ly" aria-labelledby="notice-tab-cho-xu-ly" tabIndex={0} className="focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#003087]">
+        <div role="tabpanel" id="notice-panel-cho-xu-ly" aria-labelledby="notice-tab-cho-xu-ly" tabIndex={0} className="min-w-0 max-w-full focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#003087]">
         <ManageBrowse
           apiPath="/api/qc/thong-bao/cho-xu-ly"
           defaultParams={{}}

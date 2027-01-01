@@ -57,20 +57,20 @@ export function LoginForm() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-md">
-        <h1 className="text-xl font-bold text-slate-900">MRQC — Kiểm soát chất lượng hồ sơ bệnh án</h1>
+      <div className="w-full min-w-0 max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-md">
+        <h1 className="min-w-0 break-words [overflow-wrap:anywhere] text-xl font-bold text-slate-900">MRQC — Kiểm soát chất lượng hồ sơ bệnh án</h1>
         <p className="mt-1 text-sm text-slate-600">
           Đăng nhập hệ thống — xác thực qua hệ thống gốc thật.
         </p>
         <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           {error ? (
-            <div id="mrqc-login-error">
+            <div id="mrqc-login-error" className="min-w-0 break-words [overflow-wrap:anywhere]">
               <AppAlert tone="danger" title="Đăng nhập thất bại">
                 {error}
               </AppAlert>
             </div>
           ) : null}
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên đăng nhập<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input
               value={username}
@@ -79,10 +79,10 @@ export function LoginForm() {
               autoComplete="username"
               aria-describedby={fieldError === 'username' ? 'mrqc-login-error' : undefined}
               aria-invalid={fieldError === 'username' ? true : undefined}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Mật khẩu<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input
               type="password"
@@ -92,7 +92,7 @@ export function LoginForm() {
               autoComplete="current-password"
               aria-describedby={fieldError === 'password' ? 'mrqc-login-error' : undefined}
               aria-invalid={fieldError === 'password' ? true : undefined}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
           <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
@@ -106,11 +106,11 @@ export function LoginForm() {
               href={`${SSO_URL}/Login/Index`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className="inline-flex min-h-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
               Mở trang đăng nhập chung<span className="sr-only"> (mở trong thẻ mới)</span>
             </a>
-            <p className="text-sm text-slate-500">
+            <p className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-500">
               Lưu ý: đã đăng nhập ở hệ thống chung rồi thì mở cổng này sẽ tự vào thẳng.
               Chưa đăng nhập thì dùng biểu mẫu trên — cùng tài
               khoản, cùng hệ xác thực.

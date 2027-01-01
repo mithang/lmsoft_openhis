@@ -89,7 +89,7 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-4 min-w-0 max-w-full">
       <h2 className="text-base font-semibold text-slate-900">Cơ sở tài khoản được chuyển tới</h2>
       <ul className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-300 bg-white" data-testid="org-switch-list">
         {orgs.map((org) => (
@@ -98,11 +98,11 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
             className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 px-4 py-3"
           >
             <span className="min-w-0">
-              <span className="block break-words text-sm font-semibold text-slate-900">{org.name}</span>
-              {org.code ? <span className="block text-sm text-slate-600">Mã cơ sở: {org.code}</span> : null}
+              <span className="block break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">{org.name}</span>
+              {org.code ? <span className="block break-words [overflow-wrap:anywhere] text-sm text-slate-600">Mã cơ sở: {org.code}</span> : null}
             </span>
             {org.isCurrent ? (
-              <span className="rounded-md border border-[#003087] px-3 py-2 text-sm font-semibold text-[#003087]">
+              <span className="max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] px-3 py-2 text-sm font-semibold text-[#003087]">
                 Cơ sở hiện tại
               </span>
             ) : (
@@ -115,7 +115,7 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
                 }
                 aria-disabled={busyId !== null || undefined}
                 aria-busy={busyId === org.organizeId || undefined}
-                className={`min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
+                className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
                   busyId !== null ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#00205c]'
                 }`}
                 onClick={() => void switchOrg(org)}
@@ -127,12 +127,12 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
         ))}
       </ul>
       {doneName ? (
-        <p role="status" className="mt-3 border-l-4 border-l-[#003087] bg-white px-4 py-2 text-sm font-medium text-slate-800">
+        <p role="status" className="mt-3 border-l-4 border-l-[#003087] min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-slate-800">
           Đã chuyển sang cơ sở: {doneName}. Dữ liệu các trang từ nay theo cơ sở này.
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-3 border-l-4 border-l-red-700 bg-white px-4 py-2 text-sm font-medium text-red-800">
+        <p role="alert" className="mt-3 border-l-4 border-l-red-700 min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-red-800">
           {error}
         </p>
       ) : null}

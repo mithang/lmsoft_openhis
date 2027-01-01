@@ -37,7 +37,7 @@ export function LogoutButton() {
     }
   }
   return (
-    <span className="inline-flex flex-col items-start gap-1">
+    <span className="inline-flex max-w-full min-w-0 flex-col items-start gap-1">
       {/* MRQC r13 S3: aria-disabled thay disabled/loading tự khóa —
           focus không rơi về body khi đang đăng xuất/lỗi, guard
           busyRef vẫn chặn bấm đúp. */}
@@ -45,7 +45,7 @@ export function LogoutButton() {
         {busy ? 'Đang xử lý…' : 'Đăng xuất'}
       </AppButton>
       {error ? (
-        <span role="alert" className="rounded-md bg-white px-2 py-1 text-sm font-medium text-red-800">
+        <span role="alert" className="max-w-full min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-white px-2 py-1 text-sm font-medium text-red-800">
           {error}
         </span>
       ) : null}
