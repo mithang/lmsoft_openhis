@@ -258,8 +258,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'yfCode', header: 'Mã', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yfCode}</span> },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yfmc}</span> },
                   { key: 'py', header: 'Mã tra nhanh', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.py ?? '—'}</span> },
-                  { key: 'yplx', header: 'Loại', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`}</span> },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.zt === '1' ? (<><span aria-hidden="true">✓ </span>Hiệu lực</>) : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`}</span> },
+                  { key: 'yplx', header: 'Loại', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : r.yplx ? `Mã loại ${r.yplx}` : '—'}</span> },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.zt === '1' ? (<><span aria-hidden="true">✓ </span>Hiệu lực</>) : r.zt === '0' ? 'Ngừng dùng' : r.zt ? `Mã hiệu lực ${r.zt}` : '—'}</span> },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"

@@ -32,9 +32,9 @@ export default async function CenterPatientsPage() {
             name: 'brbz',
             label: 'Loại bệnh nhân',
             options: [
-              { value: '1', label: '1 — Đang nằm viện' },
-              { value: '2', label: '2 — Xuất viện' },
-              { value: '3', label: '3 — Ngoại trú' },
+              { value: '1', label: 'Đang nằm viện' },
+              { value: '2', label: 'Xuất viện' },
+              { value: '3', label: 'Ngoại trú' },
             ],
           },
           { name: 'ksrq', label: 'Từ ngày', type: 'date' },
