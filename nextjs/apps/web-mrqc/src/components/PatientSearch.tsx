@@ -45,6 +45,9 @@ export function PatientSearch() {
   // MRQC r26 S3: nút Thử lại + dòng đếm — thử lại thành công
   // chuyển focus tới dòng đếm thay vì rơi về body.
   const loadRetryRef = useRef<HTMLButtonElement | null>(null);
+  // MRQC r41 S3: ô Từ ngày — khoảng ngày ngược thì focus về ô
+  // sai đầu tiên này thay vì gửi yêu cầu chắc chắn bị trả 400.
+  const fromDateRef = useRef<HTMLInputElement | null>(null);
   const resultCountRef = useRef<HTMLParagraphElement | null>(null);
 
   const load = useCallback(async (f: typeof filters) => {
@@ -99,8 +102,9 @@ export function PatientSearch() {
       trimmedCode(loadedFilters.srz) !== trimmedCode(filters.srz));
   const loadedCurrent = loadedFilters !== null && !filtersChanged;
   // MRQC r11 S3: khoảng ngày ngược máy chủ trả 400 — đánh dấu cả hai
-  // ô ngày aria-invalid/describedby ngay khi nhập, không chặn gửi
-  // (máy chủ vẫn là nguồn phán quyết).
+  // ô ngày aria-invalid/describedby ngay khi nhập. MRQC r41 S3: bấm
+  // Tìm khi đã biết ngược thì không gửi yêu cầu chắc chắn bị trả
+  // 400, chuyển focus về ô sai đầu tiên (Từ ngày).
   const dateRangeInvalid = filters.ksrq !== '' && filters.jsrq !== '' && filters.ksrq > filters.jsrq;
 
   return (
@@ -109,6 +113,10 @@ export function PatientSearch() {
         onSubmit={(e) => {
           e.preventDefault();
           if (loading) return;
+          if (dateRangeInvalid) {
+            fromDateRef.current?.focus();
+            return;
+          }
           void load(filters);
         }}
         className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
@@ -147,8 +155,10 @@ export function PatientSearch() {
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Từ ngày
             <input
+              ref={fromDateRef}
               type="date"
               name="ksrq"
+              autoComplete="off"
               aria-invalid={dateRangeInvalid ? true : undefined}
               aria-describedby={dateRangeInvalid ? 'mrqc-patient-date-range-error' : undefined}
               value={filters.ksrq}
@@ -161,6 +171,7 @@ export function PatientSearch() {
             <input
               type="date"
               name="jsrq"
+              autoComplete="off"
               aria-invalid={dateRangeInvalid ? true : undefined}
               aria-describedby={dateRangeInvalid ? 'mrqc-patient-date-range-error' : undefined}
               value={filters.jsrq}
@@ -169,33 +180,40 @@ export function PatientSearch() {
             />
           </label>
         </div>
-        {dateRangeInvalid ? (
-          <p id="mrqc-patient-date-range-error" className="text-sm text-red-700">
-            Từ ngày phải trước hoặc bằng Đến ngày — sửa khoảng ngày rồi bấm Tìm hồ sơ.
-          </p>
-        ) : null}
+        {/* MRQC r41 S3: đoạn mô tả lỗi luôn mounted (sr-only khi
+            hợp lệ) để aria-describedby không trỏ tới id vắng mặt. */}
+        <p id="mrqc-patient-date-range-error" className={dateRangeInvalid ? 'text-sm text-red-700' : 'sr-only'}>
+          {dateRangeInvalid ? 'Từ ngày phải trước hoặc bằng Đến ngày — sửa khoảng ngày rồi bấm Tìm hồ sơ.' : ''}
+        </p>
         <div>
-          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-label={loading ? 'Đang xử lý… tìm hồ sơ' : 'Tìm hồ sơ'}>
             {loading ? 'Đang xử lý…' : 'Tìm hồ sơ'}
           </AppButton>
         </div>
       </form>
 
-      {error ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.</span>
+      {/* MRQC r41 S3: khối lỗi luôn mounted (sr-only khi trống) để
+          vùng sống role="alert" hiện diện trước khi có chữ; nút
+          Thử lại nằm ngoài vùng sống, chỉ hiện khi có lỗi. */}
+      <div className={error ? 'mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
+        <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{error ? `${error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.` : ''}</span>
+        {error ? (
           <button type="button" ref={loadRetryRef} aria-label="Thử lại tìm hồ sơ" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFilters ?? filters); }}>Thử lại</button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
-      {loadedFilters !== null && !error ? (
-        <p ref={resultCountRef} tabIndex={-1} className="mt-4 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
-          Số hồ sơ trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
-          {filtersChanged ? ' (bộ lọc trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
-          {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}
-        </p>
-      ) : null}
+      {/* MRQC r41 S3: dòng đếm role="status" luôn mounted (sr-only
+          khi chưa tải/lỗi) để thông báo kết quả tin cậy. */}
+      <p ref={resultCountRef} tabIndex={-1} className={loadedFilters !== null && !error ? 'mt-4 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
+        {loadedFilters !== null && !error ? (
+          <>
+            Số hồ sơ trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
+            {filtersChanged ? ' (bộ lọc trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
+            {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}
+          </>
+        ) : ''}
+      </p>
       <div className="mt-4" data-testid="patient-search-result" aria-busy={loading}>
         <AppTable
           caption="Danh sách hồ sơ chờ kiểm soát chất lượng"
