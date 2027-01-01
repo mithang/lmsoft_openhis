@@ -248,8 +248,8 @@ type RedisRevoker = Pick<Redis, 'del'>;
  * - Trần 10.000 token cho cả hai bảng, loại mục cũ nhất khi
  *   chạm trần như trần store phiên — GUID không tái sử dụng
  *   nên dấu thu hồi không cần hạn thời gian, chỉ cần trần bộ
- *   nhớ. Mục bị loại theo trần là residual đã ghi: phiên liên
- *   kết của token đó quay về hành vi trước vòng 45.
+ *   nhớ. (Vòng 48 S1 sửa residual mục bị loại theo trần ở
+ *   bảng liên kết — xem đoạn vòng 48 dưới đây.)
  * - Residual còn lại: phiên BFF ở cổng khác là store/tiến
  *   trình riêng, không chạm được từ đây, sống tới hết
  *   idle/trần của cổng đó như ghi ở vòng 41.
@@ -268,6 +268,23 @@ type RedisRevoker = Pick<Redis, 'del'>;
  * phiên đã có (adopt-keep) tính là mới hoạt động. Tab/máy
  * dùng chung một token thật chỉ có vài phiên; phiên bị loại
  * đăng nhập/adopt lại như hết hạn.
+ *
+ * Vòng 48 S1 (residual vòng 45–47): trần 10.000 token của
+ * chính bảng liên kết vẫn loại mục cũ nhất bằng cách xóa
+ * liên kết lặng lẽ — phiên của token bị loại vẫn sống (phiên
+ * trực tiếp đang hoạt động được adopt-keep gắn từ lâu, store
+ * phiên giữ nó theo LRU riêng) nên đăng xuất thu hồi token
+ * sau đó không hủy được phiên đó nữa, đúng lỗ vòng 45 quay
+ * lại qua đường trần và trái nguyên tắc vòng 47. Thứ tự loại
+ * bỏ cũng chưa phải LRU: token được gắn lại (adopt-keep) vẫn
+ * nằm theo vị trí gắn đầu tiên nên bị loại trước token lâu
+ * không hoạt động. Nay gắn lại đưa token về cuối bảng, và
+ * mục bị loại theo trần bị hủy mọi phiên liên kết như khi
+ * thu hồi — phiên bị loại đăng nhập/adopt lại như hết hạn,
+ * không sống sót qua đăng xuất. Bảng dấu thu hồi giữ nguyên
+ * loại mục cũ nhất: token đã DEL khỏi Redis nên trình lại
+ * không validate được nữa, chỉ còn đua validate-trước-DEL
+ * xuyên 10.000 lần thu hồi mới chạm residual đó.
  */
 const SSO_TOKEN_LINK_MAX = 10_000;
 /** Trần phiên BFF liên kết với một token SSO (vòng 47 S1). */
@@ -306,10 +323,25 @@ function linkSessionToSsoToken(
   const fingerprint = ssoTokenFingerprint(token);
   if (revokedSsoTokenFingerprints.has(fingerprint)) return;
   let linked = ssoTokenSessions.get(fingerprint);
-  if (!linked) {
+  if (linked) {
+    // Vòng 48 S1: gắn lại tính là mới hoạt động ở cấp token
+    // như cấp phiên vòng 47 — đưa mục về cuối bảng để trần
+    // 10.000 token loại token lâu không gắn lại nhất.
+    ssoTokenSessions.delete(fingerprint);
+    ssoTokenSessions.set(fingerprint, linked);
+  } else {
     if (ssoTokenSessions.size >= SSO_TOKEN_LINK_MAX) {
       const oldest = ssoTokenSessions.keys().next().value;
-      if (oldest !== undefined) ssoTokenSessions.delete(oldest);
+      if (oldest !== undefined) {
+        // Vòng 48 S1: loại theo trần phải hủy phiên liên kết
+        // của token bị loại, không xóa liên kết lặng lẽ để
+        // phiên sống sót qua thu hồi token (lỗ vòng 45).
+        const evicted = ssoTokenSessions.get(oldest);
+        ssoTokenSessions.delete(oldest);
+        if (evicted) {
+          for (const sessionId of evicted) destroySession(sessionId);
+        }
+      }
     }
     linked = new Set<string>();
     ssoTokenSessions.set(fingerprint, linked);
