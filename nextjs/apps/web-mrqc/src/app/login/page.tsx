@@ -8,8 +8,17 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
+  // MRQC r40 S3: fallback giữ landmark main + h1 sr-only khớp
+  // title, tránh mất mốc định vị trong lúc chờ LoginForm.
   return (
-    <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập…" />}>
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center px-4 py-8">
+          <h1 className="sr-only">Đăng nhập</h1>
+          <LoadingState label="Đang tải trang đăng nhập…" />
+        </main>
+      }
+    >
       <LoginForm />
     </Suspense>
   );
