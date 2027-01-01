@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppButton, ErrorState, LoadingState } from '@his-next/ui-web';
+import { AppButton } from '@his-next/ui-web';
 import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
 import { buildBllxTree } from '@/lib/bllx-tree';
 import { normalizeSearchText } from '@/lib/browse-filter';
@@ -97,6 +97,9 @@ export function BllxTree() {
   // MRQC r9 S3: nút Xem chi tiết đã mở vùng chi tiết, để Đóng trả
   // focus về đó thay vì rơi về body.
   const detailTriggerRef = useRef<HTMLButtonElement | null>(null);
+  // MRQC r61 S3: ô tìm mẫu — đích focus dự phòng khi Đóng chi
+  // tiết mà nút mở đã tháo khỏi DOM (thu gọn loại chứa mẫu đó).
+  const searchRef = useRef<HTMLInputElement | null>(null);
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
     setLoading(true);
@@ -182,15 +185,32 @@ export function BllxTree() {
     setExpanded(next);
   }
 
-  if (loading) return <LoadingState label="Đang tải cây loại mẫu bệnh án thật từ hệ thống gốc…" />;
-  if (error || !tree)
-    return (
-      <ErrorState
-        title="Không tải được cây loại mẫu bệnh án"
-        description={typeof error === 'string' && error.trim() ? error.trim() : 'Không tải được dữ liệu'}
-        onRetry={() => void load()}
-      />
-    );
+  // MRQC r61 S3: một cây render duy nhất như HangMucTypes vòng
+  // 50 (cùng endpoint) — vùng status (dòng đếm) + alert LUÔN
+  // mounted trống sr-only, chữ điền vào vùng đã hiện diện nên
+  // được thông báo tin cậy; trước đây trả sớm 3 cây
+  // LoadingState/ErrorState/nội dung, vùng sống chèn kèm chữ và
+  // bấm Thử lại tháo nút đang focus khỏi DOM, focus rơi về body
+  // suốt lúc chờ lẫn sau khi tải xong. Bấm Thử lại chuyển focus
+  // ngay sang vùng status trước khi nút tháo, tải xong focus về
+  // status (thành công) hoặc alert (lỗi); tải lần đầu không
+  // cướp focus.
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  const focusAfterLoadRef = useRef(false);
+  useEffect(() => {
+    if (loading || !focusAfterLoadRef.current) return;
+    focusAfterLoadRef.current = false;
+    if (error || !tree) alertRef.current?.focus();
+    else statusRef.current?.focus();
+  }, [loading, error, tree]);
+  const retry = () => {
+    focusAfterLoadRef.current = true;
+    statusRef.current?.focus();
+    void load();
+  };
+  const showError = !loading && (error !== null || !tree);
+  const readyTree = !loading && !error ? tree : null;
 
   const selected = selectedTemplate
     ? { title: 'Chi tiết mẫu bệnh án', rows: [
@@ -213,11 +233,13 @@ export function BllxTree() {
     // MRQC r44 S2: khung gốc/thẻ tìm kiếm/danh sách cây co được
     // như mọi component anh em — tên loại/mẫu chuỗi liền dài
     // không ép tràn ngang mobile.
-    <div className="mt-4 min-w-0 max-w-full" data-testid="bllx-tree">
+    <div className="mt-4 min-w-0 max-w-full" data-testid="bllx-tree" aria-busy={loading || undefined}>
+      {readyTree ? (
       <div className="flex min-w-0 max-w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
         <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm mẫu bệnh án (tên hoặc mã mẫu)
           <input
+            ref={searchRef}
             type="search"
             name="bllx-query"
             enterKeyHint="search"
@@ -246,18 +268,79 @@ export function BllxTree() {
           ) : null}
         </div>
       </div>
+      ) : null}
 
       {/* MRQC r38 S2: dòng đếm chèn nguyên từ khóa người dùng gõ —
           mã/đường dẫn dài không khoảng trắng phải bẻ dòng như mọi
-          dòng đếm anh em, không ép tràn ngang mobile. */}
-      <p className="mb-2 mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600" role="status" data-testid="bllx-tree-count">
-        {`Tìm thấy ${tree.counts.types} loại bệnh án, ${totalTemplates} mẫu bệnh án thật.`}
-        {q !== ''
-          ? ` Khớp tìm kiếm “${query.trim()}”: ${shownTemplates} mẫu trong ${visibleNodes.length} loại${
-              visibleUnmatched.length > 0 ? ` và ${visibleUnmatched.length} mẫu chưa ghép được vào loại` : ''
-            }.`
-          : ''}
+          dòng đếm anh em, không ép tràn ngang mobile.
+          MRQC r61 S3: dòng đếm là vùng status luôn mounted (đang
+          tải hiện chữ chờ, lỗi trống sr-only) nhận focus được để
+          thử lại không rơi focus về body. */}
+      <p
+        ref={statusRef}
+        tabIndex={-1}
+        className={
+          loading
+            ? 'flex min-h-[160px] min-w-0 max-w-full flex-col items-center justify-center gap-2 py-8 text-center text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'
+            : readyTree
+              ? 'mb-2 mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'
+              : 'sr-only'
+        }
+        role="status" data-testid="bllx-tree-count"
+      >
+        {loading ? (
+          <>
+            <span aria-hidden="true" className="text-2xl">⏳</span>
+            {'Đang tải cây loại mẫu bệnh án thật từ hệ thống gốc…'}
+          </>
+        ) : readyTree ? (
+          <>
+            {`Tìm thấy ${readyTree.counts.types} loại bệnh án, ${totalTemplates} mẫu bệnh án thật.`}
+            {q !== ''
+              ? ` Khớp tìm kiếm “${query.trim()}”: ${shownTemplates} mẫu trong ${visibleNodes.length} loại${
+                  visibleUnmatched.length > 0 ? ` và ${visibleUnmatched.length} mẫu chưa ghép được vào loại` : ''
+                }.`
+              : ''}
+          </>
+        ) : (
+          ''
+        )}
       </p>
+      {/* MRQC r61 S3: vùng alert luôn mounted trống sr-only khi
+          không lỗi; nút Thử lại tên ngữ cảnh, chữ hiện "Thử lại"
+          nằm đầu tên (Label-in-Name). */}
+      <div
+        ref={alertRef}
+        tabIndex={-1}
+        role="alert"
+        className={
+          showError
+            ? 'flex min-h-[160px] min-w-0 max-w-full flex-col items-center justify-center gap-2 py-8 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'
+            : 'sr-only'
+        }
+      >
+        {showError ? (
+          <>
+            <span aria-hidden="true" className="text-2xl">⚠️</span>
+            <p className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-red-800">
+              Không tải được cây loại mẫu bệnh án
+            </p>
+            <p className="max-w-md min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
+              {typeof error === 'string' && error.trim() ? error.trim() : 'Không tải được dữ liệu'}
+            </p>
+            <button
+              type="button"
+              onClick={retry}
+              aria-label="Thử lại tải cây loại mẫu bệnh án"
+              className="min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+            >
+              Thử lại
+            </button>
+          </>
+        ) : null}
+      </div>
+      {readyTree ? (
+      <>
 
       {/* MRQC r47 S3: khung rỗng luôn mounted, trống sr-only khi
           còn kết quả — trước đây chỉ mount kèm chữ khi gõ từ
@@ -269,7 +352,7 @@ export function BllxTree() {
         {visibleNodes.length === 0 && visibleUnmatched.length === 0
           ? q !== ''
             ? `Không có mẫu bệnh án nào khớp từ khóa “${query.trim()}” trong dữ liệu đã tải (kể cả mẫu chưa ghép được vào loại).`
-            : tree.counts.types === 0 && totalTemplates === 0
+            : readyTree.counts.types === 0 && totalTemplates === 0
               ? 'Hệ thống gốc không trả loại bệnh án hay mẫu bệnh án nào trong lần tải này.'
               : 'Hệ thống gốc không trả loại bệnh án nào trong lần tải này.'
           : ''}
@@ -360,15 +443,15 @@ export function BllxTree() {
         </ul>
       )}
 
-      {tree.unmatched.length > 0 ? (
+      {readyTree.unmatched.length > 0 ? (
         <section
           aria-label="Mẫu chưa ghép được vào loại"
           className="mt-3 min-w-0 max-w-full rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
         >
           <p className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]">
             {q !== ''
-              ? `Có ${tree.unmatched.length} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc), trong đó ${visibleUnmatched.length} mẫu khớp từ khóa đang tìm.`
-              : `Có ${tree.unmatched.length} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc).`}
+              ? `Có ${readyTree.unmatched.length} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc), trong đó ${visibleUnmatched.length} mẫu khớp từ khóa đang tìm.`
+              : `Có ${readyTree.unmatched.length} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc).`}
           </p>
           {visibleUnmatched.length > 0 ? (
             <ul className="mt-1 min-w-0 max-w-full">
@@ -411,7 +494,13 @@ export function BllxTree() {
               onClick={() => {
                 setSelectedType(null);
                 setSelectedTemplate(null);
-                detailTriggerRef.current?.focus();
+                // MRQC r61 S3: thu gọn loại chứa mẫu đã tháo nút
+                // mở khỏi DOM trong khi chi tiết vẫn mở — focus()
+                // lên nút đã tháo là no-op, focus rơi về body;
+                // nút còn mounted trả focus như r9, đã tháo thì
+                // về ô tìm mẫu.
+                if (detailTriggerRef.current?.isConnected) detailTriggerRef.current?.focus();
+                else searchRef.current?.focus();
               }}
             >
               Đóng
@@ -435,6 +524,8 @@ export function BllxTree() {
             ))}
           </dl>
         </section>
+      ) : null}
+      </>
       ) : null}
     </div>
   );
