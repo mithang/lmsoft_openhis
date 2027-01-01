@@ -66,6 +66,17 @@ function dashAware(value: string) {
   );
 }
 
+/**
+ * MRQC r38 S3: tên người dùng rỗng thành "—" qua text() — đưa
+ * thẳng vào aria-label liên kết dòng thì trình đọc nghe dấu
+ * gạch, không phân biệt được người; lùi về "Chưa có tên" như
+ * cây chọn người dùng, người có tên giữ nguyên tên.
+ */
+function userDisplayName(row: UserRow): string {
+  const name = text(row.name);
+  return name === '—' ? 'Chưa có tên' : name;
+}
+
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
 export function lockText(locked: boolean | null): string {
   if (locked === true) return 'Đã khóa';
@@ -151,6 +162,9 @@ export function UsersClient() {
   const [loaded, setLoaded] = useState<{ keyword: string; dept: string; page: number; pageSize: number } | null>(null);
   const seqRef = useRef(0);
   const deptSeqRef = useRef(0);
+  // MRQC r38 S3: nút tải lại khoa bị tháo khi lỗi được xóa lúc
+  // bắt đầu tải lại — giữ ref ô chọn Khoa để trả focus về đó.
+  const deptSelectRef = useRef<HTMLSelectElement>(null);
 
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
@@ -309,6 +323,7 @@ export function UsersClient() {
           Tìm kiếm theo tên nhân viên / mã tài khoản
           <input
             type="search"
+            name="nguoi-dung-keyword"
             enterKeyHint="search"
             autoComplete="off"
             data-testid="nguoi-dung-search"
@@ -321,6 +336,8 @@ export function UsersClient() {
         <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium text-slate-800">
           Khoa
           <select
+            ref={deptSelectRef}
+            name="nguoi-dung-department"
             data-testid="nguoi-dung-dept"
             value={dept}
             onChange={(e) => {
@@ -339,6 +356,7 @@ export function UsersClient() {
         </label>
         <button
           type="submit"
+          aria-label="Tìm kiếm người dùng"
           data-testid="nguoi-dung-search-btn"
           className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 text-sm font-medium text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
         >
@@ -347,7 +365,7 @@ export function UsersClient() {
         <button
           type="button"
           data-testid="nguoi-dung-sort"
-          aria-label={`Sắp xếp tài khoản ${order === 'asc' ? 'tăng dần A đến Z' : 'giảm dần Z đến A'}, bấm để đổi chiều sắp xếp`}
+          aria-label={`Tài khoản: ${order === 'asc' ? 'A → Z' : 'Z → A'}, sắp xếp tài khoản ${order === 'asc' ? 'tăng dần A đến Z' : 'giảm dần Z đến A'}, bấm để đổi chiều sắp xếp`}
           onClick={() => {
             setOrder(order === 'asc' ? 'desc' : 'asc');
             setPage(1);
@@ -359,6 +377,7 @@ export function UsersClient() {
         <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium text-slate-800">
           Số dòng / trang
           <select
+            name="nguoi-dung-page-size"
             data-testid="nguoi-dung-pagesize"
             value={pageSize}
             onChange={(e) => {
@@ -376,34 +395,39 @@ export function UsersClient() {
         </label>
       </form>
 
+      {/* MRQC r38 S3: vùng sống luôn mounted (trống thì sr-only)
+          để chữ nạp vào sau được thông báo tin cậy, thay vì chèn
+          cả vùng kèm nội dung; nút thử lại nằm ngoài vùng alert
+          và trả focus về ô chọn Khoa trước khi tải lại vì chính
+          nút bị tháo khi lỗi được xóa. */}
+      <p className={deptError ? 'mb-2 break-words text-sm text-red-700' : 'sr-only'} role="alert" data-testid="nguoi-dung-dept-error">
+        {deptError
+          ? `${deptError} Chưa tải đủ danh sách khoa. Danh sách khoa để lọc chưa tải được — mục “Tất cả khoa” ở trên không có nghĩa là tổ chức chưa có khoa nào.`
+          : ''}
+      </p>
       {deptError ? (
-        <div className="mb-2 break-words text-sm text-red-700" data-testid="nguoi-dung-dept-error">
-          <span role="alert">
-            {deptError} Chưa tải đủ danh sách khoa. Danh sách khoa để lọc chưa tải được — mục “Tất cả khoa” ở trên
-            không có nghĩa là tổ chức chưa có khoa nào.
-          </span>{' '}
-          <button
-            type="button"
-            data-testid="nguoi-dung-dept-retry"
-            className="inline-flex min-h-[44px] items-center px-2 font-medium text-[#003087] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
-            onClick={() => void loadDeptOptions()}
-          >
-            Tải lại danh sách khoa
-          </button>
-        </div>
-      ) : deptTruncated ? (
-        <p className="mb-2 text-sm text-slate-600" role="status">
-          Danh sách khoa để lọc chỉ lấy từ 1000 người dùng đầu tiên nên có thể còn thiếu khoa; lọc theo từ khóa
-          vẫn tra toàn bộ danh sách.
-        </p>
+        <button
+          type="button"
+          data-testid="nguoi-dung-dept-retry"
+          className="mb-2 inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-[#003087] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+          onClick={() => {
+            deptSelectRef.current?.focus();
+            void loadDeptOptions();
+          }}
+        >
+          Tải lại danh sách khoa
+        </button>
       ) : null}
-      {keywordChanged && !loading ? (
-        <p className="mb-2 break-words text-sm text-slate-600" role="status">
-          Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; kết quả bên dưới vẫn thuộc lần tìm trước
-          {appliedKeyword.trim() ? ` với từ khóa “${appliedKeyword.trim()}”` : ' (không lọc từ khóa)'}. Bấm Tìm
-          kiếm để áp dụng.
-        </p>
-      ) : null}
+      <p className={!deptError && deptTruncated ? 'mb-2 text-sm text-slate-600' : 'sr-only'} role="status">
+        {!deptError && deptTruncated
+          ? 'Danh sách khoa để lọc chỉ lấy từ 1000 người dùng đầu tiên nên có thể còn thiếu khoa; lọc theo từ khóa vẫn tra toàn bộ danh sách.'
+          : ''}
+      </p>
+      <p className={keywordChanged && !loading ? 'mb-2 break-words text-sm text-slate-600' : 'sr-only'} role="status">
+        {keywordChanged && !loading
+          ? `Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; kết quả bên dưới vẫn thuộc lần tìm trước${appliedKeyword.trim() ? ` với từ khóa “${appliedKeyword.trim()}”` : ' (không lọc từ khóa)'}. Bấm Tìm kiếm để áp dụng.`
+          : ''}
+      </p>
 
       {loadError ? (
         <div data-testid="nguoi-dung-error">
@@ -419,11 +443,13 @@ export function UsersClient() {
         </div>
       ) : (
         <>
-          {loading ? (
-            <p className="mb-2 text-sm text-slate-600" role="status" data-testid="nguoi-dung-reloading">
-              Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.
-            </p>
-          ) : null}
+          {/* MRQC r38 S3: vùng status luôn mounted trong nhánh
+              bảng, trống sr-only khi không tải lại. */}
+          <p className={loading ? 'mb-2 text-sm text-slate-600' : 'sr-only'} role="status" data-testid="nguoi-dung-reloading">
+            {loading
+              ? 'Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.'
+              : ''}
+          </p>
       <p className="mb-2 break-words text-sm text-slate-600" role="status" data-testid="nguoi-dung-count">
         Tổng số: {rows.length} / {total} người dùng
         {loaded?.keyword.trim() ? ` — khớp từ khóa đã tải “${loaded.keyword.trim()}”` : ''}
@@ -447,7 +473,7 @@ export function UsersClient() {
                 trimmedCode(r.account) ? (
                   <Link prefetch={false}
                     href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
-                    aria-label={`Xem chi tiết người dùng ${text(r.name)} (${trimmedCode(r.account)})`}
+                    aria-label={`${trimmedCode(r.account)} — xem chi tiết người dùng ${userDisplayName(r)}`}
                     data-testid={`nguoi-dung-row-${trimmedCode(r.account)}`}
                     className="inline-flex min-h-[44px] max-w-full items-center font-mono text-sm font-medium text-[#003087] underline [overflow-wrap:anywhere] hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
@@ -491,7 +517,7 @@ export function UsersClient() {
                 trimmedCode(r.account) ? (
                   <Link prefetch={false}
                     href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
-                    aria-label={`Xem chi tiết người dùng ${text(r.name)} (${trimmedCode(r.account)})`}
+                    aria-label={`Xem chi tiết người dùng ${userDisplayName(r)} (${trimmedCode(r.account)})`}
                     className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     Xem chi tiết
