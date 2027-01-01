@@ -4464,6 +4464,77 @@ function pasetoSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r56 s4: khóa Fernet trần (residual vòng 54/55) — khóa
+ * đối xứng 32 byte của Python cryptography mã hóa
+ * urlsafe-base64 thành đúng 43 ký tự bảng urlsafe + '='
+ * (44 ký tự), không magic/tiền tố nên nằm dưới khóa lành
+ * tính/giữa văn xuôi từng lọt nguyên vẹn trong khi token
+ * Fernet vòng 54 (gAAAAA...) đã bị chặn — lộ khóa là giải
+ * mã được mọi token. Chặn theo đúng hình đứng độc lập (không
+ * phải mảnh của token base64 dài hơn; '=' có thể ở dạng
+ * percent/entity/fullwidth khi dán qua query/HTML) + vật
+ * liệu nhị phân thật: placeholder x lặp/EXAMPLE/chu kỳ,
+ * toàn 0/một byte lặp/byte thưa kiểu định danh và base64
+ * của văn bản in được/UTF-8 chữ-số giữ nguyên. Base64 chuẩn
+ * chứa '+'/'/' nằm ngoài bảng urlsafe, 43 ký tự không đệm
+ * (PKCE) và hex 64 không thuộc hình này. Khóa chỉ gồm
+ * chữ-số vẫn chặn fail-closed vì không phân biệt được với
+ * base64 thường cùng hình. Residual: mnemonic BIP39,
+ * authority user:pass@host thiếu scheme, khóa nhóm khoảng
+ * trắng/xuống dòng giữa chừng.
+ */
+const FERNET_KEY_PATTERN =
+  /(?<![A-Za-z0-9+/_-])([A-Za-z0-9_-]{43})(?:=|%3[dD]|&#61;|&#x3[dD];|&equals;|＝)(?![A-Za-z0-9_=-])/g;
+
+function fernetKeySecretSpans(
+  text: string,
+  altState: AltTextState = null,
+): StructuredSecretSpan[] {
+  // Rot13 giữ nguyên hình 43 ký tự + '=' nên bản thường đã
+  // chặn khóa mã hóa rot13; quét thêm ở cách đọc rot13 chỉ
+  // làm mất exemption placeholder/văn bản (EXAMPLE/văn bản
+  // base64 sau rot13 trông như vật liệu ngẫu nhiên). Cách
+  // đọc đảo ngược vẫn cần vì '=' chuyển lên đầu ở bản thường.
+  if (altState === 'rot13') return [];
+  if (text.length < 44) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const pattern = FERNET_KEY_PATTERN;
+  pattern.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const token = match[1];
+    if (
+      containerBodyPlaceholder(token) ||
+      new Set(token).size < 16
+    ) {
+      continue;
+    }
+    const bytes = decodeBase64Token(`${token}=`);
+    if (bytes === null || bytes.length !== 32) continue;
+    // Toàn 0/một byte lặp/byte thưa kiểu định danh (đa số 0)
+    // không phải vật liệu khóa ngẫu nhiên 32 byte.
+    if (new Set(bytes).size < 16) continue;
+    if (bytes.filter((byte) => byte === 0).length > 8) continue;
+    // Base64 của văn bản in được/UTF-8 chữ-số là dữ liệu văn
+    // bản mã hóa, không phải khóa nhị phân.
+    if (bytes.every((byte) => byte >= 32 && byte <= 126)) continue;
+    try {
+      const decoded = new TextDecoder('utf-8', { fatal: true })
+        .decode(bytes);
+      if (/^[\p{L}\p{N} .,_/-]+$/u.test(decoded)) continue;
+    } catch {
+      // Không phải UTF-8 hợp lệ: vật liệu nhị phân thật.
+    }
+    spans.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/**
  * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
  * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
  * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
@@ -8848,6 +8919,8 @@ function structuredSecretSpansUncached(
     ...wifiQrSecretSpans(text),
     // mrqc r55 s4: token PASETO v1-v4 local/public trần.
     ...pasetoSecretSpans(text),
+    // mrqc r56 s4: khóa Fernet 32 byte urlsafe-base64 trần.
+    ...fernetKeySecretSpans(text, altState),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -11652,6 +11725,8 @@ export function hasNonNullSecretField(
             wifiQrSecretSpans(text).length > 0 ||
             // mrqc r55 s4: token PASETO bị khóa trùng che.
             pasetoSecretSpans(text).length > 0 ||
+            // mrqc r56 s4: khóa Fernet bị khóa trùng che.
+            fernetKeySecretSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -11711,6 +11786,8 @@ export function hasNonNullSecretField(
             wifiQrSecretSpans(text).length > 0 ||
             // mrqc r55 s4: token PASETO bị khóa trùng che.
             pasetoSecretSpans(text).length > 0 ||
+            // mrqc r56 s4: khóa Fernet bị khóa trùng che.
+            fernetKeySecretSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
