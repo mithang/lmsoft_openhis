@@ -53,7 +53,7 @@ export default async function CenterBlwsTreePage({ searchParams }: { searchParam
           { key: 'Docname', label: 'Người lập', field: 'Docname' },
           { key: 'Blrq', label: 'Ngày lập', field: 'Blrq' },
           { key: 'Mblj', label: 'Đường dẫn tập tin', field: 'Mblj' },
-          { key: 'Blzt', label: 'Trạng thái', field: 'Blzt' },
+          { key: 'Blzt', label: 'Mã trạng thái văn bản', field: 'Blzt' },
         ]}
         rowKeyFields={['Id']}
         caption="Cây bệnh án"

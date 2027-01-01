@@ -77,7 +77,7 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
           { key: 'Zxr', label: 'Người thực hiện', field: 'Zxr' },
           { key: 'Zxsj', label: 'Giờ thực hiện', field: 'Zxsj' },
           { key: 'Shsj', label: 'Giờ duyệt', field: 'Shsj' },
-          { key: 'Yzzt', label: 'Trạng thái', field: 'Yzzt' },
+          { key: 'Yzzt', label: 'Mã trạng thái y lệnh', field: 'Yzzt' },
         ]}
         rowKeyFields={['Xmdm', 'Kssj']}
         caption="Danh sách y lệnh"

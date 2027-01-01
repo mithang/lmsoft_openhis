@@ -40,6 +40,19 @@ function text(v: unknown): string {
 }
 
 /**
+ * vòng 13 S2: languageType là MÃ ngôn ngữ của hệ thống gốc — 'en'
+ * đã xác minh là Tiếng Anh (mẫu web-base-web/web-or), hiện mã thô
+ * dưới nhãn 'Ngôn ngữ' là lệch nghĩa. Mã lạ giữ nguyên mã (chưa có
+ * căn cứ dịch), rỗng/sai kiểu hiện '—' như text().
+ */
+export function languageTypeLabel(v: unknown): string {
+  const code = typeof v === 'string' ? v.trim() : '';
+  if (!code) return '—';
+  if (code === 'en') return 'Tiếng Anh';
+  return code;
+}
+
+/**
  * Chi tiết người dùng chỉ-đọc (dot-111 #120, MRQC — copy mẫu dot-56 #61): hồ sơ đầy đủ từ row thật qua
  * BFF GET /api/nguoi-dung/[account]. Mục Vai trò đọc thật qua GetRoleList (dot-2026);
  * Session vẫn ghi rõ chưa có dữ liệu — KHÔNG bịa session.
@@ -161,7 +174,7 @@ export function UserDetailClient({ account }: { account: string }) {
           label="Tên tổ chức"
           value={row.organizeName?.trim() ? row.organizeName : '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
-        <Field label="Ngôn ngữ" value={text(row.languageType)} />
+        <Field label="Ngôn ngữ" value={languageTypeLabel(row.languageType)} />
         <Field
           label="Trạng thái khóa"
           value={`${lockText(row.locked)}${row.zt?.trim() ? ` (${row.zt.trim() === '1' ? 'Đang dùng' : row.zt.trim() === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
