@@ -552,8 +552,6 @@ export async function getUserInfoByToken(accessToken: string): Promise<boolean> 
 
 /* ---- dot-160: token dịch vụ cho 5 endpoint trang chủ ---- */
 
-/** Tổ chức demo — fallback envelope khi session thiếu TopOrganizeId (mẫu các BFF parity). */
-const SVC_DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
 export interface SvcOperatorContext {
   userId?: string | null;
@@ -587,11 +585,18 @@ export interface SvcOperatorContext {
  * thật. Envelope và token luôn cùng một mã đã chuẩn hóa.
  */
 function svcOrganizeId(operator?: SvcOperatorContext | null): string {
-  for (const candidate of [operator?.topOrganizeId, operator?.organizeId]) {
-    const normalized = normalizedIdentityText(candidate);
-    if (normalized) return normalized;
-  }
-  return SVC_DEMO_ORGANIZE_ID;
+  // Vòng 63 S1 (residual vòng 62): bỏ fallback tổ chức demo —
+  // menu/qc route đã 401 khi phiên thiếu tổ chức (vòng 61/62),
+  // envelope demo chỉ còn che phiên hỏng thành dữ liệu tổ chức
+  // khác ở trang chủ/connection-status/chon-co-so/thông tin cá
+  // nhân. Dùng chung normalizedUserOrganizeId: top thật thắng,
+  // trắng/vô hình/bẩn lùi organizeId sạch, cả hai thiếu -> ''
+  // ở cả envelope lẫn token dịch vụ, upstream từ chối tường
+  // minh thay vì trả dữ liệu demo.
+  return normalizedUserOrganizeId({
+    topOrganizeId: operator?.topOrganizeId,
+    organizeId: operator?.organizeId,
+  });
 }
 
 /** Envelope BaseAPI khi gọi bằng JWT dịch vụ: AppId caller His.NextJS + OrganizeId của phiên. */
@@ -906,11 +911,13 @@ export async function getRegAppList(operator?: SvcOperatorContext | null) {
 export async function getItemDetailsList(
   operator?: SvcOperatorContext | null,
 ): Promise<SysItemExtendRow[]> {
-  let organizeId: string | null = null;
-  for (const candidate of [operator?.topOrganizeId, operator?.organizeId]) {
-    organizeId = normalizedIdentityText(candidate);
-    if (organizeId) break;
-  }
+  // Vòng 63 S1: cùng normalizedUserOrganizeId với guard route
+  // clients-data (top thật thắng, trắng/bẩn lùi organizeId
+  // sạch, cả hai thiếu ném trước upstream).
+  const organizeId = normalizedUserOrganizeId({
+    topOrganizeId: operator?.topOrganizeId,
+    organizeId: operator?.organizeId,
+  });
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   return stripPayload(
     await svcPostParsed(
