@@ -447,6 +447,22 @@ label:has(> input[type='checkbox']:not([aria-disabled='true'])) {
   cursor: progress;
 }
 
+/* Vòng 56 S5: residual của quy tắc trên — nút đang gửi mang cả
+   aria-disabled lẫn aria-busy (25 chỗ trong src, ví dụ nút đăng
+   nhập LoginForm, nút lưu điểm ChamDiemClient) chỉ có utility
+   trần cursor-not-allowed (0,1,0) trong @tailwind utilities ở
+   đầu tệp, nên hòa độ ưu tiên với [aria-busy='true'] và thua vì
+   đứng trước: nút khóa hẳn hiện progress như vùng đang tải còn
+   thao tác được. Họ aria-disabled:cursor-not-allowed (0,2,0) và
+   nút disabled thật (0,1,1) vốn không mắc. Gộp cả hai thuộc tính
+   (0,2,0) trả not-allowed cho nút khóa hẳn bất kể component có
+   mang utility trần hay không; vùng chỉ aria-busy giữ progress.
+   Không thêm màu; con trỏ không hiện trên giấy và không bị
+   forced-colors/prefers-contrast đổi nên không cần bản riêng. */
+[aria-disabled='true'][aria-busy='true'] {
+  cursor: not-allowed;
+}
+
 /* Vòng 22 S5: ô aria-invalid trước đây chỉ có viền đứt nét ở
    prefers-contrast/forced-colors (vòng 7); chế độ thường class ô
    nhập không đổi theo trạng thái lỗi nên ô sai trông hệt ô thường,
