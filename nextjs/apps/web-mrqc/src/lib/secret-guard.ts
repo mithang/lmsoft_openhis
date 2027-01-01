@@ -319,6 +319,15 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * IBAN che một phần, BIC/SWIFT trần công khai, GetAppToken
  * Token JWT, lưới người dùng limit=100, nhật ký lành tính và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r50 s4: residual vòng 49 — URI otpauth-migration
+ * data=<base64 protobuf chứa secret OTP> và tên PresharedKey/
+ * psk (WireGuard) nay fail-closed trong strip-payload.ts;
+ * nhắc định dạng, data rỗng/null/ngắn/placeholder, data= trên
+ * URL khác scheme, PublicKey trần, metadata, GUID/CCCD,
+ * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

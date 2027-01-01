@@ -86,6 +86,9 @@ const EXACT_CREDENTIAL_NAMES = [
   // mrqc r30 s4: pass là tên mật khẩu ngắn (userPass/passValue),
   // segment exact nên passenger/passport không khớp.
   'pass',
+  // mrqc r50 s4: psk là pre-shared key (WireGuard/IPsec),
+  // segment exact nên metadata pskEnabled vẫn lành tính.
+  'psk',
 ] as const;
 const BENIGN_NAME_SUFFIXES = [
   'count', 'total', 'consent', 'strength', 'label', 'name', 'type',
@@ -524,6 +527,10 @@ function isExactCredentialName(key: string): boolean {
   // tính đã chốt vòng 8/9 nên chỉ compound authCode/authValue/
   // myAuth/userAuth mới là credential.
   if (joined.includes('derivedkey')) return true;
+  // mrqc r50 s4: PresharedKey (WireGuard) là credential dù
+  // segment key trần lành tính (publicKey); presharedKeyLength
+  // đã trả false ở hậu tố metadata trên.
+  if (joined.includes('presharedkey')) return true;
   if (segments.length > 1 && segments.includes('auth')) {
     const others = segments.filter((segment) => segment !== 'auth');
     if (
@@ -3975,6 +3982,197 @@ function ibanSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r50 s4: URI xuất tài khoản xác thực hai lớp
+ * otpauth-migration://offline?data=<base64 protobuf
+ * MigrationPayload> (residual vòng 49) — tham số mang tên
+ * generic data nên scanner query theo tên credential không
+ * thấy, và cả URI nằm dưới khóa lành tính/giữa văn xuôi từng
+ * lọt nguyên vẹn dù payload chứa secret OTP mọi tài khoản
+ * (otpauth://totp secret= đã chặn từ vòng trước). Nhận diện
+ * theo ngữ cảnh scheme (hoa/thường, dấu phân cách percent/
+ * entity/fullwidth/escaped-slash, data không đứng đầu,
+ * fragment, ngăn ;/&amp;, giá trị quote/xuống dòng thụt lề)
+ * + data là vật liệu: protobuf MigrationPayload hợp lệ (field
+ * 1 otp_parameters chứa secret field 1 non-empty, field 2–5
+ * varint) ở mọi độ dài, hoặc base64/base64url dài >= 40 đủ
+ * phân biệt (bản cắt cụt/hỏng vẫn chứa secret phần đầu,
+ * fail-closed). Nhắc tên định dạng, data rỗng/null/ngắn,
+ * placeholder EXAMPLE/x lặp/một ký tự lặp và data= trên URL
+ * khác scheme giữ nguyên. Residual: payload migration trần
+ * không kèm scheme (base64 protobuf đứng một mình mơ hồ với
+ * dữ liệu nhị phân lành tính), mnemonic BIP39, khóa WireGuard
+ * trần không nhãn (mơ hồ với PublicKey).
+ */
+function readProtoVarint(
+  bytes: Uint8Array,
+  pos: number,
+): { value: number; next: number } | null {
+  let value = 0;
+  let multiplier = 1;
+  for (let i = 0; i < 10; i += 1) {
+    if (pos + i >= bytes.length) return null;
+    const byte = bytes[pos + i];
+    value += (byte & 0x7f) * multiplier;
+    if ((byte & 0x80) === 0) return { value, next: pos + i + 1 };
+    multiplier *= 128;
+  }
+  return null;
+}
+
+interface ProtoField {
+  num: number;
+  wire: number;
+  start: number;
+  end: number;
+}
+
+function parseProtoFields(bytes: Uint8Array): ProtoField[] | null {
+  const fields: ProtoField[] = [];
+  let pos = 0;
+  while (pos < bytes.length) {
+    const tag = readProtoVarint(bytes, pos);
+    if (tag === null) return null;
+    const num = Math.floor(tag.value / 8);
+    const wire = tag.value % 8;
+    if (num === 0) return null;
+    pos = tag.next;
+    if (wire === 0) {
+      const body = readProtoVarint(bytes, pos);
+      if (body === null) return null;
+      fields.push({ num, wire, start: pos, end: body.next });
+      pos = body.next;
+    } else if (wire === 2) {
+      const length = readProtoVarint(bytes, pos);
+      if (length === null) return null;
+      const start = length.next;
+      const end = start + length.value;
+      if (end > bytes.length) return null;
+      fields.push({ num, wire, start, end });
+      pos = end;
+    } else if (wire === 1 || wire === 5) {
+      const end = pos + (wire === 1 ? 8 : 4);
+      if (end > bytes.length) return null;
+      fields.push({ num, wire, start: pos, end });
+      pos = end;
+    } else {
+      return null;
+    }
+  }
+  return fields;
+}
+
+function isMigrationProtobuf(bytes: Uint8Array): boolean {
+  const fields = parseProtoFields(bytes);
+  if (fields === null || fields.length === 0) return false;
+  let accounts = 0;
+  for (const field of fields) {
+    if (field.num === 1 && field.wire === 2) {
+      const sub = parseProtoFields(bytes.slice(field.start, field.end));
+      const hasSecret = sub?.some(
+        (entry) =>
+          entry.num === 1 && entry.wire === 2 && entry.end > entry.start,
+      );
+      if (!hasSecret) return false;
+      accounts += 1;
+    } else if (field.num >= 2 && field.num <= 5 && field.wire === 0) {
+      // version/batch_size/batch_index/batch_id.
+    } else {
+      return false;
+    }
+  }
+  return accounts > 0;
+}
+
+function otpMigrationDataMaterial(rawValue: string): boolean {
+  let value = rawValue.replace(/[.:!-]+$/, '');
+  // Giải percent tối đa ba lớp (mã hóa hai lớp vẫn là payload).
+  for (let layer = 0; layer < 3; layer += 1) {
+    if (!/%[0-9A-Fa-f]{2}/.test(value)) break;
+    try {
+      const decoded = decodeURIComponent(value);
+      if (decoded === value) break;
+      value = decoded;
+    } catch {
+      break;
+    }
+  }
+  value = value.replace(/\s+/g, '');
+  const lower = value.toLowerCase();
+  if (
+    value === '' ||
+    lower === 'null' ||
+    lower === 'undefined' ||
+    lower === 'none' ||
+    /^(.)\1+$/.test(value) ||
+    /example|placeholder|redacted|your[-_]/i.test(value) ||
+    !/^[A-Za-z0-9+/=_-]+$/.test(value) ||
+    new Set(value).size < 6
+  ) {
+    return false;
+  }
+  const bytes = decodeBase64Token(value);
+  if (bytes !== null && isMigrationProtobuf(bytes)) return true;
+  // Bản cắt cụt/hỏng không parse được protobuf nhưng base64 dài
+  // đủ phân biệt trong ngữ cảnh scheme vẫn là vật liệu secret.
+  return (
+    value.length >= 40 &&
+    new Set(value).size >= 10 &&
+    /[0-9]/.test(value) &&
+    /[a-z]/.test(value) &&
+    /[A-Z]/.test(value)
+  );
+}
+
+function otpMigrationSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/otpauth/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const pattern = new RegExp(
+    'otpauth(?:[-_]|%2d|&#45;|&#x2d;|‐|‑|–|—)?migration' +
+      '(?::|：|%3a|&#58;|&#x3a;)' +
+      '(?:/|／|%2f|&#47;|&#x2f;|\\\\/){0,3}' +
+      '[^\\s"\'<>]*?' +
+      '(?:[?#&;]|？|＃|；|%3f|%23|%26|&amp;|&#38;|&#x26;)' +
+      'data(?:=|＝|%3d|&#61;|&#x3d;)["\']?' +
+      '([A-Za-z0-9%+/=_-]+' +
+      '(?:(?:\\r\\n|[\\r\\n])[ \\t]*[A-Za-z0-9%+/=_-]+)*)',
+    'gi',
+  );
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const rawValue = match[1];
+    const valueStart = match.index + match[0].length - rawValue.length;
+    // Đoạn tiếp nối xuống dòng chỉ giữ khi giống thân base64
+    // (dài + có số/ký tự base64); nhãn dòng sau (px:) không bị
+    // nuốt vào span.
+    let kept = rawValue;
+    const segments = rawValue.split(/(\r\n|[\r\n])/);
+    if (segments.length > 1) {
+      let offset = segments[0].length;
+      for (let i = 1; i < segments.length; i += 2) {
+        const segment = segments[i + 1] ?? '';
+        const trimmed = segment.trim();
+        if (
+          trimmed.length < 8 ||
+          !/[0-9%+/=]/.test(trimmed)
+        ) {
+          kept = rawValue.slice(0, offset);
+          break;
+        }
+        offset += segments[i].length + segment.length;
+      }
+    }
+    const value = kept.replace(/[.:!-]+$/, '');
+    if (!otpMigrationDataMaterial(value)) continue;
+    spans.push({
+      start: valueStart,
+      end: valueStart + value.length,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/**
  * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
  * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
  * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
@@ -4439,7 +4637,7 @@ function embeddedPairNameCredentialUncached(name: string): boolean {
  * vẫn ở embeddedPairNameCredential.
  */
 const EMBEDDED_PAIR_HINT =
-  /token|pass|secret|session|cookie|bearer|basic|digest|ntlm|negotiate|credential|authorization|private|api|access|signing|encryption|master|auth|csrf|xsrf|otp|totp|mfa|pin|salt|nonce|khau|mật|khẩu|khóa|signature|sig|jwt|hmac|derived|pwd|key|ken|ssw|oken|ecret|ession|ookie|okie|earer|cret|ssion|p[4@]ss|t[o0]k[e3]n|s[e3]cr[e3]t|c[o0]{2}k|s[e3]ss|b[e3][a4]r|hm[a4]c|[o0]tp|p[i1]n|s[a4]lt|n[o0]nc[e3]|%[0-9a-f]{2}|[\u0250-\u02af\u0370-\u058f\u13a0-\u13ff\u1d00-\u1d7f\u2070-\u209c\u2c80-\u2cff\uff01-\uff5e]|密码|密碼|口令|令牌|密钥|秘钥|密鑰|私钥|私鑰|凭证|憑證|会话|會話|验证码|驗證碼|认证码|認證碼|授权码|授權碼|秘密|パスワード|トークン|秘密鍵|暗号鍵|認証コード|セッション|クッキー|資格情報|비밀번호|토큰|비밀키|개인키|인증코드|세션|쿠키|자격증명|รหัสผ่าน|รหัสลับ|โทเค็น|เซสชัน|คุกกี้|كلمة|رمزالتحقق|مفتاح|סיסמה|אסימון|מפתח|पासवर्ड|टोकन|गुप्त|συνθηματικό|κωδικός|maxacthuc|khoabimat|chuoibimat|mabaomat|recovery|backup|verification|security|reset|activation|pairing|confirmation|passcode|mnemonic|seed|khôi|dự phòng|xác minh|kích hoạt|makhoiphuc|maduphong|maxacminh|makichhoat|mysql|mariadb|docker/i;
+  /token|pass|secret|session|cookie|bearer|basic|digest|ntlm|negotiate|credential|authorization|private|api|access|signing|encryption|master|auth|csrf|xsrf|otp|totp|mfa|pin|salt|nonce|khau|mật|khẩu|khóa|signature|sig|jwt|hmac|derived|pwd|key|ken|ssw|oken|ecret|ession|ookie|okie|earer|cret|ssion|p[4@]ss|t[o0]k[e3]n|s[e3]cr[e3]t|c[o0]{2}k|s[e3]ss|b[e3][a4]r|hm[a4]c|[o0]tp|p[i1]n|s[a4]lt|n[o0]nc[e3]|%[0-9a-f]{2}|[\u0250-\u02af\u0370-\u058f\u13a0-\u13ff\u1d00-\u1d7f\u2070-\u209c\u2c80-\u2cff\uff01-\uff5e]|密码|密碼|口令|令牌|密钥|秘钥|密鑰|私钥|私鑰|凭证|憑證|会话|會話|验证码|驗證碼|认证码|認證碼|授权码|授權碼|秘密|パスワード|トークン|秘密鍵|暗号鍵|認証コード|セッション|クッキー|資格情報|비밀번호|토큰|비밀키|개인키|인증코드|세션|쿠키|자격증명|รหัสผ่าน|รหัสลับ|โทเค็น|เซสชัน|คุกกี้|كلمة|رمزالتحقق|مفتاح|סיסמה|אסימון|מפתח|पासवर्ड|टोकन|गुप्त|συνθηματικό|κωδικός|maxacthuc|khoabimat|chuoibimat|mabaomat|recovery|backup|verification|security|reset|activation|pairing|confirmation|passcode|mnemonic|seed|khôi|dự phòng|xác minh|kích hoạt|makhoiphuc|maduphong|maxacminh|makichhoat|mysql|mariadb|docker|psk|preshared/i;
 
 function embeddedPairSpans(
   text: string,
@@ -8192,6 +8390,8 @@ function structuredSecretSpansUncached(
     ...paymentCardSecretSpans(text),
     // mrqc r49 s4: IBAN trần.
     ...ibanSecretSpans(text),
+    // mrqc r50 s4: URI otpauth-migration data=.
+    ...otpMigrationSecretSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -10146,6 +10346,8 @@ const HIDDEN_CREDENTIAL_PROBE_BASE = [
   'mfa', 'salt', 'nonce', 'matKhau',
   // mrqc r30 s4: khóa ngắn pass/authCode/derivedKey giấu ownKeys.
   'pass', 'authCode', 'authValue', 'derivedKey',
+  // mrqc r50 s4: PresharedKey/psk giấu ownKeys.
+  'presharedKey', 'psk',
   // mrqc r38 s4: tên code nhiều từ giấu ownKeys.
   'recoveryCode', 'backupCode', 'verificationCode', 'securityCode',
   'resetCode', 'activationCode', 'pairingCode', 'oneTimeCode',
@@ -10982,6 +11184,8 @@ export function hasNonNullSecretField(
             paymentCardSecretSpans(text).length > 0 ||
             // mrqc r49 s4: IBAN bị khóa trùng che.
             ibanSecretSpans(text).length > 0 ||
+            // mrqc r50 s4: URI otpauth-migration bị khóa trùng che.
+            otpMigrationSecretSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -11033,6 +11237,8 @@ export function hasNonNullSecretField(
               paymentCardSecretSpans(text).length > 0 ||
               // mrqc r49 s4: IBAN bị khóa trùng che.
               ibanSecretSpans(text).length > 0 ||
+            // mrqc r50 s4: URI otpauth-migration bị khóa trùng che.
+            otpMigrationSecretSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
