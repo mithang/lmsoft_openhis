@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { AppTable, LoadingState } from '@his-next/ui-web';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import type { RoleRow, SsoAdminGrid, SysLogRow } from '@/lib/sso-admin';
 import { uniqueRowKey } from '@/lib/code-match';
@@ -161,6 +161,7 @@ function GridChrome<T>({
       <form
         role="search"
         aria-label={searchLabel}
+        aria-busy={loading || undefined}
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
@@ -187,6 +188,10 @@ function GridChrome<T>({
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder={searchPlaceholder}
+            // MRQC r63 S3: placeholder là chữ đang hiện — đưa vào
+            // tên truy cập (Label in Name) để nói theo placeholder
+            // vẫn khớp ô, như ManageBrowse vòng 48.
+            aria-label={`${searchLabel} (${searchPlaceholder})`}
           />
         </label>
         <button type="submit" className={btnCls} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-label={loading ? `Đang xử lý… tìm kiếm ${gridLabel}` : `Tìm kiếm ${gridLabel}`}>{loading ? 'Đang xử lý…' : 'Tìm kiếm'}</button>
@@ -199,46 +204,63 @@ function GridChrome<T>({
           ? `Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; kết quả bên dưới vẫn thuộc lần tìm trước${applied ? ` với từ khóa “${applied}”` : ' (không lọc từ khóa)'}. Bấm Tìm kiếm để áp dụng.`
           : ''}
       </p>
-      {error ? (
-        <div data-testid={`${testId}-error`} ref={errorRef} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-          <ErrorState
-            title="Không tải được dữ liệu"
-            description={`${error} Danh sách trống ở đây không có nghĩa là chưa có dữ liệu; thử lại sẽ tải đúng từ khóa và trang của lần yêu cầu trước.`}
-            onRetry={() => void load()}
-          />
-          {/* MRQC r47 S3: vùng status luôn mounted trong khối
-              lỗi, trống sr-only — trước đây chỉ mount kèm chữ
-              khi bắt đầu thử lại nên không thông báo tin cậy. */}
-          <p role="status" className={loading ? 'pb-4 text-center text-sm text-slate-600' : 'sr-only'}>
-            {loading ? <>Đang tải lại {gridLabel}…</> : ''}
-          </p>
+      {/* MRQC r63 S3: khối lỗi tự vẽ luôn mounted (trống sr-only
+          khi không lỗi) thay ErrorState dùng chung mount có điều
+          kiện — role="alert" chèn kèm nội dung không thông báo
+          tin cậy, nút Thử lại của ErrorState chỉ tên trơ, không
+          aria-disabled/aria-busy (mẫu ManageBrowse vòng 33). Nút
+          Thử lại nằm ngoài vùng sống, chỉ hiện khi có lỗi và còn
+          mounted suốt lúc thử lại (lỗi không xóa lúc bắt đầu tải
+          vòng 27); khi bận chữ hiện + tên truy cập sang "Đang xử
+          lý…" kèm ngữ cảnh lưới (Label-in-Name, mẫu vòng 53/55). */}
+      <div data-testid={`${testId}-error`} ref={errorRef} tabIndex={-1} className={error ? 'mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">
+            {error ? `Không tải được dữ liệu: ${error} Danh sách trống ở đây không có nghĩa là chưa có dữ liệu; thử lại sẽ tải đúng từ khóa và trang của lần yêu cầu trước.` : ''}
+          </span>
+          {error ? (
+            <button type="button" aria-label={loading ? `Đang xử lý… thử lại tải ${gridLabel}` : `Thử lại tải ${gridLabel}`} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+              onClick={() => { if (!loading) void load(); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
+          ) : null}
         </div>
-      ) : !grid ? (
+        {/* MRQC r47 S3 + r63 S3: vùng status luôn mounted trong
+            khối lỗi luôn mounted, trống sr-only — chỉ hiện chữ
+            khi thật sự có lỗi và đang thử lại, không thông báo
+            "đang tải lại" khi tải lại lưới bình thường. */}
+        <p role="status" className={error && loading ? 'pb-4 text-center text-sm text-slate-600' : 'sr-only'}>
+          {error && loading ? <>Đang tải lại {gridLabel}…</> : ''}
+        </p>
+      </div>
+      {/* MRQC r63 S3: dòng đang tải lại + dòng đếm luôn mounted
+          ngoài nhánh điều kiện lỗi/lưới, trống sr-only khi chưa
+          có lưới/đang lỗi — trước đây tháo/mount lại mỗi lần đổi
+          trạng thái nên chữ mới không thông báo tin cậy và đích
+          focus dòng đếm vòng 27 phụ thuộc nhánh vẽ. MRQC r30 S3:
+          aria-busy dòng đếm khi đang tải lại giữ nguyên. */}
+      <p className={loading && grid && !error ? 'mb-2 text-sm text-slate-600' : 'sr-only'} role="status" data-testid={`${testId}-reloading`}>
+        {loading && grid && !error ? 'Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.' : ''}
+      </p>
+      <p ref={countRef} tabIndex={-1} className={grid && !error ? 'mb-2 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} aria-busy={loading || undefined} role="status" data-testid={`${testId}-count`}>
+        {grid && !error ? (
+          <>
+            Tổng số: {grid.records} dòng · trang {grid.page}/{Math.max(1, grid.total)}
+            {loadedApplied ? ` — khớp từ khóa đã tải “${loadedApplied}”` : ''}
+            {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
+          </>
+        ) : ''}
+      </p>
+      {error ? null : !grid ? (
         <div data-testid={`${testId}-loading`}>
           <LoadingState label="Đang tải dữ liệu thật…" />
         </div>
       ) : (
-        <div ref={gridRef}>
-          {/* MRQC r47 S3: vùng status luôn mounted trong lưới,
-              trống sr-only như dòng trong khối lỗi ở trên. */}
-          <p className={loading ? 'mb-2 text-sm text-slate-600' : 'sr-only'} role="status" data-testid={`${testId}-reloading`}>
-            {loading ? 'Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.' : ''}
-          </p>
-          {/* MRQC r30 S3: aria-busy khi đang tải lại như hai dòng
-              đếm TinNhanClient vòng 29 — dòng đếm đổi chữ hai lần
-              (ghi chú đang tải rồi số/trang mới), chỉ thông báo
-              kết quả cuối thay vì cả trạng thái trung gian. */}
-          <p ref={countRef} tabIndex={-1} className="mb-2 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" aria-busy={loading || undefined} role="status" data-testid={`${testId}-count`}>
-            Tổng số: {grid.records} dòng · trang {grid.page}/{Math.max(1, grid.total)}
-            {loadedApplied ? ` — khớp từ khóa đã tải “${loadedApplied}”` : ''}
-            {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
-          </p>
+        <div ref={gridRef} aria-busy={loading || undefined}>
           {children}
           <nav aria-label={`Phân trang ${gridLabel}`} className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">Trang {grid.page} trên {Math.max(1, grid.total)}</span>
             <span className="flex gap-2">
-              <button type="button" className={ghostCls} aria-disabled={loading || page <= 1 || undefined} aria-label={page > 1 ? `Trước — trang trước ${gridLabel}, tới trang ${page - 1}` : `Trước — trang trước ${gridLabel}`} onClick={() => { if (!loading && page > 1) setPage(page - 1); }}>Trước</button>
-              <button type="button" className={ghostCls} aria-disabled={loading || page >= Math.max(1, grid.total) || undefined} aria-label={page < Math.max(1, grid.total) ? `Sau — trang sau ${gridLabel}, tới trang ${page + 1}` : `Sau — trang sau ${gridLabel}`} onClick={() => { if (!loading && page < Math.max(1, grid.total)) setPage(page + 1); }}>Sau</button>
+              <button type="button" className={ghostCls} aria-disabled={loading || page <= 1 || undefined} aria-busy={loading || undefined} aria-label={page > 1 ? `Trước — trang trước ${gridLabel}, tới trang ${page - 1}` : `Trước — trang trước ${gridLabel}`} onClick={() => { if (!loading && page > 1) setPage(page - 1); }}>Trước</button>
+              <button type="button" className={ghostCls} aria-disabled={loading || page >= Math.max(1, grid.total) || undefined} aria-busy={loading || undefined} aria-label={page < Math.max(1, grid.total) ? `Sau — trang sau ${gridLabel}, tới trang ${page + 1}` : `Sau — trang sau ${gridLabel}`} onClick={() => { if (!loading && page < Math.max(1, grid.total)) setPage(page + 1); }}>Sau</button>
             </span>
           </nav>
         </div>
