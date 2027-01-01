@@ -351,7 +351,9 @@ export function HangMucClient() {
         </label>
         {/* MRQC r45 S2: khối bọc nút co theo bề ngang mobile như ChamDiemClient r31. */}
         <div className="min-w-0 max-w-full">
-          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+          {/* MRQC r51 S3: Label-in-Name khi bận — aria-label bắt
+              đầu bằng chữ đang hiện + ngữ cảnh tải (mẫu vòng 49). */}
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-label={loading ? 'Đang xử lý… tải hạng mục' : undefined}>
             {loading ? 'Đang xử lý…' : 'Tải hạng mục'}
           </AppButton>
         </div>
@@ -466,7 +468,11 @@ export function HangMucClient() {
                   </button>
                   <button
                     type="button"
-                    aria-label={`Xóa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}
+                    // MRQC r51 S3: đang xóa hiện "Đang xóa…" nên tên
+                    // truy cập phải bắt đầu đúng chữ đó (Label-in-
+                    // Name), kèm aria-busy đúng dòng đang xóa.
+                    aria-label={removingRow === r ? `Đang xóa… hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}` : `Xóa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}
+                    aria-busy={removingRow === r || undefined}
                     aria-disabled={removingId !== null || undefined}
                     className={`min-h-[44px] min-w-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]${removingId !== null ? ' cursor-not-allowed opacity-50' : ''}`}
                     onClick={() => void remove(r)}
@@ -534,15 +540,19 @@ export function HangMucClient() {
           </label>
         </div>
         <div className="flex min-w-0 max-w-full flex-wrap gap-2">
-          <AppButton type="submit" aria-disabled={saving || undefined} aria-busy={saving || undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''}>
+          <AppButton type="submit" aria-disabled={saving || undefined} aria-busy={saving || undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''} aria-label={saving ? (form.Id ? 'Đang xử lý… lưu thay đổi hạng mục' : 'Đang xử lý… thêm hạng mục') : undefined}>
             {saving ? 'Đang xử lý…' : form.Id ? 'Lưu thay đổi' : 'Thêm hạng mục'}
           </AppButton>
           {form.Id ? (
+            // MRQC r51 S3: nút Sửa của dòng có thể đã tháo khi danh
+            // sách tải lại lúc đang sửa — chỉ trả focus về nút còn
+            // trong DOM, đã tháo thì focus tiêu đề biểu mẫu thay vì
+            // rơi về body khi nút Hủy sửa tháo theo form.Id.
             <button
               type="button"
               aria-label={`Hủy sửa hạng mục #${form.Id}`}
               className="min-h-[44px] min-w-[44px] rounded-md border border-slate-300 px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]"
-              onClick={() => { setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' }); setFieldError(null); setError(null); editTriggerRef.current?.focus(); }}
+              onClick={() => { setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' }); setFieldError(null); setError(null); if (editTriggerRef.current && document.contains(editTriggerRef.current)) { editTriggerRef.current?.focus(); } else { requestAnimationFrame(() => editHeadingRef.current?.focus()); } }}
             >
               Hủy sửa
             </button>

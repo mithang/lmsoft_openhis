@@ -92,6 +92,10 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   // thành công chuyển focus tới dòng đếm thay vì rơi về body.
   const loadRetryRef = useRef<HTMLButtonElement | null>(null);
   const resultCountRef = useRef<HTMLParagraphElement | null>(null);
+  // MRQC r51 S3: thông báo lưu thành công nhận focus sau lưu —
+  // nút Lưu chỉ mount khi còn dòng, tải lại rỗng/lỗi thì nút
+  // đang focus tháo khỏi DOM và focus rơi về body.
+  const messageRef = useRef<HTMLParagraphElement | null>(null);
   // MRQC r35 S3: ô số nhập viện + từng ô Số lỗi theo khóa dòng
   // — lỗi nhập chuyển focus về ô sai đầu tiên thay vì để focus
   // ở nút gửi; ô loại mẫu dùng chung typesSelectRef.
@@ -278,6 +282,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Lưu điểm chấm thất bại');
       setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu điểm chấm'} (loại mẫu ${saveBllx}, số nhập viện ${saveZyh})`);
       await load(loadedFor);
+      // MRQC r51 S3: như HangMuc/DonXin — focus về thông báo kết
+      // quả, không phụ thuộc nút Lưu còn mounted sau tải lại.
+      messageRef.current?.focus();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu điểm chấm thất bại'));
     } finally {
@@ -333,7 +340,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         </div>
         {/* MRQC r31 S2: khối bọc nút co theo bề ngang mobile. */}
         <div className="min-w-0 max-w-full">
-          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+          {/* MRQC r51 S3: Label-in-Name khi bận — aria-label bắt
+              đầu bằng chữ đang hiện + ngữ cảnh tải (mẫu vòng 49). */}
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-label={loading ? 'Đang xử lý… tải bảng chấm điểm' : undefined}>
             {loading ? 'Đang xử lý…' : 'Tải bảng chấm điểm'}
           </AppButton>
         </div>
@@ -363,7 +372,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       <p id="mrqc-cham-diem-error" className={error ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'} role="alert">
         {error ?? ''}
       </p>
-      <p className={message ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800' : 'sr-only'} role="status">
+      <p ref={messageRef} tabIndex={-1} className={message ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
         {message ?? ''}
       </p>
       <p className={loadedFor && (trimmedCode(loadedFor.bllx) !== trimmedCode(bllx) || trimmedCode(loadedFor.zyh) !== trimmedCode(zyh)) ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800' : 'sr-only'} role="status">
@@ -429,7 +438,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
 
       {rows.length > 0 ? (
         <div className="mt-4 min-w-0 max-w-full">
-          <AppButton type="button" aria-disabled={saving || undefined} aria-busy={saving || undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''} onClick={() => void save()}>
+          <AppButton type="button" aria-label={saving ? 'Đang xử lý… lưu điểm chấm' : undefined} aria-disabled={saving || undefined} aria-busy={saving || undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''} onClick={() => void save()}>
             {saving ? 'Đang xử lý…' : 'Lưu điểm chấm'}
           </AppButton>
         </div>
