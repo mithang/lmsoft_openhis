@@ -5,7 +5,7 @@ import { hasNonNullSecretField } from './secret-guard';
 import { stripPayload } from './strip-payload';
 import {
   BFF_APP_ID,
-  getUserToken,
+  callWithUserToken,
   normalizedIdentityText,
   normalizedUserOrganizeId,
 } from './user-token';
@@ -75,7 +75,6 @@ export async function callSsoAdmin<T = unknown>(
 ): Promise<T> {
   const identity = ssoAdminIdentity(operator);
   if (!identity.topOrganizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức cấp cao nhất');
-  const token = await getUserToken(operator);
   const data = {
     keyword: params.keyword ?? '',
     page: params.page ?? 1,
@@ -103,11 +102,17 @@ export async function callSsoAdmin<T = unknown>(
         }
       : {}),
   };
-  return baseApi().post(
-    `/api/ssoadmin/${action}`,
-    { AppId: BFF_APP_ID, OrganizeId: identity.topOrganizeId, Timestamp: formatDotNetTimestamp(), Data: data },
-    z.unknown() as z.ZodType<T, z.ZodTypeDef, unknown>,
-    { headers: { Authorization: `Bearer ${token}` } },
+  // Vòng 54 S1: JWT user qua callWithUserToken (wrapper vòng 53)
+  // — token chết phía máy chủ (401/INVALIDTOKEN/TOKEN_IS_EXPIRED)
+  // thì hủy đúng token hỏng, xin lại, thử lại đúng 1 lần; lỗi
+  // khác (kể cả 40001 phân quyền) không thử lại.
+  return callWithUserToken(operator, (token) =>
+    baseApi().post(
+      `/api/ssoadmin/${action}`,
+      { AppId: BFF_APP_ID, OrganizeId: identity.topOrganizeId, Timestamp: formatDotNetTimestamp(), Data: data },
+      z.unknown() as z.ZodType<T, z.ZodTypeDef, unknown>,
+      { headers: { Authorization: `Bearer ${token}` } },
+    ),
   );
 }
 
@@ -130,18 +135,24 @@ export async function callSsoAdminUpdateUserRole(
   const identity = ssoAdminIdentity(operator);
   if (!identity.topOrganizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức cấp cao nhất');
   if (!identity.userCode) throw new Error('Phiên đăng nhập thiếu mã người thao tác');
-  const token = await getUserToken(operator);
   const data = {
     ...identity,
     keyValue: args.targetUserId,
     organizeId: identity.topOrganizeId,
     roleList: args.roleIds,
   };
-  const ack = await baseApi().post(
-    '/api/ssoadmin/UpdateUserRole',
-    { AppId: BFF_APP_ID, OrganizeId: identity.topOrganizeId, Timestamp: formatDotNetTimestamp(), Data: data },
-    z.unknown() as z.ZodType<unknown, z.ZodTypeDef, unknown>,
-    { headers: { Authorization: `Bearer ${token}` } },
+  // Vòng 54 S1: đường GHI cũng qua callWithUserToken nhưng wrapper
+  // chỉ thử lại khi lỗi xác thực token rõ ràng (401/INVALIDTOKEN/
+  // TOKEN_IS_EXPIRED — middleware/envelope từ chối trước khi
+  // action chạy, request chưa được xử lý nên không ghi trùng);
+  // lỗi khác không thử lại.
+  const ack = await callWithUserToken(operator, (token) =>
+    baseApi().post(
+      '/api/ssoadmin/UpdateUserRole',
+      { AppId: BFF_APP_ID, OrganizeId: identity.topOrganizeId, Timestamp: formatDotNetTimestamp(), Data: data },
+      z.unknown() as z.ZodType<unknown, z.ZodTypeDef, unknown>,
+      { headers: { Authorization: `Bearer ${token}` } },
+    ),
   );
   if (typeof ack !== 'string' || !ack.trim()) {
     throw new Error('Hệ thống gốc không xác nhận kết quả cập nhật vai trò');

@@ -6,7 +6,7 @@ import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
-import { BFF_APP_ID, getUserToken, normalizedUserOrganizeId } from './user-token';
+import { BFF_APP_ID, callWithUserToken, normalizedUserOrganizeId } from './user-token';
 import { rejectSecretFields } from './secret-guard';
 
 /**
@@ -397,7 +397,11 @@ export async function fetchSysUserPage(
   if (!organizeId) {
     throw new ApiError('Phiên đăng nhập thiếu thông tin cơ sở', { code: 'NO_ORGANIZE', status: 401 });
   }
-  const token = await getUserToken(operator);
+  // Vòng 54 S1: JWT user qua callWithUserToken (wrapper vòng 53)
+  // — token chết phía máy chủ (401/INVALIDTOKEN/TOKEN_IS_EXPIRED)
+  // thì hủy đúng token hỏng, xin lại và thử lại đúng 1 lần toàn
+  // bộ lần gọi (cả nhánh lọc khoa); lỗi khác không thử lại.
+  return callWithUserToken(operator, async (token) => {
   const headers = { Authorization: `Bearer ${token}` };
   const dept = opts.departmentCode?.trim();
   if (dept) {
@@ -437,6 +441,7 @@ export async function fetchSysUserPage(
     total: page.total,
     departmentFiltered: false,
   };
+  });
 }
 
 /* ---- Response chuẩn (hợp đồng với builder B — không đổi shape) ---- */
