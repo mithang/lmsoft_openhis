@@ -189,7 +189,10 @@ const pick = (r: Record<string, unknown>, a: string, b: string) => r[a] ?? r[b] 
 export function redactLogDescription(v: string | null): string | null {
   if (!v) return v;
   return v
-    .replace(/\b(password|passwd|pwd|mat\s*khau|token|secret|appsecret|authorization)\b(\s*[:=]\s*)\S+/gi, '$1$2***')
+    // mrqc r59 s4: giá trị dừng trước &tham-số=/;tham-số= kế
+    // tiếp (URI otpauth secret=...&issuer=... giữ issuer lành
+    // tính), phần chứa &/; không dạng tham số vẫn che trọn.
+    .replace(/\b(password|passwd|pwd|mat\s*khau|token|secret|appsecret|authorization)\b(\s*[:=]\s*)[^\s&;]+(?:[&;](?![A-Za-z][A-Za-z0-9_.-]*=)[^\s&;]*)*/gi, '$1$2***')
     .replace(/\bBearer\s+\S+/gi, 'Bearer ***');
 }
 
