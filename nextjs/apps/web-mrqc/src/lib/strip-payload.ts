@@ -4787,8 +4787,8 @@ function cryptoWalletSecretSpans(text: string): StructuredSecretSpan[] {
  * khóa công khai minisign/OpenSSH, nhắc tên định dạng, header
  * trần/thân placeholder x lặp/chu kỳ ngắn và PPK chỉ có
  * Public-Lines giữ nguyên. Residual: mnemonic BIP39 trần,
- * khóa hex trần mơ hồ (ETH/Monero), WireGuard/nsec trần,
- * PKCS#12/JKS/KeePass/keytab/DPAPI/Bitwarden blob trần.
+ * khóa hex trần mơ hồ (ETH/Monero), WireGuard/nsec trần
+ * (keystore/vault blob đóng ở vòng 44 dưới đây).
  */
 const CONTAINER_NL = String.raw`(?:\r\n|\r|\n|\\r\\n|\\n|\\r)`;
 
@@ -5055,6 +5055,309 @@ function isDerPrivateKey(bytes: Uint8Array): boolean {
   return false;
 }
 
+/**
+ * mrqc r44 s4: keystore/vault blob trần (residual vòng 43) —
+ * PKCS#12/PFX DER, Java KeyStore JKS/JCEKS, KeePass KDBX,
+ * Kerberos keytab, DPAPI blob (base64/hex một token hoặc
+ * xuống dòng kiểu thân PEM mất armor) và Bitwarden
+ * CipherString dạng văn bản nằm dưới khóa lành tính/giữa văn
+ * xuôi từng lọt nguyên vẹn vì không kèm tên credential và
+ * không dùng armor PEM. Chặn theo magic + cấu trúc thân từng
+ * họ: PKCS#12 phải đúng version 3 + ContentInfo data +
+ * AuthenticatedSafe parse được thành các ContentInfo PKCS#7,
+ * JKS/JCEKS phải có entry khóa riêng/bí mật mà vật liệu vừa
+ * khung (truststore chỉ chứng chỉ công khai giữ nguyên),
+ * KDBX đúng hai signature + version 2-4, keytab parse đúng
+ * principal/enctype đã biết/khóa vừa khung entry, DPAPI đúng
+ * version + provider GUID + mô tả UTF-16 vừa khung, Bitwarden
+ * đúng type 1/2/5/6 + kích thước iv/ct/mac sau giải mã.
+ * Nhắc tên định dạng, magic/version/enctype sai, thân cắt cụt
+ * trước vật liệu và placeholder x lặp giữ nguyên. Residual:
+ * mnemonic BIP39 trần, khóa hex trần mơ hồ (ETH/Monero),
+ * WireGuard/nsec trần, KDB 1.x, BKS/UBER, OpenSSL Salted__/
+ * Chrome v10 blob trần, Bitwarden type 0/3/4 một khối mơ hồ.
+ */
+const blobU16be = (bytes: Uint8Array, offset: number): number =>
+  bytes[offset] * 256 + bytes[offset + 1];
+const blobU32be = (bytes: Uint8Array, offset: number): number =>
+  bytes[offset] * 2 ** 24 + bytes[offset + 1] * 2 ** 16 +
+  bytes[offset + 2] * 256 + bytes[offset + 3];
+const blobU32le = (bytes: Uint8Array, offset: number): number =>
+  bytes[offset] + bytes[offset + 1] * 256 +
+  bytes[offset + 2] * 2 ** 16 + bytes[offset + 3] * 2 ** 24;
+
+/** PKCS#12 PFX: version 3 + authSafe ContentInfo data + MAC tùy chọn. */
+function isPkcs12Blob(bytes: Uint8Array): boolean {
+  if (bytes.length < 80) return false;
+  const top = readDerNode(bytes, 0, bytes.length);
+  if (top === null || top.tag !== 0x30 || top.end !== bytes.length) {
+    return false;
+  }
+  const kids = derChildren(bytes, top);
+  if (kids === null || kids.length < 2 || kids.length > 3) return false;
+  if (
+    kids[0].tag !== 0x02 ||
+    kids[0].contentEnd - kids[0].contentStart !== 1 ||
+    bytes[kids[0].contentStart] !== 3 ||
+    kids[1].tag !== 0x30 ||
+    (kids.length === 3 && kids[2].tag !== 0x30)
+  ) {
+    return false;
+  }
+  const authSafeKids = derChildren(bytes, kids[1]);
+  if (
+    authSafeKids === null ||
+    authSafeKids.length !== 2 ||
+    derOid(bytes, authSafeKids[0]) !== '1.2.840.113549.1.7.1' ||
+    authSafeKids[1].tag !== 0xa0
+  ) {
+    return false;
+  }
+  // [0] EXPLICIT OCTET STRING chứa DER AuthenticatedSafe.
+  const octetNode = readDerNode(
+    bytes,
+    authSafeKids[1].contentStart,
+    authSafeKids[1].contentEnd,
+  );
+  if (
+    octetNode === null ||
+    octetNode.tag !== 0x04 ||
+    octetNode.end !== authSafeKids[1].contentEnd ||
+    octetNode.contentEnd - octetNode.contentStart < 32
+  ) {
+    return false;
+  }
+  const safeTop = readDerNode(
+    bytes,
+    octetNode.contentStart,
+    octetNode.contentEnd,
+  );
+  if (
+    safeTop === null ||
+    safeTop.tag !== 0x30 ||
+    safeTop.end !== octetNode.contentEnd
+  ) {
+    return false;
+  }
+  const safeKids = derChildren(bytes, safeTop);
+  return (
+    safeKids !== null &&
+    safeKids.every((kid) => {
+      if (kid.tag !== 0x30) return false;
+      const contentInfo = derChildren(bytes, kid);
+      const oid = contentInfo === null
+        ? null
+        : derOid(bytes, contentInfo[0]);
+      return oid !== null && oid.startsWith('1.2.840.113549.1.7.');
+    })
+  );
+}
+
+/**
+ * JKS/JCEKS: magic + version 2 + entry; chỉ chặn khi có entry
+ * khóa riêng (tag 1) hoặc bí mật JCEKS (tag 3) mà vật liệu
+ * vừa khung — truststore chỉ chứng chỉ (tag 2) là công khai.
+ */
+function isJavaKeyStoreBlob(bytes: Uint8Array): boolean {
+  if (bytes.length < 64) return false;
+  const isJks =
+    bytes[0] === 0xfe && bytes[1] === 0xed &&
+    bytes[2] === 0xfe && bytes[3] === 0xed;
+  const isJceks =
+    bytes[0] === 0xce && bytes[1] === 0xce &&
+    bytes[2] === 0xce && bytes[3] === 0xce;
+  if (!isJks && !isJceks) return false;
+  if (blobU32be(bytes, 4) !== 2) return false;
+  const count = blobU32be(bytes, 8);
+  if (count < 1 || count > 1024) return false;
+  let offset = 12;
+  let found = false;
+  const readUtf = (): boolean => {
+    if (offset + 2 > bytes.length) return false;
+    const length = blobU16be(bytes, offset);
+    offset += 2;
+    if (length > 512 || offset + length > bytes.length) return false;
+    offset += length;
+    return true;
+  };
+  const readBlob = (minLength: number): boolean => {
+    if (offset + 4 > bytes.length) return false;
+    const length = blobU32be(bytes, offset);
+    offset += 4;
+    if (length < minLength || offset + length > bytes.length) return false;
+    offset += length;
+    return true;
+  };
+  for (let i = 0; i < count; i += 1) {
+    if (offset + 4 > bytes.length) return found;
+    const tag = blobU32be(bytes, offset);
+    offset += 4;
+    if (tag !== 1 && tag !== 2 && !(isJceks && tag === 3)) return found;
+    // alias + timestamp 8 byte.
+    if (!readUtf() || offset + 8 > bytes.length) return found;
+    offset += 8;
+    if (tag === 2) {
+      // Chứng chỉ công khai: loại + thân, không phải bí mật.
+      if (!readUtf() || !readBlob(1)) return found;
+      continue;
+    }
+    // Vật liệu khóa riêng/bí mật đã mã hóa vừa khung là đủ chặn,
+    // kể cả chuỗi chứng chỉ/digest phía sau bị cắt cụt.
+    if (!readBlob(16)) return found;
+    found = true;
+    if (tag === 3) continue;
+    if (offset + 4 > bytes.length) return found;
+    const chain = blobU32be(bytes, offset);
+    offset += 4;
+    if (chain > 64) return found;
+    for (let j = 0; j < chain; j += 1) {
+      if (!readUtf() || !readBlob(1)) return found;
+    }
+  }
+  return found;
+}
+
+/** KeePass KDBX: hai signature + version 2-4 + thân header/dữ liệu. */
+function isKeePassBlob(bytes: Uint8Array): boolean {
+  if (bytes.length < 64) return false;
+  if (blobU32le(bytes, 0) !== 0x9aa2d903) return false;
+  const sig2 = blobU32le(bytes, 4);
+  if (sig2 !== 0xb54bfb66 && sig2 !== 0xb54bfb67) return false;
+  const version = blobU32le(bytes, 8);
+  const major = Math.floor(version / 65536);
+  const minor = version % 65536;
+  return major >= 2 && major <= 4 && minor <= 16;
+}
+
+const KEYTAB_ENCTYPES = new Set([
+  1, 2, 3, 4, 5, 16, 17, 18, 19, 20, 23, 24, 25, 26,
+]);
+
+/** Kerberos keytab v1/v2: entry parse đúng principal/enctype/khóa. */
+function isKeytabBlob(bytes: Uint8Array): boolean {
+  if (bytes.length < 40 || bytes[0] !== 0x05) return false;
+  const version = bytes[1];
+  if (version !== 1 && version !== 2) return false;
+  let offset = 2;
+  let found = false;
+  for (let entry = 0; entry < 64 && offset + 4 <= bytes.length; entry += 1) {
+    const size = blobU32be(bytes, offset);
+    const signedSize = size >= 2 ** 31 ? size - 2 ** 32 : size;
+    const entryLength = Math.abs(signedSize);
+    if (entryLength < 16 || offset + 4 + entryLength > bytes.length) {
+      return found;
+    }
+    const entryEnd = offset + 4 + entryLength;
+    offset += 4;
+    if (signedSize < 0) {
+      // Entry đã xóa: bỏ qua, không xét vật liệu.
+      offset = entryEnd;
+      continue;
+    }
+    let cursor = offset;
+    const readCounted = (): boolean => {
+      if (cursor + 2 > entryEnd) return false;
+      const length = blobU16be(bytes, cursor);
+      cursor += 2;
+      if (length < 1 || length > 255 || cursor + length > entryEnd) {
+        return false;
+      }
+      for (let i = cursor; i < cursor + length; i += 1) {
+        if (bytes[i] < 33 || bytes[i] > 126) return false;
+      }
+      cursor += length;
+      return true;
+    };
+    let ok = cursor + 2 <= entryEnd;
+    const components = ok ? blobU16be(bytes, cursor) : 0;
+    cursor += 2;
+    ok = ok && components >= 1 && components <= 8;
+    // v2: realm riêng trước các thành phần + name_type; v1:
+    // thành phần đầu là realm và không có name_type.
+    if (ok && version === 2) ok = readCounted();
+    for (let i = 0; ok && i < components; i += 1) ok = readCounted();
+    if (ok && version === 2) {
+      ok = cursor + 4 <= entryEnd && blobU32be(bytes, cursor) <= 32;
+      cursor += 4;
+    }
+    // timestamp 4 + kvno 1 + enctype 2 + độ dài khóa 2.
+    ok = ok && cursor + 9 <= entryEnd;
+    if (ok) {
+      const enctype = blobU16be(bytes, cursor + 5);
+      const keyLength = blobU16be(bytes, cursor + 7);
+      cursor += 9;
+      ok =
+        KEYTAB_ENCTYPES.has(enctype) &&
+        keyLength >= 8 &&
+        keyLength <= 512 &&
+        cursor + keyLength <= entryEnd;
+      if (ok) {
+        cursor += keyLength;
+        // Sau khóa chỉ còn kvno 4 byte tùy chọn.
+        ok = entryEnd - cursor === 0 || entryEnd - cursor === 4;
+      }
+    }
+    if (!ok) return found;
+    found = true;
+    offset = entryEnd;
+  }
+  return found;
+}
+
+const DPAPI_PROVIDER_GUID = [
+  0xd0, 0x8c, 0x9d, 0xdf, 0x01, 0x15, 0xd1, 0x11,
+  0x8c, 0x7a, 0x00, 0xc0, 0x4f, 0xc2, 0x97, 0xeb,
+];
+
+/** DPAPI blob: version 1 + provider GUID + mô tả UTF-16 vừa khung. */
+function isDpapiBlob(bytes: Uint8Array): boolean {
+  if (bytes.length < 96) return false;
+  if (blobU32le(bytes, 0) !== 1) return false;
+  for (let i = 0; i < DPAPI_PROVIDER_GUID.length; i += 1) {
+    if (bytes[4 + i] !== DPAPI_PROVIDER_GUID[i]) return false;
+  }
+  const masterKeyVersion = blobU32le(bytes, 20);
+  if (masterKeyVersion < 1 || masterKeyVersion > 4) return false;
+  // GUID master key không toàn 0.
+  if (bytes.subarray(24, 40).every((byte) => byte === 0)) return false;
+  const descriptionLength = blobU32le(bytes, 44);
+  if (
+    descriptionLength % 2 !== 0 ||
+    descriptionLength > 1024 ||
+    48 + descriptionLength + 48 > bytes.length
+  ) {
+    return false;
+  }
+  // Mô tả UTF-16LE in được (hoặc rỗng).
+  for (let i = 48; i < 48 + descriptionLength; i += 2) {
+    const code = bytes[i] + bytes[i + 1] * 256;
+    if ((code < 32 && code !== 9 && code !== 10 && code !== 13) ||
+        code === 0xfffd) return false;
+  }
+  return true;
+}
+
+function isKeystoreVaultBlob(bytes: Uint8Array): boolean {
+  return (
+    isPkcs12Blob(bytes) ||
+    isJavaKeyStoreBlob(bytes) ||
+    isKeePassBlob(bytes) ||
+    isKeytabBlob(bytes) ||
+    isDpapiBlob(bytes)
+  );
+}
+
+// Tiền tố base64/hex đặc trưng từng họ blob vòng 44 (JKS/JCEKS/
+// KDBX/keytab v1-v2/DPAPI; PKCS#12 dùng tiền tố M/30 như DER).
+const KEYSTORE_B64_PREFIXES = [
+  '/u3+7Q', 'zs7Ozg', 'A9mim', 'BQI', 'BQE', 'BQL/', 'BQH/',
+  'AQAAANCMnd8B',
+];
+const KEYSTORE_HEX_PREFIXES = [
+  'feedfeed', 'cececece', '03d9a29a', '0501', '0502',
+  '01000000d08c9ddf',
+];
+
 function privateKeyContainerSecretSpans(
   text: string,
 ): StructuredSecretSpan[] {
@@ -5064,7 +5367,12 @@ function privateKeyContainerSecretSpans(
   const hasDerCandidate =
     /(?:^|[^A-Za-z0-9+/_-])M[A-Za-z0-9+/_-]{55,}/.test(text) ||
     /(?:^|[^0-9A-Fa-f])30[0-9A-Fa-f]{94,}/.test(text);
-  if (!hasHeader && !hasDerCandidate) return [];
+  // mrqc r44 s4: ứng viên keystore/vault blob + Bitwarden.
+  const hasKeystoreCandidate =
+    /(?:^|[^A-Za-z0-9+/_-])(?:\/u3\+7Q|zs7Ozg|A9mim|BQ[IE]|BQ[LH]\/|AQAAANCMnd8B)[A-Za-z0-9+/_-]{32,}/.test(text) ||
+    /(?:^|[^0-9A-Fa-f])(?:feedfeed|cececece|03d9a29a|050[12]|01000000d08c9ddf)[0-9A-Fa-f]{64,}/i.test(text) ||
+    /(?<![A-Za-z0-9+/.|])[1256]\.[A-Za-z0-9+/]{16,}={0,2}\|/.test(text);
+  if (!hasHeader && !hasDerCandidate && !hasKeystoreCandidate) return [];
 
   const spans: StructuredSecretSpan[] = [];
   const push = (start: number, end: number) => {
@@ -5185,18 +5493,54 @@ function privateKeyContainerSecretSpans(
     }
   }
 
-  // Blob OpenSSH/DER trần một token base64 hoặc hex.
+  // Bitwarden CipherString: type.khối base64 ngăn bằng |, kích
+  // thước iv/ct/mac sau giải mã phải đúng từng type (1/2:
+  // iv 16 + ct bội 16 + mac 32; 5/6: ct RSA + mac 32).
+  const bitwarden =
+    /(?<![A-Za-z0-9+/.|])([1256])\.([A-Za-z0-9+/]{16,}={0,2}(?:\|[A-Za-z0-9+/]{16,}={0,2}){1,2})(?![A-Za-z0-9+/=|])/g;
+  let bitwardenMatch: RegExpExecArray | null;
+  while ((bitwardenMatch = bitwarden.exec(text)) !== null) {
+    const type = bitwardenMatch[1];
+    const parts = bitwardenMatch[2].split('|');
+    if (parts.some((part) => containerBodyPlaceholder(part))) continue;
+    const decoded = parts.map((part) => decodeBase64Token(part));
+    if (decoded.some((part) => part === null)) continue;
+    const lengths = decoded.map((part) => part?.length ?? 0);
+    const matches = type === '1' || type === '2'
+      ? lengths.length === 3 &&
+        lengths[0] === 16 &&
+        lengths[1] >= 16 &&
+        lengths[1] % 16 === 0 &&
+        lengths[2] === 32
+      : lengths.length === 2 && lengths[0] >= 128 && lengths[1] === 32;
+    if (matches) {
+      push(
+        bitwardenMatch.index,
+        bitwardenMatch.index + bitwardenMatch[0].length,
+      );
+    }
+  }
+
+  // Blob OpenSSH/DER/keystore trần một token base64 hoặc hex.
   const materialBytes = (bytes: Uint8Array | null): boolean =>
     bytes !== null &&
-    (isOpenSshPrivateBlob(bytes) || isDerPrivateKey(bytes));
+    (isOpenSshPrivateBlob(bytes) ||
+      isDerPrivateKey(bytes) ||
+      isKeystoreVaultBlob(bytes));
+  const hasMaterialB64Prefix = (token: string): boolean => {
+    const normalized = token.replace(/-/g, '+').replace(/_/g, '/');
+    return (
+      normalized.startsWith('M') ||
+      normalized.startsWith('b3BlbnNzaC1rZXktdjE') ||
+      KEYSTORE_B64_PREFIXES.some((prefix) => normalized.startsWith(prefix))
+    );
+  };
   const b64Token =
     /(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{56,}={0,2}(?![A-Za-z0-9+/_-])/g;
   let tokenMatch: RegExpExecArray | null;
   while ((tokenMatch = b64Token.exec(text)) !== null) {
     const token = tokenMatch[0];
-    if (!token.startsWith('M') && !token.startsWith('b3BlbnNzaC1rZXktdjE')) {
-      continue;
-    }
+    if (!hasMaterialB64Prefix(token)) continue;
     if (materialBytes(decodeBase64Token(token))) {
       push(tokenMatch.index, tokenMatch.index + token.length);
     }
@@ -5204,7 +5548,12 @@ function privateKeyContainerSecretSpans(
   const hexToken = /(?<![0-9A-Fa-f])[0-9A-Fa-f]{96,}(?![0-9A-Fa-f])/g;
   while ((tokenMatch = hexToken.exec(text)) !== null) {
     const token = tokenMatch[0];
-    if (!token.startsWith('30') && !/^6f70656e737368/i.test(token)) {
+    const lower = token.toLowerCase();
+    if (
+      !lower.startsWith('30') &&
+      !lower.startsWith('6f70656e737368') &&
+      !KEYSTORE_HEX_PREFIXES.some((prefix) => lower.startsWith(prefix))
+    ) {
       continue;
     }
     if (materialBytes(decodeHexToken(token))) {
@@ -5253,8 +5602,7 @@ function privateKeyContainerSecretSpans(
       first === null ||
       first.token.length < 40 ||
       first.token.length > 128 ||
-      (!first.token.startsWith('M') &&
-        !first.token.startsWith('b3BlbnNzaC1rZXktdjE'))
+      !hasMaterialB64Prefix(first.token)
     ) {
       continue;
     }
@@ -7212,7 +7560,7 @@ function structuredSecretSpansUncached(
     ...windowsDumpSecretSpans(text),
     // mrqc r42 s4: khóa riêng ví crypto định dạng cố định trần.
     ...cryptoWalletSecretSpans(text),
-    // mrqc r43 s4: container khóa riêng không armor PEM trần.
+    // mrqc r43/r44 s4: container khóa riêng/keystore blob trần.
     ...privateKeyContainerSecretSpans(text),
     ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
     ...mappingBlockSpans(text, 0, false, altState),
@@ -9987,7 +10335,7 @@ export function hasNonNullSecretField(
             windowsDumpSecretSpans(text).length > 0 ||
             // mrqc r42 s4: khóa riêng ví crypto bị khóa trùng che.
             cryptoWalletSecretSpans(text).length > 0 ||
-            // mrqc r43 s4: container khóa riêng bị khóa trùng che.
+            // mrqc r43/r44 s4: container/keystore blob bị khóa trùng che.
             privateKeyContainerSecretSpans(text).length > 0 ||
             (altState === null
               ? jsonTextHasSecretKey(text)
@@ -10030,7 +10378,7 @@ export function hasNonNullSecretField(
               windowsDumpSecretSpans(text).length > 0 ||
               // mrqc r42 s4: khóa riêng ví crypto bị khóa trùng che.
               cryptoWalletSecretSpans(text).length > 0 ||
-              // mrqc r43 s4: container khóa riêng bị khóa trùng che.
+              // mrqc r43/r44 s4: container/keystore blob bị khóa trùng che.
               privateKeyContainerSecretSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
               walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||

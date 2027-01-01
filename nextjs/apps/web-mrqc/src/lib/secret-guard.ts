@@ -258,6 +258,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * minisign/OpenSSH, DER chứng chỉ/SPKI/RSA public, GetAppToken
  * Token JWT, lưới người dùng limit=100, nhật ký lành tính và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r44 s4: residual vòng 43 — keystore/vault blob trần
+ * (PKCS#12/PFX, JKS/JCEKS có entry khóa riêng/bí mật, KeePass
+ * KDBX, Kerberos keytab, DPAPI blob base64/hex và Bitwarden
+ * CipherString) nay fail-closed theo magic + cấu trúc thân
+ * trong strip-payload.ts; truststore chỉ chứng chỉ, nhắc tên
+ * định dạng, magic/version/enctype sai, thân cắt cụt/
+ * placeholder, GetAppToken Token JWT, lưới người dùng
+ * limit=100, nhật ký lành tính và []/0/null/false giữ nguyên,
+ * schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
