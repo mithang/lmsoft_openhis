@@ -213,7 +213,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     e.preventDefault();
     if (sendingRef.current) return;
     // dot-321: trống bắt buộc chặn tiếng Việt, không gọi API.
-    if (!zyysgh.trim()) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); document.getElementById('mrqc-tin-nhan-zyysgh')?.focus(); return; }
+    // MRQC r30 S3: danh sách bác sĩ tải lỗi thì ô chọn chỉ còn
+    // lựa chọn trống — chuyển focus tới ô nhập mã trực tiếp là
+    // đường duy nhất dùng được, không đưa focus vào ngõ cụt.
+    if (!zyysgh.trim()) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); if (doctorsError) document.getElementById('mrqc-tin-nhan-zyysgh-direct')?.focus(); else document.getElementById('mrqc-tin-nhan-zyysgh')?.focus(); return; }
     if (!form.zyys.trim()) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); document.getElementById('mrqc-tin-nhan-zyys')?.focus(); return; }
     if (!form.fknr.trim()) { setFieldError('fknr'); setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); document.getElementById('mrqc-tin-nhan-fknr')?.focus(); return; }
     // dot-1668: ngày kiểm soát/thời hạn xử lý bắt buộc (DateTime gốc).
@@ -273,6 +276,27 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       .filter(Boolean)
       .join(' ') || undefined;
 
+  // dot-1912: dedupe RYDM đã trim — bác sĩ mã đệm char trùng
+  // dòng thành option trùng, BFF gui trim zyysgh nên cùng
+  // một người nhận; RYDM trắng/vắng không thành option.
+  const doctorOptions = dedupeDropdownOptions(
+    // dot-1969: RYXM trắng hiện '— (mã)', RYDM đệm nguyên văn
+    // trong nhãn dù value đã trim — nhãn lấy mã trim, tên
+    // trắng thì chỉ hiện mã.
+    doctors.map((d) => ({
+      value: d.RYDM ?? '',
+      label: trimmedCode(d.RYXM)
+        ? `${fmt(d.RYXM)} (${trimmedCode(d.RYDM)})`
+        : trimmedCode(d.RYDM),
+    })),
+  );
+  // MRQC r30 S3: mã nhập trực tiếp không trùng lựa chọn bác sĩ
+  // nào thì ô chọn required hiện trống, trình đọc màn hình báo
+  // chưa chọn dù đã nhập mã — thêm lựa chọn hiện rõ mã đã nhập
+  // (giá trị nguyên văn để ô chọn khớp), mã trùng bác sĩ thật
+  // thì lựa chọn thật thắng.
+  const showDirectCodeOption = zyysgh.trim() !== '' && !doctorOptions.some((o) => o.value === zyysgh);
+
   return (
     <div className="mt-4">
       <form noValidate onSubmit={send} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
@@ -281,20 +305,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           Người nhận — bác sĩ điều trị<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
           <select ref={doctorsSelectRef} id="mrqc-tin-nhan-zyysgh" required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} aria-busy={doctorsLoading || undefined} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
-            {/* dot-1912: dedupe RYDM đã trim — bác sĩ mã đệm char trùng
-                dòng thành option trùng, BFF gui trim zyysgh nên cùng
-                một người nhận; RYDM trắng/vắng không thành option. */}
-            {dedupeDropdownOptions(
-              // dot-1969: RYXM trắng hiện '— (mã)', RYDM đệm nguyên văn
-              // trong nhãn dù value đã trim — nhãn lấy mã trim, tên
-              // trắng thì chỉ hiện mã.
-              doctors.map((d) => ({
-                value: d.RYDM ?? '',
-                label: trimmedCode(d.RYXM)
-                  ? `${fmt(d.RYXM)} (${trimmedCode(d.RYDM)})`
-                  : trimmedCode(d.RYDM),
-              })),
-            ).map((o) => (
+            {showDirectCodeOption ? (
+              <option value={zyysgh}>Mã đã nhập trực tiếp: {zyysgh.trim()}</option>
+            ) : null}
+            {doctorOptions.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -308,8 +322,11 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           {doctorsLoading ? 'Đang tải danh sách bác sĩ…' : doctorsLoaded ? 'Đã tải danh sách bác sĩ' : ''}
         </p>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
-          Hoặc nhập mã người nhận trực tiếp
-          <input value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={fieldError === 'zyysgh' ? 'mrqc-tin-nhan-error' : undefined} placeholder="Mã bác sĩ điều trị" className={inputCls} />
+          Hoặc nhập mã người nhận trực tiếp<span className="sr-only"> (bắt buộc nếu chưa chọn bác sĩ ở trên)</span>
+          {/* MRQC r30 S3: ô nhập trực tiếp cùng describedby gộp
+              như ô chọn — lỗi tải danh sách bác sĩ nghe được ngay
+              tại đường nhập thay thế, không chỉ ở ô chọn. */}
+          <input id="mrqc-tin-nhan-zyysgh-direct" autoComplete="off" value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} placeholder="Mã bác sĩ điều trị" className={inputCls} />
         </label>
         {doctorsError ? (
           <div className="flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
