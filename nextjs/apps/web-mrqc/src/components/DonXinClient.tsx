@@ -78,11 +78,20 @@ export function DonXinClient() {
   // đơn; approvingRef chặn gửi trùng thay cho disabled.
   const messageRef = useRef<HTMLParagraphElement | null>(null);
   const approvingRef = useRef(false);
+  // MRQC r26 S3: hai nút Thử lại (danh sách + chi tiết hạng mục)
+  // và đích focus khi thử lại thành công (dòng đếm/summary).
+  const loadRetryRef = useRef<HTMLButtonElement | null>(null);
+  const resultCountRef = useRef<HTMLParagraphElement | null>(null);
+  const itemDetailsRetryRef = useRef<HTMLButtonElement | null>(null);
+  const itemDetailsSummaryRef = useRef<HTMLElement | null>(null);
+  const itemDetailsCountRef = useRef<HTMLParagraphElement | null>(null);
 
   const load = useCallback(async (st: string) => {
     const seq = ++seqRef.current;
+    // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
     setLoading(true);
-    setLoadError(null);
     setRequestedStatus(st);
     try {
       const res = await fetch(`/api/qc/don-xin?applyStutas=${encodeURIComponent(st)}`);
@@ -92,8 +101,14 @@ export function DonXinClient() {
       if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách đơn xin (HTTP ${res.status})`);
       setRows(dataRows);
+      setLoadError(null);
       setLoadedStatus(st);
       setChecked(new Set());
+      // MRQC r26 S3: thử lại thành công thì nút Thử lại biến mất
+      // theo khối lỗi — focus vẫn ở nút đó thì chuyển tới dòng
+      // đếm kết quả; đổi tab/phê duyệt không chuyển focus.
+      if (document.activeElement === loadRetryRef.current)
+        requestAnimationFrame(() => resultCountRef.current?.focus());
     } catch (e) {
       if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
@@ -113,8 +128,9 @@ export function DonXinClient() {
   // lại, không biến thành danh mục rỗng giả, không chặn bảng đơn xin.
   const loadItemDetails = useCallback(async () => {
     const seq = ++itemDetailsSeqRef.current;
+    // MRQC r26 S3: như tải chính — giữ khối lỗi + nút Thử lại
+    // đang focus mounted suốt lúc thử lại, chỉ xóa lỗi khi xong.
     setItemDetailsLoading(true);
-    setItemDetailsError(null);
     try {
       const res = await fetch('/api/qc/clients-data');
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
@@ -127,6 +143,14 @@ export function DonXinClient() {
             : `Không tải được chi tiết hạng mục kiểm soát (HTTP ${res.status})`,
         );
       setItemDetails(parsed.data.itemDetails);
+      setItemDetailsError(null);
+      // MRQC r26 S3: thử lại thành công thì nút Thử lại biến mất
+      // — focus vẫn ở nút đó thì chuyển tới summary danh mục
+      // (có mục) hoặc dòng đếm chi tiết (rỗng) thay vì body.
+      if (document.activeElement === itemDetailsRetryRef.current)
+        requestAnimationFrame(() =>
+          (parsed.data.itemDetails.length > 0 ? itemDetailsSummaryRef : itemDetailsCountRef).current?.focus(),
+        );
     } catch (e) {
       if (seq !== itemDetailsSeqRef.current) return;
       setItemDetails(null);
@@ -207,7 +231,7 @@ export function DonXinClient() {
           {' — mọi trạng thái trong danh mục đều hiện nhãn ở cột Trạng thái, kể cả khi không có tab lọc riêng.'}
         </p>
         {itemDetailsLoading && itemDetails === null && !itemDetailsError ? (
-          <p className="mt-1">Đang tải chi tiết hạng mục kiểm soát (itemDetails) từ máy chủ…</p>
+          <p className="mt-1" role="status">Đang tải chi tiết hạng mục kiểm soát (itemDetails) từ máy chủ…</p>
         ) : itemDetailsError ? (
           <p className="mt-1 flex flex-wrap items-center gap-2">
             <span role="alert">
@@ -216,8 +240,10 @@ export function DonXinClient() {
             </span>
             <button
               type="button"
+              ref={itemDetailsRetryRef}
               aria-label="Thử lại tải chi tiết hạng mục kiểm soát"
               aria-disabled={itemDetailsLoading || undefined}
+              aria-busy={itemDetailsLoading || undefined}
               className={`min-h-[44px] rounded-md border border-slate-300 px-3 font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${itemDetailsLoading ? ' cursor-not-allowed opacity-50' : ''}`}
               onClick={() => { if (!itemDetailsLoading) void loadItemDetails(); }}
             >
@@ -226,7 +252,7 @@ export function DonXinClient() {
           </p>
         ) : itemDetails !== null ? (
           <>
-            <p className="mt-1">
+            <p ref={itemDetailsCountRef} tabIndex={-1} className="mt-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
               <span className="font-semibold text-[#003087]">Chi tiết hạng mục kiểm soát (itemDetails): </span>
               {itemDetails.length === 0
                 ? 'máy chủ trả về 0 loại từ điển cho cơ sở hiện tại.'
@@ -234,7 +260,7 @@ export function DonXinClient() {
             </p>
             {itemDetails.length > 0 ? (
               <details className="mt-1">
-                <summary className="min-h-[44px] cursor-pointer font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                <summary ref={itemDetailsSummaryRef} className="min-h-[44px] cursor-pointer font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                   Xem danh mục hạng mục kiểm soát
                 </summary>
                 {/* MRQC r24 S3: khung cuộn chuyển sang div vùng
@@ -268,7 +294,7 @@ export function DonXinClient() {
       {loadError ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.</span>
-          <button type="button" aria-label="Thử lại tải danh sách đơn xin" aria-disabled={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách đơn xin" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedStatus); }}>Thử lại</button>
         </div>
       ) : null}
@@ -280,6 +306,13 @@ export function DonXinClient() {
       {message ? (
         <p ref={messageRef} tabIndex={-1} className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           {message}
+        </p>
+      ) : null}
+
+      {loadedStatus !== null && !loadError ? (
+        <p ref={resultCountRef} tabIndex={-1} className="mt-4 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
+          Số đơn xin trong dữ liệu trả về: {rows.length}
+          {loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
         </p>
       ) : null}
 

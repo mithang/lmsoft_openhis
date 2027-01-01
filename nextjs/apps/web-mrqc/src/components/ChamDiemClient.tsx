@@ -61,6 +61,10 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   const [typesLoading, setTypesLoading] = useState(false);
   const typesLoadingRef = useRef(false);
   const typesSelectRef = useRef<HTMLSelectElement | null>(null);
+  // MRQC r26 S3: nút Thử lại tải bảng + dòng đếm kết quả — thử lại
+  // thành công chuyển focus tới dòng đếm thay vì rơi về body.
+  const loadRetryRef = useRef<HTMLButtonElement | null>(null);
+  const resultCountRef = useRef<HTMLParagraphElement | null>(null);
   const [loadedFor, setLoadedFor] = useState<{ bllx: string; zyh: string } | null>(null);
   const [requestedFor, setRequestedFor] = useState<{ bllx: string; zyh: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -139,9 +143,10 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       return;
     }
     const seq = ++seqRef.current;
+    // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
     setLoading(true);
-    setLoadError(null);
-    setLoadFieldError(null);
     setRequestedFor(requested);
     try {
       const res = await fetch(`/api/qc/cham-diem?bllx=${encodeURIComponent(requested.bllx)}&zyh=${encodeURIComponent(requested.zyh)}`);
@@ -169,7 +174,14 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       }));
       setRows(deduped);
       setInvalidQxsKey(null);
+      setLoadError(null);
+      setLoadFieldError(null);
       setLoadedFor(requested);
+      // MRQC r26 S3: thử lại thành công thì nút Thử lại biến mất
+      // theo khối lỗi — focus vẫn ở nút đó thì chuyển tới dòng
+      // đếm kết quả; tải bằng nút gửi không chuyển focus.
+      if (document.activeElement === loadRetryRef.current)
+        requestAnimationFrame(() => resultCountRef.current?.focus());
       const init: Record<string, string> = {};
       // dot-2053: qxs mảng [2]/bool/object không điền số lỗi giả;
       // vắng -> 0 như cũ, rác -> '' để validate chặn + người dùng nhập lại.
@@ -179,6 +191,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       setQxs(init);
     } catch (e) {
       if (seq !== seqRef.current) return;
+      // MRQC r26 S3: lỗi máy chủ không giữ dấu trường (mẫu vòng 8).
+      setLoadFieldError(null);
       setLoadError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
       setLoadedFor(null);
       setRows([]);
@@ -301,7 +315,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       {loadError ? (
         <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert"><span id="mrqc-cham-diem-load-error">{loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.</span></span>
-          <button type="button" aria-label="Thử lại tải bảng chấm điểm" aria-disabled={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải bảng chấm điểm" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? undefined); }}>Thử lại</button>
         </div>
       ) : null}
@@ -319,6 +333,13 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         <p className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800" role="status">
           Ô loại mẫu/số nhập viện đã thay đổi nhưng chưa tải lại; bảng bên dưới và nút Lưu vẫn thuộc
           loại mẫu {loadedFor.bllx}, số nhập viện {loadedFor.zyh} đã tải.
+        </p>
+      ) : null}
+
+      {loadedFor && !loadError ? (
+        <p ref={resultCountRef} tabIndex={-1} className="mt-4 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
+          Số hạng mục chấm điểm trong dữ liệu trả về cho loại mẫu {loadedFor.bllx}, số nhập viện {loadedFor.zyh}: {rows.length}
+          {loading ? ' — đang tải lại, bảng bên dưới là của lần tải trước' : ''}
         </p>
       ) : null}
 
