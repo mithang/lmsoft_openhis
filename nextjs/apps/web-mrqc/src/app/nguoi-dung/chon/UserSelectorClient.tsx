@@ -176,8 +176,12 @@ export function UserSelectorClient({
 
   return (
     <div className="mt-4">
+      {/* Vòng 25 S2: điều khiển theo chuẩn màn anh em — đích
+          chạm 44px, ô nhập chữ 16px (iOS không tự phóng to khi
+          focus), vòng focus #003087; khung ô tìm co được dưới
+          240px thay vì min-w cứng ép tràn màn hẹp. */}
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[240px] flex-1">
+        <div className="min-w-0 flex-1 basis-[240px]">
           <label htmlFor="user-selector-keyword" className="text-sm font-medium text-slate-800">
             Tìm theo tên hoặc mã
           </label>
@@ -187,12 +191,12 @@ export function UserSelectorClient({
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: Nguyễn Văn An hoặc BS01"
-            className="mt-1 min-h-[40px] w-full rounded-md border border-[#D0D7DE] bg-white px-3 py-2 text-sm text-slate-900"
+            className="mt-1 min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-[#D0D7DE] bg-white px-3 py-2 text-base text-slate-900 outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </div>
         <fieldset className="flex flex-wrap items-center gap-4">
           <legend className="sr-only">Tùy chọn hiển thị cây</legend>
-          <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-800">
+          <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-800">
             <input
               type="checkbox"
               className="h-5 w-5 shrink-0 accent-[#003087]"
@@ -201,7 +205,7 @@ export function UserSelectorClient({
             />
             Hiện khoa/tổ chức trống
           </label>
-          <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-800">
+          <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-800">
             <input
               type="checkbox"
               className="h-5 w-5 shrink-0 accent-[#003087]"
@@ -210,7 +214,7 @@ export function UserSelectorClient({
             />
             Gồm tổ chức con
           </label>
-          <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-800">
+          <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-800">
             <input
               type="checkbox"
               className="h-5 w-5 shrink-0 accent-[#003087]"
@@ -238,7 +242,7 @@ export function UserSelectorClient({
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-2 min-h-[40px] rounded-md border border-red-300 bg-white px-3 py-1 font-medium text-red-900"
+            className="mt-2 min-h-[44px] rounded-md border border-red-300 bg-white px-3 py-1 font-medium text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
           >
             Tải lại
           </button>
@@ -303,7 +307,7 @@ export function UserSelectorClient({
           aria-disabled={loading || undefined}
           aria-busy={loading || undefined}
           aria-describedby="user-selector-count"
-          className={`min-h-[40px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          className={`min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
         >
           Xác nhận lựa chọn
         </button>
@@ -324,13 +328,13 @@ export function UserSelectorClient({
             readOnly
             value={result}
             rows={callbackType === 'json' ? 8 : 2}
-            className="mt-1 w-full rounded-md border border-[#D0D7DE] bg-slate-50 px-3 py-2 font-mono text-sm text-slate-900"
+            className="mt-1 w-full min-w-0 max-w-full rounded-md border border-[#D0D7DE] bg-slate-50 px-3 py-2 font-mono text-base text-slate-900 outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => void copyResult()}
-              className="min-h-[40px] rounded-md border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-medium text-[#003087]"
+              className="min-h-[44px] rounded-md border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-medium text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
               Sao chép kết quả
             </button>
@@ -366,7 +370,7 @@ function UserCheck({
   onToggle: (node: SelectorNode, next: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-[36px] items-center gap-2">
+    <label className="flex min-h-[44px] items-center gap-2">
       <input
         type="checkbox"
         className="h-5 w-5 shrink-0 accent-[#003087]"
@@ -407,7 +411,7 @@ function SelectorTree({
                 <UserCheck node={n} checked={checked} onToggle={onToggle} />
               ) : null}
               <details open={forceOpen || n.isexpand}>
-                <summary className="flex min-h-[36px] cursor-pointer items-center gap-2">
+                <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                   <span className="min-w-0 break-words [overflow-wrap:anywhere] font-semibold text-slate-900">
                     {n.text || 'Chưa có tên'}
                     {n.code ? ` (${n.code})` : ''}
