@@ -9,9 +9,15 @@ import { GET } from '@/app/api/connection-status/route';
  * Việt generic; success shape/count/unlock giữ nguyên; unauth vẫn 401 và
  * không gọi upstream. Guard session/auth không đổi.
  */
+// Vòng 59 S1: route đi qua requireApiOperator nên mock session
+// phải có withSessionRefresh passthrough — thiếu nó fixture đỏ
+// sẵn trên nền (31 FAIL/6 file) thay vì kiểm nghiệp vụ. Giữ nguyên
+// assertion cũ, khóa thêm số lần bọc gia hạn: 401 không bọc,
+// mỗi response sau guard bọc đúng 1 lần.
 vi.mock('@/lib/session', () => ({
   SESSION_COOKIE: 'ohis_next_session_mrqc',
   getSession: vi.fn(),
+  withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
 }));
 vi.mock('@/lib/baseapi', () => ({
   getOrgList: vi.fn(),
@@ -21,7 +27,7 @@ vi.mock('@/lib/baseapi', () => ({
   getRegAppList: vi.fn(),
 }));
 
-import { getSession } from '@/lib/session';
+import { getSession, withSessionRefresh } from '@/lib/session';
 import { getDepartList, getMenuList, getOrgList, getRegAppList, getSysUserPage } from '@/lib/baseapi';
 
 const mockedGetSession = vi.mocked(getSession);
@@ -63,6 +69,7 @@ describe('GET /api/connection-status (dot-532)', () => {
   it('chưa login → 401 shape cũ, không gọi upstream', async () => {
     mockedGetSession.mockReturnValue(null);
     const res = await GET(req());
+    expect(withSessionRefresh).toHaveBeenCalledTimes(0);
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ ok: false, error: 'Phiên đăng nhập không hợp lệ' });
     expect(mockedOrg).not.toHaveBeenCalled();
@@ -74,6 +81,7 @@ describe('GET /api/connection-status (dot-532)', () => {
 
   it('success → 200, shape/count/unlock giữ nguyên, probe đúng tham số', async () => {
     const res = await GET(req());
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: StatusRow[] };
     expect(json.ok).toBe(true);
@@ -100,6 +108,7 @@ describe('GET /api/connection-status (dot-532)', () => {
     mockedRegApps.mockRejectedValue(undefined);
 
     const res = await GET(req());
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     const text = await res.text();
     for (const raw of ['ECONNREFUSED', '127.0.0.1', '8016', 'raw-secret-token', 'SqlException', '10.0.0.9', 'raw-pass', 'internal-host', '7001']) {
@@ -121,6 +130,7 @@ describe('GET /api/connection-status (dot-532)', () => {
   it('mixed success/fail → từng dòng giữ đúng trạng thái, dòng fail generic', async () => {
     mockedDepart.mockRejectedValue(new Error('Upstream 8016 timeout: Bearer raw-jwt'));
     const res = await GET(req());
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: StatusRow[] };
     expect(json.data[0]).toMatchObject({ id: 'orgs', reachable: true, blocked: false, detail: '2 mục' });

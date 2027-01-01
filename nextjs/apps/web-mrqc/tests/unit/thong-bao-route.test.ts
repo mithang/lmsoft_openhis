@@ -11,9 +11,15 @@ import { GET as GET_UNREAD } from '@/app/api/qc/thong-bao/chua-doc/route';
  * null → [] được chuẩn hóa trong lib/manage-api (getNoticeWaitProc /
  * getNoticeUnReadProc) nên route chỉ cần thấy [] từ lib.
  */
+// Vòng 59 S1: route đi qua requireApiOperator nên mock session
+// phải có withSessionRefresh passthrough — thiếu nó fixture đỏ
+// sẵn trên nền (31 FAIL/6 file) thay vì kiểm nghiệp vụ. Giữ nguyên
+// assertion cũ, khóa thêm số lần bọc gia hạn: 401 không bọc,
+// mỗi response sau guard bọc đúng 1 lần.
 vi.mock('@/lib/session', () => ({
   SESSION_COOKIE: 'ohis_next_session_mrqc',
   getSession: vi.fn(),
+  withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
 }));
 vi.mock('@/lib/manage-api', () => ({
   DEMO_ORGANIZE_ID: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
@@ -21,7 +27,7 @@ vi.mock('@/lib/manage-api', () => ({
   getNoticeUnReadProc: vi.fn(),
 }));
 
-import { getSession } from '@/lib/session';
+import { getSession, withSessionRefresh } from '@/lib/session';
 import { getNoticeWaitProc, getNoticeUnReadProc } from '@/lib/manage-api';
 
 const mockedGetSession = vi.mocked(getSession);
@@ -64,6 +70,7 @@ describe('GET /api/qc/thong-bao/cho-xu-ly — tin chờ xử lý', () => {
   it('chưa login → 401', async () => {
     mockedGetSession.mockReturnValue(null);
     const res = await GET_WAIT(req('/api/qc/thong-bao/cho-xu-ly'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(0);
     expect(res.status).toBe(401);
     expect((await res.json()).ok).toBe(false);
   });
@@ -71,12 +78,14 @@ describe('GET /api/qc/thong-bao/cho-xu-ly — tin chờ xử lý', () => {
   it('upstream lỗi → 502', async () => {
     mockedWait.mockRejectedValue(new Error('Upstream 8016 timeout'));
     const res = await GET_WAIT(req('/api/qc/thong-bao/cho-xu-ly'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(502);
     expect(((await res.json()) as { error: string }).error).toContain('Máy chủ phản hồi quá lâu');
   });
 
   it('demo 0 tin (WaitProc Data=null → []) → 200, data=[] count=0 (empty thật)', async () => {
     const res = await GET_WAIT(req('/api/qc/thong-bao/cho-xu-ly'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: unknown[]; count: number };
     expect(json.ok).toBe(true);
@@ -88,6 +97,7 @@ describe('GET /api/qc/thong-bao/cho-xu-ly — tin chờ xử lý', () => {
   it('có 1 tin chờ xử lý → 200, count=1, NoticeStu=9 giữ nguyên', async () => {
     mockedWait.mockResolvedValue([ROW_WAIT]);
     const res = await GET_WAIT(req('/api/qc/thong-bao/cho-xu-ly'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     const json = (await res.json()) as { ok: boolean; data: typeof ROW_WAIT[]; count: number };
     expect(res.status).toBe(200);
     expect(json.count).toBe(1);
@@ -100,6 +110,7 @@ describe('GET /api/qc/thong-bao/chua-doc — tin chưa đọc (badge sidebar đ�
   it('chưa login → 401', async () => {
     mockedGetSession.mockReturnValue(null);
     const res = await GET_UNREAD(req('/api/qc/thong-bao/chua-doc'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(0);
     expect(res.status).toBe(401);
     expect((await res.json()).ok).toBe(false);
   });
@@ -107,12 +118,14 @@ describe('GET /api/qc/thong-bao/chua-doc — tin chưa đọc (badge sidebar đ�
   it('upstream lỗi → 502', async () => {
     mockedUnread.mockRejectedValue(new Error('Upstream 8016 timeout'));
     const res = await GET_UNREAD(req('/api/qc/thong-bao/chua-doc'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(502);
     expect(((await res.json()) as { error: string }).error).toContain('Máy chủ phản hồi quá lâu');
   });
 
   it('demo 0 tin (UnReadProc Data=[]) → 200, data=[] count=0 (empty thật, badge hiện 0)', async () => {
     const res = await GET_UNREAD(req('/api/qc/thong-bao/chua-doc'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     const json = (await res.json()) as { ok: boolean; data: unknown[]; count: number };
     expect(json.ok).toBe(true);
@@ -124,6 +137,7 @@ describe('GET /api/qc/thong-bao/chua-doc — tin chưa đọc (badge sidebar đ�
   it('có 1 tin chưa đọc → 200, count=1, NoticeStu=1 giữ nguyên', async () => {
     mockedUnread.mockResolvedValue([ROW_UNREAD]);
     const res = await GET_UNREAD(req('/api/qc/thong-bao/chua-doc'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     const json = (await res.json()) as { ok: boolean; data: typeof ROW_UNREAD[]; count: number };
     expect(res.status).toBe(200);
     expect(json.count).toBe(1);

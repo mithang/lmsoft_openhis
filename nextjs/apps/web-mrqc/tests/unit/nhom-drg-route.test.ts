@@ -8,9 +8,15 @@ import { DrgRecordNotFoundError } from '@/lib/drg-group';
  * Cover: 401 (chưa login), 400 (zyh sai định dạng/thiếu), 404 (zyh không
  * tồn tại), 502 (upstream lỗi), 200 single + batch.
  */
+// Vòng 59 S1: route đi qua requireApiOperator nên mock session
+// phải có withSessionRefresh passthrough — thiếu nó fixture đỏ
+// sẵn trên nền (31 FAIL/6 file) thay vì kiểm nghiệp vụ. Giữ nguyên
+// assertion cũ, khóa thêm số lần bọc gia hạn: 401 không bọc,
+// mỗi response sau guard bọc đúng 1 lần.
 vi.mock('@/lib/session', () => ({
   SESSION_COOKIE: 'ohis_next_session_mrqc',
   getSession: vi.fn(),
+  withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
 }));
 vi.mock('@/lib/manage-api', () => ({
   DEMO_ORGANIZE_ID: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
@@ -22,7 +28,7 @@ vi.mock('@/lib/drg-group', async (importOriginal) => {
   return { ...orig, buildDrgRecord: vi.fn() };
 });
 
-import { getSession } from '@/lib/session';
+import { getSession, withSessionRefresh } from '@/lib/session';
 import { groupByMedRecord, groupByMedRecordList } from '@/lib/manage-api';
 import { buildDrgRecord } from '@/lib/drg-group';
 
@@ -81,22 +87,27 @@ describe('GET /api/qc/nhom-drg — BFF nhóm DRG', () => {
   it('chưa login → 401', async () => {
     mockedGetSession.mockReturnValue(null);
     const res = await GET(req('/api/qc/nhom-drg?zyh=01000'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(0);
     expect(res.status).toBe(401);
     expect((await res.json()).ok).toBe(false);
   });
 
   it('thiếu zyh → 400; zyh sai định dạng (ký tự đặc biệt / quá dài) → 400', async () => {
     const r1 = await GET(req('/api/qc/nhom-drg'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(r1.status).toBe(400);
     const r2 = await GET(req('/api/qc/nhom-drg?zyh=01%2000'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(2);
     expect(r2.status).toBe(400);
     const r3 = await GET(req('/api/qc/nhom-drg?zyh=123456789012345678901'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(3);
     expect(r3.status).toBe(400);
   });
 
   it('zyh không tồn tại (build record lỗi) → 404 với thông điệp trung thực', async () => {
     mockedBuild.mockRejectedValue(new DrgRecordNotFoundError('Không tìm thấy hồ sơ nội trú có số nhập viện 99999'));
     const res = await GET(req('/api/qc/nhom-drg?zyh=99999'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(404);
     const json = (await res.json()) as { ok: boolean; error: string };
     expect(json.ok).toBe(false);
@@ -106,12 +117,14 @@ describe('GET /api/qc/nhom-drg — BFF nhóm DRG', () => {
   it('upstream lỗi (engine ném lỗi) → 502', async () => {
     mockedGroup.mockRejectedValue(new Error('Upstream 8016 timeout'));
     const res = await GET(req('/api/qc/nhom-drg?zyh=01000'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(502);
     expect(((await res.json()) as { error: string }).error).toContain('Máy chủ phản hồi quá lâu');
   });
 
   it('zyh=01000 → 200, trả đúng input + result 0000 (không tên DRG)', async () => {
     const res = await GET(req('/api/qc/nhom-drg?zyh=01000'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     const json = (await res.json()) as {
       ok: boolean;
@@ -130,6 +143,7 @@ describe('GET /api/qc/nhom-drg — BFF nhóm DRG', () => {
 
   it('batch=1 → 200, 2 dòng đúng thứ tự + cờ isVendorExample', async () => {
     const res = await GET(req('/api/qc/nhom-drg?batch=1'));
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     const json = (await res.json()) as {
       ok: boolean;
