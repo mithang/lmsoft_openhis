@@ -492,13 +492,17 @@ export function UsersClient() {
 
       <nav className="mt-2 flex flex-wrap items-center gap-2 break-words text-sm text-slate-600" aria-label="Phân trang danh sách người dùng" data-testid="nguoi-dung-pagination">
         Trang {loaded?.page ?? page} / {totalPages} — tổng {total} người dùng{loading ? ' (đang tải lại, trang/tổng này là của lần tải trước)' : ''}.
+        {/* MRQC r16 S3: aria-disabled thay disabled — nút đang focus
+            tới trang đầu/cuối hoặc đang tải lại không bị disabled
+            làm focus rơi về body; onClick chặn khi đã khóa (mẫu
+            phân trang ManageBrowse/SsoAdminGrids). */}
         <button
           type="button"
           data-testid="nguoi-dung-prev"
           aria-label={page > 1 ? `Trang trước danh sách người dùng, tới trang ${page - 1}` : 'Trang trước danh sách người dùng'}
-          disabled={loading || page <= 1}
-          onClick={() => setPage(page - 1)}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-40"
+          aria-disabled={loading || page <= 1 || undefined}
+          onClick={() => { if (!loading && page > 1) setPage(page - 1); }}
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
         >
           Trang trước
         </button>
@@ -506,9 +510,9 @@ export function UsersClient() {
           type="button"
           data-testid="nguoi-dung-next"
           aria-label={page < totalPages ? `Trang sau danh sách người dùng, tới trang ${page + 1}` : 'Trang sau danh sách người dùng'}
-          disabled={loading || page >= totalPages}
-          onClick={() => setPage(page + 1)}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-40"
+          aria-disabled={loading || page >= totalPages || undefined}
+          onClick={() => { if (!loading && page < totalPages) setPage(page + 1); }}
+          className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
         >
           Trang sau
         </button>
