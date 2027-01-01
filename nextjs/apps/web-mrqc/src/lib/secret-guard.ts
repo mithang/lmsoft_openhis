@@ -36,6 +36,13 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * header, base85 Z85, hex ngắn, XOR khóa lặp nhiều byte và probe
  * ownKeys biến thể trang trí/hai cấp/tiếng Việt + ba lượt probe
  * trong strip-payload.ts; schema ở đây tự hưởng như trên.
+ *
+ * mrqc r21 s4: quét thuần nay xét cả container phi-JSON (XML/HTML,
+ * YAML/TOML/INI/env/header, query/form/cookie, PHP serialize,
+ * JWT/PEM), data-URI/hex phân cách/base58/Caesar/Atbash/ROT47,
+ * mảng byte/ký tự, SharedArrayBuffer và container mờ WASM/
+ * MessagePort trong strip-payload.ts; HTML toàn văn lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
