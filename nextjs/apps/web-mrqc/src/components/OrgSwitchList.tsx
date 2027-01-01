@@ -110,6 +110,9 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
           Chưa có cơ sở nào tài khoản được chuyển tới.
         </p>
       ) : null}
+      {/* MRQC r40 S2: không cơ sở nào thì không render khung
+          danh sách trống dưới câu rỗng ở trên. */}
+      {orgs.length > 0 ? (
       <ul className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-300 bg-white" data-testid="org-switch-list">
         {orgs.map((org) => (
           <li
@@ -151,6 +154,7 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
           </li>
         ))}
       </ul>
+      ) : null}
       {/* MRQC r37 S3: vùng sống luôn mounted, trống sr-only —
           chữ đổi trong vùng đã hiện diện mới được thông báo. */}
       <p role="status" className={doneName ? 'mt-3 border-l-4 border-l-[#003087] min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-slate-800' : 'sr-only'}>

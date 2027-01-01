@@ -44,6 +44,9 @@ interface BatchResponse {
 type Phase = 'idle' | 'loading' | 'error' | 'not-found' | 'success';
 
 function statusNote(status: string): string {
+  // MRQC r40 S2: trạng thái rỗng hiện "—" qua cellText — chú
+  // thích không được nói bộ xử lý đã trả trạng thái nguyên văn.
+  if (!status || status.trim() === '') return 'Bộ xử lý không trả trạng thái cho hồ sơ này.';
   if (status === '分组成功') return 'Bộ xử lý báo nhóm thành công.';
   if (status === '无法入组') return 'Bộ xử lý báo hồ sơ không vào được nhóm nào (không phải lỗi hệ thống).';
   return 'Trạng thái do bộ xử lý trả (nguyên văn, chưa dịch).';
