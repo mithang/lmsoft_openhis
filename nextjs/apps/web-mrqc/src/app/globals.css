@@ -371,6 +371,22 @@ main td button[aria-pressed='true'] {
   font-weight: 700;
 }
 
+/* Vòng 29 S5: bảng của portal là bảng số liệu (Điểm trừ mỗi lỗi,
+   Số lỗi, Điểm trừ, Thứ tự, mã hồ sơ/tài khoản) nhưng chưa chỗ
+   nào đặt font-variant-numeric, nên chữ số theo bề rộng tỉ lệ
+   của phông hệ thống: cột số không thẳng hàng giữa các dòng,
+   dấu thập phân lệch nhau và số 0 dễ lẫn chữ O trong mã. Số
+   tabular cùng bề rộng và gạch chéo số 0 cho ô bảng; ô nhập số
+   phải khai riêng vì điều khiển biểu mẫu không kế thừa thuộc
+   tính này từ ô bảng chứa nó (ô số lỗi vòng 28 in bằng
+   font: inherit nên bản in cũng giữ số tabular của ô bảng).
+   Chỉ ô bảng và ô nhập số, chữ thường ngoài bảng giữ nguyên. */
+th,
+td,
+input[type='number'] {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
 /* Chạm trên iOS/Android không chờ nhận diện double-tap để phóng to:
    thao tác bấm phản hồi ngay, phóng to bằng hai ngón vẫn giữ. */
 a,
