@@ -213,6 +213,20 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * webhookEnabled/webhookStatus, GetAppToken Token JWT, lưới
  * người dùng limit=100, nhật ký lành tính và []/0/null/false
  * giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r40 s4: hash mật khẩu định dạng cố định trần (bcrypt
+ * $2b$12$…, argon2/scrypt PHC, Unix crypt $1$/$5$/$6$/$apr1$/
+ * $y$, phpass $P$, Drupal $S$, Django pbkdf2_sha256$…,
+ * Werkzeug scrypt:/pbkdf2:sha256:, LDAP {SSHA}/{SMD5}, MySQL
+ * native *<40 hex>, PostgreSQL md5<32 hex>) dưới khóa lành
+ * tính/giữa văn xuôi nay fail-closed trong strip-payload.ts;
+ * nhắc thuật toán, thân cắt cụt, placeholder x lặp/EXAMPLE,
+ * metadata hashAlgorithm/hashLength, GetAppToken Token JWT,
+ * lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ * Cùng vòng: fixture placeholder vòng 39 khôi phục host Slack
+ * thật bằng chuỗi ghép (bản hooks.example.com xanh vì không
+ * khớp pattern nào, mất coverage miễn trừ placeholder).
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
