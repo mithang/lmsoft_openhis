@@ -44,6 +44,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   const [qxs, setQxs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // MRQC r14 S3: ref khóa lưu điểm — nút aria-disabled giữ focus
+  // nên chặn gửi trùng tại handler thay disabled tự khóa.
+  const savingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   // MRQC r7 S3: khóa dòng có ô Số lỗi đang sai — gắn aria-invalid +
   // aria-describedby tới lỗi chung đúng dòng đó, không đánh dấu cả bảng.
@@ -165,6 +168,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   }
 
   async function save() {
+    if (savingRef.current) return;
     // dot-321: ô Số lỗi nằm ngoài form nên min/max gốc không chặn khi bấm nút; chặn trống/âm/vượt 20 tiếng Việt, không gọi API.
     // dot-2101: Number(v) trần nhận hex/scientific ("0x10"/"1e1")
     // thành số lỗi giả — qxsInputValue chỉ nguyên thập phân 0..20
@@ -183,6 +187,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     if (badEcho) { setError(`Dữ liệu hạng mục ${fmt(badEcho.Code)} không hợp lệ — tải lại bảng rồi thử lại`); setMessage(null); return; }
     // dot-1616: đích ghi là loại mẫu + hồ sơ của bảng đã tải, không phải ô nhập hiện tại.
     const { bllx: saveBllx, zyh: saveZyh } = loadedFor;
+    savingRef.current = true;
     setSaving(true);
     setInvalidQxsKey(null);
     setError(null);
@@ -209,6 +214,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu điểm chấm thất bại'));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -224,6 +230,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (loading) return;
           setMessage(null);
           setError(null);
           void load();
@@ -257,8 +264,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           </label>
         </div>
         <div>
-          <AppButton type="submit" loading={loading}>
-            Tải bảng chấm điểm
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+            {loading ? 'Đang xử lý…' : 'Tải bảng chấm điểm'}
           </AppButton>
         </div>
       </form>
@@ -347,8 +354,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
 
       {rows.length > 0 ? (
         <div className="mt-4">
-          <AppButton type="button" loading={saving} onClick={() => void save()}>
-            Lưu điểm chấm
+          <AppButton type="button" aria-disabled={saving || undefined} aria-busy={saving || undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''} onClick={() => void save()}>
+            {saving ? 'Đang xử lý…' : 'Lưu điểm chấm'}
           </AppButton>
         </div>
       ) : null}

@@ -45,6 +45,9 @@ export function HangMucClient() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // MRQC r14 S3: ref khóa lưu hạng mục — nút aria-disabled giữ
+  // focus nên chặn gửi trùng (Enter/bấm đúp) tại handler.
+  const savingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -138,6 +141,7 @@ export function HangMucClient() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (savingRef.current) return;
     // dot-289: chặn trống/số âm bằng thông báo tiếng Việt (form noValidate).
     const required: [string, string, string][] = [
       ['Name', form.Name, 'Tên hạng mục'], ['Bllmbmc', form.Bllmbmc, 'Tên loại mẫu'],
@@ -175,6 +179,7 @@ export function HangMucClient() {
     // mục mồ côi không hiện ở danh sách nào (gốc chỉ thêm từ dòng loại
     // mẫu đã chọn); chặn tại client kèm hướng dẫn, BFF cũng chặn 400.
     if (!(loadedFor ?? blmbId).trim()) { setFieldError('blmbId'); setError('Vui lòng chọn loại mẫu bệnh án trước khi lưu hạng mục'); setMessage(null); return; }
+    savingRef.current = true;
     setSaving(true);
     setFieldError(null);
     setError(null);
@@ -212,6 +217,7 @@ export function HangMucClient() {
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Lưu hạng mục thất bại'));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -251,6 +257,7 @@ export function HangMucClient() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (loading) return;
           void load(blmbId);
         }}
         className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
@@ -273,8 +280,8 @@ export function HangMucClient() {
           <input value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
         </label>
         <div>
-          <AppButton type="submit" loading={loading}>
-            Tải hạng mục
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+            {loading ? 'Đang xử lý…' : 'Tải hạng mục'}
           </AppButton>
         </div>
       </form>
@@ -446,8 +453,8 @@ export function HangMucClient() {
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
-          <AppButton type="submit" loading={saving}>
-            {form.Id ? 'Lưu thay đổi' : 'Thêm hạng mục'}
+          <AppButton type="submit" aria-disabled={saving || undefined} aria-busy={saving || undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''}>
+            {saving ? 'Đang xử lý…' : form.Id ? 'Lưu thay đổi' : 'Thêm hạng mục'}
           </AppButton>
           {form.Id ? (
             <button

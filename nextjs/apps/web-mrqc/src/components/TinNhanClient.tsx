@@ -65,6 +65,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     zkrq: formatLocalDate(),
   });
   const [sending, setSending] = useState(false);
+  // MRQC r14 S3: ref khóa gửi tin — nút aria-disabled giữ focus
+  // nên chặn gửi trùng tại handler thay disabled tự khóa.
+  const sendingRef = useRef(false);
   // MRQC r7 S3: trường đang sai khi kiểm tra tại chỗ — gắn aria-invalid
   // + aria-describedby tới lỗi chung; lỗi máy chủ không đánh dấu trường.
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -151,6 +154,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
+    if (sendingRef.current) return;
     // dot-321: trống bắt buộc chặn tiếng Việt, không gọi API.
     if (!zyysgh.trim()) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); return; }
     if (!form.zyys.trim()) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); return; }
@@ -158,6 +162,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     // dot-1668: ngày kiểm soát/thời hạn xử lý bắt buộc (DateTime gốc).
     if (!form.zkrq) { setFieldError('zkrq'); setError('Vui lòng chọn Ngày kiểm soát'); setMessage(null); return; }
     if (!form.qxclsj) { setFieldError('qxclsj'); setError('Vui lòng chọn Thời hạn xử lý'); setMessage(null); return; }
+    sendingRef.current = true;
     setSending(true);
     setFieldError(null);
     setError(null);
@@ -177,6 +182,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Gửi tin nhắn thất bại'));
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   }
@@ -261,8 +267,8 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           ))}
         </div>
         <div>
-          <AppButton type="submit" loading={sending}>
-            Gửi tin kiểm soát chất lượng
+          <AppButton type="submit" aria-disabled={sending || undefined} aria-busy={sending || undefined} className={sending ? 'cursor-not-allowed opacity-50' : ''}>
+            {sending ? 'Đang xử lý…' : 'Gửi tin kiểm soát chất lượng'}
           </AppButton>
         </div>
       </form>

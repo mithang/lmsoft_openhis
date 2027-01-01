@@ -282,6 +282,9 @@ export function ManageBrowse({
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // MRQC r14 S3: nút aria-disabled giữ focus khi đang tải —
+    // chặn gửi trùng tại handler thay disabled tự khóa.
+    if (loading) return;
     void fetchRows(params);
   }
 
@@ -329,8 +332,8 @@ export function ManageBrowse({
           </div>
         ) : null}
         <div>
-          <AppButton type="submit" loading={loading}>
-            {searchLabel}
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+            {loading ? 'Đang xử lý…' : searchLabel}
           </AppButton>
         </div>
       </form>

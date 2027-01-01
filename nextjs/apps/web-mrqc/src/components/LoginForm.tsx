@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
@@ -19,14 +19,19 @@ export function LoginForm() {
   // trong AppAlert đã thông báo), trước đây cả hai ô cùng invalid.
   const [fieldError, setFieldError] = useState<'username' | 'password' | null>(null);
   const [loading, setLoading] = useState(false);
+  // MRQC r14 S3: ref khóa đăng nhập — nút aria-disabled giữ focus
+  // nên chặn gửi trùng tại handler (tránh khóa tài khoản).
+  const loadingRef = useRef(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loadingRef.current) return;
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
     if (!username.trim()) { setFieldError('username'); setError('Vui lòng nhập tên đăng nhập'); return; }
     if (!password) { setFieldError('password'); setError('Vui lòng nhập mật khẩu'); return; }
     setFieldError(null);
     setError(null);
+    loadingRef.current = true;
     setLoading(true);
     try {
       const res = await fetch('/api/auth/login', {
@@ -45,6 +50,7 @@ export function LoginForm() {
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
   }
@@ -89,8 +95,8 @@ export function LoginForm() {
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
-          <AppButton type="submit" loading={loading}>
-            Đăng nhập
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+            {loading ? 'Đang xử lý…' : 'Đăng nhập'}
           </AppButton>
         </form>
         <div className="mt-6 border-t border-slate-200 pt-4">
