@@ -21,7 +21,7 @@ interface SysConfigRow {
 }
 
 const inputCls = 'min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
-const btnCls = 'min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+const btnCls = 'min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
 // dot-1884: ô toàn khoảng trắng/rỗng/vắng (cột char đệm) hiện '—' như
 // text() ở SsoAdminGrids/Users, không hiện ô trắng; giá trị thật kể cả
@@ -118,7 +118,7 @@ export function SysConfigClient() {
       {loadError ? (
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
-          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách cấu hình" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách cấu hình" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedKeyword); }}>Thử lại</button>
         </div>
       ) : null}
@@ -146,7 +146,7 @@ export function SysConfigClient() {
           tabIndex 0, mẫu toàn văn r21 — nút chọn chỉ ở cột Mã
           nên Tab không cuộn tới các cột phía phải bằng bàn
           phím được. */}
-      <div className="overflow-x-auto rounded-md border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Bảng danh sách cấu hình hệ thống" tabIndex={0}>
+      <div className="min-w-0 max-w-full overflow-x-auto rounded-md border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Bảng danh sách cấu hình hệ thống" tabIndex={0}>
         <table className="min-w-full text-left text-sm">
           <caption className="sr-only">Danh sách cấu hình hệ thống</caption>
           <thead className="bg-slate-100"><tr>
@@ -159,7 +159,7 @@ export function SysConfigClient() {
             {rows.map((row, i) => (
               <tr key={uniqueRowKey(row.Code, i)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-100"
                 onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); }}>
-                <td className="break-words px-3 py-2">
+                <td className="break-words [overflow-wrap:anywhere] px-3 py-2">
                   {/* MRQC r1 S3: trước đây chỉ bấm chuột cả dòng mới chọn
                       được — bàn phím/trình đọc màn hình không tới được.
                       Nút thật 44px, tên truy cập theo mã, focus mẫu 3. */}
@@ -174,10 +174,10 @@ export function SysConfigClient() {
                   </button>
                 </td>
                 <td className="break-words px-3 py-2">{cellValueNode(text(row.Name))}</td>
-                <td className="max-w-[240px] break-words px-3 py-2">{cellValueNode(text(row.Value))}</td>
-                <td className="break-words px-3 py-2">{cellValueNode(text(row.Memo))}</td>
-                <td className="break-words px-3 py-2">{cellValueNode(text(row.LastModifierCode))}</td>
-                <td className="break-words px-3 py-2">{cellValueNode(formatCellValue(row.LastModifyTime ?? '', 'lastModifyTime'))}</td>
+                <td className="max-w-[240px] break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(text(row.Value))}</td>
+                <td className="break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(text(row.Memo))}</td>
+                <td className="break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(text(row.LastModifierCode))}</td>
+                <td className="break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(formatCellValue(row.LastModifyTime ?? '', 'lastModifyTime'))}</td>
               </tr>
             ))}
             {!rows.length && !loading && !loadError && loadedKeyword !== null ? (

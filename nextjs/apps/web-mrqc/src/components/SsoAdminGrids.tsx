@@ -20,17 +20,17 @@ import { ssoAdminGridState } from '@/lib/sso-admin-grid';
  */
 
 const inputCls =
-  'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+  'min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 const btnCls =
   // MRQC r17 S3: nút Tìm kiếm dùng aria-disabled (không disabled
   // thật) như mọi nút gửi anh em — lớp mờ/con trỏ theo
   // aria-disabled thay lớp chết theo thuộc tính disabled thật.
-  'inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
+  'inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 const ghostCls =
   // MRQC r10 S3: nút Trước/Sau đích ngang 44px; trạng thái khóa dùng
   // aria-disabled (không disabled) để focus không rơi về body khi
   // đang tải/tới trang biên — lớp mờ theo aria-disabled.
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
+  'inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 const PAGE_ROWS = 20;
 
 function text(v: unknown): string {
@@ -160,7 +160,8 @@ function GridChrome<T>({
           else { setPage(1); setApplied(kw); }
         }}
       >
-        <label className="flex min-w-[220px] grow flex-col gap-1 text-sm font-medium text-slate-800">
+        {/* MRQC r32 S2: basis-56 thay bề ngang tối thiểu cứng tràn màn hẹp. */}
+        <label className="flex min-w-0 grow basis-56 flex-col gap-1 text-sm font-medium text-slate-800">
           {searchLabel}
           <input
             type="search"
@@ -176,7 +177,7 @@ function GridChrome<T>({
         <button type="submit" className={btnCls} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-label={`Tìm kiếm ${gridLabel}`}>{loading ? 'Đang xử lý…' : 'Tìm kiếm'}</button>
       </form>
       {keywordChanged ? (
-        <p className="mb-2 text-sm text-slate-600" role="status">
+        <p className="mb-2 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600" role="status">
           Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; kết quả bên dưới vẫn thuộc lần tìm trước
           {applied ? ` với từ khóa “${applied}”` : ' (không lọc từ khóa)'}. Bấm Tìm kiếm để áp dụng.
         </p>
@@ -209,14 +210,14 @@ function GridChrome<T>({
               đếm TinNhanClient vòng 29 — dòng đếm đổi chữ hai lần
               (ghi chú đang tải rồi số/trang mới), chỉ thông báo
               kết quả cuối thay vì cả trạng thái trung gian. */}
-          <p ref={countRef} tabIndex={-1} className="mb-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" aria-busy={loading || undefined} role="status" data-testid={`${testId}-count`}>
+          <p ref={countRef} tabIndex={-1} className="mb-2 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" aria-busy={loading || undefined} role="status" data-testid={`${testId}-count`}>
             Tổng số: {grid.records} dòng · trang {grid.page}/{Math.max(1, grid.total)}
             {loadedApplied ? ` — khớp từ khóa đã tải “${loadedApplied}”` : ''}
             {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
           </p>
           {children}
-          <nav aria-label={`Phân trang ${gridLabel}`} className="mt-4 flex items-center justify-between text-sm text-slate-700">
-            <span>Trang {grid.page} trên {Math.max(1, grid.total)}</span>
+          <nav aria-label={`Phân trang ${gridLabel}`} className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
+            <span className="min-w-0 break-words [overflow-wrap:anywhere]">Trang {grid.page} trên {Math.max(1, grid.total)}</span>
             <span className="flex gap-2">
               <button type="button" className={ghostCls} aria-disabled={loading || page <= 1 || undefined} aria-label={page > 1 ? `Trang trước ${gridLabel}, tới trang ${page - 1}` : `Trang trước ${gridLabel}`} onClick={() => { if (!loading && page > 1) setPage(page - 1); }}>Trước</button>
               <button type="button" className={ghostCls} aria-disabled={loading || page >= Math.max(1, grid.total) || undefined} aria-label={page < Math.max(1, grid.total) ? `Trang sau ${gridLabel}, tới trang ${page + 1}` : `Trang sau ${gridLabel}`} onClick={() => { if (!loading && page < Math.max(1, grid.total)) setPage(page + 1); }}>Sau</button>

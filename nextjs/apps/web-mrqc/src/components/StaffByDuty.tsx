@@ -95,7 +95,7 @@ export function StaffByDuty() {
           void load({ dutyCode, keyword });
         }}
         className="mt-2 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search" aria-label="Biểu mẫu tìm kiếm nhân viên theo chức vụ" aria-busy={loading}>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Mã chức vụ (để trống = tất cả)
             <input name="dutyCode" enterKeyHint="search" autoComplete="off" value={dutyCode} onChange={(e) => setDutyCode(e.target.value)} className={inputCls} />
@@ -114,7 +114,7 @@ export function StaffByDuty() {
       {error ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{error} Danh sách trống ở đây không có nghĩa là không có nhân viên nào.</span>
-          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách nhân viên" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách nhân viên" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? { dutyCode, keyword }); }}>Thử lại</button>
         </div>
       ) : null}
@@ -125,7 +125,7 @@ export function StaffByDuty() {
           {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}
         </p>
       ) : null}
-      <div className="mt-4" aria-busy={loading}>
+      <div className="mt-4 min-w-0 max-w-full" aria-busy={loading}>
         <AppTable
           caption="Nhân viên theo chức vụ"
           columns={[
