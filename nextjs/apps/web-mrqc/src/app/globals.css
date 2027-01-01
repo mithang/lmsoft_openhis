@@ -1119,6 +1119,15 @@ summary {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+  /* Vòng 34 S5: viền hover Highlight vòng 10 áp cho mọi
+     button:hover kể cả nút khóa aria-disabled (phân trang ở
+     trang biên, nút đang tải/đang đăng xuất) nên nút khóa sáng
+     viền như nút bấm được; tắt viền hover cho nút khóa, trừ khi
+     nút đang focus bàn phím để viền focus 3px ở trên giữ nguyên
+     lúc vừa focus vừa rê chuột. */
+  button[aria-disabled='true']:hover:not(:focus-visible) {
+    outline: none;
+  }
   /* Vòng 23 S5: chữ ô autofill đăng nhập bị ghim
      -webkit-text-fill-color theo token chữ vòng 9, hệ thống
      không tự đổi thuộc tính này nên trên nền Field của chủ đề
@@ -1283,6 +1292,25 @@ summary {
     background: Highlight;
     color: HighlightText;
   }
+}
+
+/* Vòng 34 S5: vòng 33 S2 mới khóa hover cho nút aria-disabled
+   của màn chi tiết người dùng tại component; nút phân trang
+   UsersClient (gốc không nền), ghostCls SsoAdminGrids và mọi
+   AppButton secondary khóa bằng aria-disabled (phân trang
+   ManageBrowse, mở/thu gọn BllxTree, Đăng xuất — gốc bg-white)
+   vẫn mang hover:bg-slate-100 trần nên rê chuột thật vào nút
+   đang khóa nền vẫn xám như nút bấm được, khối hover-none vòng
+   15 chỉ phủ cảnh dính hover sau chạm. Trả nền hover về đúng
+   nền gốc theo hai họ gốc thật trong src; trừ nút aria-pressed
+   đang chọn để nền chọn vòng 23/30/31 giữ nguyên, nút dùng được
+   không bị đụng. Độ ưu tiên 0,5,1 thắng utility hover 0,2,0 và
+   quy tắc giữ trắng hover-none 0,3,0 ở mọi chế độ. */
+button.bg-white[aria-disabled='true'].hover\:bg-slate-100:not([aria-pressed='true']):hover {
+  background-color: var(--his-mau3-surface);
+}
+button[aria-disabled='true'].hover\:bg-slate-100:not(.bg-white):not([aria-pressed='true']):hover {
+  background-color: transparent;
 }
 
 /* dot-320: in trang chỉ in nội dung chính — ẩn menu Shell, nút bấm, form;
