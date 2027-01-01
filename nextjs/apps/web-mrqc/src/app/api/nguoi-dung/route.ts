@@ -7,6 +7,7 @@ import {
   usersUnauthorized,
 } from '@/lib/users';
 import { requireApiOperator } from '@/lib/require-operator';
+import { normalizedUserOrganizeId } from '@/lib/user-token';
 import { stripPayload } from '@/lib/strip-payload';
 import { decimalIntParam, isAlignedPageOffset } from '@/lib/int-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
@@ -60,6 +61,18 @@ export async function GET(req: NextRequest) {
   const guard = requireApiOperator(req);
   if (!guard) return usersUnauthorized();
   const { operator, withRefresh } = guard;
+  // Vòng 63 S1 (residual vòng 62): tổ chức phiên chuẩn hóa
+  // như menu/qc route vòng 61/62 — topOrganizeId thật thắng,
+  // trắng/vô hình/bẩn lùi organizeId sạch; cả hai thiếu ->
+  // 401 fail-closed trước 400/upstream, không gia hạn cookie,
+  // không đọc dữ liệu dưới tổ chức demo.
+  const organizeId = normalizedUserOrganizeId(operator);
+  if (!organizeId) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
   const sp = req.nextUrl.searchParams;
   // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
   if (hasInvalidQueryParams(sp, ['keyword', 'offset', 'limit', 'sort', 'order', 'departmentCode'])) {

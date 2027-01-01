@@ -4,7 +4,7 @@ import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { qcIndicatorBars } from '@/lib/home-default';
-import { DEMO_ORGANIZE_ID, getNoticeUnReadProc } from '@/lib/manage-api';
+import { getNoticeUnReadProc } from '@/lib/manage-api';
 import { getBlApplyList, getSysConfigList } from '@/lib/mrqc-api';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
@@ -70,10 +70,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 
-  // Vòng 19 S4: org phiên chuẩn hóa top -> organize (top trắng/
-  // vô hình không chặn organizeId thật, như JWT user); cả hai
-  // vắng mới lùi cơ sở demo như trước.
-  const organizeId = normalizedUserOrganizeId(operator) || DEMO_ORGANIZE_ID;
+  // Vòng 19 S4 + vòng 63 S1: org phiên chuẩn hóa top ->
+  // organize (top trắng/vô hình/bẩn không chặn organizeId
+  // thật, như JWT user); cả hai thiếu thì KHÔNG lùi cơ sở demo
+  // nữa — chỉ số QC theo tổ chức hiện "Chưa tải được" như
+  // nguồn lỗi, không đếm số của tổ chức khác.
+  const organizeId = normalizedUserOrganizeId(operator);
+  const missingOrg = () =>
+    Promise.reject(new Error('Phiên đăng nhập thiếu mã tổ chức'));
   // Khoảng ngày mặc định cùng trang đơn xin (toàn bộ đơn hiện có).
   const applyRange = { page: 1, rows: 1, ksrq: '2020-01-01 00:00:00', jsrq: '2030-12-31 23:59:59' };
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, pendingRes, approvedRes, unreadRes, configRes] = await Promise.allSettled([
@@ -84,10 +88,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     getSysUserPage(1, 1, undefined, operator),
     getMenuList(operator),
     getRegAppList(operator),
-    getBlApplyList({ ...applyRange, applyStutas: '0' }, organizeId),
-    getBlApplyList({ ...applyRange, applyStutas: '1' }, organizeId),
-    getNoticeUnReadProc(organizeId),
-    getSysConfigList('', organizeId),
+    organizeId ? getBlApplyList({ ...applyRange, applyStutas: '0' }, organizeId) : missingOrg(),
+    organizeId ? getBlApplyList({ ...applyRange, applyStutas: '1' }, organizeId) : missingOrg(),
+    organizeId ? getNoticeUnReadProc(organizeId) : missingOrg(),
+    organizeId ? getSysConfigList('', organizeId) : missingOrg(),
   ]);
 
   // Chỉ số QC thật thay khối trình diễn Home/Default: nguồn lỗi là

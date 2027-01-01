@@ -39,7 +39,8 @@ import { rejectSecretFields } from './secret-guard';
 export const MANAGE_APP_ID = 'His.NextJS';
 /** Target token cho WebAPI.Manage. */
 export const MANAGE_TOKEN_TARGET = 'API.Manage';
-/** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */
+/** Tổ chức demo đã probe — chỉ còn hằng tham chiếu cho test/probe;
+ * vòng 63 S1 bỏ mọi fallback về tổ chức này khi phiên thiếu tổ chức. */
 export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
 // mrqc r2 s4: token trắng lọt min(1) cũ thành Bearer trắng/cache

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireApiOperator } from '@/lib/require-operator';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
-import { normalizedIdentityText } from '@/lib/user-token';
+import { normalizedUserOrganizeId } from '@/lib/user-token';
 import {
   getRecordContent,
   normalizeRecordContentQuery,
@@ -36,6 +36,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const { operator, withRefresh } = guard;
+  // Vòng 63 S1 (residual vòng 62): tổ chức phiên chuẩn hóa
+  // như menu/qc route vòng 61/62 — topOrganizeId thật thắng,
+  // trắng/vô hình/bẩn lùi organizeId sạch; cả hai thiếu ->
+  // 401 fail-closed trước 400/upstream, không gia hạn cookie,
+  // không đọc dữ liệu dưới tổ chức demo.
+  const organizeId = normalizedUserOrganizeId(operator);
+  if (!organizeId) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
   const sp = req.nextUrl.searchParams;
   if (hasInvalidQueryParams(sp, ['blid', 'bllx', 'zyh'])) {
     return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
@@ -68,13 +80,9 @@ export async function GET(req: NextRequest) {
     // userCode, không gửi mã kẹp/bẩn ký tự vô hình).
     const identity = resolveRecordContentIdentity(operator);
     if (!identity) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-    // Vòng 19 S2: tổ chức phải từ phiên (chuẩn hóa như clients-data
-    // vòng 18) — thiếu/trắng thì lỗi rõ, không fallback lặng sang
+    // Vòng 19 S2 + vòng 63 S1: tổ chức từ phiên đã guard 401 ở
+    // trên (normalizedUserOrganizeId) — không fallback lặng sang
     // tổ chức demo để đọc hồ sơ của tổ chức khác.
-    const organizeId =
-      normalizedIdentityText(operator.topOrganizeId) ||
-      normalizedIdentityText(operator.organizeId);
-    if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
     const data = await getRecordContent(query, identity, organizeId);
     const meta = data.meta as Record<string, unknown>;
     // Vòng 20 S1: meta rỗng/toàn khoảng trắng thành null (giao diện

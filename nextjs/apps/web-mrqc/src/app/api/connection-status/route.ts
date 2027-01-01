@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDepartList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { requireApiOperator } from '@/lib/require-operator';
+import { normalizedUserOrganizeId } from '@/lib/user-token';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
 
@@ -25,6 +26,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const { operator, withRefresh } = guard;
+  // Vòng 63 S1 (residual vòng 62): tổ chức phiên chuẩn hóa
+  // như menu/qc route vòng 61/62 — topOrganizeId thật thắng,
+  // trắng/vô hình/bẩn lùi organizeId sạch; cả hai thiếu ->
+  // 401 fail-closed trước 400/upstream, không gia hạn cookie,
+  // không đọc dữ liệu dưới tổ chức demo.
+  const organizeId = normalizedUserOrganizeId(operator);
+  if (!organizeId) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn

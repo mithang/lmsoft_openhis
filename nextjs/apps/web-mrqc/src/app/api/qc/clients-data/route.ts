@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getItemDetailsList } from '@/lib/baseapi';
 import { clientsDataEnums, toClientsDataItemDetails } from '@/lib/clients-data';
 import { requireApiOperator } from '@/lib/require-operator';
+import { normalizedUserOrganizeId } from '@/lib/user-token';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
 
@@ -23,6 +24,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const { operator, withRefresh } = guard;
+  // Vòng 63 S1 (residual vòng 62): tổ chức phiên chuẩn hóa
+  // như menu/qc route vòng 61/62 — topOrganizeId thật thắng,
+  // trắng/vô hình/bẩn lùi organizeId sạch; cả hai thiếu ->
+  // 401 fail-closed trước 400/upstream, không gia hạn cookie,
+  // không đọc dữ liệu dưới tổ chức demo.
+  const organizeId = normalizedUserOrganizeId(operator);
+  if (!organizeId) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
     return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
