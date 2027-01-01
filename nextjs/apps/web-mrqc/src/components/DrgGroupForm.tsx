@@ -235,6 +235,7 @@ export function DrgGroupForm() {
           <button
             type="submit"
             aria-disabled={phase === 'loading' || undefined}
+            aria-busy={phase === 'loading' || undefined}
             className={`min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${phase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
           >
             {phase === 'loading' ? 'Đang nhóm…' : 'Nhóm DRG'}
@@ -329,6 +330,7 @@ export function DrgGroupForm() {
           type="button"
           onClick={() => void runBatch()}
           aria-disabled={batchPhase === 'loading' || undefined}
+          aria-busy={batchPhase === 'loading' || undefined}
           className={`mt-3 min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${batchPhase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
         >
           {batchPhase === 'loading' ? 'Đang nhóm…' : 'Chạy nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)'}

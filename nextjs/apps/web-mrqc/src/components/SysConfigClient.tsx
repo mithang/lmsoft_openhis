@@ -83,7 +83,7 @@ export function SysConfigClient() {
           <input type="search" enterKeyHint="search" autoComplete="off" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
         <div className="flex items-end">
-          <button className={`${btnCls}${loading ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={loading || undefined}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
+          <button className={`${btnCls}${loading ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
         </div>
       </form>
       {loadError ? (
@@ -194,7 +194,7 @@ export function SysConfigClient() {
             <input ref={valueRef} className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
           </label>
           <div className="flex items-end">
-            <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
+            <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
           </div>
         </form>
         {msg ? <p className="mt-2 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</p> : null}

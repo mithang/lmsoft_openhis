@@ -22,7 +22,10 @@ import { ssoAdminGridState } from '@/lib/sso-admin-grid';
 const inputCls =
   'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 const btnCls =
-  'inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50';
+  // MRQC r17 S3: nút Tìm kiếm dùng aria-disabled (không disabled
+  // thật) như mọi nút gửi anh em — lớp mờ/con trỏ theo
+  // aria-disabled thay lớp chết theo thuộc tính disabled thật.
+  'inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 const ghostCls =
   // MRQC r10 S3: nút Trước/Sau đích ngang 44px; trạng thái khóa dùng
   // aria-disabled (không disabled) để focus không rơi về body khi
@@ -111,6 +114,9 @@ function GridChrome<T>({
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
+          // MRQC r17 S3: nút aria-disabled giữ focus khi đang tải —
+          // chặn gửi trùng tại handler như biểu mẫu anh em (r14).
+          if (loading) return;
           const kw = keyword.trim();
           // (dot-1608) Tìm lại đúng điều kiện/trang hiện tại vẫn phải tải lại,
           // nếu không nút bấm không có tác dụng vì state không đổi.
@@ -131,7 +137,7 @@ function GridChrome<T>({
             placeholder={searchPlaceholder}
           />
         </label>
-        <button type="submit" className={btnCls} aria-label={`Tìm kiếm ${gridLabel}`}>Tìm kiếm</button>
+        <button type="submit" className={btnCls} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-label={`Tìm kiếm ${gridLabel}`}>{loading ? 'Đang xử lý…' : 'Tìm kiếm'}</button>
       </form>
       {keywordChanged ? (
         <p className="mb-2 text-sm text-slate-600" role="status">
