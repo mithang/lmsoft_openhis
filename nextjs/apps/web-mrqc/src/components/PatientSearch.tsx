@@ -104,7 +104,7 @@ export function PatientSearch() {
   const dateRangeInvalid = filters.ksrq !== '' && filters.jsrq !== '' && filters.ksrq > filters.jsrq;
 
   return (
-    <div className="mt-4">
+    <div className="mt-4 min-w-0 max-w-full">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -117,21 +117,21 @@ export function PatientSearch() {
         aria-busy={loading}
       >
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Loại bệnh nhân
             <select
               name="brbz"
               autoComplete="off"
               value={filters.brbz}
               onChange={(e) => setFilters({ ...filters, brbz: e.target.value })}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
               <option value="1">1 — Đang nằm viện</option>
               <option value="2">2 — Xuất viện</option>
               <option value="3">3 — Ngoại trú</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Từ khóa tìm kiếm
             <input
               type="search"
@@ -141,10 +141,10 @@ export function PatientSearch() {
               value={filters.srz}
               onChange={(e) => setFilters({ ...filters, srz: e.target.value })}
               placeholder="Tên / số nhập viện / số giường…"
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Từ ngày
             <input
               type="date"
@@ -153,10 +153,10 @@ export function PatientSearch() {
               aria-describedby={dateRangeInvalid ? 'mrqc-patient-date-range-error' : undefined}
               value={filters.ksrq}
               onChange={(e) => setFilters({ ...filters, ksrq: e.target.value })}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Đến ngày
             <input
               type="date"
@@ -165,7 +165,7 @@ export function PatientSearch() {
               aria-describedby={dateRangeInvalid ? 'mrqc-patient-date-range-error' : undefined}
               value={filters.jsrq}
               onChange={(e) => setFilters({ ...filters, jsrq: e.target.value })}
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             />
           </label>
         </div>
@@ -183,14 +183,14 @@ export function PatientSearch() {
 
       {error ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span role="alert">{error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.</span>
+          <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.</span>
           <button type="button" ref={loadRetryRef} aria-label="Thử lại tìm hồ sơ" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFilters ?? filters); }}>Thử lại</button>
         </div>
       ) : null}
 
       {loadedFilters !== null && !error ? (
-        <p ref={resultCountRef} tabIndex={-1} className="mt-4 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
+        <p ref={resultCountRef} tabIndex={-1} className="mt-4 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           Số hồ sơ trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
           {filtersChanged ? ' (bộ lọc trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
           {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}
@@ -200,11 +200,11 @@ export function PatientSearch() {
         <AppTable
           caption="Danh sách hồ sơ chờ kiểm soát chất lượng"
           columns={[
-            { key: 'name', header: 'Họ tên', render: (r: Row) => fmt(r.Xm) },
-            { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => fmt(r.Zyh) },
-            { key: 'bed', header: 'Số giường', render: (r: Row) => fmt(firstNonBlank(r.BedName, r.BedCode)) },
-            { key: 'dept', header: 'Khoa', render: (r: Row) => fmt(firstNonBlank(r.DeptName, r.DeptCode)) },
-            { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => formatCellValue(r.Ryrq ?? '', 'Ryrq') },
+            { key: 'name', header: 'Họ tên', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Xm)}</span> },
+            { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Zyh)}</span> },
+            { key: 'bed', header: 'Số giường', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(firstNonBlank(r.BedName, r.BedCode))}</span> },
+            { key: 'dept', header: 'Khoa', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(firstNonBlank(r.DeptName, r.DeptCode))}</span> },
+            { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{formatCellValue(r.Ryrq ?? '', 'Ryrq')}</span> },
             {
               key: 'pick',
               header: 'Chọn',
@@ -214,7 +214,7 @@ export function PatientSearch() {
                   aria-pressed={selected === r}
                   aria-label={`${selected === r ? 'Đang chọn' : 'Chọn hồ sơ'} ${fmt(r.Xm)}, số nhập viện ${fmt(r.Zyh)}`}
                   onClick={() => setSelected(r)}
-                  className="min-h-[44px] rounded-md border border-[#003087] px-3 text-sm font-medium text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                  className="min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] px-3 text-sm font-medium text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                 >
                   {/* dot-1969: so identity dòng đang chọn — hai dòng
                       trùng Zyh sau trim trước đây cùng hiện 'Đang chọn'
@@ -254,8 +254,8 @@ export function PatientSearch() {
       </div>
 
       {selected && zyh ? (
-        <section className="mt-4 rounded-md border border-slate-200 bg-white p-4" aria-label="Hồ sơ đang chọn">
-          <h2 className="text-base font-semibold text-slate-900">
+        <section className="mt-4 min-w-0 max-w-full rounded-md border border-slate-200 bg-white p-4" aria-label="Hồ sơ đang chọn">
+          <h2 className="break-words [overflow-wrap:anywhere] text-base font-semibold text-slate-900">
             Hồ sơ {fmt(selected.Xm)} — số nhập viện {zyh}
           </h2>
           {filtersChanged ? (
@@ -263,7 +263,7 @@ export function PatientSearch() {
               Hồ sơ đang chọn thuộc lần tìm trước; bộ lọc đã thay đổi nhưng chưa được tìm lại.
             </p>
           ) : null}
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
             Khoa {fmt(firstNonBlank(selected.DeptName, selected.DeptCode))} · Giường {fmt(firstNonBlank(selected.BedName, selected.BedCode))} · Bác sĩ{' '}
             {/* dot-1969: ZYYS toàn khoảng trắng chặn RyysGh qua ?? (sót dot-1960). */}
             {fmt(firstNonBlank(selected.ZYYS, selected.RyysGh))} · Trạng thái bệnh án {fmt(selected.Bazt)}
@@ -287,7 +287,7 @@ export function PatientSearch() {
                 key={l.href}
                 href={l.href}
                 aria-label={`${l.label} cho hồ sơ ${fmt(selected.Xm)}, số nhập viện ${zyh}`}
-                className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                className="inline-flex min-h-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 {l.label}
               </Link>
