@@ -26,7 +26,9 @@ export default async function DrgGroupPage() {
       <h1 className="text-2xl font-bold text-slate-900">Nhóm DRG</h1>
       <p className="mt-1 text-sm text-slate-600">
         Nhóm hồ sơ bệnh án nội trú theo nhóm chẩn đoán liên quan (DRG) bằng bộ máy phân nhóm của hệ thống gốc.
-        Chỉ đọc, không ghi. Kết quả là mã nhóm do bộ máy phân nhóm trả — không có tên nhóm chẩn đoán liên quan.
+        Trong kết quả, MDC là nhóm chẩn đoán chính, ADRG là nhóm chẩn đoán liên quan kề, DRG là nhóm chẩn đoán
+        liên quan chi tiết nhất. Chỉ đọc, không ghi. Kết quả là mã nhóm do bộ máy phân nhóm trả — không có tên
+        nhóm chẩn đoán liên quan.
       </p>
       <DrgGroupForm />
     </Shell>
