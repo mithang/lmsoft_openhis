@@ -4602,6 +4602,173 @@ function windowsDumpSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r42 s4: khóa riêng ví crypto định dạng cố định trần —
+ * BIP32 extended private key (xprv/yprv/zprv/tprv đúng 111 ký
+ * tự base58), WIF (51 ký tự bắt đầu 5/9, 52 ký tự nén bắt đầu
+ * K/L/c) và BIP38 (58 ký tự bắt đầu 6P) nằm dưới khóa lành
+ * tính/giữa văn xuôi từng lọt nguyên vẹn vì không kèm tên
+ * credential nào. Đây là vật liệu chi tiêu trực tiếp nên chặn
+ * theo định dạng chặt; riêng WIF/BIP38 bắt buộc giải
+ * base58check đúng version + checksum SHA-256 kép mới chặn để
+ * chuỗi base58 lành tính cùng hình dạng không bị chặn oan.
+ * Extended public key xpub/ypub/zpub/tpub là vật liệu công
+ * khai, placeholder/thân lặp/cắt cụt/checksum sai giữ nguyên.
+ */
+const BASE58_ALPHABET =
+  '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+function base58Decode(text: string): Uint8Array | null {
+  let zeros = 0;
+  while (zeros < text.length && text[zeros] === '1') zeros += 1;
+  const bytes: number[] = [];
+  for (let i = zeros; i < text.length; i += 1) {
+    let carry = BASE58_ALPHABET.indexOf(text[i]);
+    if (carry < 0) return null;
+    for (let j = 0; j < bytes.length; j += 1) {
+      carry += bytes[j] * 58;
+      bytes[j] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+  const out = new Uint8Array(zeros + bytes.length);
+  for (let i = 0; i < bytes.length; i += 1) {
+    out[zeros + i] = bytes[bytes.length - 1 - i];
+  }
+  return out;
+}
+
+/** SHA-256 thuần (strip chạy cả phía client, không dùng node:crypto). */
+function sha256Bytes(data: Uint8Array): Uint8Array {
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b,
+    0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01,
+    0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7,
+    0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+    0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152,
+    0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+    0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
+    0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819,
+    0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08,
+    0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f,
+    0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  const H = [
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ];
+  const bitLength = data.length * 8;
+  const padded = new Uint8Array(
+    Math.ceil((data.length + 9) / 64) * 64,
+  );
+  padded.set(data);
+  padded[data.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 4, bitLength >>> 0);
+  view.setUint32(padded.length - 8, Math.floor(bitLength / 2 ** 32));
+  const rotr = (x: number, n: number) => (x >>> n) | (x << (32 - n));
+  const w = new Uint32Array(64);
+  for (let block = 0; block < padded.length; block += 64) {
+    for (let i = 0; i < 16; i += 1) {
+      w[i] = view.getUint32(block + i * 4);
+    }
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i += 1) {
+      const sum1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + sum1 + ch + K[i] + w[i]) | 0;
+      const sum0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (sum0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + temp1) | 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0;
+    H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0;
+    H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  const out = new Uint8Array(32);
+  const outView = new DataView(out.buffer);
+  H.forEach((word, i) => outView.setUint32(i * 4, word >>> 0));
+  return out;
+}
+
+/** Payload base58check khi checksum SHA-256 kép khớp, ngược lại null. */
+function base58CheckPayload(text: string): Uint8Array | null {
+  const decoded = base58Decode(text);
+  if (decoded === null || decoded.length < 5) return null;
+  const payload = decoded.subarray(0, decoded.length - 4);
+  const checksum = sha256Bytes(sha256Bytes(payload)).subarray(0, 4);
+  for (let i = 0; i < 4; i += 1) {
+    if (decoded[decoded.length - 4 + i] !== checksum[i]) return null;
+  }
+  return payload;
+}
+
+function cryptoWalletSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/[xyzt]prv|6P|[5KL9c][1-9A-HJ-NP-Za-km-z]{50}/.test(text)) {
+    return [];
+  }
+  const pattern =
+    /(?<![1-9A-HJ-NP-Za-km-z])(?:[xyzt]prv[1-9A-HJ-NP-Za-km-z]{107}|6P[1-9A-HJ-NP-Za-km-z]{56}|[59][1-9A-HJ-NP-Za-km-z]{50}|[KLc][1-9A-HJ-NP-Za-km-z]{51})(?![1-9A-HJ-NP-Za-km-z])/g;
+  const spans: StructuredSecretSpan[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const token = match[0];
+    let material = false;
+    if (token.length === 111) {
+      // BIP32 extended private key: placeholder/thân lặp giữ nguyên.
+      const body = token.slice(4);
+      let periodic = false;
+      for (let period = 1; period <= 8 && !periodic; period += 1) {
+        periodic = [...body].every(
+          (ch, i) => ch === body[i % period],
+        );
+      }
+      material =
+        !/example|placeholder|redacted/i.test(token) &&
+        !/(.)\1{15,}/.test(body) &&
+        !periodic;
+    } else if (token.length === 58) {
+      // BIP38: 0x0142 (non-EC) / 0x0143 (EC-multiplied) + 37 byte.
+      const payload = base58CheckPayload(token);
+      material =
+        payload !== null &&
+        payload.length === 39 &&
+        payload[0] === 0x01 &&
+        (payload[1] === 0x42 || payload[1] === 0x43);
+    } else {
+      // WIF: version 0x80 (mainnet) / 0xef (testnet) + 32 byte,
+      // bản nén thêm byte 0x01 cuối payload.
+      const payload = base58CheckPayload(token);
+      material =
+        payload !== null &&
+        (payload[0] === 0x80 || payload[0] === 0xef) &&
+        (payload.length === 33 ||
+          (payload.length === 34 && payload[33] === 0x01));
+    }
+    if (!material) continue;
+    spans.push({
+      start: match.index,
+      end: match.index + token.length,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/**
  * mrqc r25 s4: container bảng cột-hàng còn sót — CSV/TSV/PSV
  * (kể cả CSV dấu ; kiểu Excel châu Âu, ô quote chứa dấu phân
  * cách), markdown table, bảng HTML th/td và SQL INSERT danh sách
@@ -6528,6 +6695,8 @@ function structuredSecretSpansUncached(
     ...passwordHashSecretSpans(text),
     // mrqc r41 s4: dump credential Windows/AD định dạng cố định trần.
     ...windowsDumpSecretSpans(text),
+    // mrqc r42 s4: khóa riêng ví crypto định dạng cố định trần.
+    ...cryptoWalletSecretSpans(text),
     ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
     ...mappingBlockSpans(text, 0, false, altState),
     ...pairListSpans(text, 0, false, altState),
@@ -9299,6 +9468,8 @@ export function hasNonNullSecretField(
             passwordHashSecretSpans(text).length > 0 ||
             // mrqc r41 s4: dump Windows/AD bị khóa trùng che.
             windowsDumpSecretSpans(text).length > 0 ||
+            // mrqc r42 s4: khóa riêng ví crypto bị khóa trùng che.
+            cryptoWalletSecretSpans(text).length > 0 ||
             (altState === null
               ? jsonTextHasSecretKey(text)
               : looseSecret(parseLooseJsonWhole(text)?.pairs ?? [])) ||
@@ -9338,6 +9509,8 @@ export function hasNonNullSecretField(
               passwordHashSecretSpans(text).length > 0 ||
               // mrqc r41 s4: dump Windows/AD bị khóa trùng che.
               windowsDumpSecretSpans(text).length > 0 ||
+              // mrqc r42 s4: khóa riêng ví crypto bị khóa trùng che.
+              cryptoWalletSecretSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
               walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
               encodedCandidateSecret()

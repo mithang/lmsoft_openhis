@@ -238,6 +238,14 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r42 s4: khóa riêng ví crypto định dạng cố định trần
+ * (BIP32 xprv/yprv/zprv/tprv 111 ký tự base58, WIF/BIP38 bắt
+ * buộc base58check checksum hợp lệ) dưới khóa lành tính/giữa
+ * văn xuôi nay fail-closed trong strip-payload.ts; xpub công
+ * khai, placeholder/thân lặp/cắt cụt/checksum sai, GetAppToken
+ * Token JWT, lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
