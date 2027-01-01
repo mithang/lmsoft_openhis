@@ -253,8 +253,25 @@ type RedisRevoker = Pick<Redis, 'del'>;
  * - Residual còn lại: phiên BFF ở cổng khác là store/tiến
  *   trình riêng, không chạm được từ đây, sống tới hết
  *   idle/trần của cổng đó như ghi ở vòng 41.
+ *
+ * Vòng 47 S1 (residual vòng 45–46): trần 10.000 token chưa
+ * đủ — tập phiên của một token không có trần và id phiên
+ * chết/hết hạn không bao giờ được dọn, nên cùng một token
+ * adopt lặp lại không kèm cookie phiên mint phiên mới mỗi
+ * lần làm tập liên kết phình vô hạn (store phiên có trần LRU
+ * nhưng id chết vẫn nằm mãi ở đây) tới khi tiến trình chết
+ * vì bộ nhớ. Nay mỗi token giữ tối đa
+ * SSO_TOKEN_LINKED_SESSION_MAX phiên liên kết; vượt trần thì
+ * hủy phiên lâu không được gắn lại nhất như LRU của store
+ * phiên, KHÔNG chỉ bỏ liên kết — bỏ liên kết lặng lẽ để
+ * phiên đó sống sót qua revoke, mở lại lỗ vòng 45. Gắn lại
+ * phiên đã có (adopt-keep) tính là mới hoạt động. Tab/máy
+ * dùng chung một token thật chỉ có vài phiên; phiên bị loại
+ * đăng nhập/adopt lại như hết hạn.
  */
 const SSO_TOKEN_LINK_MAX = 10_000;
+/** Trần phiên BFF liên kết với một token SSO (vòng 47 S1). */
+export const SSO_TOKEN_LINKED_SESSION_MAX = 32;
 const ssoTokenSessions = new Map<string, Set<string>>();
 const revokedSsoTokenFingerprints = new Set<string>();
 
@@ -297,7 +314,18 @@ function linkSessionToSsoToken(
     linked = new Set<string>();
     ssoTokenSessions.set(fingerprint, linked);
   }
+  // Vòng 47 S1: gắn lại phiên đã có đưa nó về cuối (mới hoạt
+  // động nhất); vượt trần mỗi token thì hủy phiên ở đầu tập
+  // thay vì bỏ liên kết lặng lẽ (phiên bỏ liên kết sẽ sống
+  // sót qua revoke). Id chết nằm ở đầu bị loại trước.
+  linked.delete(bareId);
   linked.add(bareId);
+  while (linked.size > SSO_TOKEN_LINKED_SESSION_MAX) {
+    const oldest = linked.values().next().value;
+    if (oldest === undefined) break;
+    linked.delete(oldest);
+    destroySession(oldest);
+  }
 }
 
 function isSsoTokenRevoked(token: string): boolean {
