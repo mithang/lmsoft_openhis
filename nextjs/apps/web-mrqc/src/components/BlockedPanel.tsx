@@ -19,9 +19,13 @@ export function BlockedPanel({
   unlock?: string;
   children?: ReactNode;
 }) {
+  // MRQC r52 S3: title rỗng/toàn khoảng trắng cho landmark không
+  // tên + dòng tiêu đề trống — nhãn thay thế có dấu như fallback
+  // endpoint vòng 35, title có chữ giữ nguyên văn.
+  const displayTitle = title.trim() ? title : 'Chức năng chưa khả dụng';
   return (
-    <section aria-label={title} data-testid="blocked-panel" data-block-kind={kind} className="no-print mt-4 min-w-0 max-w-full">
-      <AppAlert tone="danger" title={title}>
+    <section aria-label={displayTitle} data-testid="blocked-panel" data-block-kind={kind} className="no-print mt-4 min-w-0 max-w-full">
+      <AppAlert tone="danger" title={displayTitle}>
         <p className="min-w-0 break-words [overflow-wrap:anywhere]">{blockKindLabel(kind)}</p>
         <p className="mt-2 min-w-0 break-words [overflow-wrap:anywhere]">{blockKindExplainer(kind)}</p>
         <dl className="mt-3 min-w-0 text-sm">

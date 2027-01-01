@@ -222,7 +222,11 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                 <button
                   type="button"
                   ref={(el) => { groupButtonRefs.current[g.name] = el; }}
-                  aria-haspopup="true"
+                  // MRQC r52 S3: không khai popup kiểu menu — danh
+                  // mục thả xuống là danh sách liên kết điều hướng
+                  // thường (mẫu APG disclosure navigation: chỉ
+                  // aria-expanded + aria-controls), khai kiểu menu
+                  // hứa hẹn phím mũi tên/role menu không có thật.
                   aria-expanded={open}
                   aria-controls={open ? g.slug : undefined}
                   onClick={() => setOpenGroup(open ? null : g.name)}
