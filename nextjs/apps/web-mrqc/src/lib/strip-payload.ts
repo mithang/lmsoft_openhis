@@ -3369,6 +3369,9 @@ const EMBEDDED_AUTH_PROSE_WORDS = new Set([
   'masked', 'hidden', 'example', 'sample', 'placeholder',
   'bearer', 'basic', 'digest', 'cookie', 'session', 'khong',
   'chua', 'co',
+  // mrqc r36 s4: mô tả gói/phiên bản sau scheme trần
+  // (Basic plan, NTLM v2) không phải giá trị credential.
+  'plan', 'tier', 'package', 'edition', 'level', 'v1', 'v2',
 ]);
 
 function embeddedAuthValueSpan(
@@ -3400,71 +3403,161 @@ function embeddedAuthHeaderSpans(
   text: string,
   altState: AltTextState,
 ): StructuredSecretSpan[] {
-  if (!/authorization|bearer|cookie/i.test(text)) return [];
+  if (
+    !/authorization|bearer|cookie|basic|digest|ntlm|negotiate|sshpass/i.test(
+      text,
+    ) &&
+    !/(?:^|\s)(?:-u|--user)(?:[\s=]|$)/.test(text)
+  ) {
+    return [];
+  }
   const spans: StructuredSecretSpan[] = [];
   const valuePattern = '[A-Za-z0-9][A-Za-z0-9._~+/=:%|-]*';
   const schemePattern =
     'Bearer|Basic|Digest|Token|ApiKey|API-Key|Negotiate|NTLM|' +
     'AWS4-HMAC-SHA256|HOBA|Mutual|Vapid|SCRAM-SHA-1|SCRAM-SHA-256';
 
+  // Tham số Digest/AWS4: giá trị nằm ở response/nonce/
+  // Signature/Credential... trong đoạn header, không phải
+  // token đầu tiên (username=...). Chỉ xét danh sách tham số
+  // liên tục name=value cách nhau dấu phẩy ngay sau scheme —
+  // quote là dấu bọc giá trị tham số chứ không phải dấu kết
+  // thúc header, và văn xuôi phía sau (response=200) không bị
+  // nuốt vào. mrqc r36 s4: dùng chung cho Digest trần không
+  // kèm tên Authorization.
+  const digestParamSpans = (
+    from: number,
+  ): { found: boolean; spans: StructuredSecretSpan[] } => {
+    const sensitiveParams = new Set([
+      'response', 'nonce', 'cnonce', 'opaque', 'signature',
+      'credential',
+    ]);
+    const found: StructuredSecretSpan[] = [];
+    let at = from;
+    let foundParam = false;
+    for (;;) {
+      const param =
+        /^([A-Za-z][A-Za-z0-9-]*)\s*=\s*("[^"]*"|[^,\s)"'`<\]]+)\s*(,)?\s*/.exec(
+          text.slice(at, at + 400),
+        );
+      if (param === null) break;
+      foundParam = true;
+      if (sensitiveParams.has(param[1].toLowerCase())) {
+        const quoted = param[2].startsWith('"');
+        const inner = quoted ? param[2].slice(1, -1) : param[2];
+        const paramValueStart =
+          at + param[0].indexOf(param[2]) + (quoted ? 1 : 0);
+        const span = embeddedAuthValueSpan(
+          text,
+          paramValueStart,
+          inner,
+          altState,
+        );
+        if (span !== null) found.push(span);
+      }
+      at += param[0].length;
+      if (param[3] !== ',') break;
+    }
+    return { found: foundParam, spans: found };
+  };
+
   // (Proxy-)Authorization với/không scheme, dấu :/= hoặc khoảng
   // trắng; Bearer trần (log) xét cùng một lượt quét giá trị.
   // Dạng không dấu hai chấm bắt buộc có scheme để văn xuôi
   // "authorization ok/header missing" không thành header.
+  // mrqc r36 s4: scheme trần còn lại (Basic/NTLM/Negotiate)
+  // như Bearer vòng 33 — Basic trần chỉ chặn khi giá trị trông
+  // như credential (bắt đầu bằng chữ và có số hoặc dài >= 8)
+  // để "Basic plan/authentication" mô tả giữ nguyên.
   const authPattern = new RegExp(
     `\\b(?:Proxy-)?Authorization(?:\\s*[:=]\\s*` +
       `(?:(${schemePattern})[ \\t]+)?(${valuePattern})` +
       `|\\s+(${schemePattern})[ \\t]+(${valuePattern}))` +
-      `|\\bBearer[ \\t]+(${valuePattern})`,
+      `|\\bBearer[ \\t]+(${valuePattern})` +
+      `|\\b(Basic|NTLM|Negotiate)[ \\t]+(${valuePattern})`,
     'gi',
   );
   let match: RegExpExecArray | null;
   while ((match = authPattern.exec(text)) !== null) {
-    const scheme = (match[1] ?? match[3])?.toLowerCase();
-    const rawValue = match[2] ?? match[4] ?? match[5];
+    const scheme = (match[1] ?? match[3] ?? match[6])?.toLowerCase();
+    const rawValue = match[2] ?? match[4] ?? match[5] ?? match[7];
     const valueStart = match.index + match[0].length - rawValue.length;
     if (scheme === 'digest' || scheme === 'aws4-hmac-sha256') {
-      // Tham số Digest/AWS4: giá trị nằm ở response/nonce/
-      // Signature/Credential... trong đoạn header, không phải
-      // token đầu tiên (username=...). Đoạn kết thúc ở quote/
-      // backtick/ngắt dòng/đóng ngoặc hoặc trần 400 ký tự.
-      // Chỉ xét danh sách tham số liên tục name=value cách nhau
-      // dấu phẩy ngay sau scheme — quote là dấu bọc giá trị tham
-      // số chứ không phải dấu kết thúc header, và văn xuôi phía
-      // sau (response=200) không bị nuốt vào.
-      const sensitiveParams = new Set([
-        'response', 'nonce', 'cnonce', 'opaque', 'signature',
-        'credential',
-      ]);
-      let at = valueStart;
-      let foundParam = false;
-      for (;;) {
-        const param =
-          /^([A-Za-z][A-Za-z0-9-]*)\s*=\s*("[^"]*"|[^,\s)"'`<\]]+)\s*(,)?\s*/.exec(
-            text.slice(at, at + 400),
-          );
-        if (param === null) break;
-        foundParam = true;
-        if (sensitiveParams.has(param[1].toLowerCase())) {
-          const quoted = param[2].startsWith('"');
-          const inner = quoted ? param[2].slice(1, -1) : param[2];
-          const paramValueStart =
-            at + param[0].indexOf(param[2]) + (quoted ? 1 : 0);
-          const span = embeddedAuthValueSpan(
-            text,
-            paramValueStart,
-            inner,
-            altState,
-          );
-          if (span !== null) spans.push(span);
-        }
-        at += param[0].length;
-        if (param[3] !== ',') break;
+      const params = digestParamSpans(valueStart);
+      if (params.found) {
+        spans.push(...params.spans);
+        continue;
       }
-      if (foundParam) continue;
+    }
+    if (
+      match[6] !== undefined &&
+      scheme === 'basic' &&
+      !(/^[A-Za-z]/.test(rawValue) &&
+        (/\d/.test(rawValue) || rawValue.length >= 8))
+    ) {
+      continue;
     }
     const span = embeddedAuthValueSpan(text, valueStart, rawValue, altState);
     if (span !== null) spans.push(span);
+  }
+
+  // mrqc r36 s4: Digest trần (không kèm Authorization:) với
+  // danh sách tham số ngay sau scheme; mô tả "Digest
+  // authentication" không có tham số nên giữ nguyên.
+  const bareDigestPattern =
+    /\bDigest[ \t]+(?=[A-Za-z][A-Za-z0-9-]*[ \t]*=)/gi;
+  while ((match = bareDigestPattern.exec(text)) !== null) {
+    if (
+      /authorization\s*[:=]\s*$/i.test(
+        text.slice(Math.max(0, match.index - 32), match.index),
+      )
+    ) {
+      continue;
+    }
+    spans.push(
+      ...digestParamSpans(match.index + match[0].length).spans,
+    );
+  }
+
+  // mrqc r36 s4: credential CLI dạng user:pass (curl -u/
+  // --user, kể cả dính -uadmin:...) và sshpass -p — tên cờ
+  // không chứa mảnh credential nên scanner cặp không thấy;
+  // -u chỉ có user (không dấu hai chấm) và placeholder
+  // $PASSWORD giữ nguyên, span là đúng phần mật khẩu.
+  const cliCredentialPattern =
+    /(^|[\s;|&("'`])((?:-u|--user)(?:[ \t]+|=)|-u(?=[^\s-])|sshpass[ \t]+-p(?:[ \t]+|(?=[^\s])))/g;
+  while ((match = cliCredentialPattern.exec(text)) !== null) {
+    const tokenStart = match.index + match[0].length;
+    const tokenMatch =
+      /^("[^"\r\n]*"|'[^'\r\n]*'|[^\s"';,)\]}>|&<]+)/.exec(
+        text.slice(tokenStart),
+      );
+    if (tokenMatch === null) continue;
+    let token = tokenMatch[1];
+    let innerStart = tokenStart;
+    if (
+      token.length >= 2 &&
+      ((token.startsWith('"') && token.endsWith('"')) ||
+        (token.startsWith("'") && token.endsWith("'")))
+    ) {
+      token = token.slice(1, -1);
+      innerStart += 1;
+    }
+    let value = token;
+    let valueStart = innerStart;
+    if (!match[2].startsWith('sshpass')) {
+      const colon = token.indexOf(':');
+      if (colon === -1) continue;
+      value = token.slice(colon + 1);
+      valueStart = innerStart + colon + 1;
+    }
+    const core = value.replace(/[.:!-]+$/, '');
+    if (core === '' || embeddedPairValueBenign(core, altState)) continue;
+    spans.push({
+      start: valueStart,
+      end: valueStart + core.length,
+      replacement: 'null',
+    });
   }
 
   // Cookie/Set-Cookie nhúng: cặp tên=giá trị liên tục phân cách
@@ -3536,6 +3629,18 @@ function embeddedAuthHeaderSpans(
  * key/auth trần giữ nguyên; giá trị 0/false/[]/{} trình diện
  * vẫn fail-closed. Span là đúng giá trị để strip giữ văn xuôi
  * + tham số lành tính quanh.
+ *
+ * mrqc r36 s4: residual vòng 35 — cùng cặp trần nhưng dấu
+ * phân cách khác dấu bằng (token: ..., X-Api-Key: ...,
+ * "token": "...", api key:/mật khẩu: ..., token =>/->/| ...,
+ * cờ CLI --token/--api-key khoảng trắng hoặc =, -Token,
+ * -Dtoken=, ENV TOKEN khoảng trắng kiểu Dockerfile, setx)
+ * từng lọt vì scanner chỉ nhận dấu =. Nay nhận diện mọi dấu
+ * phân cách trên tại chỗ; dấu yếu hơn (= vẫn chặt nhất) thì
+ * giá trị mô tả trần (token: string/policy/Bearer, session:
+ * không có/hết hạn, giờ/ngày, URL tài liệu, --token Token
+ * trong CLI help) giữ nguyên, giá trị quote/0/false/[] vẫn
+ * fail-closed như dấu bằng.
  */
 const EMBEDDED_PAIR_PLACEHOLDER_VALUES = new Set([
   'redacted', 'masked', 'hidden', 'placeholder', 'example',
@@ -3548,6 +3653,57 @@ const EMBEDDED_PAIR_STATUS_VALUES = new Set([
   'enabled', 'disabled', 'active', 'inactive', 'accepted',
   'rejected', 'denied', 'granted', 'verified', 'unknown',
 ]);
+
+/**
+ * mrqc r36 s4: giá trị mô tả trần sau dấu phân cách yếu hơn
+ * dấu bằng (hai chấm/mũi tên/pipe/cờ CLI khoảng trắng) —
+ * "token: string", "password: policy", "session: không có",
+ * "--token Token" trong CLI help là mô tả, không phải giá
+ * trị. Chỉ áp cho giá trị không quote; dấu bằng và ENV/setx
+ * (gán tường minh) vẫn chặn mọi giá trị non-placeholder.
+ */
+const EMBEDDED_PAIR_DESCRIPTOR_VALUES = new Set([
+  'string', 'number', 'boolean', 'integer', 'object', 'array',
+  'text', 'uuid', 'guid', 'date', 'datetime', 'timestamp',
+  'policy', 'field', 'name', 'value', 'type', 'length',
+  'format', 'scheme', 'header', 'headers', 'label', 'title',
+  'status', 'state', 'mode', 'method', 'algorithm', 'encoding',
+  'charset', 'version', 'scope', 'issuer', 'audience',
+  'subject', 'expiry', 'expiration', 'lifetime', 'ttl',
+  'description', 'example', 'username', 'user', 'account',
+  'email', 'url', 'link', 'path', 'file', 'api', 'token',
+  'password', 'secret', 'key', 'credential', 'credentials',
+  'authentication', 'authorization', 'bearer', 'basic',
+  'digest', 'refreshed', 'rotated', 'created', 'deleted',
+  'updated', 'changed', 'reset', 'issued', 'validated',
+  'generated', 'renewed',
+  // Từ mô tả/vắng mặt tiếng Việt sau dấu hai chấm.
+  'không', 'chưa', 'có', 'hết', 'đã', 'đang', 'cần', 'phải',
+  'được', 'là', 'của', 'cho', 'trong', 'với', 'và', 'hoặc',
+  'nếu', 'khi', 'bị', 'sai', 'đúng', 'mới', 'cũ', 'trống',
+  'rỗng', 'thiếu', 'yêu', 'cầu', 'hạn', 'cấp', 'dùng', 'gửi',
+  'qua', 'từ', 'đến', 'này', 'đó', 'nào', 'gì', 'rồi', 'vẫn',
+  'còn', 'chỉ', 'cũng', 'nhé',
+]);
+
+/** Scheme trần làm tên cặp sau dấu phân cách khác dấu bằng. */
+const EMBEDDED_PAIR_SCHEME_NAMES = new Set([
+  'bearer', 'basic', 'digest', 'ntlm', 'negotiate',
+]);
+
+function embeddedPairDescriptorBenign(core: string): boolean {
+  if (EMBEDDED_PAIR_DESCRIPTOR_VALUES.has(core.toLowerCase())) {
+    return true;
+  }
+  // Giờ/ngày/URL tài liệu sau dấu hai chấm là mô tả; credential
+  // trong query của URL vẫn bị scanner cặp dấu bằng bắt riêng.
+  return (
+    /^\d{1,2}:\d{2}(?::\d{2})?$/.test(core) ||
+    /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2})?/.test(core) ||
+    /^(?:https?|ftp):\/\//i.test(core) ||
+    core.startsWith('//')
+  );
+}
 
 function embeddedPairValueBenign(
   rawValue: string,
@@ -3617,10 +3773,19 @@ function embeddedPairNameCredentialUncached(name: string): boolean {
     // Tên nguyên văn.
   }
   const lower = decoded.toLowerCase();
+  const normalized = normalizeSecretKey(decoded);
   return (
     lower === 'sig' ||
     /(?:^|[-_])sig$/.test(lower) ||
-    normalizeSecretKey(decoded).endsWith('signature')
+    normalized.endsWith('signature') ||
+    // mrqc r36 s4: tên credential nhiều từ trong văn xuôi
+    // (api key/mật khẩu/khóa bí mật) — từ cuối trần (key/khẩu/
+    // mật) không phải credential nên phải xét cả cụm.
+    [
+      'apikey', 'accesskey', 'secretkey', 'privatekey',
+      'encryptionkey', 'signingkey', 'masterkey', 'sessionkey',
+      'matkhau', 'khoabimat',
+    ].includes(normalized)
   );
 }
 
@@ -3632,46 +3797,62 @@ function embeddedPairNameCredentialUncached(name: string): boolean {
  * vẫn ở embeddedPairNameCredential.
  */
 const EMBEDDED_PAIR_HINT =
-  /token|pass|secret|session|cookie|bearer|credential|authorization|private|api|access|signing|encryption|master|auth|csrf|xsrf|otp|totp|mfa|pin|salt|nonce|khau|signature|sig|jwt|hmac|derived|pwd|key|ken|ssw|oken|ecret|ession|ookie|okie|earer|cret|ssion|p[4@]ss|t[o0]k[e3]n|s[e3]cr[e3]t|c[o0]{2}k|s[e3]ss|b[e3][a4]r|hm[a4]c|[o0]tp|p[i1]n|s[a4]lt|n[o0]nc[e3]|%[0-9a-f]{2}|[\u0250-\u02af\u0370-\u058f\u13a0-\u13ff\u1d00-\u1d7f\u2070-\u209c\u2c80-\u2cff\uff01-\uff5e]|密码|密碼|口令|令牌|密钥|秘钥|密鑰|私钥|私鑰|凭证|憑證|会话|會話|验证码|驗證碼|认证码|認證碼|授权码|授權碼|秘密|パスワード|トークン|秘密鍵|暗号鍵|認証コード|セッション|クッキー|資格情報|비밀번호|토큰|비밀키|개인키|인증코드|세션|쿠키|자격증명|รหัสผ่าน|รหัสลับ|โทเค็น|เซสชัน|คุกกี้|كلمة|رمزالتحقق|مفتاح|סיסמה|אסימון|מפתח|पासवर्ड|टोकन|गुप्त|συνθηματικό|κωδικός|maxacthuc|khoabimat|chuoibimat|mabaomat/i;
+  /token|pass|secret|session|cookie|bearer|basic|digest|ntlm|negotiate|credential|authorization|private|api|access|signing|encryption|master|auth|csrf|xsrf|otp|totp|mfa|pin|salt|nonce|khau|mật|khẩu|khóa|signature|sig|jwt|hmac|derived|pwd|key|ken|ssw|oken|ecret|ession|ookie|okie|earer|cret|ssion|p[4@]ss|t[o0]k[e3]n|s[e3]cr[e3]t|c[o0]{2}k|s[e3]ss|b[e3][a4]r|hm[a4]c|[o0]tp|p[i1]n|s[a4]lt|n[o0]nc[e3]|%[0-9a-f]{2}|[\u0250-\u02af\u0370-\u058f\u13a0-\u13ff\u1d00-\u1d7f\u2070-\u209c\u2c80-\u2cff\uff01-\uff5e]|密码|密碼|口令|令牌|密钥|秘钥|密鑰|私钥|私鑰|凭证|憑證|会话|會話|验证码|驗證碼|认证码|認證碼|授权码|授權碼|秘密|パスワード|トークン|秘密鍵|暗号鍵|認証コード|セッション|クッキー|資格情報|비밀번호|토큰|비밀키|개인키|인증코드|세션|쿠키|자격증명|รหัสผ่าน|รหัสลับ|โทเค็น|เซสชัน|คุกกี้|كلمة|رمزالتحقق|مفتاح|סיסמה|אסימון|מפתח|पासवर्ड|टोकन|गुप्त|συνθηματικό|κωδικός|maxacthuc|khoabimat|chuoibimat|mabaomat/i;
 
 function embeddedPairSpans(
   text: string,
   altState: AltTextState,
 ): StructuredSecretSpan[] {
-  if (!text.includes('=') || !EMBEDDED_PAIR_HINT.test(text)) return [];
+  if (!EMBEDDED_PAIR_HINT.test(text)) return [];
   const spans: StructuredSecretSpan[] = [];
   // Tên credential thật ngắn (<=48): chuỗi base64 dài kết thúc
   // đệm == không thành cặp tên=giá trị, kể cả dưới biến đổi
   // Caesar/rot13 của lớp mã hóa (hồi quy r20).
-  const pattern =
-    /(^|[^A-Za-z0-9_.\-%+\u0080-\uffff])([A-Za-z%][A-Za-z0-9_.\-%+]{0,47}|[\p{L}][\p{L}\p{N}_.\-%+]{0,47})([ \t]*)=([ \t]*)(\\?"[^"\r\n]*\\?"|\\?'[^'\r\n]*\\?'|\{\{[^}\r\n]*\}\}|\{[^}\r\n]*\}|\[\]|\{\}|\\?"[^\r\n]*|\\?'[^\r\n]*|[^\s;&,)\]}>"'`|#<?\\]+)/gu;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(text)) !== null) {
-    const [, boundary, name, spaceBefore, spaceAfter, rawValue] = match;
-    const nameStart = match.index + boundary.length;
-    let value = rawValue;
-    let valueStart = match.index + match[0].length - rawValue.length;
-    // Giá trị rỗng logfmt (session= password=*** px=0): token
-    // sau khoảng trắng là cặp kế tiếp, không phải giá trị của
-    // cặp trước — quét lại từ cặp kế. Dạng gán có khoảng trắng
-    // hai phía (token = abc=def) vẫn là giá trị thật.
+  const valuePattern =
+    '(\\\\?"[^"\\r\\n]*\\\\?"|\\\\?\'[^\'\\r\\n]*\\\\?\'|\\{\\{[^}\\r\\n]*\\}\\}|\\{[^}\\r\\n]*\\}|\\[\\]|\\{\\}|\\\\?"[^\\r\\n]*|\\\\?\'[^\\r\\n]*|[^\\s;&,)\\]}>"\'`|#<?\\\\]+)';
+  const namePattern =
+    '(?:[A-Za-z%][A-Za-z0-9_.\\-%+]{0,47}|[\\p{L}][\\p{L}\\p{N}_.\\-%+]{0,47})';
+  const boundaryPattern = '(^|[^A-Za-z0-9_.\\-%+\\u0080-\\uffff])';
+
+  type PairKind = 'equals' | 'colon' | 'arrow' | 'pipe' | 'cli' | 'env';
+  // Xử lý một cặp đã tách tên/giá trị; trả span, 'rescan' khi
+  // giá trị chứa cặp lồng cần quét lại từ đầu giá trị, hoặc
+  // null khi lành tính. Dấu phân cách yếu (colon/arrow/pipe/
+  // cờ CLI khoảng trắng) cho qua giá trị mô tả trần, dấu bằng
+  // và ENV/setx thì không.
+  const processPair = (
+    name: string,
+    kind: PairKind,
+    rawValue: string,
+    rawValueStart: number,
+  ): StructuredSecretSpan | 'rescan' | null => {
+    const credential =
+      embeddedPairNameCredential(name) ||
+      (kind !== 'equals' &&
+        EMBEDDED_PAIR_SCHEME_NAMES.has(name.toLowerCase()));
+    // Cặp credential lồng trong giá trị (note="token=...",
+    // note="token: ...", href="https://...?token=...") không bị
+    // match ngoài nuốt mất: quét lại phần giá trị khi giá trị
+    // còn dấu phân cách cặp nào.
+    const mayContainPair = /[=|：:]|=>|->|→/.test(rawValue);
+    // Tên container header (Cookie: session=...; Path=/,
+    // Set-Cookie: Path=/; HttpOnly) giá trị là danh sách cặp,
+    // không phải một giá trị: quét lại vào trong để span đúng
+    // giá trị credential và thuộc tính lành tính giữ nguyên.
     if (
-      spaceBefore === '' &&
-      spaceAfter !== '' &&
-      /^[\p{L}][\p{L}\p{N}_.\-%+]*=/u.test(rawValue)
+      kind !== 'equals' &&
+      rawValue.includes('=') &&
+      ['cookie', 'set-cookie', 'authorization', 'proxy-authorization'].includes(
+        name.toLowerCase(),
+      )
     ) {
-      pattern.lastIndex = valueStart;
-      continue;
+      return 'rescan';
     }
-    if (!embeddedPairNameCredential(name)) {
-      // Cặp credential lồng trong giá trị của tên lành tính
-      // (note="token=...", href="https://...?token=...") không
-      // bị match ngoài nuốt mất: quét lại phần giá trị.
-      if (rawValue.includes('=')) {
-        pattern.lastIndex = nameStart + name.length + 1;
-      }
-      continue;
+    if (!credential) {
+      return mayContainPair ? 'rescan' : null;
     }
+    let value = rawValue;
+    let valueStart = rawValueStart;
     // Quote có thể escape trong JSON raw (token=\"...\" bị khóa
     // trùng che): span là phần trong, giữ nguyên dấu escape.
     const prefixLength =
@@ -3697,12 +3878,126 @@ function embeddedPairSpans(
     // Cắt dấu câu cuối câu khỏi span (token=<giá trị>. giữ dấu
     // chấm); giá trị quote/brace giữ nguyên bên trong.
     const core = quoted ? value : value.replace(/[.:!-]+$/, '');
-    if (embeddedPairValueBenign(core, altState)) continue;
-    spans.push({
+    // Mảnh ví dụ "token": "x" trong văn xuôi là placeholder;
+    // JSON thật chứa token:"x" vẫn bị scanner JSON chặn riêng.
+    if (quoted && core.toLowerCase() === 'x') {
+      return mayContainPair ? 'rescan' : null;
+    }
+    if (embeddedPairValueBenign(core, altState)) {
+      return mayContainPair ? 'rescan' : null;
+    }
+    if (
+      !quoted &&
+      kind !== 'equals' &&
+      kind !== 'env' &&
+      embeddedPairDescriptorBenign(core)
+    ) {
+      return mayContainPair ? 'rescan' : null;
+    }
+    return {
       start: valueStart,
       end: valueStart + core.length,
       replacement: 'null',
-    });
+    };
+  };
+
+  // mrqc r36 s4: dấu phân cách mọi họ — =/＝, :/：/::, =>/->/→,
+  // pipe; tên có thể quote ("token": ...), nhiều từ (api key:/
+  // mật khẩu:) hoặc mang tiền tố cờ CLI (--token=, -Dtoken=).
+  const pattern = new RegExp(
+    boundaryPattern +
+      '(-D|--?)?' +
+      '(["\'`])?' +
+      '((?:api|access|secret|private|encryption|signing|master|session)[ \\t]+key' +
+      '|mật[ \\t]+khẩu|khóa[ \\t]+bí[ \\t]+mật|' +
+      namePattern +
+      ')' +
+      '\\3?' +
+      '([ \\t]*)' +
+      '(=>|->|→|⇒|::|[:：]|=|＝|\\|)' +
+      '([ \\t]*)' +
+      valuePattern,
+    'giu',
+  );
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const [, , , , name, spaceBefore, separator, spaceAfter, rawValue] =
+      match;
+    const valueStart = match.index + match[0].length - rawValue.length;
+    // Giá trị rỗng logfmt (session= password=*** px=0): token
+    // sau khoảng trắng là cặp kế tiếp, không phải giá trị của
+    // cặp trước — quét lại từ cặp kế. Dạng gán có khoảng trắng
+    // hai phía (token = abc=def) vẫn là giá trị thật.
+    if (
+      (separator === '=' || separator === '＝') &&
+      spaceBefore === '' &&
+      spaceAfter !== '' &&
+      /^[\p{L}][\p{L}\p{N}_.\-%+]*=/u.test(rawValue)
+    ) {
+      pattern.lastIndex = Math.max(0, valueStart - 1);
+      continue;
+    }
+    const kind: PairKind =
+      separator === '=' || separator === '＝'
+        ? 'equals'
+        : separator === '|'
+          ? 'pipe'
+          : separator === ':' || separator === '：' || separator === '::'
+            ? 'colon'
+            : 'arrow';
+    if (kind === 'pipe') {
+      // Hàng tiêu đề bảng markdown (| token | px | kèm hàng
+      // phân cách --- ngay sau) không phải cặp khóa–giá trị;
+      // ô dữ liệu credential do tabularSpans xét riêng.
+      const lineEnd = text.indexOf('\n', match.index);
+      const nextLine =
+        lineEnd === -1
+          ? ''
+          : text.slice(
+              lineEnd + 1,
+              text.indexOf('\n', lineEnd + 1) === -1
+                ? undefined
+                : text.indexOf('\n', lineEnd + 1),
+            );
+      if (/^\s*\|[\s:|-]*-[\s:|-]*$/.test(nextLine)) continue;
+    }
+    const result = processPair(name, kind, rawValue, valueStart);
+    if (result === 'rescan') {
+      pattern.lastIndex = Math.max(0, valueStart - 1);
+    } else if (result !== null) {
+      spans.push(result);
+    }
+  }
+
+  // mrqc r36 s4: cặp khoảng trắng chỉ khi có dấu hiệu gán
+  // tường minh — cờ CLI (--token <giá trị>, -Token <giá trị>)
+  // hoặc ENV/setx (Dockerfile ENV TOKEN <giá trị>); cặp khoảng
+  // trắng tự do trong văn xuôi vẫn là residual. Giá trị là cờ
+  // kế tiếp (--token --limit 100) là thiếu giá trị: quét lại
+  // từ cờ đó để cặp sau không bị nuốt.
+  const cliPattern = new RegExp(
+    boundaryPattern +
+      '(-D|--?|ENV[ \\t]+|setx[ \\t]+)' +
+      '(' +
+      namePattern +
+      ')' +
+      '([ \\t]+)' +
+      valuePattern,
+    'giu',
+  );
+  while ((match = cliPattern.exec(text)) !== null) {
+    const [, , prefix, name, , rawValue] = match;
+    const valueStart = match.index + match[0].length - rawValue.length;
+    // ENV chỉ nhận dạng hoa Dockerfile; "env token ..." văn
+    // xuôi thường không phải gán biến môi trường.
+    if (/^env/i.test(prefix) && !prefix.startsWith('ENV')) continue;
+    if (/^-[A-Za-z-]/.test(rawValue)) {
+      cliPattern.lastIndex = Math.max(0, valueStart - 1);
+      continue;
+    }
+    const kind: PairKind = /^(?:ENV|setx)/i.test(prefix) ? 'env' : 'cli';
+    const result = processPair(name, kind, rawValue, valueStart);
+    if (result !== null && result !== 'rescan') spans.push(result);
   }
   return spans;
 }
