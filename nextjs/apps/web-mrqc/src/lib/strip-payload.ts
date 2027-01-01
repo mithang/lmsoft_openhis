@@ -4209,6 +4209,259 @@ function otpMigrationSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r59 s4: URI TOTP/HOTP otpauth://totp|hotp (secret=
+ * BASE32, cả tham số key=/seed= một số ứng dụng xác thực dùng
+ * và secret nằm ở nhãn BASE32 trần) — dạng plain secret= đã bị
+ * scanner cặp generic chặn nhưng strip nuốt cả tham số lành
+ * tính đứng sau secret khi secret đứng đầu query (cách đọc
+ * phân cách pipe/; coi null&issuer=... là một giá trị), nhãn
+ * email Issuer:bac.si@benhvien.vn bị authority vòng 58 chặn
+ * oan, secret nhóm khoảng trắng/xuống dòng/tab để lại phần
+ * sau trong bản strip, và dấu phân cách fullwidth (？/＆/＝),
+ * khóa chứa zero-width/homoglyph, key=/seed= lọt nguyên vẹn.
+ * Nhận diện theo ngữ pháp URI tại chỗ trong văn xuôi: scheme
+ * (zero-width/homoglyph giữa chữ), dấu hai chấm/gạch chéo/
+ * ?#&;/= dạng plain/percent/entity/fullwidth, nhãn, tham số
+ * thứ tự tùy ý; span là đúng giá trị secret/key/seed (kể cả
+ * nhóm khoảng trắng/tab/xuống dòng/%20/+/gạch) để strip giữ
+ * issuer/label/digits/period/algorithm/counter. Vùng giá trị
+ * secret (kể cả null/rỗng/placeholder) và nhãn email được
+ * trả kèm để caller loại span generic đọc mơ hồ vượt quá giá
+ * trị/authority trong nhãn email; URI không secret, secret
+ * null/rỗng/placeholder/$VAR, nhãn email/username giữ nguyên.
+ * Residual: secret nhóm khoảng trắng mà nhóm sau ngắn/dạng
+ * văn xuôi, nhãn BASE32 trộn hoa-thường ngắn, scheme/khóa mã
+ * hóa lồng nhiều lớp ngoài các lớp hiện có.
+ */
+const OTP_AUTH_SECRET_PARAMS = new Set([
+  'secret', 'key', 'seed', 'sharedsecret', 'otpsecret',
+  'secretkey', 'totpsecret', 'hotpsecret', 'otpkey', 'totpkey',
+  'sharedkey', 'password', 'passwd', 'pwd', 'token', 'apikey',
+  'accesskey', 'authkey', 'privatekey',
+]);
+const OTP_AUTH_COLON = /^(?::|：|%3a|&#58;|&#x3a;|&colon;)/i;
+const OTP_AUTH_SLASH = /^(?:\/|／|%2f|&#47;|&#x2f;|\\\/)/i;
+const OTP_AUTH_QUERY_SEP =
+  /^(?:[?#&;]|？|＃|＆|；|%3f|%23|%26|%3b|&amp;|&#38;|&#x26;|&#63;|&#x3f;|&#35;|&#x23;|&#59;|&#x3b;)/i;
+const OTP_AUTH_EQ = /^(?:=|＝|%3d|&#61;|&#x3d;|&equals;)/i;
+const OTP_AUTH_ENTITY = /^&(?:#\d+|#x[0-9a-f]+|[a-z]+);/i;
+const OTP_AUTH_SCHEME =
+  /(?<![A-Za-z0-9])[oоο][\u200b\u200c\u200d\ufeff]*[tтτ][\u200b\u200c\u200d\ufeff]*[pрρ][\u200b\u200c\u200d\ufeff]*[aаα][\u200b\u200c\u200d\ufeff]*[uυ][\u200b\u200c\u200d\ufeff]*[tтτ][\u200b\u200c\u200d\ufeff]*[hһ]/gi;
+
+interface OtpAuthScan {
+  spans: StructuredSecretSpan[];
+  valueRanges: Array<{ start: number; end: number }>;
+  benignValueRanges: Array<{ start: number; end: number }>;
+  labelEmailRanges: Array<{ start: number; end: number }>;
+}
+
+function otpAuthDecode(raw: string): string {
+  let decoded = decodeHtmlEntities(raw);
+  try {
+    decoded = decodeURIComponent(decoded.replace(/\+/g, ' '));
+  } catch {
+    // Giá trị nguyên văn.
+  }
+  return decoded;
+}
+
+function otpAuthScan(
+  text: string,
+  altState: AltTextState,
+): OtpAuthScan {
+  const scan: OtpAuthScan = {
+    spans: [], valueRanges: [], benignValueRanges: [], labelEmailRanges: [],
+  };
+  if (!/[oоο]tp/i.test(text)) return scan;
+  const scheme = new RegExp(OTP_AUTH_SCHEME.source, 'gi');
+  let match: RegExpExecArray | null;
+  while ((match = scheme.exec(text)) !== null) {
+    let pos = match.index + match[0].length;
+    const colon = OTP_AUTH_COLON.exec(text.slice(pos));
+    if (!colon) continue;
+    pos += colon[0].length;
+    for (let i = 0; i < 3; i += 1) {
+      const slash = OTP_AUTH_SLASH.exec(text.slice(pos));
+      if (!slash) break;
+      pos += slash[0].length;
+    }
+    // Loại URI (totp/hotp/mọi token chữ) tới gạch chéo/phân cách.
+    const typeStart = pos;
+    while (
+      pos < text.length &&
+      !/[\s"'<>)\]}|`?#&;？＃＆；]/.test(text[pos]) &&
+      !OTP_AUTH_SLASH.test(text.slice(pos)) &&
+      !OTP_AUTH_QUERY_SEP.test(text.slice(pos))
+    ) {
+      pos += 1;
+    }
+    if (foldSecretKey(otpAuthDecode(text.slice(typeStart, pos))) === 'migration') {
+      continue;
+    }
+    // Nhãn (label) sau gạch chéo: Issuer:account, account có
+    // thể là email hoặc BASE32 trần.
+    const labelSlash = OTP_AUTH_SLASH.exec(text.slice(pos));
+    if (labelSlash) {
+      pos += labelSlash[0].length;
+      const labelStart = pos;
+      while (
+        pos < text.length &&
+        !/[\s"'<>)\]}|`]/.test(text[pos]) &&
+        !OTP_AUTH_QUERY_SEP.test(text.slice(pos))
+      ) {
+        pos += 1;
+      }
+      const labelEnd = pos;
+      const rawLabel = text.slice(labelStart, labelEnd);
+      const decodedLabel = otpAuthDecode(rawLabel).trim();
+      if (
+        /(?:^|:)[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(decodedLabel)
+      ) {
+        scan.labelEmailRanges.push({ start: labelStart, end: labelEnd });
+      }
+      // Đoạn sau dấu hai chấm cuối của nhãn là account; BASE32
+      // dài có chữ số đứng đó là secret trần không tham số.
+      let segmentStart = labelStart;
+      for (let i = labelStart; i < labelEnd; i += 1) {
+        const sep = OTP_AUTH_COLON.exec(text.slice(i, labelEnd));
+        if (sep && i + sep[0].length <= labelEnd) {
+          segmentStart = i + sep[0].length;
+          i = segmentStart - 1;
+        }
+      }
+      const rawSegment = text.slice(segmentStart, labelEnd);
+      const segmentCore = rawSegment.replace(/[.:!]+$/, '');
+      const compact = otpAuthDecode(segmentCore).replace(/[\s\-_.]+/g, '');
+      if (
+        compact.length >= 16 &&
+        /[0-9]/.test(compact) &&
+        (/^[A-Z2-7]+$/.test(compact) || /^[a-z2-7]+$/.test(compact))
+      ) {
+        scan.spans.push({
+          start: segmentStart,
+          end: segmentStart + segmentCore.length,
+          replacement: 'null',
+        });
+        scan.valueRanges.push({
+          start: segmentStart,
+          end: segmentStart + segmentCore.length,
+        });
+      }
+    }
+    // Tham số query/fragment thứ tự tùy ý.
+    for (let param = 0; param < 32; param += 1) {
+      let probe = pos;
+      while (probe < text.length && /[ \t\r\n]/.test(text[probe])) probe += 1;
+      const sep = OTP_AUTH_QUERY_SEP.exec(text.slice(probe));
+      if (!sep) break;
+      pos = probe + sep[0].length;
+      while (pos < text.length && /[ \t]/.test(text[pos])) pos += 1;
+      const nameStart = pos;
+      while (pos < text.length) {
+        if (OTP_AUTH_EQ.test(text.slice(pos))) break;
+        const entity = OTP_AUTH_ENTITY.exec(text.slice(pos));
+        if (entity) {
+          pos += entity[0].length;
+          continue;
+        }
+        if (/[\s"'<>)\]}|`?#&;？＃＆；,]/.test(text[pos])) break;
+        pos += 1;
+      }
+      const rawName = text.slice(nameStart, pos);
+      while (pos < text.length && /[ \t]/.test(text[pos])) pos += 1;
+      const eq = OTP_AUTH_EQ.exec(text.slice(pos));
+      if (!eq) continue;
+      pos += eq[0].length;
+      while (pos < text.length && /[ \t]/.test(text[pos])) pos += 1;
+      const foldedName = foldSecretKey(
+        otpAuthDecode(rawName).replace(/[\u200b\u200c\u200d\ufeff]/g, ''),
+      );
+      const isSecretParam = OTP_AUTH_SECRET_PARAMS.has(foldedName);
+      // Giá trị: quote lấy phần trong, trần dừng ở phân cách;
+      // secret nhóm khoảng trắng/tab/xuống dòng lấy cả nhóm sau.
+      let valueStart = pos;
+      let valueEnd = pos;
+      const quote = text[pos] === '"' || text[pos] === "'" ? text[pos] : null;
+      if (quote) {
+        valueStart = pos + 1;
+        const close = text.indexOf(quote, valueStart);
+        const lineEnd = text.search(/[\r\n]/);
+        valueEnd =
+          close === -1 || (lineEnd !== -1 && lineEnd < close && lineEnd >= valueStart)
+            ? (lineEnd !== -1 && lineEnd >= valueStart ? lineEnd : text.length)
+            : close;
+        pos = valueEnd < text.length && text[valueEnd] === quote
+          ? valueEnd + 1
+          : valueEnd;
+      } else {
+        while (pos < text.length) {
+          if (
+            /[\s"'<>)\]}|`?#&;？＃＆；,]/.test(text[pos]) ||
+            /^%(?:26|3b|23|3f)/i.test(text.slice(pos))
+          ) {
+            break;
+          }
+          pos += 1;
+        }
+        valueEnd = pos;
+        // Dấu câu cuối câu không thuộc giá trị.
+        const core = text.slice(valueStart, valueEnd).replace(/[.:!]+$/, '');
+        valueEnd = valueStart + core.length;
+        pos = valueEnd;
+        if (isSecretParam) {
+          const firstCompact = otpAuthDecode(core).replace(/[\s\-_.+]+/g, '');
+          let continued = false;
+          for (;;) {
+            const gap = /^[ \t]+|^(?:\r\n|[\r\n])[ \t]*/.exec(text.slice(pos));
+            if (!gap) break;
+            const group = /^[A-Za-z2-7]{4,}={0,6}/.exec(
+              text.slice(pos + gap[0].length),
+            );
+            if (!group) break;
+            const afterGroup = text[pos + gap[0].length + group[0].length];
+            const newlineGap = /[\r\n]/.test(gap[0]);
+            if (
+              !/^[A-Za-z2-7]+={0,6}$/.test(firstCompact) ||
+              afterGroup === '=' ||
+              (newlineGap && group[0].length < 8) ||
+              (!continued && firstCompact.length > 8 && group[0].length < 8) ||
+              (/^[a-z]+$/.test(group[0]) && group[0].length < 8 &&
+                firstCompact.length >= 16)
+            ) {
+              break;
+            }
+            pos += gap[0].length + group[0].length;
+            valueEnd = pos;
+            continued = true;
+          }
+        }
+      }
+      if (!isSecretParam) continue;
+      scan.valueRanges.push({ start: valueStart, end: valueEnd });
+      const rawValue = text.slice(valueStart, valueEnd);
+      const decodedValue = otpAuthDecode(rawValue).trim();
+      const compactValue = decodedValue.replace(/[\s\-_.+]+/g, '');
+      if (
+        decodedValue === '' ||
+        embeddedPairValueBenign(decodedValue, altState) ||
+        embeddedPairValueBenign(compactValue, altState) ||
+        /^(.)\1+$/.test(compactValue) ||
+        /^[*•·]+$/.test(decodedValue)
+      ) {
+        scan.benignValueRanges.push({ start: valueStart, end: valueEnd });
+        continue;
+      }
+      scan.spans.push({ start: valueStart, end: valueEnd, replacement: 'null' });
+    }
+  }
+  return scan;
+}
+
+function otpAuthSecretSpans(text: string): StructuredSecretSpan[] {
+  return otpAuthScan(text, null).spans;
+}
+
+/**
  * mrqc r52 s4: mã QR Wi-Fi trần (chuẩn ZXing
  * WIFI:T:WPA;S:<ssid>;P:<mật khẩu>;;) — trường mật khẩu mang
  * tên một ký tự P nên scanner tên credential/cặp cho qua, dù
@@ -9620,7 +9873,12 @@ function structuredSecretSpansUncached(
   altState: AltTextState = null,
 ): StructuredSecretSpan[] {
   if (text.length > 4_000_000) return [];
-  const spans = [
+  // mrqc r59 s4: URI otpauth TOTP/HOTP — span secret đúng giá
+  // trị; vùng giá trị/nhãn email dùng loại span generic đọc mơ
+  // hồ vượt quá giá trị (null&issuer=...) và authority trong
+  // nhãn email ở bước lọc dưới.
+  const otpAuth = otpAuthScan(text, altState);
+  const genericSpans = [
     ...jwtAndPemSpans(text),
     // mrqc r37 s4: token vendor tiền tố cố định trần.
     ...vendorTokenSpans(text),
@@ -9702,6 +9960,25 @@ function structuredSecretSpansUncached(
     ...descriptorTextSpans(text, altState),
     ...xmlColumnarSpans(text, altState),
     ...binaryPlistSpans(text),
+  ];
+  const spans = [
+    ...otpAuth.spans,
+    ...genericSpans.filter(
+      (span) =>
+        !otpAuth.valueRanges.some(
+          (range) =>
+            span.start >= range.start &&
+            (span.start < range.end ||
+              (range.start === range.end && span.start === range.start)) &&
+            span.end > range.end,
+        ) &&
+        !otpAuth.benignValueRanges.some(
+          (range) => span.start >= range.start && span.end <= range.end,
+        ) &&
+        !otpAuth.labelEmailRanges.some(
+          (range) => span.start >= range.start && span.end <= range.end,
+        ),
+    ),
   ];
   // mrqc r24 s4: span cùng start giữ span ngắn nhất — hợp các
   // cách đọc cặp cho span giá trị dài ngắn khác nhau (token=X,px=0
@@ -12444,6 +12721,8 @@ export function hasNonNullSecretField(
             ibanSecretSpans(text).length > 0 ||
             // mrqc r50 s4: URI otpauth-migration bị khóa trùng che.
             otpMigrationSecretSpans(text).length > 0 ||
+            // mrqc r59 s4: URI otpauth TOTP/HOTP bị khóa trùng che.
+            otpAuthSecretSpans(text).length > 0 ||
             // mrqc r52 s4: mã QR Wi-Fi bị khóa trùng che.
             wifiQrSecretSpans(text).length > 0 ||
             // mrqc r55 s4: token PASETO bị khóa trùng che.
@@ -12509,6 +12788,8 @@ export function hasNonNullSecretField(
               ibanSecretSpans(text).length > 0 ||
             // mrqc r50 s4: URI otpauth-migration bị khóa trùng che.
             otpMigrationSecretSpans(text).length > 0 ||
+            // mrqc r59 s4: URI otpauth TOTP/HOTP bị khóa trùng che.
+            otpAuthSecretSpans(text).length > 0 ||
             // mrqc r52 s4: mã QR Wi-Fi bị khóa trùng che.
             wifiQrSecretSpans(text).length > 0 ||
             // mrqc r55 s4: token PASETO bị khóa trùng che.

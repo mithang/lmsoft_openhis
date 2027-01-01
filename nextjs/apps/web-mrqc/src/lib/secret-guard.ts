@@ -408,6 +408,19 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * placeholder/$VAR, GetAppToken Token JWT, lưới người dùng
  * limit=100, nhật ký lành tính và []/0/null/false giữ nguyên,
  * schema ở đây tự hưởng như trên.
+ *
+ * mrqc r59 s4: URI otpauth://totp|hotp (secret= BASE32, cả
+ * key=/seed= và secret ở nhãn BASE32 trần) nay fail-closed
+ * theo ngữ pháp URI trong strip-payload.ts, strip chỉ thay
+ * giá trị secret giữ issuer/label/digits/counter lành tính
+ * (trước đây strip nuốt tham số sau secret, nhãn email bị
+ * authority vòng 58 chặn oan, secret nhóm khoảng trắng để
+ * lại phần sau, dấu fullwidth/khóa zero-width/key=/seed= lọt
+ * nguyên vẹn); URI không secret, secret null/rỗng/
+ * placeholder/$VAR, nhãn email/username, metadata, CCCD/
+ * GUID, GetAppToken Token JWT, lưới người dùng limit=100,
+ * nhật ký lành tính và []/0/null/false giữ nguyên, schema ở
+ * đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
