@@ -32,6 +32,21 @@ function nameLabel(v: unknown, fallback: string): string {
   return text === '—' ? fallback : text.trim();
 }
 
+// MRQC r48 S2: ô bảng rỗng hiện gạch cho mắt, chữ tiếng Việt có
+// dấu cho trình đọc màn hình như SysConfigClient vòng 27 — trước
+// đây bảng này còn gạch trần, trình đọc đọc là "gạch ngang" hoặc
+// bỏ qua; giá trị thật bọc span bẻ chuỗi liền chống tràn mobile.
+function cellValueNode(s: string) {
+  return s === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    <span className="break-words [overflow-wrap:anywhere]">{s}</span>
+  );
+}
+
 interface TypeOption {
   value: string;
   label: string;
@@ -278,7 +293,7 @@ export function HangMucClient() {
     // — BFF DELETE isCanonicalPositiveId chắc chắn 400; nút Xóa cũng
     // không hiện cho dòng này, guard này chặn đường gọi còn lại.
     if (!isActionableRowId(id)) return;
-    if (!window.confirm(`Xóa hạng mục “${fmt(row.Name)}” (mã ${fmt(row.Code)})? Thao tác ghi vào dữ liệu thật.`)) return;
+    if (!window.confirm(`Xóa hạng mục “${nameLabel(row.Name, '(không rõ tên hạng mục)')}” (mã ${nameLabel(row.Code, '(không rõ mã hạng mục)')})? Thao tác ghi vào dữ liệu thật.`)) return;
     setRemovingId(String(id));
     setRemovingRow(row);
     setError(null);
@@ -287,7 +302,7 @@ export function HangMucClient() {
       const res = await fetch(`/api/qc/hang-muc?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
       if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Xóa hạng mục thất bại');
-      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã xóa hạng mục'} (hạng mục ${fmt(row.Name)})`);
+      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã xóa hạng mục'} (hạng mục ${nameLabel(row.Name, '(không rõ tên hạng mục)')})`);
       await load(loadedFor ?? blmbId);
       messageRef.current?.focus();
     } catch (err) {
@@ -381,8 +396,8 @@ export function HangMucClient() {
         <AppTable
           caption="Hạng mục kiểm soát chất lượng"
           columns={[
-            { key: 'code', header: 'Mã', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Code)}</span> },
-            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Name)}</span> },
+            { key: 'code', header: 'Mã', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Code))}</span> },
+            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Name))}</span> },
             {
               key: 'type',
               header: 'Loại kiểm soát',
@@ -390,17 +405,19 @@ export function HangMucClient() {
               // nhãn như select form; mã lạ giữ nguyên văn.
               render: (r: Row) => (
                 <span className="break-words [overflow-wrap:anywhere]">
-                  {trimmedCode(r.zklx) === '1'
-                    ? '1 — Loại bệnh án'
-                    : trimmedCode(r.zklx) === '2'
-                      ? '2 — Mẫu bệnh án'
-                      : fmt(r.zklx)}
+                  {cellValueNode(
+                    trimmedCode(r.zklx) === '1'
+                      ? '1 — Loại bệnh án'
+                      : trimmedCode(r.zklx) === '2'
+                        ? '2 — Mẫu bệnh án'
+                        : fmt(r.zklx),
+                  )}
                 </span>
               ),
             },
-            { key: 'score', header: 'Điểm trừ', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Score)}</span> },
-            { key: 'px', header: 'Thứ tự', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Px)}</span> },
-            { key: 'remark', header: 'Ghi chú', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Remark)}</span> },
+            { key: 'score', header: 'Điểm trừ', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Score))}</span> },
+            { key: 'px', header: 'Thứ tự', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Px))}</span> },
+            { key: 'remark', header: 'Ghi chú', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Remark))}</span> },
             {
               key: 'actions',
               header: 'Thao tác',
@@ -489,11 +506,11 @@ export function HangMucClient() {
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên hạng mục<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input ref={(el) => { fieldRefs.current.Name = el; }} name="Name" autoComplete="off" required value={form.Name} onChange={(e) => { setForm({ ...form, Name: e.target.value }); if (fieldError === 'Name') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Name' ? true : undefined} aria-describedby={fieldError === 'Name' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input ref={(el) => { fieldRefs.current.Name = el; }} name="Name" autoComplete="off" enterKeyHint="done" required value={form.Name} onChange={(e) => { setForm({ ...form, Name: e.target.value }); if (fieldError === 'Name') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Name' ? true : undefined} aria-describedby={fieldError === 'Name' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên loại mẫu<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input ref={(el) => { fieldRefs.current.Bllmbmc = el; }} name="Bllmbmc" autoComplete="off" required value={form.Bllmbmc} onChange={(e) => { setForm({ ...form, Bllmbmc: e.target.value }); if (fieldError === 'Bllmbmc') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Bllmbmc' ? true : undefined} aria-describedby={fieldError === 'Bllmbmc' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input ref={(el) => { fieldRefs.current.Bllmbmc = el; }} name="Bllmbmc" autoComplete="off" enterKeyHint="done" required value={form.Bllmbmc} onChange={(e) => { setForm({ ...form, Bllmbmc: e.target.value }); if (fieldError === 'Bllmbmc') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Bllmbmc' ? true : undefined} aria-describedby={fieldError === 'Bllmbmc' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Loại kiểm soát<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
@@ -505,15 +522,15 @@ export function HangMucClient() {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Điểm trừ<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input required type="number" min="0" step="0.01" value={form.Score} inputMode="decimal" ref={(el) => { fieldRefs.current.Score = el; }} name="Score" autoComplete="off" onChange={(e) => { setForm({ ...form, Score: e.target.value }); if (fieldError === 'Score') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Score' ? true : undefined} aria-describedby={fieldError === 'Score' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input required type="number" min="0" step="0.01" value={form.Score} inputMode="decimal" ref={(el) => { fieldRefs.current.Score = el; }} name="Score" autoComplete="off" enterKeyHint="done" onChange={(e) => { setForm({ ...form, Score: e.target.value }); if (fieldError === 'Score') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Score' ? true : undefined} aria-describedby={fieldError === 'Score' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Thứ tự hiển thị
-            <input type="number" min="0" step="1" value={form.Px} inputMode="numeric" ref={(el) => { fieldRefs.current.Px = el; }} name="Px" autoComplete="off" onChange={(e) => { setForm({ ...form, Px: e.target.value }); if (fieldError === 'Px') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Px' ? true : undefined} aria-describedby={fieldError === 'Px' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input type="number" min="0" step="1" value={form.Px} inputMode="numeric" ref={(el) => { fieldRefs.current.Px = el; }} name="Px" autoComplete="off" enterKeyHint="done" onChange={(e) => { setForm({ ...form, Px: e.target.value }); if (fieldError === 'Px') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Px' ? true : undefined} aria-describedby={fieldError === 'Px' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Ghi chú<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input ref={(el) => { fieldRefs.current.Remark = el; }} name="Remark" autoComplete="off" required value={form.Remark} onChange={(e) => { setForm({ ...form, Remark: e.target.value }); if (fieldError === 'Remark') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Remark' ? true : undefined} aria-describedby={fieldError === 'Remark' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input ref={(el) => { fieldRefs.current.Remark = el; }} name="Remark" autoComplete="off" enterKeyHint="done" required value={form.Remark} onChange={(e) => { setForm({ ...form, Remark: e.target.value }); if (fieldError === 'Remark') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Remark' ? true : undefined} aria-describedby={fieldError === 'Remark' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
         </div>
         <div className="flex min-w-0 max-w-full flex-wrap gap-2">

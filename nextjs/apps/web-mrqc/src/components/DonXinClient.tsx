@@ -30,6 +30,21 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r48 S2: ô bảng rỗng hiện gạch cho mắt, chữ tiếng Việt có
+// dấu cho trình đọc màn hình như SysConfigClient vòng 27 — trước
+// đây bảng này còn gạch trần, trình đọc đọc là "gạch ngang" hoặc
+// bỏ qua; giá trị thật bọc span bẻ chuỗi liền chống tràn mobile.
+function cellValueNode(s: string) {
+  return s === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    <span className="break-words [overflow-wrap:anywhere]">{s}</span>
+  );
+}
+
 // mrqc r3 S2: nhãn lấy từ nguồn enum ClientsData typed vòng 2
 // (lib/clients-data), không viết cứng tại UI. Tab lọc chỉ gồm giá
 // trị BFF /api/qc/don-xin nhận (rỗng/0/1, đúng radio gốc
@@ -269,7 +284,7 @@ export function DonXinClient() {
         </p>
         {itemDetails !== null && itemDetails.length > 0 ? (
           <details className="mt-1">
-            <summary ref={itemDetailsSummaryRef} className="min-h-[44px] cursor-pointer font-semibold text-[#003087] break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full">
+            <summary ref={itemDetailsSummaryRef} className="min-h-[44px] cursor-pointer font-semibold text-[#003087] break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full min-w-[44px]">
               Xem danh mục hạng mục kiểm soát
             </summary>
             {/* MRQC r24 S3: khung cuộn chuyển sang div vùng
@@ -283,7 +298,7 @@ export function DonXinClient() {
               tabIndex={0}
               className="mt-1 max-h-64 overflow-y-auto min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
             >
-              <ul>
+              <ul className="min-w-0 max-w-full">
                 {itemDetails.map((group, groupIndex) => (
                   <li key={`${group.Type}-${groupIndex}`} className="mt-1 min-w-0 break-words [overflow-wrap:anywhere]">
                     <span className="font-semibold">{group.Type.trim() ? group.Type : '—'}</span>
@@ -359,31 +374,31 @@ export function DonXinClient() {
                 );
               },
             },
-            { key: 'id', header: 'Số đơn', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Id)}</span> },
-            { key: 'dept', header: 'Khoa đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(firstNonBlank(r.ApplyDeptName, r.ApplyDept))}</span> },
-            { key: 'bed', header: 'Số giường', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Bed)}</span> },
-            { key: 'name', header: 'Họ tên', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.PatName)}</span> },
-            { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(firstNonBlank(r.ApplyDoctorName, r.ApplyDoctor))}</span> },
-            { key: 'medical', header: 'Tên hồ sơ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.MedicalName)}</span> },
+            { key: 'id', header: 'Số đơn', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Id))}</span> },
+            { key: 'dept', header: 'Khoa đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(firstNonBlank(r.ApplyDeptName, r.ApplyDept)))}</span> },
+            { key: 'bed', header: 'Số giường', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Bed))}</span> },
+            { key: 'name', header: 'Họ tên', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.PatName))}</span> },
+            { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(firstNonBlank(r.ApplyDoctorName, r.ApplyDoctor)))}</span> },
+            { key: 'medical', header: 'Tên hồ sơ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.MedicalName))}</span> },
             {
               key: 'applyType',
               header: 'Loại đơn',
               // mrqc r3 S2: nhãn ApplyTypeEnum từ ClientsData typed;
               // giá trị lạ/vắng hiện nguyên văn/—, không gán nhãn giả.
-              render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{applyTypeLabel(r.ApplyType) ?? fmt(r.ApplyType)}</span>,
+              render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(applyTypeLabel(r.ApplyType) ?? fmt(r.ApplyType))}</span>,
             },
-            { key: 'applyDate', header: 'Thời gian đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{formatCellValue(r.ApplyDate ?? '', 'ApplyDate')}</span> },
-            { key: 'reason', header: 'Lý do đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.ApplyReason)}</span> },
+            { key: 'applyDate', header: 'Thời gian đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(formatCellValue(r.ApplyDate ?? '', 'ApplyDate'))}</span> },
+            { key: 'reason', header: 'Lý do đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.ApplyReason))}</span> },
             {
               key: 'status',
               header: 'Trạng thái',
               // dot-1969 + mrqc r3 S2: nhãn ApplyStatusEnum từ
               // ClientsData typed, đủ cả giá trị 2; vắng/lạ hiện
               // nguyên văn/—, không gán nhãn giả.
-              render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{applyStatusLabel(r.ApplyStatus) ?? fmt(r.ApplyStatus)}</span>,
+              render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(applyStatusLabel(r.ApplyStatus) ?? fmt(r.ApplyStatus))}</span>,
             },
-            { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(firstNonBlank(r.ApproverName, r.Approver))}</span> },
-            { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{formatCellValue(r.ApprovalDate ?? '', 'ApprovalDate')}</span> },
+            { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(firstNonBlank(r.ApproverName, r.Approver)))}</span> },
+            { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(formatCellValue(r.ApprovalDate ?? '', 'ApprovalDate'))}</span> },
           ]}
           rows={rows}
           loading={loading}
