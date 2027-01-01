@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildSelectorTree,
   filterSelectorTree,
   initialCheckedUserIds,
   selectedSelectorUsers,
   selectorAcceptError,
+  selectorNodesOf,
   selectorResultText,
   type SelectorNode,
   type SelectorTreeNode,
@@ -43,7 +44,11 @@ export function UserSelectorClient({
   const [result, setResult] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  // Vòng 19 S3: đổi tùy chọn cây liên tiếp, phản hồi muộn của lần
+  // tải cũ không ghi đè cây/lựa chọn của lần tải mới.
+  const seqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setResult(null);
@@ -62,25 +67,40 @@ export function UserSelectorClient({
       });
       const json = (await res.json().catch(() => null)) as {
         ok?: boolean;
-        data?: SelectorNode[];
+        data?: unknown;
+        count?: unknown;
         error?: string;
       } | null;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
-        throw new Error(json?.error || 'Không tải được cây người dùng');
+      if (!res.ok || json?.ok !== true) {
+        throw new Error(
+          typeof json?.error === 'string' && json.error.trim()
+            ? json.error.trim()
+            : 'Không tải được cây người dùng',
+        );
       }
-      setFlat(json.data);
-      setChecked(new Set(initialCheckedUserIds(json.data)));
+      // Vòng 19 S3: chốt shape phía client (selectorNodesOf) —
+      // trước đây set trần json.data, dòng rác thành lựa chọn sai
+      // danh tính/vỡ render thay vì lỗi tường minh.
+      const nodes = selectorNodesOf(json.data, json.count);
+      if (!nodes) throw new Error('Dữ liệu cây người dùng trả về không đúng định dạng');
+      if (seq !== seqRef.current) return;
+      setFlat(nodes);
+      setChecked(new Set(initialCheckedUserIds(nodes)));
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setFlat([]);
       setChecked(new Set());
       setError(e instanceof Error ? e.message : 'Không tải được cây người dùng');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, [keyValue, isShowEmpty, isExpand, isContansChildOrg]);
 
   useEffect(() => {
     void load();
+    return () => {
+      seqRef.current += 1;
+    };
   }, [load]);
 
   const tree = useMemo(() => buildSelectorTree(flat), [flat]);
@@ -288,6 +308,33 @@ export function UserSelectorClient({
   );
 }
 
+function UserCheck({
+  node,
+  checked,
+  onToggle,
+}: {
+  node: SelectorNode;
+  checked: Set<string>;
+  onToggle: (node: SelectorNode, next: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-[36px] items-center gap-2">
+      <input
+        type="checkbox"
+        className="h-5 w-5"
+        data-testid={`user-selector-check-${node.id}`}
+        checked={checked.has(node.id)}
+        onChange={(e) => onToggle(node, e.target.checked)}
+        aria-label={`Chọn người dùng ${node.text}${node.code ? ` (${node.code})` : ''}`}
+      />
+      <span>
+        {node.text || 'Chưa có tên'}
+        {node.code ? ` (${node.code})` : ''}
+      </span>
+    </label>
+  );
+}
+
 function SelectorTree({
   nodes,
   checked,
@@ -304,39 +351,37 @@ function SelectorTree({
       {nodes.map((n) => (
         <li key={`${n.id}-${n.parentId ?? 'root'}`} className="text-sm text-slate-800">
           {n.children.length > 0 ? (
-            <details open={forceOpen || n.isexpand}>
-              <summary className="flex min-h-[36px] cursor-pointer items-center gap-2">
-                <span className="font-semibold text-slate-900">
-                  {n.text || 'Chưa có tên'}
-                  {n.code ? ` (${n.code})` : ''}
-                </span>
-              </summary>
-              <div className="ml-6 border-l border-slate-200 pl-3">
-                <SelectorTree
-                  nodes={n.children}
-                  checked={checked}
-                  forceOpen={forceOpen}
-                  onToggle={onToggle}
-                />
-              </div>
-            </details>
-          ) : (
-            <label className="flex min-h-[36px] items-center gap-2">
+            <>
+              {/* Vòng 19 S3: nút người dùng có nút con (trùng mã với
+                  nút nhóm trong dữ liệu gốc) trước đây mất checkbox,
+                  không chọn được dù vẫn tính trong cây. */}
               {n.showcheck ? (
-                <input
-                  type="checkbox"
-                  className="h-5 w-5"
-                  data-testid={`user-selector-check-${n.id}`}
-                  checked={checked.has(n.id)}
-                  onChange={(e) => onToggle(n, e.target.checked)}
-                  aria-label={`Chọn người dùng ${n.text}${n.code ? ` (${n.code})` : ''}`}
-                />
+                <UserCheck node={n} checked={checked} onToggle={onToggle} />
               ) : null}
-              <span>
-                {n.text || 'Chưa có tên'}
-                {n.code ? ` (${n.code})` : ''}
-              </span>
-            </label>
+              <details open={forceOpen || n.isexpand}>
+                <summary className="flex min-h-[36px] cursor-pointer items-center gap-2">
+                  <span className="font-semibold text-slate-900">
+                    {n.text || 'Chưa có tên'}
+                    {n.code ? ` (${n.code})` : ''}
+                  </span>
+                </summary>
+                <div className="ml-6 border-l border-slate-200 pl-3">
+                  <SelectorTree
+                    nodes={n.children}
+                    checked={checked}
+                    forceOpen={forceOpen}
+                    onToggle={onToggle}
+                  />
+                </div>
+              </details>
+            </>
+          ) : n.showcheck ? (
+            <UserCheck node={n} checked={checked} onToggle={onToggle} />
+          ) : (
+            <span className="flex min-h-[36px] items-center gap-2">
+              {n.text || 'Chưa có tên'}
+              {n.code ? ` (${n.code})` : ''}
+            </span>
           )}
         </li>
       ))}

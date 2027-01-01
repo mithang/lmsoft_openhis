@@ -3,10 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
 import { requireApiOperator } from '@/lib/require-operator';
-import { fetchSysUserPage, findUserByAccount, usersError, usersUnauthorized } from '@/lib/users';
+import { fetchSysUserPage, usersError, usersUnauthorized } from '@/lib/users';
 import { callSsoAdmin, callSsoAdminUpdateUserRole } from '@/lib/sso-admin';
 import {
-  parseRoleOptions, validateRoleAssignment, type RoleOption,
+  checkBaseHeldSet, parseRoleOptions, validateRoleAssignment, type RoleOption,
 } from '@/lib/user-roles';
 import { decodeAccountParam } from '@/lib/account-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
@@ -31,6 +31,16 @@ import { parseJsonBody } from '@/lib/json-body';
  *    GetRoleList và đối chiếu tập held == tập đã gửi, lệch -> 502
  *    tường minh. organizeId/userCode từ session, không nhận từ
  *    browser (body strict, query lạ chặn như các route khác).
+ * Vòng 19 S3 rà an toàn ghi (chỉ ghi thử trên tài khoản ZZFAKE khi
+ * kiểm chứng trực tiếp, dọn về tập rỗng = 0 vai trò được):
+ *  - Tài khoản đích phải phân giải duy nhất một mã người dùng:
+ *    trùng tài khoản khác mã, hoặc quá 1000 dòng khớp từ khóa nên
+ *    chưa chứng minh được duy nhất -> 409, không ghi (trước đây lấy
+ *    dòng khớp đầu tiên, có thể ghi nhầm người). Dòng trùng do join
+ *    nhân bản cùng một mã người dùng vẫn hợp lệ.
+ *  - baseHeldIds tùy chọn (UI luôn gửi): tập held lúc tải danh
+ *    sách; đã đổi trong lúc chờ -> 409 không ghi, tránh lưu từ danh
+ *    sách cũ gỡ thầm vai trò vừa gán. Vắng mặt giữ hợp đồng vòng 18.
  * Giới hạn quyền như danh sách người dùng: session chưa có cờ admin
  * (isAdminOperator) nên chỉ yêu cầu đăng nhập + khóa tổ chức phiên +
  * JWT theo chính người thao tác, đúng mức gốc (controller gốc cũng
@@ -39,6 +49,8 @@ import { parseJsonBody } from '@/lib/json-body';
 const BodySchema = z.object({
   roleIds: z.array(z.string().max(100)).max(200),
   confirm: z.literal(true),
+  // Vòng 19 S3: tập held lúc client tải danh sách (chốt tập gốc).
+  baseHeldIds: z.array(z.string().max(100)).max(200).optional(),
 }).strict();
 
 type Guard = NonNullable<ReturnType<typeof requireApiOperator>>;
@@ -47,20 +59,61 @@ function fail(guard: Guard, error: string, status: number) {
   return guard.withRefresh(NextResponse.json({ ok: false, error }, { status }));
 }
 
-/** Tra hồ sơ thật theo account (cùng cách chi tiết người dùng). */
-async function resolveTarget(operator: OperatorModel, account: string) {
+/**
+ * Tra hồ sơ thật theo account. Vòng 19 S3: quét hết các trang khớp
+ * từ khóa (tối đa 1000 dòng) thay vì dừng ở dòng khớp đầu tiên —
+ * ghi vai trò lên dòng đầu khi tài khoản trùng hai mã người dùng
+ * khác nhau là ghi nhầm người. Khớp chính xác tài khoản (trim,
+ * không phân biệt hoa/thường như findUserByAccount): mọi dòng khớp
+ * cùng một mã người dùng không rỗng (join nhân bản) thì duy nhất;
+ * khác mã/thiếu mã lẫn nhau, hoặc còn dòng chưa quét quá trần
+ * 1000, đều 'ambiguous' để caller 409 không ghi/đọc nhầm.
+ */
+type TargetResolution =
+  | { kind: 'found'; row: Awaited<ReturnType<typeof fetchSysUserPage>>['rows'][number] }
+  | { kind: 'missing' }
+  | { kind: 'ambiguous' };
+
+async function resolveTarget(
+  operator: OperatorModel,
+  account: string,
+): Promise<TargetResolution> {
+  const want = account.trim().toLowerCase();
   let scanned = 0;
+  let total = 0;
+  let found: TargetResolution | undefined;
+  const matchIds = new Set<string>();
+  let matchCount = 0;
   while (scanned < 1000) {
     const page = await fetchSysUserPage(operator, {
       offset: scanned, limit: 100, sort: 'account', order: 'asc', keyword: account,
     });
-    const row = findUserByAccount(page.rows, account);
-    if (row) return row;
+    total = page.total;
+    for (const row of page.rows) {
+      if (typeof row.account !== 'string' || row.account.trim().toLowerCase() !== want) continue;
+      matchCount += 1;
+      matchIds.add((row.id ?? '').trim());
+      if (!found) found = { kind: 'found', row };
+    }
     scanned += page.rows.length;
-    if (page.rows.length === 0 || scanned >= page.total) break;
+    if (page.rows.length === 0 || scanned >= total) break;
   }
-  return undefined;
+  if (matchCount === 0) {
+    // Chưa quét hết mà đã chạm trần: không kết luận "không tồn tại".
+    return scanned < total ? { kind: 'ambiguous' } : { kind: 'missing' };
+  }
+  if (
+    matchIds.size !== 1 ||
+    (matchIds.has('') && matchCount > 1) ||
+    scanned < total
+  ) {
+    return { kind: 'ambiguous' };
+  }
+  return found as TargetResolution;
 }
+
+const AMBIGUOUS_ERROR =
+  'Chưa xác định được duy nhất người dùng cho mã tài khoản này, vui lòng tải lại hoặc liên hệ quản trị hệ thống';
 
 async function loadOptions(operator: OperatorModel, targetUserId: string): Promise<RoleOption[]> {
   const raw = await callSsoAdmin(operator, 'GetRoleList', { targetUserId });
@@ -91,9 +144,10 @@ export async function GET(
     return fail(guard, 'Tham số truy vấn không hợp lệ', 400);
   }
   try {
-    const row = await resolveTarget(guard.operator, account);
-    if (!row) return fail(guard, 'Không tìm thấy người dùng', 404);
-    const targetUserId = (row.id ?? '').trim();
+    const target = await resolveTarget(guard.operator, account);
+    if (target.kind === 'missing') return fail(guard, 'Không tìm thấy người dùng', 404);
+    if (target.kind === 'ambiguous') return fail(guard, AMBIGUOUS_ERROR, 409);
+    const targetUserId = (target.row.id ?? '').trim();
     if (!targetUserId) {
       return fail(guard, 'Hồ sơ không có mã người dùng nên chưa tra được vai trò', 409);
     }
@@ -119,15 +173,31 @@ export async function POST(
     return fail(guard, 'Tham số không hợp lệ hoặc chưa xác nhận cập nhật vai trò', 400);
   }
   try {
-    const row = await resolveTarget(guard.operator, account);
-    if (!row) return fail(guard, 'Không tìm thấy người dùng', 404);
-    const targetUserId = (row.id ?? '').trim();
+    const target = await resolveTarget(guard.operator, account);
+    if (target.kind === 'missing') return fail(guard, 'Không tìm thấy người dùng', 404);
+    if (target.kind === 'ambiguous') return fail(guard, AMBIGUOUS_ERROR, 409);
+    const targetUserId = (target.row.id ?? '').trim();
     if (!targetUserId) {
       return fail(guard, 'Hồ sơ không có mã người dùng nên chưa cập nhật được vai trò', 409);
     }
     const options = await loadOptions(guard.operator, targetUserId);
     const check = validateRoleAssignment(parsed.data.roleIds, options);
     if (!check.ok) return fail(guard, check.error, 400);
+    // Vòng 19 S3: chốt tập gốc — tập held đã đổi kể từ khi client
+    // tải danh sách thì không ghi đè từ dữ liệu cũ.
+    if (parsed.data.baseHeldIds !== undefined) {
+      const base = checkBaseHeldSet(parsed.data.baseHeldIds, options);
+      if (base === 'invalid') {
+        return fail(guard, 'Danh sách vai trò gốc không hợp lệ', 400);
+      }
+      if (base === 'mismatch') {
+        return fail(
+          guard,
+          'Vai trò của người dùng đã thay đổi kể từ khi tải danh sách, vui lòng tải lại để kiểm tra trước khi cập nhật',
+          409,
+        );
+      }
+    }
     const message = await callSsoAdminUpdateUserRole(guard.operator, {
       targetUserId, roleIds: check.roleIds,
     });
