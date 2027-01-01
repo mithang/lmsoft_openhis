@@ -42,11 +42,17 @@ export function PatientSearch() {
   const [loadedFilters, setLoadedFilters] = useState<typeof filters | null>(null);
   const [requestedFilters, setRequestedFilters] = useState<typeof filters | null>(null);
   const seqRef = useRef(0);
+  // MRQC r26 S3: nút Thử lại + dòng đếm — thử lại thành công
+  // chuyển focus tới dòng đếm thay vì rơi về body.
+  const loadRetryRef = useRef<HTMLButtonElement | null>(null);
+  const resultCountRef = useRef<HTMLParagraphElement | null>(null);
 
   const load = useCallback(async (f: typeof filters) => {
     const seq = ++seqRef.current;
+    // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
     setLoading(true);
-    setError(null);
     setRequestedFilters(f);
     try {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')));
@@ -57,8 +63,14 @@ export function PatientSearch() {
       if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách hồ sơ (HTTP ${res.status})`);
       setRows(dataRows);
+      setError(null);
       setLoadedFilters(f);
       setSelected(dataRows[0] ?? null);
+      // MRQC r26 S3: thử lại thành công thì nút Thử lại biến mất
+      // theo khối lỗi — focus vẫn ở nút đó thì chuyển tới dòng
+      // đếm kết quả; tải bằng nút gửi không chuyển focus.
+      if (document.activeElement === loadRetryRef.current)
+        requestAnimationFrame(() => resultCountRef.current?.focus());
     } catch (e) {
       if (seq !== seqRef.current) return;
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ, vui lòng thử lại'));
@@ -172,13 +184,13 @@ export function PatientSearch() {
       {error ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.</span>
-          <button type="button" aria-label="Thử lại tìm hồ sơ" aria-disabled={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label="Thử lại tìm hồ sơ" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFilters ?? filters); }}>Thử lại</button>
         </div>
       ) : null}
 
       {loadedFilters !== null && !error ? (
-        <p className="mt-4 text-sm text-slate-600" role="status">
+        <p ref={resultCountRef} tabIndex={-1} className="mt-4 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           Số hồ sơ trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
           {filtersChanged ? ' (bộ lọc trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
           {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}

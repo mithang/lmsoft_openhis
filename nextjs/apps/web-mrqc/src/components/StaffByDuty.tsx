@@ -38,11 +38,17 @@ export function StaffByDuty() {
   const [loadedFor, setLoadedFor] = useState<{ dutyCode: string; keyword: string } | null>(null);
   const [requestedFor, setRequestedFor] = useState<{ dutyCode: string; keyword: string } | null>(null);
   const seqRef = useRef(0);
+  // MRQC r26 S3: nút Thử lại + dòng đếm — thử lại thành công
+  // chuyển focus tới dòng đếm thay vì rơi về body.
+  const loadRetryRef = useRef<HTMLButtonElement | null>(null);
+  const resultCountRef = useRef<HTMLParagraphElement | null>(null);
 
   async function load(requested: { dutyCode: string; keyword: string }) {
     const seq = ++seqRef.current;
+    // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
     setLoading(true);
-    setError(null);
     setRequestedFor(requested);
     try {
       const qs = new URLSearchParams(requested);
@@ -53,7 +59,13 @@ export function StaffByDuty() {
       if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách nhân viên (HTTP ${res.status})`);
       setRows(dataRows);
+      setError(null);
       setLoadedFor(requested);
+      // MRQC r26 S3: thử lại thành công thì nút Thử lại biến mất
+      // theo khối lỗi — focus vẫn ở nút đó thì chuyển tới dòng
+      // đếm kết quả; tải bằng nút gửi không chuyển focus.
+      if (document.activeElement === loadRetryRef.current)
+        requestAnimationFrame(() => resultCountRef.current?.focus());
     } catch (err) {
       if (seq !== seqRef.current) return;
       setError(friendlyErrorMessage(err, 'Không kết nối được máy chủ'));
@@ -102,12 +114,12 @@ export function StaffByDuty() {
       {error ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{error} Danh sách trống ở đây không có nghĩa là không có nhân viên nào.</span>
-          <button type="button" aria-label="Thử lại tải danh sách nhân viên" aria-disabled={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách nhân viên" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? { dutyCode, keyword }); }}>Thử lại</button>
         </div>
       ) : null}
       {loadedFor !== null && !error ? (
-        <p className="mt-4 text-sm text-slate-600" role="status">
+        <p ref={resultCountRef} tabIndex={-1} className="mt-4 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           Số nhân viên trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
           {filtersChanged ? ' (điều kiện trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
           {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}

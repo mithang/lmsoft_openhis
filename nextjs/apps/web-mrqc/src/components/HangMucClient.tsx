@@ -58,6 +58,10 @@ export function HangMucClient() {
   const [typesLoading, setTypesLoading] = useState(false);
   const typesLoadingRef = useRef(false);
   const typesSelectRef = useRef<HTMLSelectElement | null>(null);
+  // MRQC r26 S3: nút Thử lại tải danh sách + dòng đếm kết quả —
+  // thử lại thành công chuyển focus tới dòng đếm thay vì body.
+  const loadRetryRef = useRef<HTMLButtonElement | null>(null);
+  const resultCountRef = useRef<HTMLParagraphElement | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   // dot-1969: dòng đang xóa theo identity — hai dòng trùng Id trước
   // đây cùng hiện 'Đang xóa…' dù chỉ một dòng bị xóa.
@@ -137,8 +141,10 @@ export function HangMucClient() {
 
   const load = useCallback(async (id: string) => {
     const seq = ++seqRef.current;
+    // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
     setLoading(true);
-    setLoadError(null);
     setRequestedFor(id);
     try {
       const res = await fetch(`/api/qc/hang-muc?blmbId=${encodeURIComponent(id)}`);
@@ -148,7 +154,13 @@ export function HangMucClient() {
       if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được hạng mục QC (HTTP ${res.status})`);
       setRows(dataRows);
+      setLoadError(null);
       setLoadedFor(id);
+      // MRQC r26 S3: thử lại thành công thì nút Thử lại biến mất
+      // theo khối lỗi — focus vẫn ở nút đó thì chuyển tới dòng
+      // đếm kết quả; tải bằng nút gửi không chuyển focus.
+      if (document.activeElement === loadRetryRef.current)
+        requestAnimationFrame(() => resultCountRef.current?.focus());
     } catch (e) {
       if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
@@ -326,7 +338,7 @@ export function HangMucClient() {
       {loadError ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
-          <button type="button" aria-label="Thử lại tải danh sách hạng mục" aria-disabled={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách hạng mục" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? blmbId); }}>Thử lại</button>
         </div>
       ) : null}
@@ -338,6 +350,13 @@ export function HangMucClient() {
       {message ? (
         <p ref={messageRef} tabIndex={-1} className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           {message}
+        </p>
+      ) : null}
+
+      {loadedFor !== null && !loadError ? (
+        <p ref={resultCountRef} tabIndex={-1} className="mt-4 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
+          Số hạng mục kiểm soát chất lượng trong dữ liệu trả về{loadedFor.trim() ? ` cho loại mẫu ${loadedFor}` : ''}: {rows.length}
+          {loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
         </p>
       ) : null}
 

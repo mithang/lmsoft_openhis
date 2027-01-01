@@ -90,13 +90,20 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
   const [requestedStatus, setRequestedStatus] = useState('');
   const seqRef = useRef(0);
   const doctorsSeqRef = useRef(0);
+  // MRQC r26 S3: hai nút Thử lại danh sách + dòng đếm của từng
+  // phía — thử lại thành công chuyển focus tới dòng đếm phía đó.
+  const dclRetryRef = useRef<HTMLButtonElement | null>(null);
+  const sentRetryRef = useRef<HTMLButtonElement | null>(null);
+  const dclCountRef = useRef<HTMLParagraphElement | null>(null);
+  const sentCountRef = useRef<HTMLParagraphElement | null>(null);
 
   // Hai danh sách tải độc lập: một bên lỗi không xóa/che bên còn lại.
   const loadSent = useCallback(async (st: string) => {
     const seq = ++seqRef.current;
+    // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, mỗi
+    // phía chỉ xóa lỗi khi chính phía đó tải thành công.
     setLoadingLists(true);
-    setSentError(null);
-    setDclError(null);
     setRequestedStatus(st);
     const loadOne = async (url: string, fallback: string): Promise<Row[]> => {
       const res = await fetch(url);
@@ -115,7 +122,12 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     if (seq !== seqRef.current) return;
     if (sentResult.status === 'fulfilled') {
       setSent(sentResult.value);
+      setSentError(null);
       setLoadedStatus(st);
+      // MRQC r26 S3: nút Thử lại tin đã gửi biến mất theo khối
+      // lỗi — focus vẫn ở nút đó thì chuyển tới dòng đếm phía đó.
+      if (document.activeElement === sentRetryRef.current)
+        requestAnimationFrame(() => sentCountRef.current?.focus());
     } else {
       setSent([]);
       setLoadedStatus(null);
@@ -123,7 +135,12 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     }
     if (dclResult.status === 'fulfilled') {
       setDcl(dclResult.value);
+      setDclError(null);
       setDclLoaded(true);
+      // MRQC r26 S3: như phía tin đã gửi — focus về dòng đếm
+      // tin chờ xử lý thay vì rơi về body khi nút biến mất.
+      if (document.activeElement === dclRetryRef.current)
+        requestAnimationFrame(() => dclCountRef.current?.focus());
     } else {
       setDcl([]);
       setDclLoaded(false);
@@ -312,11 +329,11 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       {dclError ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{dclError} Danh sách trống ở đây không có nghĩa là không có tin chờ xử lý nào.</span>
-          <button type="button" aria-label="Thử lại tải tin chờ xử lý" aria-disabled={loadingLists || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={dclRetryRef} aria-label="Thử lại tải tin chờ xử lý" aria-disabled={loadingLists || undefined} aria-busy={loadingLists || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loadingLists) void loadSent(requestedStatus); }}>Thử lại</button>
         </div>
       ) : dclLoaded ? (
-        <p className="mt-2 text-sm text-slate-600" role="status">
+        <p ref={dclCountRef} tabIndex={-1} className="mt-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           Số tin chờ xử lý trong dữ liệu trả về: {dcl.length}
           {loadingLists ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
         </p>
@@ -396,11 +413,11 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       {sentError ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{sentError} Danh sách trống ở đây không có nghĩa là chưa có tin đã gửi nào.</span>
-          <button type="button" aria-label="Thử lại tải tin đã gửi" aria-disabled={loadingLists || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={sentRetryRef} aria-label="Thử lại tải tin đã gửi" aria-disabled={loadingLists || undefined} aria-busy={loadingLists || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loadingLists) void loadSent(requestedStatus); }}>Thử lại</button>
         </div>
       ) : loadedStatus !== null ? (
-        <p className="mt-2 text-sm text-slate-600" role="status">
+        <p ref={sentCountRef} tabIndex={-1} className="mt-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           Số tin trong dữ liệu trả về cho trạng thái đã tải: {sent.length}
           {loadedStatus !== status ? ' (trạng thái đang chọn chưa được tải)' : ''}
           {loadingLists ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}

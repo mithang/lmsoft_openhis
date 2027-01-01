@@ -52,11 +52,18 @@ export function SysConfigClient() {
   const [requestedKeyword, setRequestedKeyword] = useState('');
   const [savedCode, setSavedCode] = useState('');
   const seqRef = useRef(0);
+  // MRQC r26 S3: nút Thử lại + dòng đếm — thử lại thành công
+  // chuyển focus tới dòng đếm thay vì rơi về body.
+  const loadRetryRef = useRef<HTMLButtonElement | null>(null);
+  const resultCountRef = useRef<HTMLParagraphElement | null>(null);
 
   const load = useCallback(async (kw: string) => {
     const seq = ++seqRef.current;
     setRequestedKeyword(kw);
-    setLoading(true); setLoadError('');
+    // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
+    setLoading(true);
     try {
       const res = await fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(kw)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: SysConfigRow[]; error?: string } | null;
@@ -64,7 +71,13 @@ export function SysConfigClient() {
       if (!res.ok || json?.ok !== true || dataRows === null) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
       if (seq !== seqRef.current) return;
       setRows(dataRows);
+      setLoadError('');
       setLoadedKeyword(kw);
+      // MRQC r26 S3: thử lại thành công thì nút Thử lại biến mất
+      // theo khối lỗi — focus vẫn ở nút đó thì chuyển tới dòng
+      // đếm kết quả; tải bằng nút gửi không chuyển focus.
+      if (document.activeElement === loadRetryRef.current)
+        requestAnimationFrame(() => resultCountRef.current?.focus());
     } catch (e) {
       if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
@@ -89,7 +102,7 @@ export function SysConfigClient() {
       {loadError ? (
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
-          <button type="button" aria-label="Thử lại tải danh sách cấu hình" aria-disabled={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách cấu hình" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedKeyword); }}>Thử lại</button>
         </div>
       ) : null}
@@ -103,7 +116,7 @@ export function SysConfigClient() {
       {loading && loadedKeyword !== null ? (
         <p className="mb-2 text-sm text-slate-600" role="status">Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.</p>
       ) : null}
-      <p className="mb-2 text-sm text-slate-600" role="status">
+      <p ref={resultCountRef} tabIndex={-1} className="mb-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
         {loading && loadedKeyword === null
           ? 'Đang tải danh sách cấu hình…'
           : loadError
