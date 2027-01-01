@@ -4,6 +4,7 @@ import { baseApiAppId } from '@/lib/env';
 import { getMenuListbyAppId, getOrgList } from '@/lib/baseapi';
 import { currentOrgOf } from '@/lib/current-org';
 import { requireApiOperator } from '@/lib/require-operator';
+import { normalizedUserOrganizeId } from '@/lib/user-token';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
 
@@ -24,6 +25,25 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const { operator, withRefresh } = guard;
+  // Vòng 61 S1 (residual vòng 60): tổ chức phiên trước đây lấy
+  // thẳng `topOrganizeId ?? null` nên phiên thiếu mã cấp trên
+  // (nhưng có organizeId thật) hiện tổ chức null trên Shell,
+  // lệch envelope/JWT user đã lùi organizeId
+  // (normalizedUserOrganizeId vòng 12); mã cấp trên
+  // trắng/vô hình/bẩn giữa chuỗi chặn mất organizeId sạch, mã
+  // kẹp khoảng trắng trả nguyên văn. Nay dùng chung luật
+  // chuẩn hóa/lùi cấp đó: topOrganizeId thật -> organizeId
+  // thật. Cả hai thiếu/trắng là phiên không dùng được -> 401
+  // fail-closed trước 400/upstream, không gia hạn cookie (mẫu
+  // vai-tro vòng 56), thay vì trả menu dưới tổ chức demo của
+  // envelope dịch vụ kèm tổ chức null.
+  const organizeId = normalizedUserOrganizeId(operator);
+  if (!organizeId) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức, vui lòng đăng nhập lại', kind: 'AUTH' },
+      { status: 401 },
+    );
+  }
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
@@ -37,7 +57,6 @@ export async function GET(req: NextRequest) {
     return withRefresh(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   try {
-    const organizeId = operator.topOrganizeId ?? null;
     const [nodes, orgs] = await Promise.all([
       getMenuListbyAppId(operator),
       // Tên cơ sở thật thay GUID thô (dot-179); OrgList lỗi thì menu vẫn trả.
