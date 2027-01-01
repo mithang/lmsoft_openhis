@@ -135,7 +135,8 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
 
 /**
  * Validate token SSO: đọc `OHIS:<token>` từ Redis, kiểm tra SIDELINED +
- * UserId/UserCode (đúng GetCurrent), refresh TTL 30 phút.
+ * UserId/UserCode (đúng GetCurrent), refresh TTL 30 phút rồi đọc lại
+ * xác nhận khóa chưa bị xóa/ghi đè trong lúc refresh (vòng 29 S1).
  * Trả OperatorModel đầy đủ khi hợp lệ, null khi không có/hết hạn/bị đá/lỗi.
  * `client` chỉ để test chích fake Redis — production dùng client thật.
  */
@@ -179,13 +180,37 @@ export async function validateSsoToken(
     // như GET — trước đây await trần nên Redis treo ở EXPIRE
     // (kết nối nửa sống sau khi GET đã xong) làm adopt treo
     // vô hạn dù ghi là best-effort; quá hạn thì bỏ qua refresh.
-    await withTimeout(
+    const refreshed = await withTimeout(
       redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS),
       5000,
     );
+    // Vòng 29 S1 (mẫu web-base-web vòng 47 S1, web-base-hosp
+    // dot-2701): EXPIRE trả 0 = khóa đã bị xóa giữa GET và
+    // EXPIRE (đăng xuất/đá phiên SSO song song) — token đã
+    // chết chắc chắn, không mint phiên BFF từ danh tính vừa
+    // đọc. Khác throw/timeout (chưa biết khóa còn hay mất)
+    // vẫn best-effort ở dưới, chốt bằng lần đọc lại.
+    if (refreshed === 0) return null;
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }
+  // Vòng 29 S1 (mẫu web-base-hosp dot-2707): EXPIRE=1 chưa
+  // đủ — khóa bị ghi đè giữa GET và EXPIRE (SSO đá phiên ghi
+  // SIDELINED, hoặc operator khác ghi lại cùng khóa) thì
+  // EXPIRE vẫn 1 và danh tính vừa đọc đã chết/bị thay, mint
+  // từ nó lệch GetCurrent gốc, còn gia hạn TTL cho bản ghi
+  // SIDELINED. Đọc lại sau EXPIRE (cùng timeout 5 giây): raw
+  // phải nguyên vẹn mới tin; đổi/mất/lỗi đọc lại đều
+  // fail-closed null, route về form login thay vì mint.
+  // EXPIRE throw/timeout vẫn best-effort như vòng 25 nếu raw
+  // còn nguyên ở lần đọc lại này.
+  let confirm: string | null;
+  try {
+    confirm = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
+  } catch {
+    return null;
+  }
+  if (confirm !== raw) return null;
   return operator;
 }
 
