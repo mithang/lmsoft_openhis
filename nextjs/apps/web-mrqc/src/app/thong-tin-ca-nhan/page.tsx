@@ -42,7 +42,7 @@ function text(v: string | null | undefined): string {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2 last:border-0 sm:flex-row sm:gap-4">
-      <dt className="w-48 shrink-0 text-sm font-medium text-slate-600">{label}</dt>
+      <dt className="w-48 max-w-full shrink-0 text-sm font-medium text-slate-600">{label}</dt>
       <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-900">
         {/* vòng 26 S2: "—" trần bị trình đọc đọc thành dấu gạch;
             mắt thấy gạch, trình đọc nghe rõ là trống như Field
@@ -201,11 +201,11 @@ export default async function PersonalInfoPage() {
                   Tài khoản này chưa được gán vai trò nào trong tổ chức hiện tại.
                 </p>
               ) : (
-                <ul className="flex flex-wrap gap-2">
+                <ul className="flex min-w-0 max-w-full flex-wrap gap-2">
                   {(roles ?? []).map((r) => (
                     <li
                       key={r.id}
-                      className="max-w-full break-words rounded-md border border-[#D0D7DE] bg-[#F0F4F5] px-3 py-1 text-sm font-medium text-[#003087]"
+                      className="max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-[#D0D7DE] bg-[#F0F4F5] px-3 py-1 text-sm font-medium text-[#003087]"
                     >
                       {r.name}
                       {r.code ? <span className="ml-1 font-normal">({r.code})</span> : null}
