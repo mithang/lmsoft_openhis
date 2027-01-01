@@ -1454,6 +1454,17 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
   [class*='D0D7DE'] {
     border-color: var(--his-mau3-control-border);
   }
+  /* Vòng 39 S5: shorthand ở trên đặt cả bốn cạnh nên ghi đè luôn
+     cạnh nhấn trái xanh mẫu 3 của bốn thẻ ghi chú mang cặp
+     border-l-4/border-l xanh (hòa độ ưu tiên 0,1,0 với utility
+     màu cạnh trái và thắng nhờ đứng sau utilities), trong khi
+     prefers-contrast vòng 11/19 cố ý chừa cạnh trái cho thẻ nhấn
+     mạnh; trả riêng cạnh trái về token xanh mẫu 3 bằng selector
+     ghép hai đoạn tên class như vòng 11. Thẻ/chip cùng mã viền
+     không có cạnh nhấn vẫn đậm cả bốn cạnh như vòng 26. */
+  [class*='D0D7DE'][class*='border-l-'] {
+    border-left-color: var(--his-mau3-blue);
+  }
   /* Vòng 1 S5: in ấn bỏ bóng và liên kết in như chữ thường,
      không gạch chân/màu xanh tốn mực và khó đọc trên giấy.
      Vòng 2 S5: không ép trình duyệt in màu nền (economy) và tránh
