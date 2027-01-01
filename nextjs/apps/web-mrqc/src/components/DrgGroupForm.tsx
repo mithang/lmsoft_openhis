@@ -206,23 +206,24 @@ export function DrgGroupForm() {
 
   return (
     <div className="mt-4 min-w-0 max-w-full space-y-6">
-      <div role="note" aria-label="Giới hạn thật của tính năng phân nhóm DRG" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      {/* MRQC r49 S2: hộp giới hạn + mục liệt kê co ngang, bẻ chuỗi liền mobile. */}
+      <div role="note" aria-label="Giới hạn thật của tính năng phân nhóm DRG" className="min-w-0 max-w-full rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
         <p className="font-semibold">Giới hạn thật của tính năng này</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">
-          <li>Bộ máy phân nhóm chỉ trả MÃ nhóm (MDC / ADRG / DRG) — không có tên DRG (377 tên DRG vẫn chặn, không bịa tên).</li>
-          <li>
+          <li className="min-w-0 break-words [overflow-wrap:anywhere]">Bộ máy phân nhóm chỉ trả MÃ nhóm (MDC / ADRG / DRG) — không có tên DRG (377 tên DRG vẫn chặn, không bịa tên).</li>
+          <li className="min-w-0 break-words [overflow-wrap:anywhere]">
             Ô số hồ sơ điền sẵn <strong>01000</strong> để kiểm chứng; trang này không khẳng định đó là
             hồ sơ duy nhất có dữ liệu. Nếu chẩn đoán của hồ sơ đã tra không phải mã ICD-10 thật, bộ máy
             phân nhóm có thể trả &ldquo;không vào được nhóm&rdquo; — đó là kết quả trung thực của bộ máy
             phân nhóm, không phải lỗi.
           </li>
-          <li>Trạng thái và thông điệp của bộ máy phân nhóm hiển thị nguyên văn (tiếng Trung), không dịch nghĩa mã.</li>
-          <li>Chỉ đọc — không có nút thêm/sửa/xóa.</li>
+          <li className="min-w-0 break-words [overflow-wrap:anywhere]">Trạng thái và thông điệp của bộ máy phân nhóm hiển thị nguyên văn (tiếng Trung), không dịch nghĩa mã.</li>
+          <li className="min-w-0 break-words [overflow-wrap:anywhere]">Chỉ đọc — không có nút thêm/sửa/xóa.</li>
         </ul>
       </div>
 
-      <section aria-label="Tra cứu nhóm DRG một hồ sơ" aria-busy={phase === 'loading'} className="rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="text-lg font-semibold text-slate-900">Nhóm DRG một hồ sơ</h2>
+      <section aria-label="Tra cứu nhóm DRG một hồ sơ" aria-busy={phase === 'loading'} className="min-w-0 max-w-full rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">Nhóm DRG một hồ sơ</h2>
         <form
           className="mt-3 flex flex-wrap items-end gap-3"
           onSubmit={(e) => {
@@ -257,7 +258,7 @@ export function DrgGroupForm() {
             {phase === 'loading' ? 'Đang nhóm…' : 'Nhóm DRG'}
           </button>
         </form>
-        <p id="mrqc-drg-zyh-hint" className="mt-2 text-sm text-slate-600">
+        <p id="mrqc-drg-zyh-hint" className="mt-2 min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-slate-600">
           Gợi ý: 01000 là số hồ sơ điền sẵn để kiểm chứng. Nhập số hồ sơ khác để kiểm tra hồ sơ khác (nếu có trong hệ thống).
         </p>
 
@@ -286,7 +287,7 @@ export function DrgGroupForm() {
               : ''}
         </p>
         {phase === 'idle' && (
-          <p className="mt-4 text-sm text-slate-600" data-testid="drg-empty">
+          <p className="mt-4 min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-slate-600" data-testid="drg-empty">
             Chưa tra cứu — nhập số hồ sơ rồi bấm &ldquo;Nhóm DRG&rdquo;.
           </p>
         )}
@@ -356,9 +357,9 @@ export function DrgGroupForm() {
         )}
       </section>
 
-      <section aria-label="Nhóm DRG hàng loạt" aria-busy={batchPhase === 'loading'} className="rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="text-lg font-semibold text-slate-900">Nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)</h2>
-        <p className="mt-1 text-sm text-slate-600">
+      <section aria-label="Nhóm DRG hàng loạt" aria-busy={batchPhase === 'loading'} className="min-w-0 max-w-full rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">Nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)</h2>
+        <p className="mt-1 min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-slate-600">
           Chạy bộ xử lý cho 2 hồ sơ kiểm chứng cố định: hồ sơ thật 01000 dựng từ hệ thống gốc và ví dụ mẫu của nhà cung cấp gốc 22058878
           (dữ liệu mẫu của nhà cung cấp gốc, không phải hồ sơ thật).
         </p>

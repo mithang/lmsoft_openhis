@@ -67,7 +67,7 @@ export function LoginForm() {
     <main className="flex min-h-screen items-center justify-center px-4 py-8">
       <div className="w-full min-w-0 max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-md">
         <h1 className="min-w-0 break-words [overflow-wrap:anywhere] text-xl font-bold text-slate-900">MRQC — Kiểm soát chất lượng hồ sơ bệnh án</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-slate-600">
           Đăng nhập hệ thống — xác thực qua hệ thống gốc thật.
         </p>
         <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
@@ -80,12 +80,18 @@ export function LoginForm() {
           ) : null}
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên đăng nhập<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
+            {/* MRQC r49 S2: enterKeyHint next/go + tắt tự viết
+                hoa/sửa chính tả ô tên đăng nhập trên mobile. */}
             <input
               ref={usernameRef}
               name="username"
               value={username}
               onChange={(e) => { setUsername(e.target.value); if (fieldError === 'username') { setFieldError(null); setError(null); } }}
               required
+              enterKeyHint="next"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               autoComplete="username"
               aria-describedby={fieldError === 'username' ? 'mrqc-login-error' : undefined}
               aria-invalid={fieldError === 'username' ? true : undefined}
@@ -101,6 +107,7 @@ export function LoginForm() {
               value={password}
               onChange={(e) => { setPassword(e.target.value); if (fieldError === 'password') { setFieldError(null); setError(null); } }}
               required
+              enterKeyHint="go"
               autoComplete="current-password"
               aria-describedby={fieldError === 'password' ? 'mrqc-login-error' : undefined}
               aria-invalid={fieldError === 'password' ? true : undefined}
