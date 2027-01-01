@@ -57,10 +57,10 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
   useEffect(() => {
     try {
       const name = window.sessionStorage.getItem(SWITCHED_ORG_KEY);
-      if (name) {
-        window.sessionStorage.removeItem(SWITCHED_ORG_KEY);
-        setDoneName(name);
-      }
+      // MRQC r49 S2: tên toàn khoảng trắng (dữ liệu cũ/hỏng)
+      // không hiện thông báo cụt đuôi "Đã chuyển sang cơ sở:  .".
+      if (name !== null) window.sessionStorage.removeItem(SWITCHED_ORG_KEY);
+      if (name?.trim()) setDoneName(name.trim());
     } catch {
       // sessionStorage bị chặn: trang đã tải lại đúng cơ sở mới,
       // chỉ mất dòng thông báo, không chặn thao tác.
@@ -103,7 +103,7 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
 
   return (
     <div className="mt-4 min-w-0 max-w-full">
-      <h2 className="text-base font-semibold text-slate-900">Cơ sở tài khoản được chuyển tới</h2>
+      <h2 className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-base font-semibold text-slate-900">Cơ sở tài khoản được chuyển tới</h2>
       {/* MRQC r35 S2: danh sách rỗng hiện chữ rõ, không khung trống. */}
       {orgs.length === 0 ? (
         <p role="status" className="mt-2 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700">
@@ -113,24 +113,29 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
       {/* MRQC r40 S2: không cơ sở nào thì không render khung
           danh sách trống dưới câu rỗng ở trên. */}
       {orgs.length > 0 ? (
-      <ul className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-300 bg-white" data-testid="org-switch-list">
+      <ul className="mt-2 min-w-0 max-w-full divide-y divide-slate-200 rounded-md border border-slate-300 bg-white" data-testid="org-switch-list">
         {orgs.map((org) => (
           <li
             key={org.organizeId}
             className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 px-4 py-3"
           >
             <span className="min-w-0">
-              <span className="block break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">{org.name}</span>
+              {/* MRQC r49 S2: tên rỗng trước đây vẫn render một
+                  dòng trống phía trên nhãn thay thế (hai dòng cho
+                  một cơ sở) — chỉ render tên khi có chữ. */}
+              {org.name.trim() ? (
+                <span className="block break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">{org.name}</span>
+              ) : null}
               {/* MRQC r35 S2: tên rỗng/toàn khoảng trắng có nhãn thay thế. */}
               {org.name.trim() ? null : (
                 <span className="block break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">Chưa có tên cơ sở</span>
               )}
               {org.code?.trim() ? (
-                <span className="block break-words [overflow-wrap:anywhere] text-sm text-slate-600">Mã cơ sở: {org.code}</span>
+                <span className="block break-words [overflow-wrap:anywhere] text-sm text-slate-600">Mã cơ sở: {org.code.trim()}</span>
               ) : null}
             </span>
             {org.isCurrent ? (
-              <span className="max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] px-3 py-2 text-sm font-semibold text-[#003087]">
+              <span className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] px-3 py-2 text-sm font-semibold text-[#003087]">
                 Cơ sở hiện tại
               </span>
             ) : (

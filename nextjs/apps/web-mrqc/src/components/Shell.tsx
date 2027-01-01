@@ -157,9 +157,11 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       {/* Thanh trên mẫu 3: xanh biển đậm phẳng, tên hệ thống + phiên. */}
       <header className="bg-[#003087] text-white">
         <div className="flex w-full max-w-none flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-          <div>
-            <p className="text-lg font-bold leading-tight">Viet HIS — MRQC</p>
-            <p className="text-sm text-slate-200">Kiểm soát chất lượng hồ sơ bệnh án</p>
+          {/* MRQC r49 S2: khối tiêu đề co ngang, chữ bẻ chuỗi
+              liền — màn hẹp không đẩy khối phiên tràn ngang. */}
+          <div className="min-w-0 max-w-full">
+            <p className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-lg font-bold leading-tight">Viet HIS — MRQC</p>
+            <p className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-slate-200">Kiểm soát chất lượng hồ sơ bệnh án</p>
           </div>
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
             <p className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm">
@@ -267,7 +269,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
 
       {menuFailed && !realMenu ? (
         <div
-          className="border-b border-slate-300 border-l-4 border-l-[#003087] bg-white px-4 py-2 text-sm leading-relaxed text-slate-700"
+          className="min-w-0 max-w-full border-b border-slate-300 border-l-4 border-l-[#003087] bg-white px-4 py-2 text-sm leading-relaxed text-slate-700"
           data-testid="static-menu-note"
         >
           <p className="font-semibold">Đang dùng menu cố định.</p>
@@ -279,8 +281,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
       ) : null}
 
       {realMenu ? (
-        <details open className="border-b border-slate-300 bg-white px-4 py-2">
-          <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <details open className="min-w-0 max-w-full border-b border-slate-300 bg-white px-4 py-2">
+          {/* MRQC r49 S2: summary bẻ chuỗi liền, số mục dài không tràn mobile. */}
+          <summary className="min-h-[44px] min-w-0 max-w-full cursor-pointer break-words [overflow-wrap:anywhere] py-2 text-sm font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             Menu hệ thống — quản trị viên ({realMenu.total} mục, chỉ để xem)
           </summary>
           <div
