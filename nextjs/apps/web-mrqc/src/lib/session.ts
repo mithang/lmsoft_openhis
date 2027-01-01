@@ -98,6 +98,19 @@ import type { OperatorModel } from '@his-next/shared-types';
  * vòng 7 (đối chiếu userId/userCode gốc với snapshot ở mọi
  * đường đọc/prune), còn sửa cờ quyền/danh sách vai trò trên
  * object gốc hay bản trả ra không chạm được bản lưu.
+ *
+ * Vòng 15 S1 (residual vòng 14): chốt mint mới chặn trắng
+ * toàn bộ — userId/userCode chứa ký tự vô hình/điều khiển
+ * GIỮA chuỗi ('acc<ZWSP>1', bidi override, variation
+ * selector) vẫn mint được phiên mang danh tính lookalike
+ * không khớp tài khoản thật, dù đường token vòng 14 đã coi
+ * chuỗi như vậy là không hợp lệ. Nay hasOperatorIdentity
+ * fail-closed khi một trong hai trường danh tính bẩn giữa
+ * chuỗi (kể cả khi trường còn lại sạch — phiên không mang
+ * trường danh tính lookalike), trắng toàn bộ giữ nguyên
+ * vòng 7–8. KHÔNG strip giữa chuỗi: strip sẽ gộp hai danh
+ * tính chỉ khác nhau ký tự vô hình thành một. Dấu tiếng
+ * Việt dạng kết hợp (Mn) là nội dung thật, giữ nguyên.
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
@@ -207,6 +220,29 @@ export function isBlankIdentityText(value: unknown): boolean {
 }
 
 /**
+ * Vòng 15 S1: ký tự vô hình/điều khiển nằm GIỮA chuỗi danh
+ * tính — cùng tập Cc/Cf/Cs/variation selector và cùng cách
+ * bỏ hai đầu như normalizedIdentityText vòng 14 trong
+ * user-token.ts (không import ngược từ user-token vì file
+ * đó import isBlankIdentityText ở đây, tránh vòng lặp).
+ * Sau khi bỏ khoảng trắng + ký tự vô hình ở hai đầu mà còn
+ * ký tự thuộc tập này thì chuỗi bẩn giữa chuỗi; trắng toàn
+ * bộ không bẩn (đã bỏ hết ở hai đầu) nên hành vi vòng 7–8
+ * giữ nguyên, dấu kết hợp Mn không thuộc tập này.
+ */
+const INVISIBLE_IDENTITY_CHAR_RE =
+  /[\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u;
+
+function hasInvisibleIdentityCharMidString(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.replace(
+    /^[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+|[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+$/gu,
+    '',
+  );
+  return INVISIBLE_IDENTITY_CHAR_RE.test(trimmed);
+}
+
+/**
  * Vòng 7 S1: operator có danh tính thật khi ít nhất một trong
  * userId/userCode là chuỗi không trắng, và trường danh tính còn
  * lại (nếu có mặt) đúng kiểu chuỗi hoặc null/thiếu — sai kiểu
@@ -214,6 +250,9 @@ export function isBlankIdentityText(value: unknown): boolean {
  * đầu xuôi gọi .trim() trên danh tính (xin JWT theo user).
  * Dùng chung cho createSession, đường đọc/prune và
  * validateSsoToken (sso-adopt.ts) để một luật duy nhất.
+ * Vòng 15 S1: một trong hai trường bẩn ký tự vô hình/điều
+ * khiển giữa chuỗi thì không có danh tính thật (fail-closed
+ * tại mint), kể cả khi trường còn lại sạch.
  */
 export function hasOperatorIdentity(
   operator: OperatorModel | null | undefined,
@@ -228,6 +267,12 @@ export function hasOperatorIdentity(
   const fieldOk = (value: unknown): boolean =>
     value === null || value === undefined || typeof value === 'string';
   if (!fieldOk(userId) || !fieldOk(userCode)) return false;
+  if (
+    hasInvisibleIdentityCharMidString(userId) ||
+    hasInvisibleIdentityCharMidString(userCode)
+  ) {
+    return false;
+  }
   return !isBlankIdentityText(userId) || !isBlankIdentityText(userCode);
 }
 
