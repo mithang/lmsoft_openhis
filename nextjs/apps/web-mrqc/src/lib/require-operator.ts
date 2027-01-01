@@ -38,6 +38,21 @@ import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
  * đích bẩn/không chắc chắn thì fail-closed về trang chủ như
  * vòng 34. SSO cũng chết thì adopt về /login?next=<deep link>
  * nên đăng nhập trực tiếp xong vẫn về đúng trang đang mở.
+ *
+ * Vòng 36 S1 (residual vòng 34/35): điều hướng phía client của
+ * Next (bấm Link khi phiên vừa chết lúc trang đang mở) là fetch
+ * RSC — Sec-Fetch-Dest empty, Sec-Fetch-Mode cors — nên bị xếp
+ * chung prefetch/subresource và đá về /login mất deep link, dù
+ * cùng tình huống vắng hẳn cookie BFF thì middleware đã rewrite
+ * chính request RSC đó sang sso-adopt (kể cả prefetch của Link,
+ * thêm Next-Router-Prefetch) và mint phiên mới. Nay request RSC
+ * thật của Next (header RSC đúng giá trị 1, dest empty, mode
+ * cors/same-origin) cũng là điều hướng trang đủ điều kiện adopt:
+ * fetch của router tự đi theo 302 của adopt, cookie mới được lưu
+ * và gửi ở hop đích nên nhận payload RSC của đúng deep link.
+ * Fetch thường không có header RSC, RSC sai giá trị và
+ * subresource (dest/mode khác) vẫn về /login — không mint phiên
+ * trên response phụ thật.
  */
 export function loginOrSsoAdoptTarget(input: {
   hasSessionCookie: boolean;
@@ -45,13 +60,20 @@ export function loginOrSsoAdoptTarget(input: {
   requestHeaders: Pick<Headers, 'get'>;
   currentPath?: string | null;
 }): string {
-  const dest = input.requestHeaders.get('sec-fetch-dest');
-  const mode = input.requestHeaders.get('sec-fetch-mode');
-  const isNavigation =
-    (dest === null ||
-      ['document', 'iframe'].includes(dest.trim().toLowerCase())) &&
-    (mode === null || mode.trim().toLowerCase() === 'navigate');
-  if (input.hasSessionCookie && input.hasSsoCookie && isNavigation) {
+  const dest = input.requestHeaders.get('sec-fetch-dest')?.trim().toLowerCase();
+  const mode = input.requestHeaders.get('sec-fetch-mode')?.trim().toLowerCase();
+  const isDocumentNavigation =
+    (dest === undefined || dest === 'document' || dest === 'iframe') &&
+    (mode === undefined || mode === 'navigate');
+  const isRscNavigation =
+    input.requestHeaders.get('rsc')?.trim() === '1' &&
+    (dest === undefined || dest === 'empty') &&
+    (mode === undefined || mode === 'cors' || mode === 'same-origin');
+  if (
+    input.hasSessionCookie &&
+    input.hasSsoCookie &&
+    (isDocumentNavigation || isRscNavigation)
+  ) {
     const target = resolveAdoptTarget(input.currentPath);
     return `/api/auth/sso-adopt?next=${encodeURIComponent(target)}`;
   }
