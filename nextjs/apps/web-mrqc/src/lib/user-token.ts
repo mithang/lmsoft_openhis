@@ -76,6 +76,20 @@ interface CachedToken {
 const TOKEN_CACHE_MAX = 2048;
 /** Xin lại trước hạn 60 giây; cache dự phòng khi không đọc được exp. */
 const TOKEN_REFRESH_BEFORE_MS = 60_000;
+/**
+ * Trần tuổi cache JWT (vòng 22 S1, residual vòng 10): vòng 10
+ * chặn exp không hữu hạn bị cache vĩnh viễn, nhưng exp hữu
+ * hạn mà xa bất thường (AuthCenter cấu hình lệch/token
+ * malformed, vd exp năm 2100) vẫn vào thẳng expiresAtMs nên
+ * JWT nằm trong cache user/dịch vụ gần như vĩnh viễn — token
+ * đã thu hồi hay tài khoản đã khóa/đổi quyền vẫn được dùng
+ * lại qua nhiều phiên đăng nhập, không bao giờ xin lại. Nay
+ * tuổi cache kẹp tối đa 1 giờ, đúng TTL cấp thật đã verify:
+ * exp xa hơn chỉ cache tới trần rồi xin lại (xin lại thừa
+ * một lần mỗi giờ là vô hại), exp trong trần giữ nguyên.
+ * decodeJwtExp vẫn đọc đúng exp gốc — chốt ở tuổi cache.
+ */
+export const TOKEN_CACHE_MAX_TTL_MS = 60 * 60 * 1000;
 
 function freshCachedToken(
   map: Map<string, CachedToken>,
@@ -102,7 +116,11 @@ function storeCachedToken(
   map.delete(key);
   map.set(key, {
     token,
-    expiresAtMs: exp ? exp * 1000 : now + TOKEN_REFRESH_BEFORE_MS,
+    // Vòng 22 S1: kẹp tuổi cache tại trần 1 giờ kể cả exp xa
+    // bất thường; không đọc được exp vẫn dự phòng 60 giây.
+    expiresAtMs: exp
+      ? Math.min(exp * 1000, now + TOKEN_CACHE_MAX_TTL_MS)
+      : now + TOKEN_REFRESH_BEFORE_MS,
   });
   for (const entryKey of map.keys()) {
     if (map.size <= TOKEN_CACHE_MAX) break;
