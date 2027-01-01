@@ -123,13 +123,16 @@ function cellText(row: Row, cell: BrowseCell): string {
 // "gạch ngang" hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc;
 // mũi tên thụt lề chỉ trang trí.
 function cellValueNode(s: string): ReactNode {
+  // MRQC r29 S2: ô bảng trước đây trả chuỗi thô — chuỗi liền dài
+  // (tiêu đề/mã/email) ép bảng phình, đẩy cột Chi tiết ra ngoài
+  // màn mobile; chi tiết dòng đã ngắt từ trước, ô bảng thì chưa.
   return s === '—' ? (
     <>
       <span aria-hidden="true">—</span>
       <span className="sr-only">Không có dữ liệu</span>
     </>
   ) : (
-    s
+    <span className="break-words [overflow-wrap:anywhere]">{s}</span>
   );
 }
 
@@ -243,10 +246,22 @@ export function ManageBrowse({
         : (rows ?? []),
     [hasClientFilter, rows, clientQuery, clientSearchFields, clientFilter, clientFilterValue],
   );
-  const filteredTotalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
-  const filteredPageRows = filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const totalPages = filteredTotalPages;
-  const pageRows = filteredPageRows;
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  // MRQC r29 S2: lọc thu hẹp danh sách trong khi đang ở trang cuối
+  // thì trang hiện tại vượt tổng số trang — lát cắt rỗng bị hiện
+  // như trạng thái trống thật dù vẫn còn dòng khớp (effect đặt lại
+  // trang 1 chỉ chạy sau lượt vẽ đó). Kẹp trang hiệu lực khi vẽ.
+  const effectivePage = Math.min(page, totalPages);
+  const pageRows = filteredRows.slice((effectivePage - 1) * PAGE_SIZE, effectivePage * PAGE_SIZE);
+  // MRQC r29 S2: tải lại theo điều kiện mới mà giá trị lọc client-side
+  // cũ không còn trong dữ liệu mới thì select hiện "Tất cả" nhưng
+  // state vẫn lọc theo giá trị ẩn đó (danh sách rỗng khó hiểu) —
+  // xóa giá trị lọc đã mất khỏi lựa chọn của dữ liệu đã tải.
+  useEffect(() => {
+    if (rows !== null && clientFilterValue !== '' && !filterOptions.some((o) => o.value === clientFilterValue)) {
+      setClientFilterValue('');
+    }
+  }, [rows, filterOptions, clientFilterValue]);
   useEffect(() => {
     setPage(1);
     // (dot-1608) Chi tiết dòng đã chọn có thể không còn trong danh sách sau
@@ -307,7 +322,7 @@ export function ManageBrowse({
   }
 
   return (
-    <div className="mt-4" data-testid="manage-browse">
+    <div className="mt-4 min-w-0 max-w-full" data-testid="manage-browse">
       <form
         onSubmit={onSubmit}
         className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
@@ -412,7 +427,7 @@ export function ManageBrowse({
           />
         ) : (
           <>
-            <p className="mb-2 text-sm text-slate-600" role="status" data-testid="manage-browse-count">
+            <p className="mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600" role="status" data-testid="manage-browse-count">
               {countText}
             </p>
             <AppTable
@@ -445,7 +460,7 @@ export function ManageBrowse({
                 },
               ]}
               rows={pageRows}
-              getRowKey={(row, i) => rowKey(row, (page - 1) * PAGE_SIZE + i)}
+              getRowKey={(row, i) => rowKey(row, (effectivePage - 1) * PAGE_SIZE + i)}
               emptyTitle={emptyTitle}
               emptyDescription={emptyDescription}
             />
@@ -464,22 +479,22 @@ export function ManageBrowse({
                     focus rơi về body; onClick chặn khi đã khóa. */}
                 <AppButton
                   variant="secondary"
-                  aria-disabled={page <= 1 || undefined}
-                  className={page <= 1 ? 'cursor-not-allowed opacity-50' : undefined}
-                  aria-label={page > 1 ? `Trang trước ${caption}, tới trang ${page - 1}` : `Trang trước ${caption}`}
-                  onClick={() => { if (page > 1) { setPage(page - 1); setSelected(null); } }}
+                  aria-disabled={effectivePage <= 1 || undefined}
+                  className={effectivePage <= 1 ? 'cursor-not-allowed opacity-50' : undefined}
+                  aria-label={effectivePage > 1 ? `Trang trước ${caption}, tới trang ${effectivePage - 1}` : `Trang trước ${caption}`}
+                  onClick={() => { if (effectivePage > 1) { setPage(effectivePage - 1); setSelected(null); } }}
                 >
                   Trang trước
                 </AppButton>
                 <span className="text-sm text-slate-700">
-                  Trang {page} / {totalPages}
+                  Trang {effectivePage} / {totalPages}
                 </span>
                 <AppButton
                   variant="secondary"
-                  aria-disabled={page >= totalPages || undefined}
-                  className={page >= totalPages ? 'cursor-not-allowed opacity-50' : undefined}
-                  aria-label={page < totalPages ? `Trang sau ${caption}, tới trang ${page + 1}` : `Trang sau ${caption}`}
-                  onClick={() => { if (page < totalPages) { setPage(page + 1); setSelected(null); } }}
+                  aria-disabled={effectivePage >= totalPages || undefined}
+                  className={effectivePage >= totalPages ? 'cursor-not-allowed opacity-50' : undefined}
+                  aria-label={effectivePage < totalPages ? `Trang sau ${caption}, tới trang ${effectivePage + 1}` : `Trang sau ${caption}`}
+                  onClick={() => { if (effectivePage < totalPages) { setPage(effectivePage + 1); setSelected(null); } }}
                 >
                   Trang sau
                 </AppButton>

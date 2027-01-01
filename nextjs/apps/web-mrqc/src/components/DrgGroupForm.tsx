@@ -78,7 +78,7 @@ const cellText = (v: string) => (v && v.trim() !== '' ? v : '—');
 function EngineMessages({ messages, label }: { messages: string[]; label?: string }) {
   return (
     <div className="mt-4">
-      <h3 className="text-sm font-semibold text-slate-900">
+      <h3 className="break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">
         Thông điệp của bộ máy phân nhóm (nguyên văn){label ? ` — ${label}` : ''}
       </h3>
       {messages.length === 0 ? (
@@ -86,7 +86,7 @@ function EngineMessages({ messages, label }: { messages: string[]; label?: strin
       ) : (
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700" data-testid="drg-messages">
           {messages.map((m, i) => (
-            <li key={i}>{m}</li>
+            <li key={i} className="break-words [overflow-wrap:anywhere]">{m}</li>
           ))}
         </ul>
       )}
@@ -246,7 +246,7 @@ export function DrgGroupForm() {
         </p>
 
         {submittedZyh !== '' && zyh.trim() !== submittedZyh && phase !== 'loading' && (
-          <p className="mt-3 text-sm text-amber-800" role="status">
+          <p className="mt-3 break-words [overflow-wrap:anywhere] text-sm text-amber-800" role="status">
             Số hồ sơ trên biểu mẫu đã thay đổi nhưng chưa được tra; kết quả/lỗi bên dưới vẫn thuộc số hồ
             sơ đã gửi “{submittedZyh}”.
           </p>
@@ -262,47 +262,47 @@ export function DrgGroupForm() {
           </p>
         )}
         {phase === 'not-found' && (
-          <p className="mt-4 text-sm text-red-700" role="alert" data-testid="drg-error">
+          <p className="mt-4 break-words [overflow-wrap:anywhere] text-sm text-red-700" role="alert" data-testid="drg-error">
             Không tìm thấy hồ sơ{submittedZyh ? ` ${submittedZyh}` : ''}: {error}
           </p>
         )}
         {phase === 'error' && (
-          <p id="mrqc-drg-zyh-error" className="mt-4 text-sm text-red-700" role="alert" data-testid="drg-error">
+          <p id="mrqc-drg-zyh-error" className="mt-4 break-words [overflow-wrap:anywhere] text-sm text-red-700" role="alert" data-testid="drg-error">
             Lỗi: {error}
           </p>
         )}
         {phase === 'success' && single?.result && (
           <div data-testid="drg-result">
-            <p className="mt-4 text-sm font-medium text-slate-800">
+            <p className="mt-4 break-words [overflow-wrap:anywhere] text-sm font-medium text-slate-800">
               Kết quả cho số hồ sơ đã tra: {String(firstNonBlank(single.zyh, submittedZyh) ?? '')}
             </p>
             <GroupCodes result={single.result} />
-            <p className="mt-3 text-sm text-slate-700">
+            <p className="mt-3 break-words [overflow-wrap:anywhere] text-sm text-slate-700">
               <span className="font-medium">Trạng thái xử lý (nguyên văn): </span>
-              {single.result.status} — {statusNote(single.result.status)}
+              {cellText(single.result.status)} — {statusNote(single.result.status)}
             </p>
             <EngineMessages messages={single.result.messages} />
             {single.input && (
               <div className="mt-4">
-                <h3 className="text-sm font-semibold text-slate-900">Dữ liệu đầu vào đã gửi cho bộ máy phân nhóm</h3>
+                <h3 className="break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">Dữ liệu đầu vào đã gửi cho bộ máy phân nhóm</h3>
                 <table className="mt-2 w-full text-sm" data-testid="drg-input">
                   <caption className="sr-only">Dữ liệu đầu vào đã gửi cho bộ máy phân nhóm</caption>
                   <tbody>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Giới tính</th>
-                      <td className="py-1">{single.input.gender}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{single.input.gender}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Tuổi</th>
-                      <td className="py-1">{single.input.age}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{single.input.age}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Khoa</th>
-                      <td className="break-words py-1">{single.input.dept}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{single.input.dept}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Số ngày nội trú</th>
-                      <td className="py-1">{single.input.inHospitalTime}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{single.input.inHospitalTime}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Chẩn đoán</th>
@@ -341,7 +341,7 @@ export function DrgGroupForm() {
           </p>
         )}
         {batchPhase === 'error' && (
-          <p className="mt-4 text-sm text-red-700" role="alert" data-testid="drg-batch-error">
+          <p className="mt-4 break-words [overflow-wrap:anywhere] text-sm text-red-700" role="alert" data-testid="drg-batch-error">
             Lỗi: {batchError}
           </p>
         )}
@@ -353,8 +353,8 @@ export function DrgGroupForm() {
         )}
         {batchPhase === 'success' && batch?.results && batch.results.length > 0 && (
           <>
-          <p className="mt-4 text-sm text-slate-600">
-            Ô ghi “—” nghĩa là bộ xử lý không trả trạng thái/mã cho hồ sơ đó.
+          <p className="mt-4 text-sm text-slate-600" role="status">
+            Bộ xử lý trả {batch.results.length} dòng kết quả cho lần chạy này. Ô ghi “—” nghĩa là bộ xử lý không trả trạng thái/mã cho hồ sơ đó.
           </p>
           {/* MRQC r24 S3: khung cuộn ngang là vùng cuộn có tên
               + tabIndex 0, mẫu toàn văn r21 — bảng không phần
