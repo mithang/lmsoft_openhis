@@ -25,6 +25,19 @@ interface FullRecord {
   };
 }
 
+// MRQC r21 S3: meta trống hiện gạch cho mắt, chữ cho trình đọc
+// màn hình (cùng mẫu ManageBrowse/BllxTree), không đọc "gạch ngang".
+function metaValue(v: string) {
+  return v.trim() ? (
+    v
+  ) : (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  );
+}
+
 export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; zyh: string }) {
   const [data, setData] = useState<FullRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,17 +77,21 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
   return (
     <section
       id="toan-van"
-      aria-label="Toàn văn văn bản hồ sơ"
+      // MRQC r21 S3: landmark lấy tên từ h2 (kèm tên văn bản);
+      // tabIndex -1 để đích hash #toan-van nhận focus khi bấm
+      // "Xem toàn văn hồ sơ", không rà lại từ đầu trang.
+      aria-labelledby="toan-van-heading"
+      tabIndex={-1}
       className="mt-6 rounded-md border border-slate-200 bg-white"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-        <h2 className="text-lg font-semibold text-[#003087]">
+        <h2 id="toan-van-heading" className="text-lg font-semibold text-[#003087]">
           Toàn văn hồ sơ{data?.meta.blmc ? `: ${data.meta.blmc}` : ''}
         </h2>
         <button
           type="button"
           className="inline-flex min-h-[44px] items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-[#003087] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] print:hidden"
-          aria-label="In toàn văn hồ sơ"
+          aria-label={`In hồ sơ — toàn văn${data?.meta.blmc ? ` ${data.meta.blmc}` : ''}`}
           onClick={() => window.print()}
         >
           In hồ sơ
@@ -84,19 +101,19 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
         <dl className="grid gap-2 border-b border-slate-100 px-4 py-3 text-sm md:grid-cols-4">
           <div>
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Số nhập viện</dt>
-            <dd className="text-slate-800">{data.meta.zyh || zyh}</dd>
+            <dd className="text-slate-800">{metaValue(data.meta.zyh || zyh)}</dd>
           </div>
           <div>
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Mã loại mẫu</dt>
-            <dd className="text-slate-800">{data.meta.bllx || bllx || '—'}</dd>
+            <dd className="text-slate-800">{metaValue(data.meta.bllx || bllx)}</dd>
           </div>
           <div>
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Người lập</dt>
-            <dd className="text-slate-800">{data.meta.ysxm || '—'}</dd>
+            <dd className="text-slate-800">{metaValue(data.meta.ysxm || '')}</dd>
           </div>
           <div>
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Ngày lập</dt>
-            <dd className="text-slate-800">{data.meta.blrq || '—'}</dd>
+            <dd className="text-slate-800">{metaValue(data.meta.blrq || '')}</dd>
           </div>
         </dl>
       ) : null}
@@ -110,13 +127,18 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
             onRetry={() => void load()}
           />
         ) : data && isEmptyRecordHtml(data.html) ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600" role="status">
             Văn bản hồ sơ này không có nội dung hiển thị được. Nếu cần kiểm tra bản gốc, vui lòng
             liên hệ quản trị hệ thống.
           </p>
         ) : data ? (
           <div
-            className="max-w-none overflow-x-auto text-sm leading-relaxed text-slate-900 [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-slate-300 [&_th]:px-2 [&_th]:py-1"
+            // MRQC r21 S3: vùng cuộn ngang (bảng văn bản rộng) phải
+            // tới được bằng bàn phím để cuộn và có tên vùng.
+            role="region"
+            aria-label="Nội dung toàn văn hồ sơ"
+            tabIndex={0}
+            className="max-w-none overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] text-sm leading-relaxed text-slate-900 [&_table]:border-collapse [&_td]:border [&_td]:border-slate-300 [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-slate-300 [&_th]:px-2 [&_th]:py-1"
             // HTML đã làm sạch phía server trong BFF (sanitizeRecordHtml).
             dangerouslySetInnerHTML={{ __html: data.html }}
           />
