@@ -1495,6 +1495,36 @@ summary {
     color: var(--his-mau3-text);
     font-weight: 700;
   }
+  /* Vòng 28 S5: ô số lỗi của bảng chấm điểm là ô nhập số duy
+     nhất trong ô bảng, giá trị người chấm nhập là dữ liệu của
+     bản chấm nhưng bị ẩn cùng mọi input ở trên nên cột Số lỗi
+     trên giấy trống trơn; hiện lại như chữ thường trong ô bảng,
+     bỏ chiều cao chạm, bề rộng, đệm, viền, bo góc và nút
+     tăng/giảm của ô số, cỡ chữ theo bảng in. Ô đang
+     aria-invalid giữ viền đứt nét để dòng sai còn dấu trên
+     giấy. Ô số trong biểu mẫu sửa hạng mục không nằm trong ô
+     bảng nên vẫn ẩn như cũ. */
+  main td input[type='number'] {
+    display: inline-block !important;
+    min-height: 0;
+    width: 4rem;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--his-mau3-text);
+    font: inherit;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  main td input[type='number']::-webkit-inner-spin-button,
+  main td input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  main td input[type='number'][aria-invalid='true'] {
+    border: 1px dashed currentColor;
+  }
   /* Vòng 26 S5: textarea readonly duy nhất trong src là kết quả
      lựa chọn người dùng, là dữ liệu chứ không phải ô soạn thảo,
      nhưng bị ẩn cùng mọi textarea và nhãn của nó ẩn cùng
