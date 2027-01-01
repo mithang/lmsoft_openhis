@@ -146,14 +146,20 @@ export function SysConfigClient() {
       <p className={loading && loadedKeyword !== null ? 'mb-2 text-sm text-slate-600' : 'sr-only'} role="status">
         {loading && loadedKeyword !== null ? 'Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.' : ''}
       </p>
-      <p ref={resultCountRef} tabIndex={-1} className="mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
-        {loading && loadedKeyword === null
-          ? 'Đang tải danh sách cấu hình…'
-          : loadError
-            ? 'Chưa tải được danh sách cấu hình.'
-            : loadedKeyword?.trim()
-              ? `Số dòng khớp từ khóa đã tìm “${loadedKeyword.trim()}”: ${rows.length}`
-              : `Tổng số dòng: ${rows.length}`}
+      {/* MRQC r55 S3: thử lại sau lỗi tải phải thông báo trong
+          vùng status — loadedKeyword bị xóa khi lỗi nên nhánh
+          "đang tải lại" cũ không chạy, dòng đếm đứng yên ở câu
+          lỗi suốt lúc thử lại. */}
+      <p ref={resultCountRef} tabIndex={-1} className="mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status" aria-busy={loading || undefined}>
+        {loading && loadError
+          ? 'Đang thử lại tải danh sách cấu hình…'
+          : loading && loadedKeyword === null
+            ? 'Đang tải danh sách cấu hình…'
+            : loadError
+              ? 'Chưa tải được danh sách cấu hình.'
+              : loadedKeyword?.trim()
+                ? `Số dòng khớp từ khóa đã tìm “${loadedKeyword.trim()}”: ${rows.length}`
+                : `Tổng số dòng: ${rows.length}`}
         {loading && loadedKeyword !== null ? ' — đang tải lại, số này là của lần tải trước' : ''}
       </p>
       {/* MRQC r24 S3: khung cuộn ngang là vùng cuộn có tên +

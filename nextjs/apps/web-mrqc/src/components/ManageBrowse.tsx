@@ -328,6 +328,14 @@ export function ManageBrowse({
     void fetchRows(params);
   }
 
+  // MRQC r55 S3: cột đầu rỗng thì tên truy cập nút Xem/link chi
+  // tiết chứa dấu gạch trần — fallback tiếng Việt như tiêu đề
+  // chi tiết vòng 51 S2, dùng chung một nhãn dòng.
+  function rowLabel(row: Row): string {
+    const s = columns[0] ? cellText(row, columns[0]) : 'dòng';
+    return s === '—' ? '(không rõ thông tin dòng)' : s;
+  }
+
   function rowKey(row: Row, index: number): string {
     const parts = rowKeyFields.map((f) => rawFmt(row[f])).filter((p) => p !== '—');
     return parts.length > 0 ? `${parts.join('-')}-${index}` : String(index);
@@ -353,6 +361,10 @@ export function ManageBrowse({
                 {f.options ? (
                   <select
                     name={f.name}
+                    // MRQC r55 S3: aria-label rõ như select lọc
+                    // client-side — tên suy từ label bọc có thể lẫn
+                    // chữ các option ở một số trình đọc.
+                    aria-label={f.label}
                     autoComplete="off"
                     value={params[f.name] ?? ''}
                     onChange={(e) => setParams({ ...params, [f.name]: e.target.value })}
@@ -494,13 +506,16 @@ export function ManageBrowse({
             <button
               type="button"
               ref={loadRetryRef}
-              aria-label={`Thử lại tải ${caption}`}
+              // MRQC r55 S3: khi bận đổi chữ hiện + tên truy cập
+              // sang "Đang xử lý…" như StaffByDuty/SysConfig vòng
+              // 53 (Label-in-Name), nút vẫn mounted/focus được.
+              aria-label={loading ? `Đang xử lý… thử lại tải ${caption}` : `Thử lại tải ${caption}`}
               aria-disabled={loading || undefined}
               aria-busy={loading || undefined}
               className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
               onClick={() => { if (!loading) void fetchRows(requestedParams ?? params); }}
             >
-              Thử lại
+              {loading ? 'Đang xử lý…' : 'Thử lại'}
             </button>
           ) : null}
         </div>
@@ -524,7 +539,7 @@ export function ManageBrowse({
                       variant="secondary"
                       aria-pressed={selected === row}
                       aria-controls={selected === row ? detailId : undefined}
-                      aria-label={`Xem chi tiết ${columns[0] ? cellText(row, columns[0]) : 'dòng'} trong ${caption}`}
+                      aria-label={`Xem chi tiết ${rowLabel(row)} trong ${caption}`}
                       onClick={(e: ReactMouseEvent<HTMLButtonElement>) => {
                         detailTriggerRef.current = e.currentTarget;
                         // MRQC r9 S3: bấm lại dòng đang chọn thì đóng,
@@ -622,7 +637,7 @@ export function ManageBrowse({
                 <p className="mt-3">
                   <a
                     href={href}
-                    aria-label={`${detailLink.label}${columns[0] ? `: ${cellText(selected, columns[0])}` : ''}`}
+                    aria-label={`${detailLink.label}: ${rowLabel(selected)}`}
                     className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere] min-w-[44px]"
                   >
                     {detailLink.label}

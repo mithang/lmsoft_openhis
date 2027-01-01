@@ -138,8 +138,15 @@ export function StaffByDuty() {
       </div>
       {/* MRQC r41 S3: dòng đếm role="status" luôn mounted (sr-only
           khi chưa tìm/lỗi) để thông báo kết quả tin cậy. */}
-      <p ref={resultCountRef} tabIndex={-1} className={loadedFor !== null && !error ? 'mt-4 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
-        {loadedFor !== null && !error ? (
+      {/* MRQC r55 S3: vùng status thông báo cả lúc tải lần đầu/
+          thử lại (sr-only, chữ nhìn thấy không đổi) — trước đây
+          trống suốt lúc tải, trình đọc chỉ nghe kết quả cuối. */}
+      <p ref={resultCountRef} tabIndex={-1} className={loadedFor !== null && !error ? 'mt-4 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status" aria-busy={loading || undefined}>
+        {loading && error
+          ? 'Đang thử lại tải danh sách nhân viên…'
+          : loading && loadedFor === null
+            ? 'Đang tải danh sách nhân viên…'
+            : loadedFor !== null && !error ? (
           <>
             Số nhân viên trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
             {filtersChanged ? ' (điều kiện trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
