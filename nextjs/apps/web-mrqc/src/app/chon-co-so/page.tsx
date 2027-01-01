@@ -27,6 +27,11 @@ export default async function OrgChoosePage() {
   );
   const orgs = orgResult.orgs;
   const org = orgs.find((o) => o.organizeId === operator.topOrganizeId || o.topOrganizeId === operator.topOrganizeId);
+  // vòng 15 S2: tên cơ sở/tài khoản '' hoặc chỉ khoảng trắng (đệm
+  // char) trước đây hiện ô trống thay vì fallback '— (…)'; trim
+  // trước, rỗng coi như chưa xác định được.
+  const orgName = org?.name?.trim() ? org.name.trim() : undefined;
+  const accountCode = operator.userCode?.trim() ? operator.userCode.trim() : undefined;
   const note = orgResult.loadError
     ? 'Không tải được danh sách cơ sở từ hệ thống gốc nên chưa xác định được tên cơ sở hiện tại; điều này không có nghĩa là chỉ có một cơ sở. Tải lại trang để thử lại.'
     : orgs.length === 0
@@ -46,11 +51,11 @@ export default async function OrgChoosePage() {
         <dl className="text-sm">
           <div className="flex flex-wrap gap-1">
             <dt className="font-semibold">Tên cơ sở:</dt>
-            <dd className="min-w-0 break-words">{org?.name ?? '— (chưa xác định được từ dữ liệu trả về)'}</dd>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere]">{orgName ?? '— (chưa xác định được từ dữ liệu trả về)'}</dd>
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tài khoản:</dt>
-            <dd className="min-w-0 break-words">{operator.userCode ?? '—'}</dd>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere]">{accountCode ?? '—'}</dd>
           </div>
         </dl>
         <p className="mt-3 text-sm text-slate-600" role={orgResult.loadError ? 'alert' : undefined}>
