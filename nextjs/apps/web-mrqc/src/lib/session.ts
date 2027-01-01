@@ -118,6 +118,17 @@ import type { OperatorModel } from '@his-next/shared-types';
  * hasInvisibleIdentityCharMidString để login kiểm bằng đúng
  * luật này trước mint và trả 401 fail-closed; sso-adopt đã
  * qua hasOperatorIdentity nên không đổi.
+ *
+ * Vòng 17 S1 (residual vòng 15–16): chốt mint mới kiểm
+ * userId/userCode, nhưng rygh cũng là mã người vận hành —
+ * năm route ghi dùng thẳng `userCode ?? rygh` thô làm mã
+ * người tạo/phê duyệt gửi upstream, nên operator SSO
+ * rygh bẩn ký tự vô hình giữa chuỗi vẫn mint được phiên
+ * mang mã lookalike (login trực tiếp không đặt rygh nên
+ * không đổi mã lỗi). Nay hasOperatorIdentity fail-closed
+ * khi rygh bẩn giữa chuỗi hoặc sai kiểu, kể cả khi
+ * userId/userCode sạch; rygh null/trắng toàn bộ giữ
+ * nguyên vì là trường phụ, không phải danh tính bắt buộc.
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
@@ -262,6 +273,11 @@ export function hasInvisibleIdentityCharMidString(value: unknown): boolean {
  * Vòng 15 S1: một trong hai trường bẩn ký tự vô hình/điều
  * khiển giữa chuỗi thì không có danh tính thật (fail-closed
  * tại mint), kể cả khi trường còn lại sạch.
+ * Vòng 17 S1: rygh chịu cùng luật bẩn giữa chuỗi + sai
+ * kiểu như userId/userCode — route ghi dùng `userCode ??
+ * rygh` thô làm mã người tạo/phê duyệt nên phiên không
+ * được mang mã vận hành lookalike; nhưng rygh vắng/trắng
+ * toàn bộ không chặn (trường phụ, một trường thật là đủ).
  */
 export function hasOperatorIdentity(
   operator: OperatorModel | null | undefined,
@@ -269,16 +285,18 @@ export function hasOperatorIdentity(
   if (!operator || typeof operator !== 'object' || Array.isArray(operator)) {
     return false;
   }
-  const { userId, userCode } = operator as {
+  const { userId, userCode, rygh } = operator as {
     userId?: unknown;
     userCode?: unknown;
+    rygh?: unknown;
   };
   const fieldOk = (value: unknown): boolean =>
     value === null || value === undefined || typeof value === 'string';
-  if (!fieldOk(userId) || !fieldOk(userCode)) return false;
+  if (!fieldOk(userId) || !fieldOk(userCode) || !fieldOk(rygh)) return false;
   if (
     hasInvisibleIdentityCharMidString(userId) ||
-    hasInvisibleIdentityCharMidString(userCode)
+    hasInvisibleIdentityCharMidString(userCode) ||
+    hasInvisibleIdentityCharMidString(rygh)
   ) {
     return false;
   }
