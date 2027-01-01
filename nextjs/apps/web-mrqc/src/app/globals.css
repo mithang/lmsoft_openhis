@@ -843,6 +843,23 @@ summary {
   [aria-disabled='true'][aria-disabled='true'] {
     opacity: 1;
   }
+  /* Vòng 45 S5: trả opacity về 1 ở trên gỡ mất dấu hiệu duy
+     nhất phân biệt nút khóa với nút bấm được ở chế độ này —
+     nút chính xanh chữ trắng (Phê duyệt khi chưa chọn đơn),
+     nút phụ trắng và nút phân trang ở trang biên trông hệt
+     nút thường, chỉ còn cursor not-allowed khi rê chuột;
+     forced-colors đã có GrayText nên không mắc cảnh này.
+     Viền đứt nét vẽ vào trong nút theo màu chữ của chính nút
+     làm dấu hiệu hình dạng như viền đứt nét của ô aria-invalid
+     ở dưới, không thêm màu mới và không đổi kích thước nút.
+     Loại trừ lúc focus bàn phím để viền focus liền 4px vòng 8
+     giữ nguyên; ô kiểm aria-disabled đã có accent-color chữ
+     phụ vòng 27 nên chỉ áp cho nút. */
+  button[aria-disabled='true']:not(:focus-visible),
+  button:disabled:not(:focus-visible) {
+    outline: 2px dashed currentColor;
+    outline-offset: -2px;
+  }
   [class*='D0D7DE'] {
     border-top-color: var(--his-mau3-control-border);
     border-right-color: var(--his-mau3-control-border);
