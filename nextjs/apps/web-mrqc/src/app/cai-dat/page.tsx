@@ -22,7 +22,7 @@ export default async function SettingsPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cài đặt hệ thống</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Cấu hình hệ thống kiểm soát chất lượng hồ sơ bệnh án từ hệ thống gốc — đọc và sửa giá trị thật. <Link prefetch={false} className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" href="/nhat-ky">Nhật ký hệ thống</Link>
+        Cấu hình hệ thống kiểm soát chất lượng hồ sơ bệnh án từ hệ thống gốc — đọc và sửa giá trị thật. <Link prefetch={false} className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere]" href="/nhat-ky">Nhật ký hệ thống</Link>
       </p>
       <SysConfigClient />
     </Shell>
