@@ -1,33 +1,33 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
-import { BlockedPanel } from '@/components/BlockedPanel';
+import { ToanVanHoSo } from '@/components/ToanVanHoSo';
 import { ManageBrowse } from '@/components/ManageBrowse';
 import { requireOperator } from '@/lib/require-operator';
 import {
   XEM_TRUOC_DEFAULT_ZYH,
-  XEM_TRUOC_FULL_PREVIEW_UNLOCK,
+  XEM_TRUOC_FULL_LINK,
   XEM_TRUOC_LIMIT_NOTE,
   XEM_TRUOC_TREE_BFF,
-  XEM_TRUOC_TREE_ENDPOINT,
   XEM_TRUOC_TREE_HREF,
 } from '@/lib/ho-so-xem-truoc';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * /ho-so/xem-truoc — Xem trước hồ sơ (dot-135 #148, trang cầu nối research-18).
- * Stub cũ BLOCKED-JWT đã lỗi thời: MedicalCenterBlwsTree đã wire thật ở
- * /cay-benh-an (dot-60). Trang này hiển thị cây văn bản bệnh án thật qua
- * cùng BFF/component, link sang /cay-benh-an, và giữ BlockedPanel trung
- * thực cho phần xem-trước TOÀN VĂN (PreView/DCWriter) chưa có API đọc.
- * Tên văn bản là dữ liệu gốc (còn tiếng Trung) — hiển thị đúng như hệ thống gốc trả.
+ * /ho-so/xem-truoc — Xem trước hồ sơ (MedicalCenter/PreView gốc).
+ * Cây văn bản bệnh án thật qua BFF /api/qc/cay-benh-an (dot-60);
+ * vòng 18 S5 đóng phần TOÀN VĂN: chọn văn bản trong cây -> link Xem
+ * toàn văn (?zyh&blid&bllx) -> ToanVanHoSo đọc qua BFF
+ * /api/qc/toan-van-ho-so (EMR.API GetRecordContent), thay DCSoft
+ * Writer và panel chặn cũ. Tên văn bản là dữ liệu gốc (còn tiếng
+ * Trung) — hiển thị đúng như hệ thống gốc trả.
  */
 export const metadata: Metadata = {
   title: 'Xem trước hồ sơ — MRQC | Viet HIS',
 };
 
-export default async function PreviewPage({ searchParams }: { searchParams: Promise<{ zyh?: string }> }) {
+export default async function PreviewPage({ searchParams }: { searchParams: Promise<{ zyh?: string; blid?: string; bllx?: string }> }) {
   const sp = await searchParams;
   const operator = await requireOperator();
   return (
@@ -75,13 +75,15 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
         emptyTitle="Không tìm thấy văn bản bệnh án nào"
         emptyDescription="Không có văn bản bệnh án nào trong dữ liệu trả về cho số nhập viện đã tìm. Kiểm tra lại số nhập viện."
         searchLabel="Tìm cây bệnh án"
+        detailLink={XEM_TRUOC_FULL_LINK}
       />
-      <BlockedPanel
-        kind="BLOCKED-NO-API"
-        title="Chưa xem được toàn văn hồ sơ"
-        endpoint={`Xem trước hồ sơ — cây văn bản ở trên từ ${XEM_TRUOC_TREE_ENDPOINT}`}
-        unlock={XEM_TRUOC_FULL_PREVIEW_UNLOCK}
-      />
+      {sp.blid && sp.zyh ? (
+        <ToanVanHoSo blid={sp.blid} bllx={sp.bllx ?? ''} zyh={sp.zyh} />
+      ) : (
+        <p className="mt-6 rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+          Chọn một văn bản trong cây ở trên, mở chi tiết rồi bấm Xem toàn văn hồ sơ để đọc toàn văn.
+        </p>
+      )}
     </Shell>
   );
 }

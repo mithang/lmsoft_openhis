@@ -23,6 +23,6 @@ describe('dot-2021 web-mrqc dead component prune', () => {
   });
 
   it('catalog chặn thật giữ nguyên', () => {
-    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['mrqc-full-preview', 'dcsoft']);
+    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['dcsoft']);
   });
 });

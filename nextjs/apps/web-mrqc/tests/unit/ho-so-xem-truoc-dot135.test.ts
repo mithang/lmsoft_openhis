@@ -16,10 +16,10 @@ describe('dot-135 #148 — cầu nối /ho-so/xem-truoc → cây bệnh án th�
     expect(XEM_TRUOC_DEFAULT_ZYH).toBe('01000');
   });
 
-  it('giới hạn trung thực: cây văn bản, chưa phải xem-trước toàn văn', () => {
+  it('vòng 18 S5: cây văn bản + xem toàn văn từ dòng đã chọn', () => {
     expect(XEM_TRUOC_LIMIT_NOTE).toContain('cây văn bản bệnh án thật');
-    expect(XEM_TRUOC_LIMIT_NOTE).toContain('chưa phải xem-trước toàn văn');
-    expect(XEM_TRUOC_FULL_PREVIEW_UNLOCK).toContain('chưa có đường đọc tương đương');
+    expect(XEM_TRUOC_LIMIT_NOTE).toContain('Xem toàn văn');
+    expect(XEM_TRUOC_FULL_PREVIEW_UNLOCK).toContain('Toàn văn hồ sơ đọc qua hệ thống gốc');
   });
 
   it('không chứa token/secret trong hằng số trang', () => {
