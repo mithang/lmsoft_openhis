@@ -1575,7 +1575,21 @@ summary {
      3px (4px ở prefers-contrast, Highlight ở forced-colors)
      giữ nguyên; đứng sau outline: none ở trên nên thắng ở hòa
      độ ưu tiên với a/summary/tr/label :hover trong cùng khối.
-     Máy có chuột thật đã có hover nên không bị đụng. */
+     Máy có chuột thật đã có hover nên không bị đụng.
+     Vòng 57 S5: residual của quy tắc này với vòng 40 — nhãn ô
+     kiểm vòng 40 đã cho cursor pointer vì cả dòng 44px bấm được
+     gồm ba nhãn tùy chọn và nhãn người dùng trong cây của
+     UserSelectorClient cùng nhãn vai trò của UserDetailClient,
+     nhưng không nhãn nào trong năm chỗ đó mang class
+     cursor-pointer nên viền :active chỉ tới nhãn chọn đơn của
+     DonXinClient; chạm vào các dòng còn lại trên máy chỉ chạm
+     không đổi gì trong lúc ngón tay đang giữ. Thêm các nhãn đó
+     vào cùng quy tắc, loại trừ nhãn cursor-pointer đã có viền
+     và ô khóa aria-disabled/disabled như vòng 40/55. Viền nằm
+     trên nhãn nên không đè viền focus-visible của ô kiểm con,
+     không thêm màu mới và currentColor tự theo màu hệ thống ở
+     forced-colors, chữ chính ở prefers-contrast. */
+  label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled)):active,
   a:not(:focus-visible):active,
   button:not(:disabled):not([aria-disabled='true']):not(:focus-visible):active,
   summary:not(:focus-visible):active,
