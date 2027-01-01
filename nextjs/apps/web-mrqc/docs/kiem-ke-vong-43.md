@@ -1,0 +1,476 @@
+# Kiểm kê web-mrqc — vòng review 43/100
+
+- **Nền mã nguồn:** `a67fb1c21` (đã merge đủ vòng 42: S1–S6 và nghiên cứu vòng 42),
+  nhánh `dot-mrqc-r43-s6`, lát S6 tài liệu/kiểm kê.
+- **Phạm vi lát này:** chỉ tạo `docs/kiem-ke-vong-43.md` và guard test mới
+  `tests/unit/mrqc-r43-s6-docs-guard.test.ts`. Không sửa mã sản phẩm, không
+  chạm `src/**`, không merge, không push, không chạm HO71, không đăng nhập,
+  không build, không seed dữ liệu và không kiểm tra live trong lát này.
+- **Phân biệt bắt buộc:** **48** là số **mục** của ma trận đối chiếu gốc .NET;
+  **47** là **mẫu số hiệu dụng** sau khi loại trừ 1 mục chết tại gốc (mục 9
+  DCWriter); **43/100** là số **vòng review**. Ba con số này không liên quan
+  nhau, không được đọc gộp: ma trận mục không phải vòng review, và vòng
+  review không phải số mục.
+- **Chốt vòng 43: giữ nguyên 47/47 mục hiệu dụng PASS**, không có mục nào
+  chuyển trạng thái so với vòng 42. Cả 48 dòng trạng thái (47 PASS + 1
+  LOẠI TRỪ) khớp từng mục với `docs/kiem-ke-vong-42.md` tại nền, guard vòng
+  43 kiểm chứng điều này bằng cách so sánh từng action giữa hai tài liệu
+  (so sánh thật hai tài liệu khác nhau, không so một tài liệu với chính nó).
+  Lát S6 không tự nâng PASS, không tự tạo bằng chứng live; nguồn chốt
+  47/47 vẫn là chốt parent ở vòng 25 trên bằng chứng web-checker vòng 24
+  cho mục 5 toàn văn hồ sơ, ghi trung thực trong tài liệu vòng 25 và giữ
+  nguyên qua các vòng 26–42.
+- **Nợ kiểm tra live vòng 30 và vòng 31:** web-checker vòng 30 bị kẹt RAM
+  nên vòng 30 chưa web-check hồi quy live đầy đủ; lượt web-check vòng 31
+  bị reboot cắt 21/46 lượt nên phần bù chưa trọn. Tài liệu vòng 32 ghi cả
+  hai khoản nợ này đang được bù vòng 32, tài liệu vòng 33, vòng 34,
+  vòng 35, vòng 36, vòng 37, vòng 38, vòng 39, vòng 40, vòng 41 và vòng 42 ghi tại nền của chúng không có tài liệu kết quả bù live vòng 32
+  trong `docs/`; tại nền vòng 43 `a67fb1c21` cũng không có tài liệu kết
+  quả bù live vòng 32, vòng 33, vòng 34, vòng 35, vòng 36, vòng 37, vòng 38, vòng 39, vòng 40, vòng 41 hay vòng 42 trong
+  `docs/` (chỉ thêm kiểm kê vòng 42 và nghiên cứu vòng 42), nên lát S6 vòng 43 **không
+  tự nhận khoản bù đó đã xong** và không tự nâng trạng thái mục nào;
+  parent/web-checker vòng 43 phải xác nhận kết quả bù hoặc chạy bù toàn
+  bộ hồi quy live đã
+  ghi ở residual 12 rồi báo riêng kết quả.
+- **Route sso-adopt, cookie BFF chết và deep link:** vòng 33 S1 đã nối đối
+  chiếu danh tính SSO vào route `GET /api/auth/sso-adopt` (mục 48
+  `Login/UALogin`), vòng 34 S1 bổ sung cookie BFF chết còn SSO sống thì
+  nhận lại phiên thay vì đá về đăng nhập, vòng 35 S1 bổ sung giữ deep link
+  an toàn sau sso-adopt khi cookie BFF chết, vòng 36 S1 bổ sung điều hướng
+  client RSC khi cookie BFF chết thì nhận lại phiên SSO giữ deep link,
+  đã merge vào nền từ vòng 37; vòng 39 S1 bổ sung đăng xuất xóa cả
+  cookie SSO để không tự adopt lại trên máy dùng chung, vòng 41 S1 bổ sung
+  đăng xuất hủy token SSO phía máy chủ, vòng 42 S1 bổ sung cache JWT
+  người dùng/dịch vụ khóa theo host AuthCenter và gỡ cấu hình fail-closed.
+  Lát S6 không chạm route và không đổi trạng thái mục 48;
+  bằng chứng tại nền là test mức mã nguồn của S1 vòng 33–36, vòng 39, vòng 41 và vòng 42, chưa phải hồi
+  quy live. Vòng 43 phải hồi quy live điều hướng client RSC khi cookie BFF
+  chết, đăng nhập một lần/đổi người dùng
+  SSO, cùng người sau khi đã chuyển cơ sở, cookie BFF chết còn SSO sống
+  kèm deep link an toàn (đích nội bộ hợp lệ được giữ, đích ngoài/mở
+  chuyển hướng bị chặn), ca SSO lỗi, đăng xuất xong không tự adopt lại, token SSO đã hủy
+  không dùng lại được và phiên không hết hạn sớm
+  trước khi parent chốt bất kỳ điều gì thêm về mục 48.
+- **Tài liệu đối chiếu:** `docs/kiem-ke-vong-42.md` (ma trận vòng 42 tại
+  nền: 47 PASS + 0 PARTIAL + 0 MISSING + 1 LOẠI TRỪ trên mẫu số hiệu dụng
+  47, không chuyển trạng thái so với vòng 41, nợ live vòng 30 kẹt RAM và
+  vòng 31 reboot cắt 21/46 lượt chưa có tài liệu kết quả bù, route
+  sso-adopt/cookie BFF chết/deep link còn nợ hồi quy live),
+  `docs/kiem-ke-vong-22.md` (quy trình seed ZZFAKE/restore/zero-ZZFAKE đầy
+  đủ) và `docs/round42-research.md` (kiểm soát chất lượng hồ sơ cấp cứu:
+  phân loại ưu tiên, mốc thời gian vàng, bàn giao trước viện và kết cục
+  rời khoa cấp cứu).
+- **Fixture Slack vòng 39:** fixture URL webhook Slack trong test S4 vòng
+  39 đã được đổi (giá trị giả lập, ghép từ biến) để qua push protection
+  của GitHub khi đẩy, S4 vòng 40 đã khôi phục fixture placeholder
+  Slack vòng 39 bằng chuỗi ghép đồng thời chặn hash mật khẩu định dạng
+  cố định trần, S4 vòng 41 chặn dump credential Windows/AD định dạng
+  cố định trần, và S4 vòng 42 chặn khóa riêng ví tiền mã hóa định dạng
+  cố định trần; đây là dữ liệu kiểm thử giả, không phải bí mật
+  thật, không ghi giá trị nào vào tài liệu này, và việc đổi fixture
+  không đổi trạng thái mục nào trong ma trận (chi tiết residual 14).
+
+## Đối chiếu vòng 42 sang vòng 43: không chuyển trạng thái
+
+Không mục nào chuyển trạng thái: **47 PASS**; PARTIAL 0; MISSING 0;
+LOẠI TRỪ 1. Tổng ma trận gốc 48, mẫu số hiệu dụng 47, tiến độ **47/47**,
+giữ nguyên như vòng 42. Các lát vòng 42 đã merge vào nền (S1 cache JWT
+người dùng/dịch vụ khóa theo host AuthCenter, gỡ cấu hình fail-closed;
+S2 số nhập viện trắng lùi mặc định, lưới cấu hình hết trống một phần ba
+và ô giá trị rộng hai phần ba; S3 a11y — vùng sống luôn mounted ở màn
+đơn xin, tên nút phê duyệt khi bận giữ ngữ cảnh, ô chọn đơn có
+autoComplete; S4 chặn khóa riêng ví tiền mã hóa định dạng cố định trần;
+S5 viền focus nút đang chọn trong khung cuộn ngang không trùng nền chọn;
+S6 kiểm kê vòng 42; nghiên cứu vòng 42 về hồ sơ cấp cứu, phân loại ưu
+tiên, mốc thời gian vàng, bàn giao trước viện và kết cục rời khoa cấp cứu)
+không làm thay đổi trạng thái mục nào trong ma trận; chúng là cải tiến
+trong các mục đã PASS và cần hồi quy live — nợ live vòng 30 kẹt RAM và
+vòng 31 reboot cắt 21/46 lượt chưa có kết quả bù ghi tại nền — không phải
+căn cứ nâng thêm mục.
+
+| Mục | Vòng 42 (tài liệu tại nền) | Vòng 43 | Căn cứ |
+|---|---|---|---|
+| 5 `MedicalCenter/PreView` (toàn văn hồ sơ) | PASS | PASS | Giữ nguyên PASS theo chốt parent vòng 25 trên bằng chứng web-checker vòng 24 (toàn văn ZZFAKE hiện thật máy tính + điện thoại qua EMR.API 5335, BFF 200, quyền xem, ca âm tính, restore/zero-ZZFAKE của lượt chạy). Lát S6 vòng 43 không đăng nhập/seed nên không tự chứng minh lại; giới hạn bằng chứng ZZFAKE ghi ở residual |
+| 9 `MedicalCenter/MoreHandleDCWriterServicePage` (DCWriter) | LOẠI TRỪ | LOẠI TRỪ | Action gốc chết tại gốc, phê duyệt parent từ vòng 19; năng lực DCWriter vẫn BLOCKED ngoài mẫu số, không ghi PASS |
+| 29 `SysUser/Index` (`/nguoi-dung`) | PASS | PASS | Không đổi; màn `/nguoi-dung limit=100` vẫn là màn hồi quy live bắt buộc sau fix S4 các vòng trước |
+| 32 `SysUser/Selector` (`/nguoi-dung/chon`) | PASS | PASS | Không đổi; PASS live vòng 19, vòng 43 phải hồi quy live máy tính + điện thoại, không tự nhận đã kiểm tra trong lát S6 |
+| 35 `SysUser/UpdateUserRole` | PASS | PASS | PASS theo chốt parent vòng 21, giữ nguyên; hồi quy ghi chỉ trên tài khoản ZZFAKE |
+| 45 `Home/SwithOrg` | PASS | PASS | PASS theo chốt parent vòng 20, giữ nguyên; giới hạn một cơ sở của tài khoản demo ghi ở residual |
+| 48 `Login/UALogin` (`GET /api/auth/sso-adopt`) | PASS | PASS | Không đổi trạng thái; route đã nối chốt đối chiếu danh tính SSO ở S1 vòng 33, xử lý cookie BFF chết ở S1 vòng 34 và giữ deep link an toàn ở S1 vòng 35 và điều hướng client RSC khi cookie BFF chết nhận lại phiên SSO giữ deep link ở S1 vòng 36 đăng xuất xóa cả cookie SSO không tự adopt lại ở S1 vòng 39, đăng xuất hủy token SSO phía máy chủ ở S1 vòng 41 và cache JWT khóa theo host AuthCenter ở S1 vòng 42, đã merge vào nền, bằng chứng tại nền là test mức mã nguồn, phải hồi quy live vòng 43 (điều hướng client RSC khi cookie BFF chết, đổi người SSO, cùng người đã chuyển cơ sở, cookie BFF chết còn SSO sống kèm deep link an toàn, SSO lỗi, đăng xuất xong không tự adopt lại, token SSO đã hủy không dùng lại được, phiên không hết hạn sớm) |
+
+Mục 9 DCWriter giữ nguyên **LOẠI TRỪ** khỏi ma trận hiệu dụng theo phê
+duyệt parent từ vòng 19 (action gốc chết tại gốc, căn cứ
+`docs/round18-research.md`, tiền lệ 56 route chết tại gốc của web-base-hosp
+được người dùng ký duyệt loại bỏ ngày 25/12/2026), **không ghi PASS**,
+không hồi sinh ActiveX/Internet Explorer, không mô phỏng lại giao thức
+DCWriter. Loại trừ không phải PASS: mục này không tính vào tử số lẫn mẫu
+số hiệu dụng 47. Nhu cầu đọc toàn văn thuộc mục 5; soạn thảo văn bản bệnh
+án thuộc cổng EMR.
+
+## Đếm thật tại nền `a67fb1c21` (trước lát này)
+
+Đếm trực tiếp trên cây mã tại nền bằng lệnh đếm thật, không lấy số từ tài
+liệu cũ (chạy trong thư mục `nextjs/apps/web-mrqc`):
+
+| Loại | Lệnh đếm | Số lượng |
+|---|---|---:|
+| Trang | `find src/app -name page.tsx \| wc -l` | 26 |
+| API | `find src/app/api -name route.ts \| wc -l` | 39 |
+| Unit test | `ls tests/unit/*.test.ts tests/unit/*.test.tsx \| wc -l` | 446 |
+| Tài liệu | `ls docs/ \| wc -l` | 85 |
+
+Guard của lát này là tệp unit thứ 447 và tài liệu này là tệp `docs/` thứ 86
+sau khi thêm (guard/tài liệu mới làm tăng số đếm sau khi thêm); số tại nền
+vẫn ghi như trên để đối chiếu được. So với nền vòng 42 (26 trang, 39 API,
+439 unit, 83 tài liệu): số trang và API không đổi, thêm 7 unit và 2 tài
+liệu từ các lát vòng 42 (S1 cache JWT khóa theo host AuthCenter, S2 số
+nhập viện trắng lùi mặc định/lưới cấu hình, S3 a11y màn đơn xin, S4 chặn
+khóa riêng ví tiền mã hóa định dạng cố định trần, S5 viền focus nút đang
+chọn trong khung cuộn ngang, S6 kiểm kê vòng 42, nghiên cứu vòng 42 về
+hồ sơ cấp cứu). Đếm mã không phải bằng chứng live, và không thay cho hồi quy
+live còn nợ vòng 30 kẹt RAM và vòng 31 reboot cắt 21/46 lượt chưa có kết
+quả bù ghi tại nền.
+
+## Quy trình sáu bước của vòng 43 (lát S6)
+
+1. **Planning (lập kế hoạch):** rà ma trận vòng 42 tại nền `a67fb1c21`, đếm
+   thật trang/API/unit/docs bằng lệnh đếm ghi ở trên, xác định lát S6 chỉ
+   tạo tài liệu vòng 43 và guard, không chạm mã sản phẩm, không đăng
+   nhập/build/seed, không chạm HO71.
+2. **Review (rà soát kế hoạch):** đối chiếu chỉ đạo giữ nguyên 47/47 với
+   tài liệu vòng 42 tại nền (đã là 47/47), kết luận vòng 43 không chuyển
+   trạng thái mục nào, cả 48 dòng khớp từng mục vòng 42; ghi rõ nợ live
+   vòng 30 kẹt RAM và vòng 31 reboot cắt 21/46 lượt chưa có tài liệu kết
+   quả bù tại nền, route sso-adopt/cookie BFF chết/deep link còn nợ hồi quy live,
+   mục 9 giữ LOẠI TRỪ với năng lực DCWriter BLOCKED, screen-reader
+   BLOCKED, nhãn menu DB không dấu, fixture Slack vòng 39 đã đổi để qua
+   push protection và các residual khác phải ghi đầy đủ,
+   không bịa bằng chứng live mới.
+3. **Development (thực hiện):** viết tài liệu vòng 43 này với bảng 48 mục
+   đầy đủ đánh số tuần tự chép trạng thái từng mục từ vòng 42, số đếm thật
+   tại nền kèm lệnh đếm, residual trung thực, và guard test
+   `mrqc-r43-s6-docs-guard` khóa tổng 47 PASS + 0 PARTIAL + 0 MISSING + 1
+   LOẠI TRỪ, mẫu số hiệu dụng 47, mục 9 LOẠI TRỪ không PASS và từng mục
+   khớp vòng 42 không ngoại lệ (guard so hai tài liệu khác nhau).
+4. **Testing (kiểm thử):** chạy guard vòng 43 kèm guard vòng 42 bằng
+   vitest, ghi kết quả thật vào báo cáo lát; shim thư viện dùng chung nếu
+   cần cho vitest chạy được và gỡ shim trước commit, không commit
+   `node_modules/` hay `.env.local` hay symlink.
+5. **Review (rà soát lại):** tự kiểm tra tổng trạng thái bằng 48 (47 PASS +
+   0 PARTIAL + 0 MISSING + 1 LOẠI TRỪ), mẫu số hiệu dụng 47 tách bạch với
+   48 mục gốc và vòng 43/100, số thứ tự tuần tự 1–48, số đếm khớp cây mã
+   tại nền, tiếng Việt có dấu đầy đủ, không chữ Hán, tồn đọng chuyển vòng
+   sau đầy đủ và không ghi giá trị bí mật nào vào tài liệu.
+6. **Publishing (công bố):** một commit duy nhất trên nhánh lát; parent
+   kiểm tra rồi mới merge/push. Xóa Web MVC chỉ khi đủ 100 vòng review
+   thật, ma trận hiệu dụng đạt 100% và parent xác minh — dù ma trận đã
+   47/47, mới ở vòng 43/100 nên chưa tới điều kiện đó.
+
+## Ma trận 48 mục tại vòng 43 (mẫu số hiệu dụng 47, giữ nguyên 47/47)
+
+Định nghĩa trạng thái giữ nguyên các vòng trước: PASS là có tương đương
+Next.js nối dữ liệu thật và đã có bằng chứng tương ứng (mức mã nguồn cho
+các mục cũ, live vòng 19 cho 7 mục, chốt parent cho mục 45 với giới hạn
+ghi rõ, cho mục 35 ở vòng 21 và cho mục 5 ở vòng 25 trên bằng chứng
+web-checker vòng 24); PARTIAL là tương đương một phần, chưa đủ bằng chứng
+live cho phần còn lại; MISSING là chưa có tương đương đã xác minh; LOẠI
+TRỪ là action gốc chết tại gốc, được parent phê duyệt loại khỏi ma trận
+hiệu dụng, không tính PASS và không tính vào mẫu số hiệu dụng. Bảng dưới
+đây giữ nguyên từng dòng trạng thái và ghi chú căn cứ của vòng 42 để đối
+chiếu được; vòng 43 không thêm bằng chứng live mới trong lát S6, và bằng
+chứng live hồi quy còn nợ vòng 30 kẹt RAM cùng vòng 31 bị reboot cắt 21/46
+lượt chưa có kết quả bù ghi tại nền.
+
+| 1 | `Apply/Index` | `/don-xin` | PASS | Trang danh sách đơn xin bệnh án |
+| 2 | `Apply/GetBlApplyList` | `GET /api/qc/don-xin` | PASS | Lọc trạng thái/khoảng ngày như gốc |
+| 3 | `Apply/ApprovalApply` | `POST /api/qc/don-xin/phe-duyet` | PASS | Phê duyệt rồi cập nhật trạng thái, đúng luồng gốc; là thao tác ghi, vòng live phải kiểm tra ghi có kiểm soát, không ghi bừa |
+| 4 | `MedicalCenter/Index` | `/ho-so` | PASS | Trang trung tâm kiểm soát chất lượng |
+| 5 | `MedicalCenter/PreView` | `/ho-so/xem-truoc`, `GET /api/qc/toan-van-ho-so` | PASS | PASS theo chốt parent giao lát vòng 25 (parent xác nhận bằng chứng web-checker vòng 24 theo tiêu chí đã ghi ở `docs/kiem-ke-vong-24.md`; lát S6 vòng 25 không tự tạo bằng chứng live, không đăng nhập/seed). Đây là chuyển trạng thái duy nhất so với tài liệu vòng 24 tại nền (mục 5 PARTIAL → PASS), đưa ma trận hiệu dụng lên **47/47**. Bằng chứng ZZFAKE chỉ chứng minh đường đọc/hiển thị/quyền xem toàn văn qua EMR.API 5335, không chứng minh chất lượng dữ liệu hồ sơ thật của bệnh viện; hồi quy các vòng sau vẫn phải giữ nhãn dữ liệu mẫu ZZFAKE, restore và zero-ZZFAKE của lượt chạy |
+| 6 | `MedicalCenter/MessageQuery` | `/tin-nhan`, `/thong-bao` | PASS | Tra cứu tin đã gửi |
+| 7 | `MedicalCenter/ScoreFrom` | `/ho-so/cham-diem` | PASS | Biểu mẫu chấm điểm (tên gốc `ScoreFrom` giữ nguyên văn) |
+| 8 | `MedicalCenter/QcMessageManage` | `/tin-nhan`, `/thong-bao-chua-doc` | PASS | Tin chờ xử lý/chưa đọc |
+| 9 | `MedicalCenter/MoreHandleDCWriterServicePage` | — | LOẠI TRỪ | **LOẠI TRỪ khỏi ma trận hiệu dụng theo phê duyệt parent** tại vòng 19, căn cứ nghiên cứu vòng 18 (`docs/round18-research.md`): action gốc chỉ là stub trả lỗi tường minh, DCSoft.Writer/ActiveX/Internet Explorer đã hết vòng đời, tiền lệ 56 route chết tại gốc của web-base-hosp được người dùng ký duyệt loại bỏ ngày 25/12/2026. **Không ghi PASS**, không giả vờ có trình soạn thảo; nhu cầu đọc toàn văn thuộc mục 5, soạn thảo văn bản bệnh án thuộc cổng EMR Năng lực DCWriter gốc vẫn **BLOCKED** (DCSoft.Writer/ActiveX/Internet Explorer hết vòng đời) — BLOCKED này là tồn đọng năng lực ngoài mẫu số, không đổi trạng thái LOẠI TRỪ và không tính PASS |
+| 10 | `MedicalCenter/GetPatList` | `GET /api/qc/patients`, `GET /api/qc/benh-nhan-trung-tam` | PASS | Danh sách hồ sơ/bệnh nhân trung tâm |
+| 11 | `MedicalCenter/GetMedicalCenterDiag` | `GET /api/qc/chan-doan` | PASS | Chẩn đoán theo số nhập viện |
+| 12 | `MedicalCenter/GetMedicalCenterBlTree` | `GET /api/qc/cay-benh-an` | PASS | Cây văn bản bệnh án |
+| 13 | `MedicalCenter/GetDoctorsAdviceRecord` | `GET /api/qc/y-lenh` | PASS | Y lệnh theo số nhập viện/loại y lệnh |
+| 14 | `MedicalCenter/GetInspectionExaminationRecore` | `GET /api/qc/can-lam-sang` | PASS | Cận lâm sàng xét nghiệm/kiểm tra (tên gốc `Recore` giữ nguyên văn) |
+| 15 | `MedicalCenter/GetTyzkxm` | `GET /api/qc/cham-diem` (phần hạng mục) | PASS | Hạng mục kiểm soát theo loại bệnh án |
+| 16 | `MedicalCenter/SendMsg` | `POST /api/qc/tin-nhan/gui` | PASS | Gửi tin kiểm soát chất lượng; thao tác ghi, kiểm tra live phải có kiểm soát |
+| 17 | `MedicalCenter/MessageSendQuery` | `GET /api/qc/thong-bao/da-gui` | PASS | Tin đã gửi theo trạng thái/khoảng ngày |
+| 18 | `MedicalCenter/GetDclMsgJson` | `GET /api/qc/thong-bao/cho-xu-ly`, `GET /api/qc/thong-bao/chua-doc` | PASS | Tin chờ xử lý/chưa đọc |
+| 19 | `MedicalCenter/Getybbxbldata` | `GET /api/qc/cham-diem` (phần dữ liệu chấm) | PASS | Dữ liệu chấm điểm theo loại bệnh án/số nhập viện |
+| 20 | `MedicalCenter/SaveScoreDate` | `POST /api/qc/cham-diem` | PASS | Lưu điểm; thao tác ghi, kiểm tra live phải có kiểm soát |
+| 21 | `SysItem/Index` | `/hang-muc` | PASS | Trang bảo trì hạng mục |
+| 22 | `SysItem/Form` | Biểu mẫu trong `/hang-muc` | PASS | Biểu mẫu thêm/sửa hạng mục nằm trong cùng trang, không tách trang riêng như gốc |
+| 23 | `SysItem/GetQcBllxMbTree` | `GET /api/qc/cay-loai-mau-benh-an`, `GET /api/qc/cay-loai-mau` | PASS | Cây loại/mẫu bệnh án |
+| 24 | `SysItem/GetZkxmList` | `GET /api/qc/hang-muc` | PASS | Danh sách hạng mục theo mẫu |
+| 25 | `SysItem/GetItemMXData` | `GET /api/qc/hang-muc` (theo mã) | PASS | Chi tiết hạng mục |
+| 26 | `SysItem/SubmitForm` | `POST /api/qc/hang-muc` | PASS | Lưu hạng mục; thao tác ghi |
+| 27 | `SysItem/ZkDetailDel` | `DELETE /api/qc/hang-muc` | PASS | Xóa hạng mục; thao tác ghi |
+| 28 | `Common/GetStaffListByDutyCode` | `GET /api/qc/nhan-vien` | PASS | Nhân viên theo chức vụ/từ khóa |
+| 29 | `SysUser/Index` | `/nguoi-dung` | PASS | Danh sách người dùng thật, chỉ đọc |
+| 30 | `SysUser/PersonalInfo` | `/thong-tin-ca-nhan`, `/nguoi-dung/[account]` | PASS | Live vòng 19 PASS: `/thong-tin-ca-nhan` hiện hồ sơ chính tài khoản đăng nhập, vai trò đang giữ, cơ sở và phiên hiện tại bằng dữ liệu thật |
+| 31 | `SysUser/Roles` | Phần vai trò trong `/nguoi-dung/[account]`, `GET/POST /api/nguoi-dung/[account]/vai-tro` | PASS | Live vòng 19 PASS phần đọc/hiển thị vai trò; phần ghi đi kèm mục 35 đã đóng cùng mục 35 theo chốt parent vòng 21, giữ nguyên ở vòng 22 |
+| 32 | `SysUser/Selector` | `/nguoi-dung/chon` | PASS | Live vòng 19 PASS: `/nguoi-dung/chon` máy tính + điện thoại, cây tổ chức thật, chọn người dùng và nút xác nhận lựa chọn hiện đúng, tràn ngang 0 |
+| 33 | `SysUser/GetPagintionGridJson` | `GET /api/nguoi-dung` | PASS | Bảng người dùng phân trang (tên gốc `Pagintion` giữ nguyên văn) |
+| 34 | `SysUser/GetSysUserSelectorTree` | Cây chọn người dùng qua `POST /api/sso-admin` (`src/lib/user-selector.ts`) | PASS | Live vòng 19 PASS: `GetSysUserSelectorTree` qua BFF trả 200, cây 3 node đúng cấu trúc id/parentId/text/value/code/checkstate |
+| 35 | `SysUser/UpdateUserRole` | `POST /api/nguoi-dung/[account]/vai-tro` | PASS | PASS theo chốt parent vòng 21 (vòng 20 S2 tuần tự hóa ghi vai trò, chống thành công giả phía client, guard `mrqc-r20-s2-user-role-write-safety`), giữ nguyên ở vòng 22; hồi quy ghi các vòng sau chỉ trên tài khoản ZZFAKE, không ghi lên tài khoản thật |
+| 36 | `ClientsData/GetModuleDataJson` | `GET /api/menu` | PASS | Menu theo ứng dụng/quyền |
+| 37 | `ClientsData/GetClientsDataJson` | — (tương đương) | PASS | Gốc trả đối tượng rỗng, không có dữ liệu đồng bộ; không cần route |
+| 38 | `ClientsData/GetAsyncClientsDataJson` | `GET /api/qc/clients-data`, nhãn trạng thái trong `/don-xin` | PASS | Live vòng 19 PASS: `GET /api/qc/clients-data` 200, `itemDetails` 72 loại từ điển/388 mục từ máy chủ, nhãn trạng thái thật trên `/don-xin` |
+| 39 | `Error/HttpError` | `src/app/error.tsx` | PASS | Trang lỗi thân thiện, không lộ chi tiết kỹ thuật |
+| 40 | `Error/NotFound` | `src/app/not-found.tsx` | PASS | Trang không tìm thấy |
+| 41 | `Error/Forbidden` | Dùng chung giao diện lỗi | PASS | Chưa có trang 403 riêng; dùng chung giao diện lỗi |
+| 42 | `Home/Index` | `/` | PASS | Khung trang chủ/tổng quan |
+| 43 | `Home/Default` | `/`, khối chỉ số kiểm soát chất lượng dữ liệu thật | PASS | Live vòng 19 PASS: khối chỉ số kiểm soát chất lượng dữ liệu thật trên `/` khớp counts hệ thống gốc khi tải, ghi rõ nguồn, không hiện 0 thay lỗi |
+| 44 | `Home/UserOrgChoose` | `/chon-co-so` | PASS | Live vòng 19 PASS: `/chon-co-so` hiện cơ sở hiện tại của tài khoản và ghi trung thực hệ thống chỉ trả một cơ sở nên không có lựa chọn khác để chuyển đổi, không giả nút chuyển |
+| 45 | `Home/SwithOrg` | `POST /api/auth/switch-org` | PASS | **PASS theo chốt parent vòng 20, không còn nằm trong 2 PARTIAL còn lại.** Căn cứ ghi trung thực: endpoint BaseAPI `SwithOrg` đã deploy thật vòng 19 S1 (probe không token 401 đúng thiết kế, có trong swagger), trang chọn cơ sở live vòng 19 hiện đúng một cơ sở cho tài khoản demo nên không có cơ sở đích để bấm chuyển/khôi phục và POST chuyển cơ sở chưa được gửi trong lượt live đó; vòng 19 S4 đã sửa tên cơ sở hiện tại. Không tuyên bố đã chứng minh chuyển hai cơ sở thật trên live — giới hạn một cơ sở của tài khoản demo ghi ở residual |
+| 46 | `Home/MessageBox` | `/thong-bao` | PASS | Hộp tin nhắn |
+| 47 | `Login/Index` | `/login`, `POST /api/auth/login` | PASS | Đăng nhập qua hệ thống gốc, phiên có trần tuyệt đối 12 giờ và fail-closed mốc hỏng (vòng 2 S1); kiểm tra live chỉ dùng đúng mật khẩu đã xác minh, tối đa một lần đăng nhập, sai một lần là dừng điều tra |
+| 48 | `Login/UALogin` | `GET /api/auth/sso-adopt` | PASS | Nhận phiên đăng nhập một lần từ cổng SSO; không ghi mã truy cập vào tài liệu |
+
+## Tổng kết ma trận vòng 43
+
+| Trạng thái | Số mục | Tỉ lệ trên mẫu số hiệu dụng 47 |
+|---|---:|---:|
+| PASS | 47 | 100% |
+| PARTIAL | 0 | 0% |
+| MISSING | 0 | 0% |
+| **Tổng hiệu dụng** | **47** | **100%** |
+| LOẠI TRỪ (mục 9 DCWriter, ngoài mẫu số hiệu dụng, không ghi PASS) | 1 | — |
+| Tổng ma trận gốc | 48 | — |
+
+- Đây là **vòng review 43/100**; 48 là số mục gốc, 47 là mẫu số hiệu dụng,
+  43 là số vòng — tách bạch cả ba. Tiến độ vòng 43 giữ nguyên **47/47**,
+  khớp từng mục với vòng 42, không mục nào chuyển trạng thái.
+- 47/47 không có nghĩa mọi năng lực đã xong: mục 9 DCWriter vẫn LOẠI TRỪ
+  với năng lực gốc BLOCKED, screen-reader thật vẫn BLOCKED, nhãn menu DB
+  không dấu vẫn còn và sổ thiếu sót nghiên cứu vòng 1–42 chưa có mã đầy đủ
+  (xem residual).
+- Chưa đạt điều kiện xóa Web MVC (chưa đủ cổng xóa Web MVC): ma trận hiệu
+  dụng đã 100% nhưng mới ở vòng 43/100, cần đủ 100 vòng review thật và
+  parent xác minh.
+- Thao tác ghi khi kiểm tra live phải ghi có kiểm soát, đảo ngược được,
+  chỉ trên dữ liệu ZZFAKE theo chốt hiện hành, hoặc kiểm tra bằng dữ liệu
+  không hợp lệ trước khi lưu; đăng nhập live tối đa một lần với đúng mật
+  khẩu đã xác minh (mật khẩu trích runtime, băm MD5 bằng `md5sum`, không
+  ghi giá trị vào tài liệu), sai một lần là dừng điều tra.
+
+## Tồn đọng chuyển vòng sau (residual)
+
+1. **DCWriter BLOCKED:** mục 9 `MoreHandleDCWriterServicePage` LOẠI TRỪ
+   khỏi mẫu số hiệu dụng và không ghi PASS; năng lực soạn thảo
+   DCSoft.Writer/ActiveX/Internet Explorer đã hết vòng đời nên vẫn
+   BLOCKED, không hồi sinh ActiveX/Internet Explorer, không mô phỏng giao
+   thức DCWriter. Năng lực còn thiếu thật phía sau nó — hiển thị toàn văn
+   chỉ đọc đạt chuẩn ký/khóa (phần thuộc mục 5) và soạn thảo web theo
+   mục/trường ở cổng EMR — là việc code các vòng sau, không tính vào mẫu
+   số 47 của web-mrqc trừ phần toàn văn thuộc mục 5.
+2. **Screen-reader BLOCKED:** kiểm tra bằng trình đọc màn hình thật vẫn
+   BLOCKED: môi trường máy ảo không có NVDA/VoiceOver/Orca, mới có bằng
+   chứng mức mã nguồn và guard; không nhận là đã kiểm tra screen-reader
+   thật.
+3. **Nhãn menu DB gốc không dấu:** Nhãn menu DB không dấu lấy từ cơ sở dữ liệu gốc còn không dấu
+   ở phía dữ liệu nguồn, nên menu hiển thị có thể chưa có dấu đầy đủ dù
+   giao diện tĩnh đã có dấu. Lát S6 chỉ ghi nhận tồn đọng này, không sửa
+   dữ liệu DB và không tự nhận đã khắc phục; cần sửa ở dữ liệu nguồn/seed
+   của môi trường đích (kèm kiểm tra mã hóa cột trước production) rồi hồi
+   quy live menu sau đăng nhập. Tồn đọng này không đổi trạng thái mục 36
+   `ClientsData/GetModuleDataJson` trong ma trận, nhưng là nợ chất lượng
+   tiếng Việt phải đóng trước nghiệm thu production.
+4. **Giới hạn bằng chứng mục 5 toàn văn hồ sơ:** PASS mục 5 dựa trên chốt
+   parent vòng 25 xác nhận bằng chứng web-checker vòng 24 bằng dữ liệu
+   ZZFAKE; bằng chứng đó chỉ chứng minh đường đọc/hiển thị/quyền xem,
+   không chứng minh chất lượng dữ liệu hồ sơ thật của bệnh viện. Các vòng
+   sau vẫn hồi quy toàn văn theo quy trình seed ZZFAKE/restore/zero-ZZFAKE
+   ở `docs/kiem-ke-vong-22.md`, gồm ca âm tính khi EMR.API 5335 tắt/lỗi
+   phải báo lỗi tiếng Việt rõ ràng, không hiện toàn văn rỗng giả như thành
+   công. Seed ZZFAKE là dữ liệu giả lập có đánh dấu rõ, đảo ngược được,
+   chỉ dùng trên môi trường demo/staging theo chốt người dùng ngày
+   26/12/2026, tuyệt đối không seed ZZFAKE lên production.
+5. **Hai màn hồi quy sau fix S4 các vòng trước vẫn phải tái kiểm tra live
+   mỗi vòng:** `/nguoi-dung limit=100` và `/nhat-ky` (20 dòng) — hai màn
+   từng BFF 502 ở vòng 21 do secret-guard chặn oan GUID/mã định danh lành
+   tính, đã sửa ở vòng 22 S4 và siết thêm các vòng sau với guard unit tại
+   nền. Báo riêng từng màn; còn 502/sai dữ liệu thì phân biệt thượng nguồn
+   tắt/shed với hồi quy mã thật, lát code sửa và kiểm tra lại live, parent
+   chốt lại trạng thái mục liên quan nếu chức năng thật bị ảnh hưởng.
+6. **Selector (mục 32/34) hồi quy live:** mục 32 `SysUser/Selector` và mục
+   34 `GetSysUserSelectorTree` giữ PASS live vòng 19; web-checker vòng 43
+   phải hồi quy live màn chọn người dùng `/nguoi-dung/chon` máy tính +
+   điện thoại, cây tổ chức thật và nút xác nhận lựa chọn sau các lát UI/a11y
+   vòng 25–42 (nợ live vòng 30 kẹt RAM và vòng 31 bị reboot cắt 21/46 lượt
+   chưa có kết quả bù ghi tại nền). Lát S6 không tự nhận đã kiểm tra
+   live phần này.
+7. Mục 35 `UpdateUserRole` đã PASS theo chốt parent vòng 21; các vòng sau
+   chỉ hồi quy ghi vai trò có kiểm soát trên tài khoản ZZFAKE, không ghi
+   lên tài khoản thật, không mở lại PARTIAL trừ khi parent chốt khác.
+8. Mục 45 `SwithOrg` đã PASS theo chốt parent từ vòng 20; giới hạn còn
+   lại ghi trung thực: tài khoản demo hiện chỉ có một cơ sở nên chưa chứng
+   minh chuyển/khôi phục giữa hai cơ sở thật trên live. Nếu sau này có liên
+   kết nhân viên ZZFAKE ở cơ sở thứ hai, web-checker nên bổ sung bằng
+   chứng chuyển thật ở một vòng sau, nhưng không mở lại PARTIAL trừ khi
+   parent chốt khác.
+9. Secret phiên cho môi trường staging đã được cấp với độ dài ≥32 ký tự
+   (đủ ngưỡng fail-closed) và vòng 26 S1 đã siết entropy thấp; giá trị bí
+   mật không ghi vào tài liệu này. Production vẫn phải cấp secret thật
+   riêng trước khi triển khai, không dùng chung secret staging.
+10. Kiểm tra zero-ZZFAKE trước production là cổng chặn go-live độc lập với
+    ma trận 47 mục: còn dòng/tệp ZZFAKE nào (gồm seed toàn văn và cơ sở con
+    ZZFAKE137 trên demo) trong môi trường đích thì không go-live, phải
+    restore/xóa có ghi vết, kiểm tra lại kết quả 0 và đính kèm bằng chứng
+    vào hồ sơ nghiệm thu như quy trình ở `docs/kiem-ke-vong-22.md`. Nói
+    ngắn gọn: ZZFAKE phải về zero trước production.
+11. Sổ thiếu sót khép kín theo nghiên cứu vòng 1–42 (sổ thiếu sót duy nhất,
+    hàng đợi kiểm tra, chấm điểm theo phiên bản tiêu chí, chỉ số quá hạn,
+    phân tầng rủi ro/lấy mẫu, ba cổng kiểm tra đồng thời/trước xuất
+    viện/trước thanh toán, vòng đời tiêu chí/kháng nghị kết quả chấm, cải
+    tiến hệ thống, chống tái phạm, quản trị truy cập và nhật ký kiểm toán
+    hồ sơ, quản trị chỉ số chất lượng cấp khoa và bệnh viện, đào tạo/chứng
+    nhận năng lực người kiểm tra, hiệu chuẩn liên người chấm, toàn vẹn định
+    danh người bệnh, đối soát liên thông hồ sơ, chất lượng mã hóa ICD-10 và
+    sẵn sàng DRG, quản trị trí tuệ nhân tạo hỗ trợ kiểm tra hồ sơ, ký xác
+    nhận điện tử/chữ ký số/đồng ký và giá trị pháp lý hồ sơ bệnh án điện
+    tử, không giấy/lưu trữ dài hạn/giữ pháp lý và hủy hồ sơ hết thời hạn,
+    chất lượng hồ sơ trước gửi giám định BHYT/đối soát/kiểm tra trước gửi,
+    rà soát tử vong/biến chứng và vòng học hỏi an toàn người bệnh, quản trị
+    khép kín kết quả cận lâm sàng, phân quyền vai trò và xem toàn văn có
+    kiểm soát, hiển thị toàn văn chỉ đọc/soạn thảo web thay DCWriter ở cổng
+    EMR, bằng chứng nghiệm thu bốn tầng, kiểm thử ghi dữ liệu giả lập, làm
+    sạch HTML toàn văn bằng trình phân tích cú pháp theo danh sách cho phép
+    thay regex denylist, CSP hai nhịp báo cáo trước/thực thi sau kèm
+    `no-store`/`no-referrer`/`nosniff` cho phản hồi toàn văn, chặn tài
+    nguyên ngoài trong toàn văn, dấu vết bản in/bản sao toàn văn, quản trị
+    dữ liệu mẫu/demo theo nghiên cứu vòng 22, kiểm soát chất lượng tài liệu
+    bàn giao/chuyển tiếp chăm sóc theo nghiên cứu vòng 23, quản trị hồ sơ
+    khi HIS/EMR ngừng hoạt động/giấy tạm/mã tạm/nhập bù/đối soát theo
+    nghiên cứu vòng 24, kiểm soát chất lượng đồng thuận/cam kết can thiệp
+    theo nghiên cứu vòng 25, và quyền người bệnh đối với hồ sơ/đính chính/
+    niêm phong tranh chấp theo nghiên cứu vòng 26, kiểm toán truy cập hồ sơ
+    và phát hiện bất thường theo nghiên cứu vòng 27, sẵn sàng giám định chủ
+    động BHYT và giải trình sau thanh toán theo nghiên cứu vòng 28,
+    quản trị phiên bản hạng mục/tiêu chí chấm điểm, hiệu lực theo thời gian,
+    không sửa hồi tố điểm đã chấm, phê duyệt thay đổi và truy vết theo
+    nghiên cứu vòng 29, kiểm soát chất lượng ghi chép sao chép-chuyển tiếp
+    và ghi chép nhân bản, truy nguồn đoạn văn, thông tin lỗi thời mang
+    sang, phình ghi chép và trách nhiệm người ký theo nghiên cứu vòng 30,
+    đóng vòng phản hồi lỗi chất lượng hồ sơ tới khoa/phòng, giao việc sửa,
+    xác minh sửa độc lập, leo thang quá hạn và chỉ số tái phạm theo
+    nghiên cứu vòng 31, phân đoạn nội dung nhạy cảm trong hồ sơ bệnh án, nhãn bảo
+    mật theo tài liệu/đoạn ghi chép, tiết lộ chọn lọc theo mục đích và đồng
+    ý, chống lộ qua kênh phụ và MRQC chấm hồ sơ trong vùng che theo
+    nghiên cứu vòng 32, bảo toàn tính toàn vẹn hồ sơ dài hạn: băm cố định và
+    chuỗi băm, dấu thời gian tin cậy gia hạn được, bằng chứng kiểm chứng dài hạn,
+    kho WORM chống ghi đè, di trú định dạng/hệ thống có đối soát băm và
+    linh hoạt thuật toán theo nghiên cứu vòng 33, quản trị viết tắt, ký hiệu
+    và thuật ngữ hồ sơ bệnh án: danh mục viết tắt cấm tuyệt đối, danh mục
+    được phép một viết tắt một nghĩa và mở rộng đầy đủ lần đầu, phím tắt mở
+    rộng có quản trị để nội dung lưu luôn là chữ đầy đủ, quét/chấm/phản hồi
+    lỗi viết tắt và đo tái phạm theo nghiên cứu vòng 34, kiểm soát chất
+    lượng tài liệu quét và đính kèm: trạng thái chờ gán chỉ mục với bốn
+    trường bắt buộc, đối chiếu hai định danh trước khi gán, kiểm tra bốn
+    mắt theo rủi ro, tiêu chí chất lượng ảnh đạt/không đạt, OCR chỉ là lớp
+    tìm kiếm không phải lớp sự thật, tài liệu gán nhầm cách ly và gán lại
+    có truy vết không xóa lặng lẽ, chống trùng lặp bằng băm nội dung theo
+    nghiên cứu vòng 35, kiểm soát chất lượng đối soát thuốc tại các điểm
+    chuyển tiếp chăm sóc: tiền sử dùng thuốc tốt nhất có thể từ ít nhất
+    hai nguồn, quyết định cho từng thuốc tại nhập viện/chuyển khoa/ra
+    viện, phân loại chênh lệch có chủ đích và không chủ đích, thuốc tạm
+    ngừng có điều kiện và thời điểm dùng lại, danh sách thuốc ra viện
+    viết cho người bệnh đọc theo nghiên cứu vòng 36, kiểm soát chất
+    lượng ghi nhận dị ứng và phản ứng có hại: tác nhân có mã, biểu hiện và
+    mức độ nặng, phân biệt dị ứng thật với không dung nạp và tác dụng phụ
+    dự kiến được, trạng thái xác minh và vòng đời nhãn, đối soát nhãn với
+    bằng chứng dung nạp sau đó, gỡ nhãn sai theo quy trình an toàn có phê
+    duyệt, phản ứng mới trong viện khép kín và cảnh báo kê đơn không gây
+    mệt mỏi theo nghiên cứu vòng 37, kiểm soát chất lượng tài liệu phẫu
+    thuật và thủ thuật xâm lấn: bảng kiểm an toàn ba giai đoạn trước gây
+    mê/trước rạch da/trước khi rời phòng mổ đo riêng tuân thủ từng giai
+    đoạn và tính đầy đủ từng mục, biên bản phẫu thuật đầy đủ và kịp thời,
+    kiểm đếm gạc kim dụng cụ đối soát giữa biên bản và phiếu kiểm đếm,
+    nhãn bệnh phẩm đọc to kèm tên người bệnh, truy xuất vật liệu cấy ghép
+    theo nhà sản xuất/mã hàng/số lô, vật cố ý để lại có kế hoạch lấy ra
+    ghi rõ, và phạm vi thủ thuật xâm lấn ngoài phòng mổ theo
+    nghiên cứu vòng 38, kiểm soát chất lượng hồ sơ truyền máu: truy xuất chế phẩm
+    máu hai chiều từ người hiến tới người nhận và ngược lại theo từng đơn
+    vị, chỉ định và đồng thuận truyền máu, mẫu xét nghiệm hòa hợp đúng
+    người dán nhãn tại giường, kiểm tra tại giường hai người hoặc quét mã
+    đối chiếu túi máu, theo dõi dấu hiệu sinh tồn và phản ứng truyền máu
+    khép kín điều tra, số phận cuối của từng đơn vị máu đã cấp phát và
+    quản lý máu người bệnh đánh giá lại sau từng đơn vị theo
+    nghiên cứu vòng 39, kiểm soát chất lượng hồ sơ gây mê hồi sức ba giai
+    đoạn: khám trước gây mê kèm phân loại ASA và đánh giá đường thở, tiền
+    sử gây mê, nhịn ăn uống, kế hoạch gây mê và đồng thuận gây mê, bản ghi
+    theo thời gian trong mổ với mốc khởi mê/thoát mê, thuốc, dịch, lượng
+    máu mất và nước tiểu, dữ liệu máy tự động đối chiếu ghi thủ công và
+    artefact, sự kiện bất thường suy ra từ dấu hiệu sinh tồn không bị ghi
+    thiếu kèm xử trí khép kín, hồi tỉnh, tiêu chí ra phòng hồi tỉnh, bàn
+    giao có cấu trúc và đánh giá sau gây mê theo nghiên cứu vòng 40,
+    kiểm soát chất lượng hồ sơ sản khoa và liên kết mẹ–sơ sinh: biểu đồ
+    chuyển dạ, theo dõi tim thai, định danh sơ sinh và giấy chứng sinh
+    theo nghiên cứu vòng 41, kiểm soát chất lượng hồ sơ cấp cứu: phân loại
+    ưu tiên và tái phân loại khi chờ, chuỗi mốc thời gian vàng từ lúc tới
+    cửa tới kết cục rời khoa, bàn giao cấp cứu trước viện, bỏ về chưa
+    được khám, rời khoa trái khuyến cáo y tế, lưu trú chờ giường nội trú
+    tại khoa cấp cứu và quay lại cấp cứu trong bảy mươi hai giờ theo
+    nghiên cứu vòng 42)
+    chưa có mã đầy đủ; là hướng phát triển các vòng sau, không tính vào mẫu số hiệu dụng 47.
+12. Chưa kiểm tra live trong lát S6 này, không tự nhận bằng chứng live
+    vòng 43; nợ live còn hai khoản chưa có tài liệu kết quả bù tại nền
+    `a67fb1c21`: web-checker vòng 30 bị kẹt RAM nên vòng 30 chưa web-check
+    hồi quy đầy đủ, và lượt web-check vòng 31 bị reboot cắt 21/46 lượt nên
+    phần bù chưa trọn — tài liệu vòng 32 ghi đang được bù vòng 32, tài liệu
+    vòng 33, vòng 34, vòng 35, vòng 36, vòng 37, vòng 38, vòng 39, vòng 40, vòng 41 và vòng 42 ghi không có tài liệu kết quả bù live vòng
+    32 tại nền của chúng, và tại nền vòng 43 cũng không có tài liệu kết
+    quả bù live vòng 32, vòng 33, vòng 34, vòng 35, vòng 36, vòng 37, vòng 38, vòng 39, vòng 40, vòng 41 hay vòng 42 trong
+    `docs/`, nên
+    lát S6 vòng 43 không tự nhận khoản bù đó đã xong.
+    Parent/web-checker vòng 43 phải xác nhận kết quả bù hoặc chạy bù
+    và báo riêng kết quả live gồm hồi quy mục 5 toàn văn ZZFAKE máy tính +
+    điện thoại + EMR.API 5335 + restore, hồi quy Selector
+    `/nguoi-dung/chon` theo residual 6, hai màn hồi quy
+    `/nguoi-dung limit=100` và `/nhat-ky` theo residual 5, nhãn menu DB
+    không dấu theo residual 3, hồi quy route sso-adopt/cookie BFF chết/deep link
+    theo residual 13, Shell mẫu 3, phiên đăng nhập không hết hạn sớm, giao
+    diện máy tính/điện thoại, số thao tác ghi và ảnh chụp sau đăng nhập.
+    Lát S6 không tự nâng trạng thái mục nào.
+13. **Route sso-adopt, cookie BFF chết và deep link, còn nợ hồi quy live:**
+    logic đối chiếu danh tính SSO của vòng 32 S1 (đổi người ở SSO thì hủy phiên cũ
+    cấp phiên mới, cùng người giữ nguyên kể cả cơ sở đã chuyển,
+    SSO lỗi giữ phiên trực tiếp) đã được nối vào route
+    `GET /api/auth/sso-adopt` (mục 48 `Login/UALogin`) ở lát S1 vòng 33,
+    S1 vòng 34 bổ sung cookie BFF chết còn SSO sống thì nhận lại phiên thay
+    vì đá về đăng nhập, S1 vòng 35 bổ sung giữ deep link an toàn sau
+    sso-adopt khi cookie BFF chết (chỉ đích nội bộ hợp lệ mới được giữ,
+    đích ngoài/mở chuyển hướng phải bị chặn), và S1 vòng 36 bổ sung điều
+    hướng client RSC khi cookie BFF chết thì nhận lại phiên SSO giữ deep
+    link; cả bốn đã merge vào nền từ vòng 37, S1 vòng 39 bổ sung đăng
+    xuất xóa cả cookie SSO để không tự adopt lại trên máy dùng chung,
+    S1 vòng 41 bổ sung đăng xuất hủy token SSO phía máy chủ, và S1 vòng 42
+    bổ sung cache JWT người dùng/dịch vụ khóa theo host AuthCenter, gỡ cấu
+    hình fail-closed.
+    Bằng chứng tại nền là test mức mã nguồn của S1 vòng 33–36, vòng 39, vòng 41 và vòng 42,
+    chưa phải hồi quy live. Lát S6 vòng 43
+    không chạm route và không đổi trạng thái mục 48. Vòng 43 phải hồi quy live: điều hướng client RSC
+    khi cookie BFF chết, đăng nhập một lần đúng
+    người, đổi người dùng ở SSO, cùng người sau khi đã chuyển cơ sở, cookie
+    BFF chết còn SSO sống kèm deep link an toàn, SSO lỗi/tắt, đăng xuất
+    xong không tự adopt lại trên máy dùng chung, token SSO đã hủy không
+    dùng lại được, phiên
+    không hết hạn sớm, không lộ mã truy cập trong URL/log/tài liệu; parent
+    chốt kết quả, không suy từ guard thư viện hay test mức mã nguồn.
+14. **Fixture Slack vòng 39 đã đổi để qua push protection:** fixture URL
+    webhook Slack trong test S4 vòng 39 (`mrqc-r39-s4-typed-secret`) đã
+    được đổi thành giá trị giả lập ghép từ biến để qua push protection
+    của GitHub khi đẩy, vì chuỗi dạng URL webhook nguyên văn bị bộ quét
+    bí mật chặn dù là dữ liệu kiểm thử giả. Ghi trung thực: đây là
+    fixture giả, không phải bí mật thật bị lộ, không ghi giá trị fixture
+    vào tài liệu này, và việc đổi fixture không đổi trạng thái mục nào
+    trong ma trận 47/47; các vòng sau giữ fixture dạng ghép biến, không
+    dán URL webhook nguyên văn vào mã kiểm thử. S4 vòng 40 đã khôi phục
+    fixture placeholder Slack vòng 39 bằng chuỗi ghép và chặn hash mật
+    khẩu định dạng cố định trần, S4 vòng 41 chặn dump credential
+    Windows/AD định dạng cố định trần, S4 vòng 42 chặn khóa riêng ví tiền
+    mã hóa định dạng cố định trần; các việc này cũng không đổi trạng
+    thái mục nào trong ma trận.
