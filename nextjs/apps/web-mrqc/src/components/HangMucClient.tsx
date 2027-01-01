@@ -327,7 +327,7 @@ export function HangMucClient() {
       {typesError ? (
         <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
-          <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!typesLoading) void loadTypes(true); }}>Thử lại</button>
         </div>
       ) : null}
@@ -340,7 +340,7 @@ export function HangMucClient() {
       {loadError ? (
         <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
-          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách hạng mục" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách hạng mục" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? blmbId); }}>Thử lại</button>
         </div>
       ) : null}
@@ -467,10 +467,11 @@ export function HangMucClient() {
       </div>
 
       <form noValidate onSubmit={save} className="mt-4 flex min-w-0 max-w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
-        <h2 ref={editHeadingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+        <h2 ref={editHeadingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-0 break-words [overflow-wrap:anywhere]">
           {form.Id ? `Sửa hạng mục #${form.Id}` : 'Thêm hạng mục kiểm soát chất lượng'}
         </h2>
-        <div className="grid gap-4 md:grid-cols-2">
+        {/* MRQC r31 S2: lưới form co được như ChamDiemClient; ô số có inputMode. */}
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên hạng mục<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input required value={form.Name} onChange={(e) => { setForm({ ...form, Name: e.target.value }); if (fieldError === 'Name') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Name' ? true : undefined} aria-describedby={fieldError === 'Name' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
@@ -489,18 +490,18 @@ export function HangMucClient() {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Điểm trừ<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input required type="number" min="0" step="0.01" value={form.Score} onChange={(e) => { setForm({ ...form, Score: e.target.value }); if (fieldError === 'Score') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Score' ? true : undefined} aria-describedby={fieldError === 'Score' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input required type="number" min="0" step="0.01" value={form.Score} inputMode="decimal" onChange={(e) => { setForm({ ...form, Score: e.target.value }); if (fieldError === 'Score') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Score' ? true : undefined} aria-describedby={fieldError === 'Score' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Thứ tự hiển thị
-            <input type="number" min="0" step="1" value={form.Px} onChange={(e) => { setForm({ ...form, Px: e.target.value }); if (fieldError === 'Px') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Px' ? true : undefined} aria-describedby={fieldError === 'Px' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
+            <input type="number" min="0" step="1" value={form.Px} inputMode="numeric" onChange={(e) => { setForm({ ...form, Px: e.target.value }); if (fieldError === 'Px') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Px' ? true : undefined} aria-describedby={fieldError === 'Px' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Ghi chú<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input required value={form.Remark} onChange={(e) => { setForm({ ...form, Remark: e.target.value }); if (fieldError === 'Remark') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Remark' ? true : undefined} aria-describedby={fieldError === 'Remark' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap gap-2">
           <AppButton type="submit" aria-disabled={saving || undefined} aria-busy={saving || undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''}>
             {saving ? 'Đang xử lý…' : form.Id ? 'Lưu thay đổi' : 'Thêm hạng mục'}
           </AppButton>
