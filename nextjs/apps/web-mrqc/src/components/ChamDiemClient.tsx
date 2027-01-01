@@ -337,7 +337,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       ) : null}
 
       {loadedFor && !loadError ? (
-        <p ref={resultCountRef} tabIndex={-1} className="mt-4 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
+        <p ref={resultCountRef} tabIndex={-1} className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           Số hạng mục chấm điểm trong dữ liệu trả về cho loại mẫu {loadedFor.bllx}, số nhập viện {loadedFor.zyh}: {rows.length}
           {loading ? ' — đang tải lại, bảng bên dưới là của lần tải trước' : ''}
         </p>

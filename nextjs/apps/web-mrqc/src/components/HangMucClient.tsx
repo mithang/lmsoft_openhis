@@ -289,14 +289,16 @@ export function HangMucClient() {
     'min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
   return (
-    <div className="mt-4">
+    // MRQC r27 S2: gốc co được + khối thông báo/ô bảng ngắt chuỗi
+    // liền dài (mã gõ tay, tên/ghi chú) như ChamDiemClient vòng 9.
+    <div className="mt-4 min-w-0 max-w-full">
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (loading) return;
           void load(blmbId);
         }}
-        className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+        className="flex min-w-0 max-w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
         role="search"
         aria-label="Biểu mẫu tải hạng mục theo loại mẫu bệnh án"
       >
@@ -323,64 +325,67 @@ export function HangMucClient() {
       </form>
 
       {typesError ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+        <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
           <button type="button" aria-label="Thử lại tải danh sách loại mẫu bệnh án" aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!typesLoading) void loadTypes(true); }}>Thử lại</button>
         </div>
       ) : null}
       {loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? (
-        <p className="mt-4 text-sm text-amber-800" role="status">
+        <p className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-amber-800" role="status">
           Ô loại mẫu đã thay đổi nhưng chưa tải lại; danh sách bên dưới và thao tác lưu/xóa vẫn thuộc
           loại mẫu {loadedFor} đã tải.
         </p>
       ) : null}
       {loadError ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+        <div className="mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
           <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách hạng mục" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? blmbId); }}>Thử lại</button>
         </div>
       ) : null}
       {error ? (
-        <p id="mrqc-hang-muc-error" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+        <p id="mrqc-hang-muc-error" className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           {error}
         </p>
       ) : null}
       {message ? (
-        <p ref={messageRef} tabIndex={-1} className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
+        <p ref={messageRef} tabIndex={-1} className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           {message}
         </p>
       ) : null}
 
       {loadedFor !== null && !loadError ? (
-        <p ref={resultCountRef} tabIndex={-1} className="mt-4 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
+        <p ref={resultCountRef} tabIndex={-1} className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status">
           Số hạng mục kiểm soát chất lượng trong dữ liệu trả về{loadedFor.trim() ? ` cho loại mẫu ${loadedFor}` : ''}: {rows.length}
           {loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
         </p>
       ) : null}
 
-      <div className="mt-4">
+      <div className="mt-4 min-w-0 max-w-full">
         <AppTable
           caption="Hạng mục kiểm soát chất lượng"
           columns={[
-            { key: 'code', header: 'Mã', render: (r: Row) => fmt(r.Code) },
-            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => fmt(r.Name) },
+            { key: 'code', header: 'Mã', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Code)}</span> },
+            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Name)}</span> },
             {
               key: 'type',
               header: 'Loại kiểm soát',
               // dot-1969: zklx nullableStr đệm ('1   ') hiện raw 1/2 —
               // nhãn như select form; mã lạ giữ nguyên văn.
-              render: (r: Row) =>
-                trimmedCode(r.zklx) === '1'
-                  ? '1 — Loại bệnh án'
-                  : trimmedCode(r.zklx) === '2'
-                    ? '2 — Mẫu bệnh án'
-                    : fmt(r.zklx),
+              render: (r: Row) => (
+                <span className="break-words [overflow-wrap:anywhere]">
+                  {trimmedCode(r.zklx) === '1'
+                    ? '1 — Loại bệnh án'
+                    : trimmedCode(r.zklx) === '2'
+                      ? '2 — Mẫu bệnh án'
+                      : fmt(r.zklx)}
+                </span>
+              ),
             },
-            { key: 'score', header: 'Điểm trừ', render: (r: Row) => fmt(r.Score) },
-            { key: 'px', header: 'Thứ tự', render: (r: Row) => fmt(r.Px) },
-            { key: 'remark', header: 'Ghi chú', render: (r: Row) => fmt(r.Remark) },
+            { key: 'score', header: 'Điểm trừ', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Score)}</span> },
+            { key: 'px', header: 'Thứ tự', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Px)}</span> },
+            { key: 'remark', header: 'Ghi chú', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{fmt(r.Remark)}</span> },
             {
               key: 'actions',
               header: 'Thao tác',
@@ -461,7 +466,7 @@ export function HangMucClient() {
         />
       </div>
 
-      <form noValidate onSubmit={save} className="mt-4 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
+      <form noValidate onSubmit={save} className="mt-4 flex min-w-0 max-w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
         <h2 ref={editHeadingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           {form.Id ? `Sửa hạng mục #${form.Id}` : 'Thêm hạng mục kiểm soát chất lượng'}
         </h2>
