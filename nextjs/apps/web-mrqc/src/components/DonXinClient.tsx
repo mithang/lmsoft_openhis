@@ -34,6 +34,9 @@ function fmt(v: unknown): string {
 // toàn khoảng trắng/sai kiểu hiện fallback tiếng Việt có dấu
 // thay "—" trần (mẫu nameLabel ChamDiem/HangMuc vòng 45), giá
 // trị thật đệm khoảng trắng cột char trim trước khi ghép nhãn.
+// MRQC r61 S2: ô bảng cũng qua nameLabel thay fmt() trần —
+// rỗng hiện "(không rõ …)" có dấu, mã loại đơn/trạng thái lạ
+// giữ nguyên mã đã trim (như ChamDiem/HangMuc vòng 60).
 function nameLabel(v: unknown, fallback: string): string {
   const text = fmt(v);
   return text === '—' ? fallback : text.trim();
@@ -396,30 +399,30 @@ export function DonXinClient() {
                 );
               },
             },
-            { key: 'id', header: 'Số đơn', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Id))}</span> },
-            { key: 'dept', header: 'Khoa đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(firstNonBlank(r.ApplyDeptName, r.ApplyDept)))}</span> },
-            { key: 'bed', header: 'Số giường', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Bed))}</span> },
-            { key: 'name', header: 'Họ tên', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.PatName))}</span> },
-            { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(firstNonBlank(r.ApplyDoctorName, r.ApplyDoctor)))}</span> },
-            { key: 'medical', header: 'Tên hồ sơ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.MedicalName))}</span> },
+            { key: 'id', header: 'Số đơn', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Id, '(không rõ số đơn)'))}</span> },
+            { key: 'dept', header: 'Khoa đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(firstNonBlank(r.ApplyDeptName, r.ApplyDept), '(không rõ khoa đăng ký)'))}</span> },
+            { key: 'bed', header: 'Số giường', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Bed, '(không rõ số giường)'))}</span> },
+            { key: 'name', header: 'Họ tên', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.PatName, '(không rõ họ tên)'))}</span> },
+            { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(firstNonBlank(r.ApplyDoctorName, r.ApplyDoctor), '(không rõ bác sĩ đăng ký)'))}</span> },
+            { key: 'medical', header: 'Tên hồ sơ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.MedicalName, '(không rõ tên hồ sơ đăng ký)'))}</span> },
             {
               key: 'applyType',
               header: 'Loại đơn',
               // mrqc r3 S2: nhãn ApplyTypeEnum từ ClientsData typed;
               // giá trị lạ/vắng hiện nguyên văn/—, không gán nhãn giả.
-              render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(applyTypeLabel(r.ApplyType) ?? fmt(r.ApplyType))}</span>,
+              render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(applyTypeLabel(r.ApplyType) ?? nameLabel(r.ApplyType, '(không rõ loại đơn)'))}</span>,
             },
             { key: 'applyDate', header: 'Thời gian đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(formatCellValue(r.ApplyDate ?? '', 'ApplyDate'))}</span> },
-            { key: 'reason', header: 'Lý do đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.ApplyReason))}</span> },
+            { key: 'reason', header: 'Lý do đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.ApplyReason, '(không rõ lý do đăng ký)'))}</span> },
             {
               key: 'status',
               header: 'Trạng thái',
               // dot-1969 + mrqc r3 S2: nhãn ApplyStatusEnum từ
               // ClientsData typed, đủ cả giá trị 2; vắng/lạ hiện
               // nguyên văn/—, không gán nhãn giả.
-              render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(applyStatusLabel(r.ApplyStatus) ?? fmt(r.ApplyStatus))}</span>,
+              render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(applyStatusLabel(r.ApplyStatus) ?? nameLabel(r.ApplyStatus, '(không rõ trạng thái)'))}</span>,
             },
-            { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(firstNonBlank(r.ApproverName, r.Approver)))}</span> },
+            { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(firstNonBlank(r.ApproverName, r.Approver), '(không rõ người phê duyệt)'))}</span> },
             { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(formatCellValue(r.ApprovalDate ?? '', 'ApprovalDate'))}</span> },
           ]}
           rows={rows}

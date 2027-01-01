@@ -28,6 +28,8 @@ function fmt(v: unknown): string {
 // tiếng Việt có dấu thay vì "—" trần (tiêu đề trước đây thành
 // "Hồ sơ — — số nhập viện …"), giá trị thật đệm khoảng trắng
 // (cột char) trim trước khi ghép nhãn, như ChamDiem/HangMuc r53.
+// MRQC r61 S2: ô bảng cũng qua nameLabel thay fmt() trần —
+// rỗng hiện "(không rõ …)" có dấu, giá trị thật trim đệm.
 function nameLabel(v: unknown, fallback: string): string {
   const text = fmt(v);
   return text === '—' ? fallback : text.trim();
@@ -246,10 +248,10 @@ export function PatientSearch() {
         <AppTable
           caption="Danh sách hồ sơ chờ kiểm soát chất lượng"
           columns={[
-            { key: 'name', header: 'Họ tên', render: (r: Row) => cellValueNode(fmt(r.Xm)) },
-            { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => cellValueNode(fmt(r.Zyh)) },
-            { key: 'bed', header: 'Số giường', render: (r: Row) => cellValueNode(fmt(firstNonBlank(r.BedName, r.BedCode))) },
-            { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(fmt(firstNonBlank(r.DeptName, r.DeptCode))) },
+            { key: 'name', header: 'Họ tên', render: (r: Row) => cellValueNode(nameLabel(r.Xm, '(không rõ họ tên)')) },
+            { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => cellValueNode(nameLabel(r.Zyh, '(không rõ số nhập viện)')) },
+            { key: 'bed', header: 'Số giường', render: (r: Row) => cellValueNode(nameLabel(firstNonBlank(r.BedName, r.BedCode), '(không rõ số giường)')) },
+            { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(nameLabel(firstNonBlank(r.DeptName, r.DeptCode), '(không rõ khoa)')) },
             { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => cellValueNode(formatCellValue(r.Ryrq ?? '', 'Ryrq')) },
             {
               key: 'pick',
