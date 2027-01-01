@@ -50,6 +50,22 @@ function text(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+/**
+ * vòng 26 S2: ô trống "—" trần bị trình đọc màn hình đọc thành
+ * dấu gạch — mắt thấy gạch, trình đọc nghe rõ là trống như
+ * ManageBrowse/Field chi tiết người dùng (vòng 23 S3).
+ */
+function dashAware(value: string) {
+  return value === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    value
+  );
+}
+
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
 export function lockText(locked: boolean | null): string {
   if (locked === true) return 'Đã khóa';
@@ -438,7 +454,7 @@ export function UsersClient() {
                     {text(r.account)}
                   </Link>
                 ) : (
-                  text(r.account)
+                  dashAware(text(r.account))
                 ),
             },
             { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{text(r.name)}</span> },
@@ -481,7 +497,7 @@ export function UsersClient() {
                     Xem chi tiết
                   </Link>
                 ) : (
-                  '—'
+                  dashAware('—')
                 ),
             },
           ]}

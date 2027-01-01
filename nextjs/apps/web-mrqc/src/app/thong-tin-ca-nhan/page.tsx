@@ -43,7 +43,17 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2 last:border-0 sm:flex-row sm:gap-4">
       <dt className="w-48 shrink-0 text-sm font-medium text-slate-600">{label}</dt>
-      <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-900">{value}</dd>
+      <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-900">
+        {/* vòng 26 S2: "—" trần bị trình đọc đọc thành dấu gạch;
+            mắt thấy gạch, trình đọc nghe rõ là trống như Field
+            chi tiết người dùng (vòng 23 S3) và ManageBrowse. */}
+        {value === '—' ? (
+          <>
+            <span aria-hidden="true">—</span>
+            <span className="sr-only">Không có dữ liệu</span>
+          </>
+        ) : value}
+      </dd>
     </div>
   );
 }

@@ -43,11 +43,14 @@ export default async function UsersPage() {
       >
         Hồ sơ chỉ đọc — tạo/sửa người dùng, đặt lại mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi; gán/đổi vai trò thực hiện ở chi tiết người dùng (mục Gán vai trò).
       </p>
+      {/* vòng 26 S2: liên kết điều hướng theo chuẩn mẫu 3 của
+          portal — đích chạm 44px, gạch chân thường trực, vòng
+          focus #003087 (trước đây chỉ gạch chân khi di chuột). */}
       <p className="mt-2 text-sm">
         <Link
           prefetch={false}
           href="/nguoi-dung/chon"
-          className="font-medium text-[#003087] hover:underline"
+          className="inline-flex min-h-[44px] max-w-full items-center break-words font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
         >
           Mở cây chọn người dùng theo tổ chức/khoa
         </Link>
