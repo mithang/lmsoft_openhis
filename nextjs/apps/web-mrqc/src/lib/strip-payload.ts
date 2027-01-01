@@ -4420,6 +4420,79 @@ function webhookUrlSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r40 s4: hash mật khẩu định dạng cố định trần — bcrypt
+ * $2b$12$<53>, argon2/scrypt PHC, Unix crypt $1$/$5$/$6$/
+ * $apr1$/$y$ (yescrypt), phpass $P$/$H$, Drupal $S$, Django
+ * pbkdf2_sha256$<iter>$<salt>$<hash> (+ bcrypt_sha256$$2b$…,
+ * legacy sha1/md5$salt$hex), Werkzeug scrypt:/pbkdf2:sha256:,
+ * LDAP {SSHA}/{SMD5}/{SHA}/{MD5}<base64>, MySQL native
+ * *<40 hex hoa>, PostgreSQL md5<32 hex> nằm dưới khóa lành
+ * tính/giữa văn xuôi/log từng lọt nguyên vẹn vì scanner theo
+ * tên khóa không thấy tên credential và token vendor vòng 37
+ * không nhận các tiền tố hash này. Hash là vật liệu credential
+ * (offline cracking) nên chặn theo định dạng chặt từng họ;
+ * nhắc tên thuật toán, tiền tố trần/thân cắt cụt, placeholder
+ * thân x lặp/EXAMPLE và metadata thuật toán giữ nguyên.
+ * Residual: hash trần không tiền tố (sha256/NTLM hex trần,
+ * ASP.NET Identity base64) mơ hồ với checksum/mã định danh.
+ */
+function passwordHashSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/[$*{]|pbkdf2|scrypt:|md5[0-9a-f]/.test(text)) return [];
+  const crypt = '[./A-Za-z0-9]';
+  const bcrypt = `\\$2[abxy]\\$(?:0[4-9]|[12][0-9]|3[01])\\$${crypt}{53}`;
+  const patterns = [
+    // Django bọc bcrypt: bcrypt_sha256$$2b$12$…
+    new RegExp(`(?<![A-Za-z0-9_])bcrypt_sha256\\$${bcrypt}`, 'g'),
+    new RegExp(bcrypt, 'g'),
+    // PHC argon2/scrypt.
+    /\$argon2(?:id|i|d)\$(?:v=\d+\$)?m=\d+,t=\d+,p=\d+\$[A-Za-z0-9+/]{8,}={0,2}\$[A-Za-z0-9+/]{16,}={0,2}/g,
+    /\$scrypt\$ln=\d+,r=\d+,p=\d+\$[A-Za-z0-9+/]{8,}={0,2}\$[A-Za-z0-9+/]{16,}={0,2}/g,
+    // Unix crypt: md5crypt/apr1 (22), sha256crypt (43),
+    // sha512crypt (86), yescrypt (tham số$salt$hash).
+    new RegExp(`\\$(?:1|apr1)\\$${crypt}{1,8}\\$${crypt}{22}`, 'g'),
+    new RegExp(`\\$5\\$(?:rounds=\\d+\\$)?${crypt}{1,16}\\$${crypt}{43}`, 'g'),
+    new RegExp(`\\$6\\$(?:rounds=\\d+\\$)?${crypt}{1,16}\\$${crypt}{86}`, 'g'),
+    new RegExp(`\\$y\\$${crypt}+\\$${crypt}{8,}\\$${crypt}{20,}`, 'g'),
+    // phpass WordPress/phpBB $P$/$H$ (tổng 34), Drupal $S$ (55).
+    new RegExp(`\\$[PH]\\$${crypt}{31}`, 'g'),
+    new RegExp(`\\$S\\$${crypt}{52}`, 'g'),
+    // Django pbkdf2 + legacy sha1/md5$salt$hex.
+    /(?<![A-Za-z0-9_])pbkdf2_sha(?:1|256|384|512)\$\d+\$[A-Za-z0-9._-]{1,64}\$[A-Za-z0-9+/]{20,}={0,2}/g,
+    /(?<![A-Za-z0-9_])(?:sha1\$[A-Za-z0-9._-]{1,64}\$[0-9a-f]{40}|md5\$[A-Za-z0-9._-]{1,64}\$[0-9a-f]{32})(?![0-9a-fA-F])/g,
+    // Werkzeug scrypt:/pbkdf2:<algo>:<iter>$salt$hex.
+    /(?<![A-Za-z0-9_])(?:scrypt:\d+:\d+:\d+|pbkdf2:(?:sha1|sha256|sha512):\d+)\$[A-Za-z0-9._-]{1,64}\$[0-9a-f]{32,}/g,
+    // LDAP scheme + base64.
+    /\{(?:SSHA|SMD5|SHA|MD5)\}[A-Za-z0-9+/]{16,}={0,2}/g,
+    // MySQL native *<40 hex hoa>, PostgreSQL md5<32 hex>.
+    /(?<![0-9A-Fa-f*])\*[0-9A-F]{40}(?![0-9A-Fa-f])/g,
+    /(?<![A-Za-z0-9])md5[0-9a-f]{32}(?![0-9a-fA-F])/g,
+  ];
+  const spans: StructuredSecretSpan[] = [];
+  for (const pattern of patterns) {
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      const value = match[0];
+      // Placeholder tài liệu: thân x lặp, ký tự lặp toàn thân,
+      // EXAMPLE/placeholder/redacted — không phải vật liệu thật.
+      const tail = value.split('$').pop() ?? value;
+      if (
+        /example|placeholder|redacted/i.test(value) ||
+        /x{8,}/i.test(value) ||
+        /^(.)\1+$/.test(tail)
+      ) {
+        continue;
+      }
+      spans.push({
+        start: match.index,
+        end: match.index + value.length,
+        replacement: 'null',
+      });
+    }
+  }
+  return spans;
+}
+
+/**
  * mrqc r25 s4: container bảng cột-hàng còn sót — CSV/TSV/PSV
  * (kể cả CSV dấu ; kiểu Excel châu Âu, ô quote chứa dấu phân
  * cách), markdown table, bảng HTML th/td và SQL INSERT danh sách
@@ -6342,6 +6415,8 @@ function structuredSecretSpansUncached(
     ...urlPathSecretSpans(text),
     // mrqc r39 s4: URL webhook/bot mang bí mật trong path/query.
     ...webhookUrlSecretSpans(text),
+    // mrqc r40 s4: hash mật khẩu định dạng cố định trần.
+    ...passwordHashSecretSpans(text),
     ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
     ...mappingBlockSpans(text, 0, false, altState),
     ...pairListSpans(text, 0, false, altState),
@@ -9109,6 +9184,8 @@ export function hasNonNullSecretField(
             vendorTokenSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
+            // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
+            passwordHashSecretSpans(text).length > 0 ||
             (altState === null
               ? jsonTextHasSecretKey(text)
               : looseSecret(parseLooseJsonWhole(text)?.pairs ?? [])) ||
@@ -9144,6 +9221,8 @@ export function hasNonNullSecretField(
               vendorTokenSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
+              // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
+              passwordHashSecretSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
               walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
               encodedCandidateSecret()

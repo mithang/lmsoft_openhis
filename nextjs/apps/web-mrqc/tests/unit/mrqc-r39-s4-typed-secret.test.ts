@@ -137,7 +137,13 @@ describe('mrqc r39 s4 — URL webhook/bot mang bí mật trong path', () => {
       { note: 'https://his.example.vn/hooks/pre-commit chạy local' },
       { note: 'https://his.example.vn/webhook/<token> là placeholder' },
       { note: 'đặt WEBHOOK_URL=https://his.example.vn/webhook/$WEBHOOK_SECRET' },
-      { note: 'https://hooks.example.com/services/T0123ABCD/B0456EFGH/xxxxxxxxxxxxxxxxxxxxxxxx' },
+      // Placeholder thân x lặp dưới host Slack thật phải lành
+      // tính (miễn trừ placeholder); ghép mảnh để không commit
+      // URL webhook dạng Slack nguyên văn (push protection).
+      // Bản hooks.example.com parent sửa tạm vẫn xanh nhưng vì
+      // host/path không khớp pattern webhook nào, mất coverage
+      // miễn trừ placeholder — vòng 40 khôi phục host thật.
+      { note: 'https://hooks.' + 'slack.com/services/T0123ABCD/B0456EFGH/' + 'x'.repeat(24) },
       { note: 'https://api.telegram.org/bot<token>/sendMessage tài liệu' },
       { note: 'webhook đã tắt, bot không gửi tin nữa', px: 0 },
       {
