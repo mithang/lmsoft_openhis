@@ -1256,6 +1256,36 @@ summary {
     background: ButtonFace;
     color: GrayText;
   }
+  /* Vòng 62 S5: residual của vòng 46/47 — nút chính viết trực
+     tiếp bg-[#003087] text-white (gửi ở trang chủ, liên kết ở
+     error/not-found, btnCls của SysConfigClient, nút chuyển cơ
+     sở OrgSwitchList) không mang class legacy bg-teal-700 của
+     AppButton nên chưa thuộc họ nào ở trên: hệ thống ép nền về
+     ButtonFace và chữ về ButtonText, nút chính trông hệt nút
+     phụ và mất phân cấp hành động chính. Chỉ nút/liên kết mang
+     class nền xanh mẫu 3 mới theo cặp Highlight/HighlightText
+     như nút chính AppButton; header, badge và thanh tỉ lệ cùng
+     class nền không phải điều khiển nên không đụng. Hover giữ
+     nguyên cặp màu vì utility hover:bg-[#00215C] (0,2,0) thắng
+     selector nền (0,1,1) và nền hover bị hệ thống ép về
+     ButtonFace trong khi chữ HighlightText giữ nguyên, cùng
+     cảnh vòng 46; nút khóa disabled/aria-disabled về
+     ButtonFace/GrayText như vòng 47. */
+  button[class*='bg-[#003087]'],
+  a[class*='bg-[#003087]'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+  button[class*='bg-[#003087]']:not(:disabled):not([aria-disabled='true']):hover,
+  a[class*='bg-[#003087]']:not([aria-disabled='true']):hover {
+    background: Highlight;
+    color: HighlightText;
+  }
+  button[class*='bg-[#003087]']:disabled,
+  button[class*='bg-[#003087]'][aria-disabled='true'] {
+    background: ButtonFace;
+    color: GrayText;
+  }
   ::placeholder {
     color: GrayText;
   }
@@ -1507,6 +1537,24 @@ summary {
   [aria-current]:not([aria-current='false']):hover:not(:focus-visible),
   [aria-pressed='true']:hover:not(:focus-visible),
   [aria-selected='true']:hover:not(:focus-visible) {
+    outline-color: HighlightText;
+  }
+  /* Vòng 62 S5: nút chính bg xanh trực tiếp ở trên nay cũng nền
+     Highlight nên viền hover vẽ vào trong vòng 10 cùng cảnh
+     vòng 49 — trả màu viền về HighlightText, loại trừ nút khóa
+     (nền ButtonFace, viền Highlight vẫn thấy) và lúc focus bàn
+     phím. Viền focus vẽ vào trong khung cuộn vòng 4 cũng nằm
+     trọn trên nền Highlight nên trả cùng màu như nút đang chọn
+     vòng 42; viền focus tách ra ngoài khung cuộn nằm trên nền
+     Canvas nên giữ Highlight như mọi viền focus. */
+  button[class*='bg-[#003087]']:not(:disabled):not([aria-disabled='true']):hover:not(:focus-visible),
+  a[class*='bg-[#003087]']:not([aria-disabled='true']):hover:not(:focus-visible) {
+    outline-color: HighlightText;
+  }
+  .overflow-x-auto button[class*='bg-[#003087]']:focus-visible:focus-visible,
+  .overflow-x-auto a[class*='bg-[#003087]']:focus-visible:focus-visible,
+  .overflow-auto button[class*='bg-[#003087]']:focus-visible:focus-visible,
+  .overflow-auto a[class*='bg-[#003087]']:focus-visible:focus-visible {
     outline-color: HighlightText;
   }
   /* Vòng 23 S5: chữ ô autofill đăng nhập bị ghim
