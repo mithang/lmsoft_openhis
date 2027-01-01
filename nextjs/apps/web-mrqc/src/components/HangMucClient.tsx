@@ -295,8 +295,8 @@ export function HangMucClient() {
       {loadError ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
-          <button type="button" aria-label="Thử lại tải danh sách hạng mục" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
-            onClick={() => void load(requestedFor ?? blmbId)}>Thử lại</button>
+          <button type="button" aria-label="Thử lại tải danh sách hạng mục" aria-disabled={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loading) void load(requestedFor ?? blmbId); }}>Thử lại</button>
         </div>
       ) : null}
       {error ? (
@@ -380,8 +380,8 @@ export function HangMucClient() {
                   <button
                     type="button"
                     aria-label={`Xóa hạng mục ${fmt(r.Name)}, mã ${fmt(r.Code)}`}
-                    disabled={removingId !== null}
-                    className="min-h-[44px] min-w-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] disabled:opacity-50"
+                    aria-disabled={removingId !== null || undefined}
+                    className={`min-h-[44px] min-w-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${removingId !== null ? ' cursor-not-allowed opacity-50' : ''}`}
                     onClick={() => void remove(r)}
                   >
                     {removingRow === r ? 'Đang xóa…' : 'Xóa'}

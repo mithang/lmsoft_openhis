@@ -78,19 +78,19 @@ export function SysConfigClient() {
   return (
     <section className="mt-4" data-testid="sys-config">
       <form role="search" aria-label="Tìm kiếm cấu hình hệ thống" className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
-        onSubmit={(e) => { e.preventDefault(); void load(keyword); }}>
+        onSubmit={(e) => { e.preventDefault(); if (loading) return; void load(keyword); }}>
         <label className="text-sm text-slate-700">Từ khóa (Mã/Tên cấu hình)
           <input type="search" enterKeyHint="search" autoComplete="off" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
         <div className="flex items-end">
-          <button className={btnCls} type="submit" disabled={loading}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
+          <button className={`${btnCls}${loading ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={loading || undefined}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
         </div>
       </form>
       {loadError ? (
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
           <span role="alert">{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
-          <button type="button" aria-label="Thử lại tải danh sách cấu hình" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" disabled={loading}
-            onClick={() => void load(requestedKeyword)}>Thử lại</button>
+          <button type="button" aria-label="Thử lại tải danh sách cấu hình" aria-disabled={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loading) void load(requestedKeyword); }}>Thử lại</button>
         </div>
       ) : null}
       {error ? <p id="mrqc-sysconfig-error" role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
@@ -166,6 +166,7 @@ export function SysConfigClient() {
         <form noValidate className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"
           onSubmit={async (e) => {
             e.preventDefault();
+            if (busy) return;
             // dot-321: trống chặn tiếng Việt trước hộp xác nhận, không gọi API.
             if (!code.trim()) { setFieldError('code'); setError('Vui lòng nhập Mã cấu hình'); return; }
             if (!value.trim()) { setFieldError('value'); setError('Vui lòng nhập Giá trị mới'); return; }
@@ -193,7 +194,7 @@ export function SysConfigClient() {
             <input ref={valueRef} className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
           </label>
           <div className="flex items-end">
-            <button className={btnCls} type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
+            <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
           </div>
         </form>
         {msg ? <p className="mt-2 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900" role="status">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</p> : null}
