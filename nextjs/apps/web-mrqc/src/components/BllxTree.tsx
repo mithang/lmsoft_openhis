@@ -175,7 +175,7 @@ export function BllxTree() {
   return (
     <div className="mt-4" data-testid="bllx-tree">
       <div className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm mẫu bệnh án (tên hoặc mã mẫu)
           <input
             type="search"
@@ -192,7 +192,7 @@ export function BllxTree() {
             }}
             placeholder="vd. 00338 hoặc Nhập viện…"
             aria-label="Tìm mẫu bệnh án (tên hoặc mã mẫu)"
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+            className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
           />
         </label>
         <div>

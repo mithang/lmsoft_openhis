@@ -140,6 +140,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
   }, [openGroup]);
 
   const sections = realMenu ? groupMenuByWorkspace(realMenu.nodes) : [];
+  // MRQC r34 S2: trang truyền userCode dạng `?? ''` nên mã rỗng/
+  // toàn khoảng trắng từng hiện liên kết trống bề ngang 0 ở header.
+  const displayUserCode = userCode.trim() ? userCode : 'Chưa có mã tài khoản';
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
@@ -158,18 +161,18 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             <p className="text-lg font-bold leading-tight">Viet HIS — MRQC</p>
             <p className="text-sm text-slate-200">Kiểm soát chất lượng hồ sơ bệnh án</p>
           </div>
-          <div className="flex items-center gap-3">
-            <p className="text-sm">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
+            <p className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm">
               Đã đăng nhập:{' '}
               {/* Vòng 18 S6 (mục 30): header gốc có liên kết "Thông
                   tin cá nhân" tới PersonalInfo của chính tài khoản. */}
               <Link
                 href="/thong-tin-ca-nhan"
                 prefetch={false}
-                aria-label={`Thông tin cá nhân của tài khoản ${userCode}`}
-                className="inline-flex min-h-[44px] items-center font-bold text-white underline hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                aria-label={`Thông tin cá nhân của tài khoản ${displayUserCode}`}
+                className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] font-bold text-white underline hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                {userCode}
+                {displayUserCode}
               </Link>
             </p>
             <LogoutButton />
@@ -295,7 +298,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             data-testid="org-status"
           >
             <p className="font-semibold">Tổ chức hiện tại</p>
-            <p className="break-words">{realMenu.organizeName ?? realMenu.organizeId ?? '—'}</p>
+            <p className="min-w-0 break-words [overflow-wrap:anywhere]">{realMenu.organizeName?.trim() ? realMenu.organizeName : realMenu.organizeId?.trim() ? realMenu.organizeId : '—'}</p>
             <p>Chuyển cơ sở tại trang Chọn cơ sở y tế (menu Hệ thống).</p>
           </div>
           <nav
@@ -314,8 +317,8 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   </p>
                   {s.groups.map((g) => (
                     <div key={g.rootId ?? 'orphan'} className="min-w-0">
-                      <p className="break-words py-1 text-sm font-semibold text-slate-900">
-                        {g.rootName}
+                      <p className="min-w-0 break-words [overflow-wrap:anywhere] py-1 text-sm font-semibold text-slate-900">
+                        {g.rootName.trim() ? g.rootName : 'Chưa có tên mục gốc'}
                       </p>
                       {g.items.length === 0 ? (
                         <p className="pb-1 text-sm text-slate-500">(chưa có mục con)</p>
@@ -324,9 +327,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                           {g.items.map((n) => (
                             <li
                               key={n.id}
-                              className="min-h-[44px] break-words rounded-md px-2 py-2 text-sm text-slate-800"
+                              className="min-h-[44px] min-w-0 max-w-full break-words [overflow-wrap:anywhere] rounded-md px-2 py-2 text-sm text-slate-800"
                             >
-                              {n.name}
+                              {n.name.trim() ? n.name : 'Chưa có tên mục'}
                             </li>
                           ))}
                         </ul>
