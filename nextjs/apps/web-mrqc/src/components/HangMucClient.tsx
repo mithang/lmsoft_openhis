@@ -27,6 +27,8 @@ function fmt(v: unknown): string {
 // khoảng trắng/sai kiểu hiện fallback tiếng Việt có dấu thay
 // vì "—"/mã thô trần, tên đệm khoảng trắng (cột char) trim
 // trước khi hiện để nhãn ô chọn không dài đệm trên mobile.
+// MRQC r60 S2: ô bảng cũng qua nameLabel thay fmt() trần —
+// rỗng hiện fallback có dấu, giá trị thật trim đệm cột char.
 function nameLabel(v: unknown, fallback: string): string {
   const text = fmt(v);
   return text === '—' ? fallback : text.trim();
@@ -398,8 +400,8 @@ export function HangMucClient() {
         <AppTable
           caption="Hạng mục kiểm soát chất lượng"
           columns={[
-            { key: 'code', header: 'Mã', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Code))}</span> },
-            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Name))}</span> },
+            { key: 'code', header: 'Mã', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Code, '(không rõ mã hạng mục)'))}</span> },
+            { key: 'name', header: 'Tên hạng mục', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Name, '(không rõ tên hạng mục)'))}</span> },
             {
               key: 'type',
               header: 'Loại kiểm soát',
@@ -412,14 +414,14 @@ export function HangMucClient() {
                       ? '1 — Loại bệnh án'
                       : trimmedCode(r.zklx) === '2'
                         ? '2 — Mẫu bệnh án'
-                        : fmt(r.zklx),
+                        : nameLabel(r.zklx, '(không rõ loại kiểm soát)'),
                   )}
                 </span>
               ),
             },
-            { key: 'score', header: 'Điểm trừ', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Score))}</span> },
-            { key: 'px', header: 'Thứ tự', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Px))}</span> },
-            { key: 'remark', header: 'Ghi chú', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(fmt(r.Remark))}</span> },
+            { key: 'score', header: 'Điểm trừ', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Score, '(không rõ điểm trừ)'))}</span> },
+            { key: 'px', header: 'Thứ tự', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Px, '(không rõ thứ tự)'))}</span> },
+            { key: 'remark', header: 'Ghi chú', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Remark, '(không rõ ghi chú)'))}</span> },
             {
               key: 'actions',
               header: 'Thao tác',
