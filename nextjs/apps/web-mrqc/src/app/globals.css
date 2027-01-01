@@ -314,6 +314,17 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
+/* Vòng 22 S5: ô aria-invalid trước đây chỉ có viền đứt nét ở
+   prefers-contrast/forced-colors (vòng 7); chế độ thường class ô
+   nhập không đổi theo trạng thái lỗi nên ô sai trông hệt ô thường,
+   chỉ chữ lỗi bên cạnh nói trường nào sai. Viền đứt nét dày gấp
+   đôi làm dấu hiệu hình dạng ở mọi chế độ, không thêm màu mới;
+   hai chế độ tương phản vẫn nâng lên 3px ở khối riêng phía dưới. */
+[aria-invalid='true'] {
+  border-width: 2px;
+  border-style: dashed;
+}
+
 /* Chạm trên iOS/Android không chờ nhận diện double-tap để phóng to:
    thao tác bấm phản hồi ngay, phóng to bằng hai ngón vẫn giữ. */
 a,
@@ -377,6 +388,20 @@ summary {
   }
   .min-h-\[40px\] {
     min-height: 44px;
+  }
+  /* Vòng 22 S5: danh mục thả xuống của Shell neo theo li.relative
+     của nhóm, rộng 16rem từ mép trái nhóm; ở khổ hẹp nhóm gần
+     mép phải mở danh mục tràn khỏi khung nhìn và bị overflow-x
+     clip vòng 9 cắt mất một phần. Bỏ relative ở li để danh mục
+     neo theo thanh menu (nav relative) và trải hết bề ngang
+     thanh, bản [class] thắng w-64/left-0 của component. */
+  nav li.relative {
+    position: static;
+  }
+  nav li > ul[class] {
+    left: 0.5rem;
+    right: 0.5rem;
+    width: auto;
   }
 }
 
@@ -553,6 +578,14 @@ summary {
     border-width: 2px;
     border-style: solid;
     border-color: currentColor;
+  }
+  /* Vòng 22 S5: hộp lỗi dạng div bọc span role=alert và nút thử
+     lại (11 chỗ trong src) không có role trên chính div và không
+     class border nên không được viền hộp ở trên; nền ngữ nghĩa
+     nhạt không còn là ranh giới rõ khi người dùng xin tương phản
+     cao hơn. Selector theo đoạn tên class như vòng 11/21. */
+  div[class*='bg-red-'] {
+    border: 2px solid currentColor;
   }
   /* Vòng 6 S5: viền ô bảng và khung details đậm theo viền điều
      khiển (ở chế độ này đã nâng lên mức chữ chính); nút khóa dùng
@@ -834,6 +867,22 @@ summary {
     border: 1px solid CanvasText;
     color: CanvasText;
   }
+  /* Vòng 22 S5: hộp lỗi div không role như ở prefers-contrast,
+     nền ngữ nghĩa bị hệ thống loại bỏ ở chế độ này nên viền
+     CanvasText giữ ranh giới hộp. */
+  div[class*='bg-red-'] {
+    border: 1px solid CanvasText;
+  }
+  /* Vòng 22 S5: thanh tỉ lệ chỉ số trang chủ (div h-2 duy nhất
+     trong src) chỉ khác nhau bằng nền xanh trên nền xám nhạt, cả
+     hai bị hệ thống ép về Canvas nên thanh biến mất; khung ngoài
+     theo CanvasText, phần đầy theo Highlight như đoạn đánh dấu. */
+  div.h-2 {
+    outline: 1px solid CanvasText;
+  }
+  div.h-2 > div.h-2 {
+    background: Highlight;
+  }
   caption {
     color: CanvasText;
   }
@@ -1032,6 +1081,12 @@ summary {
      không phải form/button nên trước đây còn lọt khung rỗng. */
   [role='search'],
   [role='tablist'],
+  /* Vòng 22 S5: ghi chú menu cố định của Shell là div con trực
+     tiếp duy nhất của khung div.min-h-screen (thanh trên, menu,
+     menu hệ thống và main là phần tử khác), không thuộc các
+     selector ẩn ở trên nên lọt vào bản in mỗi khi /api/menu lỗi.
+     Trang đăng nhập bọc bằng main.min-h-screen nên không bị đụng. */
+  div.min-h-screen > div,
   .no-print {
     display: none !important;
   }
@@ -1177,5 +1232,16 @@ summary {
      trang trắng thừa trên giấy như quy tắc vòng 8 ở trên. */
   .min-h-svh {
     min-height: 0 !important;
+  }
+  /* Vòng 22 S5: thanh tỉ lệ chỉ số trang chủ chỉ khác nhau bằng
+     nền, economy ở trên bỏ nền nên thanh biến mất trên giấy;
+     khung ngoài viền theo viền điều khiển và phần đầy giữ đúng
+     xanh mẫu 3 như dữ liệu in, không ép nền cho phần còn lại. */
+  div.h-2 {
+    outline: 1px solid var(--his-mau3-control-border);
+  }
+  div.h-2 > div.h-2 {
+    background-color: var(--his-mau3-blue);
+    print-color-adjust: exact;
   }
 }
