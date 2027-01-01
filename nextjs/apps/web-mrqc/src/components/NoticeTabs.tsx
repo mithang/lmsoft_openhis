@@ -67,9 +67,14 @@ export function NoticeTabs() {
   // role=tab/aria-selected trơ, trình đọc màn hình không biết vùng nội dung).
   // MRQC r15 S3: chỉ tab active khai aria-controls — tabpanel của tab
   // kia không mount (khỏi tải thừa) nên khai sẽ trỏ tới id vắng mặt.
-  const onTabKeyDown = (e: React.KeyboardEvent) => {
+  // MRQC r45 S3: tính tab kế tiếp từ nút đang giữ focus, không
+  // phải state tab đang chọn — kích hoạt bằng trình đọc màn
+  // hình/giọng nói có thể không chuyển focus, focus còn ở tab cũ
+  // thì mũi tên phải đi từ chính tab đó (mẫu ARIA tabs).
+  const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const order: Tab[] = ['chua-doc', 'cho-xu-ly'];
-    const idx = order.indexOf(tab);
+    const focused: Tab = e.currentTarget.id === 'notice-tab-cho-xu-ly' ? 'cho-xu-ly' : 'chua-doc';
+    const idx = order.indexOf(focused);
     let next: Tab | null = null;
     if (e.key === 'ArrowRight') next = order[(idx + 1) % order.length];
     else if (e.key === 'ArrowLeft') next = order[(idx - 1 + order.length) % order.length];
@@ -112,6 +117,12 @@ export function NoticeTabs() {
           Chờ xử lý
         </button>
       </div>
+      {/* MRQC r45 S3: vùng status luôn mounted ngoài hai tabpanel
+          bị tháo/lắp khi chuyển tab — vùng đếm của ManageBrowse
+          mới mount kèm chữ "Đang tải…" và dòng đếm chung chung,
+          hai tab cùng số dòng thì không thông báo nào cho biết
+          đang xem tab nào khi kích hoạt không đưa focus vào tab. */}
+      <p role="status" className="sr-only">{`Đang xem tab ${tab === 'chua-doc' ? 'Chưa đọc' : 'Chờ xử lý'}`}</p>
       {tab === 'chua-doc' ? (
         <div role="tabpanel" id="notice-panel-chua-doc" aria-labelledby="notice-tab-chua-doc" tabIndex={0} className="min-w-0 max-w-full focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#003087]">
         <ManageBrowse
