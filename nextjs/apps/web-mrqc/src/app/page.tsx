@@ -347,6 +347,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <select
                 id="yplx"
                 name="yplx"
+                autoComplete="off"
                 defaultValue={yplx ? String(yplx) : ''}
                 className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
               >

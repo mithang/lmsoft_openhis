@@ -190,6 +190,7 @@ export function UserSelectorClient({
           <input
             id="user-selector-keyword"
             type="search"
+            enterKeyHint="search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: Nguyễn Văn An hoặc BS01"

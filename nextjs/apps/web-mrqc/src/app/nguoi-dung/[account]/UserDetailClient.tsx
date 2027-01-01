@@ -468,7 +468,7 @@ function RoleAssignSection({
             <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
               {options.map((o) => (
                 <li key={o.id}>
-                  <label className={`flex min-h-[44px] min-w-0 max-w-full items-center gap-2 break-words text-sm text-slate-800${saving || confirming ? ' cursor-not-allowed' : ''}`}>
+                  <label className={`flex min-h-[44px] min-w-0 max-w-full items-center gap-2 break-words [overflow-wrap:anywhere] text-sm text-slate-800${saving || confirming ? ' cursor-not-allowed' : ''}`}>
                     <input
                       type="checkbox"
                       className="h-5 w-5 shrink-0 accent-[#003087] aria-disabled:cursor-not-allowed"
