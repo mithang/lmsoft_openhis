@@ -30,10 +30,20 @@ export const TokenSchema = z.object({
   Token: z.string().regex(/^[!-~]+$/, 'token không hợp lệ'),
 });
 
-let _authClient: ApiClient | null = null;
+let _authClient: { baseUrl: string; api: ApiClient } | null = null;
 function authClient(): ApiClient {
-  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
-  return _authClient;
+  // Vòng 42 S1: ApiClient khóa theo AUTHCENTER_URL hiện tại
+  // (mẫu EMR vòng 38) — singleton `??=` cũ giữ baseUrl lần đầu
+  // nên đổi host AuthCenter trong lúc tiến trình còn chạy thì
+  // cache-miss vẫn xin JWT ở host cũ.
+  const baseUrl = authCenterUrl();
+  if (_authClient?.baseUrl !== baseUrl) {
+    _authClient = {
+      baseUrl,
+      api: new ApiClient({ baseUrl, timeoutMs: 15000, maxRetries: 1 }),
+    };
+  }
+  return _authClient.api;
 }
 
 /**
@@ -233,7 +243,15 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
   if (!effectiveAccount) throw new Error('Phiên đăng nhập thiếu mã người dùng');
   const userName = normalizedIdentityText(operator.userName) || effectiveAccount;
   const organizeId = normalizedUserOrganizeId(operator);
-  const key = JSON.stringify([effectiveAccount, userName, organizeId]);
+  // Vòng 42 S1 (residual vòng 37–38): host AuthCenter là một
+  // phần đầu vào cấp token — khóa cũ chỉ gồm danh tính/tổ chức
+  // nên đổi AUTHCENTER_URL (chuyển máy/khóa ký khác) vẫn trúng
+  // JWT do AuthCenter cũ cấp tới hết tuổi cache 1 giờ, gỡ
+  // AUTHCENTER_URL cũng trả token cũ vì cache-hit không đọc
+  // env. Đọc host TRƯỚC khi xét cache (thiếu cấu hình thì
+  // authCenterUrl ném, fail-closed như vòng 37–38) và đưa vào
+  // khóa cache/inflight; quay lại host cũ vẫn trúng ô của host đó.
+  const key = JSON.stringify([authCenterUrl(), effectiveAccount, userName, organizeId]);
   const cached = freshCachedToken(cache, key);
   if (cached) return cached;
   const pending = inflight.get(key);
@@ -305,9 +323,13 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
   // thay vì xin JWT cho danh tính lookalike.
   const org = normalizedIdentityText(organizeId);
   const account = normalizedIdentityText(process.env.SVC_NEXTJS_ACCOUNT) || null;
+  // Vòng 42 S1: cùng luật host như getUserToken — token dịch
+  // vụ/app-token của AuthCenter cũ không được trả tiếp sau khi
+  // đổi/gỡ AUTHCENTER_URL.
+  const baseUrl = authCenterUrl();
   const key = account
-    ? JSON.stringify(['user', account, org])
-    : JSON.stringify(['app']);
+    ? JSON.stringify([baseUrl, 'user', account, org])
+    : JSON.stringify([baseUrl, 'app']);
   const cached = freshCachedToken(serviceCache, key);
   if (cached) return cached;
   const pending = serviceInflight.get(key);
