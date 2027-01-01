@@ -32,6 +32,21 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock('@his-next/api-client', () => ({
+  // Vòng 58 S1: emr-record-content import thêm ApiError để
+  // chốt token chết theo sub_code — mock phải có export này.
+  ApiError: class extends Error {
+    readonly code: number | string;
+    readonly subCode?: string;
+    constructor(
+      message: string,
+      opts: { code: number | string; subCode?: string },
+    ) {
+      super(message);
+      this.name = 'ApiError';
+      this.code = opts.code;
+      this.subCode = opts.subCode;
+    }
+  },
   ApiClient: class {
     async post(
       path: string,

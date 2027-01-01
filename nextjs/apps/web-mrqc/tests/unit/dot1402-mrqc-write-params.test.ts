@@ -10,9 +10,17 @@ import { NextRequest } from 'next/server';
  * BFF phải lấy khoa thật qua BuildLoginStatusOpr (resolveOperatorDepartmentCode)
  * và chặn rõ trước mọi ghi khi vẫn thiếu khoa/mã người phê duyệt.
  */
+// Vòng 58 S1: route đi qua requireApiOperator (vòng 5 S1) nên
+// mock session phải có withSessionRefresh — thiếu nó, mọi
+// response sau guard ném lỗi mock thay vì kiểm nghiệp vụ phê
+// duyệt (fixture đỏ sẵn 4/4 ở nền, residual vòng 56/57). Mock
+// passthrough giữ nguyên response để assertion nghiệp vụ cũ
+// không đổi, đồng thời đếm lần bọc để chứng minh route vẫn bọc
+// gia hạn cookie phiên như hành vi hiện tại.
 vi.mock('@/lib/session', () => ({
   SESSION_COOKIE: 'ohis_next_session_mrqc',
   getSession: vi.fn(),
+  withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
 }));
 vi.mock('@/lib/manage-api', () => ({
   DEMO_ORGANIZE_ID: '6d5752a7-234a-403e-aa1c-df8b45d3469f',
@@ -25,7 +33,7 @@ vi.mock('@/lib/baseapi', () => ({
   resolveOperatorDepartmentCode: vi.fn(),
 }));
 
-import { getSession } from '@/lib/session';
+import { getSession, withSessionRefresh } from '@/lib/session';
 import { modifyApplyApprove } from '@/lib/manage-api';
 import { updateApplyStatus } from '@/lib/mrqc-api';
 import { resolveOperatorDepartmentCode } from '@/lib/baseapi';
@@ -60,6 +68,7 @@ describe('dot-1402 phe-duyet ApproveDept/UserCode Required', () => {
     vi.mocked(resolveOperatorDepartmentCode).mockResolvedValue('K02');
     const res = await pheDuyetPOST(postReq());
     const json = await res.json();
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
     expect(json).toEqual({ ok: true, message: 'Phê duyệt thành công' });
     // Đúng thứ tự/tên param gốc: ApplyNos=shbhlist, ApprovePerson=userCode,
@@ -72,6 +81,7 @@ describe('dot-1402 phe-duyet ApproveDept/UserCode Required', () => {
     vi.mocked(resolveOperatorDepartmentCode).mockResolvedValue(null);
     const res = await pheDuyetPOST(postReq());
     const json = await res.json();
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(409);
     expect(json.ok).toBe(false);
     expect(json.error).toContain('thiếu khoa phê duyệt');
@@ -83,6 +93,7 @@ describe('dot-1402 phe-duyet ApproveDept/UserCode Required', () => {
     vi.mocked(resolveOperatorDepartmentCode).mockRejectedValue(new Error('HTTP 500'));
     const res = await pheDuyetPOST(postReq());
     const json = await res.json();
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(502);
     expect(json.ok).toBe(false);
     expect(json.error).toContain('không lấy được khoa phê duyệt');
@@ -95,6 +106,7 @@ describe('dot-1402 phe-duyet ApproveDept/UserCode Required', () => {
     vi.mocked(getSession).mockReturnValue({ userId: 'u1', topOrganizeId: ORG } as never);
     const res = await pheDuyetPOST(postReq());
     const json = await res.json();
+    expect(withSessionRefresh).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(409);
     expect(json.ok).toBe(false);
     expect(json.error).toContain('thiếu mã người phê duyệt');
