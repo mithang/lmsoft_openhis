@@ -179,7 +179,10 @@ export function SysConfigClient() {
                       Nút thật 44px, tên truy cập theo mã, focus mẫu 3. */}
                   <button
                     type="button"
-                    aria-label={`${text(row.Code)} — chọn cấu hình này để sửa`}
+                    // MRQC r51 S3: tên truy cập dùng đúng chữ đang
+                    // hiện — mã trống hiện fallback, không hiện
+                    // "—" trong tên (Label-in-Name).
+                    aria-label={`${trimmedCode(row.Code) || '(không rõ mã cấu hình)'} — chọn cấu hình này để sửa`}
                     aria-pressed={trimmedCode(code) !== '' && trimmedCode(code) === trimmedCode(row.Code)}
                     onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); valueRef.current?.focus(); }}
                     className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-sm px-1 text-left font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
