@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ApiClient, ApiError } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
-import { decodeJwtExp } from './user-token';
+import { decodeJwtExp, TOKEN_CACHE_MAX_TTL_MS } from './user-token';
 import { stripJsonString, stripPayload } from './strip-payload';
 import { compareSentNoticeCreateTimeDesc } from './notice-group';
 import { rejectSecretFields } from './secret-guard';
@@ -73,18 +73,42 @@ interface CachedAppToken {
   expiresAtMs: number;
 }
 let cachedAppToken: CachedAppToken | null = null;
+/** Vòng 30 S1: gộp các lần xin app-token song song thành 1 request (mẫu dot-185). */
+let inflightAppToken: Promise<string> | null = null;
 
-/** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+/**
+ * App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s).
+ * Vòng 30 S1 (residual vòng 22): trần tuổi cache 1 giờ của vòng
+ * 22 mới kẹp đường user/dịch vụ ở user-token, app-token ở đây
+ * còn nhận exp xa bất thường vào thẳng hạn cache nên token đã
+ * thu hồi nằm cache gần như vĩnh viễn; nay kẹp cùng
+ * TOKEN_CACHE_MAX_TTL_MS, không đọc được exp vẫn dự phòng 60s.
+ */
 export async function getAppToken(): Promise<string> {
   if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
-  const res = await authClient().post(
-    '/api/Auth/GetAppToken',
-    { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
-    AppTokenSchema,
-  );
-  const exp = decodeJwtExp(res.Token);
-  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  if (inflightAppToken) return inflightAppToken;
+  const promise = (async (): Promise<string> => {
+    const res = await authClient().post(
+      '/api/Auth/GetAppToken',
+      { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
+      AppTokenSchema,
+    );
+    const now = Date.now();
+    const exp = decodeJwtExp(res.Token);
+    cachedAppToken = {
+      token: res.Token,
+      expiresAtMs: exp
+        ? Math.min(exp * 1000, now + TOKEN_CACHE_MAX_TTL_MS)
+        : now + 60_000,
+    };
+    return res.Token;
+  })();
+  inflightAppToken = promise;
+  try {
+    return await promise;
+  } finally {
+    if (inflightAppToken === promise) inflightAppToken = null;
+  }
 }
 
 /** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */

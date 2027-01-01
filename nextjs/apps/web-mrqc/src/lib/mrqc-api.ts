@@ -221,13 +221,24 @@ export function formatMrqcTimestamp(d = new Date()): string {
 const TOKEN_TTL_MS = 20 * 60 * 1000;
 const TOKEN_REFRESH_BEFORE_MS = 60_000;
 let cachedToken: { token: string; expiresAtMs: number } | null = null;
+/** Vòng 30 S1: gộp các lần xin token song song thành 1 request (mẫu dot-185). */
+let inflightToken: Promise<string> | null = null;
 
-/** GUID token MRQC.API qua tài khoản dịch vụ; tự xin lại khi sắp hết hạn. */
+/**
+ * GUID token MRQC.API qua tài khoản dịch vụ; tự xin lại khi sắp hết hạn.
+ * Vòng 30 S1: hạn cache tính từ lúc mint, trúng cache KHÔNG đẩy
+ * hạn thêm 20 phút như trước — cổng dùng liên tục thì token
+ * không bao giờ xin lại, token đã thu hồi/đá phiên hay tài khoản
+ * dịch vụ đã khóa/đổi mật khẩu vẫn bị dùng mãi và mọi gọi QC
+ * hỏng vĩnh viễn tới khi cổng rảnh gần 19 phút. Xin lại mỗi
+ * ~19 phút là một request rẻ, đổi lấy chốt thu hồi có hiệu lực.
+ */
 export async function getMrqcToken(): Promise<string> {
   if (cachedToken && cachedToken.expiresAtMs - Date.now() > TOKEN_REFRESH_BEFORE_MS) {
-    cachedToken.expiresAtMs = Date.now() + TOKEN_TTL_MS;
     return cachedToken.token;
   }
+  if (inflightToken) return inflightToken;
+  const promise = (async (): Promise<string> => {
   const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
   const res = await client().post(
     '/api/Auth/GetToken',
@@ -241,6 +252,13 @@ export async function getMrqcToken(): Promise<string> {
   );
   cachedToken = { token: res.token, expiresAtMs: Date.now() + TOKEN_TTL_MS };
   return res.token;
+  })();
+  inflightToken = promise;
+  try {
+    return await promise;
+  } finally {
+    if (inflightToken === promise) inflightToken = null;
+  }
 }
 
 // dot-2083: ZodType<T, Def, unknown> để T là OUTPUT sau transform
