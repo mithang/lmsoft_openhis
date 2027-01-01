@@ -43,6 +43,12 @@ export function UserSelectorClient({
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
+  // Vòng 22 S3 (a11y): đích trả focus khi nút "Bỏ chọn" đang
+  // focus bị tháo khỏi DOM — tiêu đề danh sách đã chọn khi còn
+  // người, nút Xác nhận khi bỏ người cuối cùng.
+  const selectedHeadingRef = useRef<HTMLHeadingElement>(null);
+  const acceptButtonRef = useRef<HTMLButtonElement>(null);
 
   // Vòng 19 S3: đổi tùy chọn cây liên tiếp, phản hồi muộn của lần
   // tải cũ không ghi đè cây/lựa chọn của lần tải mới.
@@ -117,6 +123,8 @@ export function UserSelectorClient({
   const toggle = (node: SelectorNode, next: boolean) => {
     setResult(null);
     setAcceptError(null);
+    setCopied(false);
+    setCopyError(false);
     setChecked((prev) => {
       // single=true: chọn người mới thay người cũ như picker một dòng.
       const s = single && next ? new Set<string>() : new Set(prev);
@@ -126,10 +134,29 @@ export function UserSelectorClient({
     });
   };
 
+  // Vòng 22 S3 (a11y): bỏ chọn từ danh sách đã chọn tháo chính
+  // nút đang focus (và cả mục khi bỏ người cuối) — trả focus về
+  // tiêu đề danh sách hoặc nút Xác nhận sau khi render lại,
+  // không để focus rơi về body. Checkbox trong cây vẫn dùng
+  // toggle thường, không cướp focus.
+  const removeSelected = (node: SelectorNode) => {
+    const remaining = selected.length - 1;
+    toggle(node, false);
+    requestAnimationFrame(() => {
+      if (remaining > 0) selectedHeadingRef.current?.focus();
+      else acceptButtonRef.current?.focus();
+    });
+  };
+
   const accept = () => {
+    // Vòng 22 S3 (a11y): aria-disabled thay disabled gốc khi
+    // đang tải — nút vẫn trong thứ tự Tab/giữ focus, handler
+    // chặn tại đây.
+    if (loading) return;
     const err = selectorAcceptError(selected.length, single);
     setAcceptError(err);
     setCopied(false);
+    setCopyError(false);
     setResult(err ? null : selectorResultText(flat, checked, callbackType));
   };
 
@@ -138,8 +165,12 @@ export function UserSelectorClient({
     try {
       await navigator.clipboard.writeText(result);
       setCopied(true);
+      setCopyError(false);
     } catch {
+      // Vòng 22 S3 (a11y): sao chép thất bại phải báo rõ kèm
+      // đường thủ công, không im lặng như trước.
       setCopied(false);
+      setCopyError(true);
     }
   };
 
@@ -164,7 +195,7 @@ export function UserSelectorClient({
           <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-800">
             <input
               type="checkbox"
-              className="h-5 w-5"
+              className="h-5 w-5 shrink-0 accent-[#003087]"
               checked={isShowEmpty}
               onChange={(e) => setIsShowEmpty(e.target.checked)}
             />
@@ -173,7 +204,7 @@ export function UserSelectorClient({
           <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-800">
             <input
               type="checkbox"
-              className="h-5 w-5"
+              className="h-5 w-5 shrink-0 accent-[#003087]"
               checked={isContansChildOrg}
               onChange={(e) => setIsContansChildOrg(e.target.checked)}
             />
@@ -182,7 +213,7 @@ export function UserSelectorClient({
           <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-800">
             <input
               type="checkbox"
-              className="h-5 w-5"
+              className="h-5 w-5 shrink-0 accent-[#003087]"
               checked={isExpand}
               onChange={(e) => setIsExpand(e.target.checked)}
             />
@@ -191,7 +222,7 @@ export function UserSelectorClient({
         </fieldset>
       </div>
 
-      <p className="mt-3 text-sm text-slate-600" aria-live="polite" data-testid="selector-count">
+      <p id="user-selector-count" className="mt-3 text-sm text-slate-600" aria-live="polite" data-testid="selector-count">
         {loading
           ? 'Đang tải cây tổ chức / khoa / người dùng…'
           : `${userCount} người dùng, đã chọn ${selected.length}${single ? ' (chỉ chọn một người)' : ''}`}
@@ -235,7 +266,7 @@ export function UserSelectorClient({
 
       {selected.length > 0 ? (
         <div className="mt-4" data-testid="selector-selected">
-          <h2 className="text-base font-semibold text-slate-900">Người dùng đã chọn</h2>
+          <h2 ref={selectedHeadingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">Người dùng đã chọn</h2>
           <ul className="mt-2 space-y-1 text-sm text-slate-800">
             {selected.map((n) => (
               <li key={n.id} className="flex flex-wrap items-center gap-2">
@@ -245,8 +276,9 @@ export function UserSelectorClient({
                 </span>
                 <button
                   type="button"
-                  onClick={() => toggle(n, false)}
-                  className="min-h-[32px] rounded-md border border-[#D0D7DE] bg-white px-2 py-1 text-sm font-medium text-[#003087]"
+                  onClick={() => removeSelected(n)}
+                  aria-label={`Bỏ chọn ${n.text || 'Chưa có tên'}${n.code ? ` (${n.code})` : ''}`}
+                  className="min-h-[32px] rounded-md border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-medium text-[#003087]"
                 >
                   Bỏ chọn
                 </button>
@@ -258,10 +290,13 @@ export function UserSelectorClient({
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
+          ref={acceptButtonRef}
           type="button"
           onClick={accept}
-          disabled={loading}
-          className="min-h-[40px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          aria-disabled={loading || undefined}
+          aria-busy={loading || undefined}
+          aria-describedby="user-selector-count"
+          className={`min-h-[40px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white${loading ? ' cursor-not-allowed opacity-50' : ''}`}
         >
           Xác nhận lựa chọn
         </button>
@@ -292,10 +327,16 @@ export function UserSelectorClient({
             >
               Sao chép kết quả
             </button>
-            {copied ? (
-              <span className="text-sm text-slate-700" aria-live="polite">
-                Đã sao chép.
-              </span>
+            {/* Vòng 22 S3 (a11y): vùng sống luôn hiện diện trong
+                khối kết quả — chèn kèm nội dung có thể không
+                được trình đọc thông báo. */}
+            <span className="text-sm text-slate-700" aria-live="polite">
+              {copied ? 'Đã sao chép.' : ''}
+            </span>
+            {copyError ? (
+              <p className="text-sm font-medium text-red-800" role="alert">
+                Không sao chép được tự động — hãy chọn nội dung kết quả ở trên và sao chép thủ công.
+              </p>
             ) : null}
           </div>
           <p className="mt-2 text-sm text-slate-600">
@@ -321,7 +362,7 @@ function UserCheck({
     <label className="flex min-h-[36px] items-center gap-2">
       <input
         type="checkbox"
-        className="h-5 w-5"
+        className="h-5 w-5 shrink-0 accent-[#003087]"
         data-testid={`user-selector-check-${node.id}`}
         checked={checked.has(node.id)}
         onChange={(e) => onToggle(node, e.target.checked)}
