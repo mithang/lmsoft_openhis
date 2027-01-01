@@ -17,7 +17,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2 last:border-0 sm:flex-row sm:gap-4">
       <dt className="w-48 shrink-0 text-sm font-medium text-slate-600">{label}</dt>
-      <dd className="min-w-0 break-all text-sm text-slate-900">{value}</dd>
+      <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-900">{value}</dd>
     </div>
   );
 }
@@ -168,16 +168,20 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName?.trim() ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={row.departmentName?.trim() ? (row.departmentCode?.trim() ? `${row.departmentName.trim()} (${row.departmentCode.trim()})` : row.departmentName.trim()) : text(row.departmentCode?.trim())}
         />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName?.trim() ? row.organizeName : '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
+          value={row.organizeName?.trim() ? row.organizeName.trim() : '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
         <Field label="Ngôn ngữ" value={languageTypeLabel(row.languageType)} />
+        {/* vòng 17 S2: khóa và trạng thái tài khoản (zt) tách hai
+            dòng — trước đây zt gộp trong ngoặc dưới nhãn khóa và
+            zt rỗng thì mất hẳn thông tin trạng thái tài khoản. */}
+        <Field label="Trạng thái khóa" value={lockText(row.locked)} />
         <Field
-          label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt?.trim() ? ` (${row.zt.trim() === '1' ? 'Đang dùng' : row.zt.trim() === '0' ? 'Ngừng dùng' : `Mã trạng thái ${row.zt}`})` : ''}`}
+          label="Trạng thái tài khoản"
+          value={row.zt?.trim() ? (row.zt.trim() === '1' ? 'Đang dùng' : row.zt.trim() === '0' ? 'Ngừng dùng' : `Mã trạng thái ${row.zt.trim()}`) : '—'}
         />
       </dl>
 

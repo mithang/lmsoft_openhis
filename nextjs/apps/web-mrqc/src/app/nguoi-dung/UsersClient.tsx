@@ -446,21 +446,25 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) => (
-                <span className="break-words [overflow-wrap:anywhere]">{r.departmentName?.trim() ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode)}</span>
+                <span className="break-words [overflow-wrap:anywhere]">{r.departmentName?.trim() ? (r.departmentCode?.trim() ? `${r.departmentName.trim()} (${r.departmentCode.trim()})` : r.departmentName.trim()) : text(r.departmentCode?.trim())}</span>
               ),
             },
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{r.organizeName?.trim() ? r.organizeName : '—'}</span>,
+              render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{r.organizeName?.trim() ? r.organizeName.trim() : '—'}</span>,
             },
             {
               key: 'status',
+              // vòng 17 S2: khóa và trạng thái tài khoản (zt) là hai
+              // chiều khác nhau — ngăn bằng ' · ', không gộp trong ngoặc
+              // như thể Đang/Ngừng dùng là một phần của trạng thái khóa;
+              // mã zt lạ trim trước khi hiện 'Mã trạng thái …'.
               header: 'Trạng thái',
               render: (r: UserRow) => (
                 <span className="break-words [overflow-wrap:anywhere]">
                   {lockText(r.locked)}
-                  {r.zt?.trim() ? ` (${r.zt.trim() === '1' ? 'Đang dùng' : r.zt.trim() === '0' ? 'Ngừng dùng' : `Mã trạng thái ${r.zt}`})` : ''}
+                  {r.zt?.trim() ? ` · ${r.zt.trim() === '1' ? 'Đang dùng' : r.zt.trim() === '0' ? 'Ngừng dùng' : `Mã trạng thái ${r.zt.trim()}`}` : ''}
                 </span>
               ),
             },
