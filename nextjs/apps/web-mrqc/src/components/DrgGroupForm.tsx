@@ -128,6 +128,10 @@ export function DrgGroupForm() {
   const batchSeqRef = useRef(0);
   // MRQC r36 S3: ô số hồ sơ để chuyển focus khi gửi trống.
   const zyhRef = useRef<HTMLInputElement | null>(null);
+  // MRQC r64 S3: vùng cuộn bảng hàng loạt + dòng trạng thái của
+  // nó để giữ focus khi chạy lại tháo bảng cũ (xem runBatch).
+  const batchRegionRef = useRef<HTMLDivElement | null>(null);
+  const batchStatusRef = useRef<HTMLParagraphElement | null>(null);
 
   async function runSingle() {
     // MRQC r11 S3: nút giữ focus bằng aria-disabled nên chặn gửi
@@ -188,6 +192,13 @@ export function DrgGroupForm() {
 
   async function runBatch() {
     if (batchPhase === 'loading') return;
+    // MRQC r64 S3: focus đang ở vùng cuộn bảng kết quả cũ thì
+    // chuyển sang dòng trạng thái luôn mounted TRƯỚC khi xóa
+    // batch tháo vùng bảng — kích hoạt nút từ xa (trình đọc màn
+    // hình/giọng nói/chuột không đưa focus vào nút) không làm
+    // focus rơi về body; focus nơi khác không bị cướp.
+    const active = document.activeElement;
+    if (active && batchRegionRef.current?.contains(active)) batchStatusRef.current?.focus();
     const seq = ++batchSeqRef.current;
     setBatchPhase('loading');
     setBatchError('');
@@ -259,7 +270,10 @@ export function DrgGroupForm() {
               onChange={(e) => { setZyh(e.target.value); if (zyhInvalid) setZyhInvalid(false); }}
               placeholder="01000"
               inputMode="text"
-              aria-label="Số hồ sơ"
+              // MRQC r64 S3: placeholder đang hiện nằm trong tên
+              // truy cập (Label-in-Name, mẫu ManageBrowse vòng
+              // 48) — nói theo placeholder vẫn khớp ô này.
+              aria-label="Số hồ sơ (01000)"
               aria-invalid={zyhInvalid ? true : undefined}
               aria-describedby={zyhInvalid ? 'mrqc-drg-zyh-hint mrqc-drg-zyh-error' : 'mrqc-drg-zyh-hint'}
             />
@@ -393,9 +407,11 @@ export function DrgGroupForm() {
             phần một hồ sơ ở trên; chữ đếm dòng/rỗng chuyển vào
             vùng status này thay vì mount kèm bảng kết quả. */}
         <p
+          ref={batchStatusRef}
+          tabIndex={-1}
           className={
             batchPhase === 'loading' || (batchPhase === 'success' && batch?.results)
-              ? 'mt-4 text-sm text-slate-600'
+              ? 'mt-4 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'
               : 'sr-only'
           }
           role="status"
@@ -425,7 +441,7 @@ export function DrgGroupForm() {
               + tabIndex 0, mẫu toàn văn r21 — bảng không phần
               tử focusable nào nên bàn phím không cuộn tới cột
               DRG/Loại hồ sơ được. */}
-          <div className="mt-4 min-w-0 max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Bảng kết quả chạy nhóm DRG hàng loạt" tabIndex={0}>
+          <div className="mt-4 min-w-0 max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Bảng kết quả chạy nhóm DRG hàng loạt" tabIndex={0} ref={batchRegionRef}>
           <table className="w-full min-w-[560px] text-sm" data-testid="drg-batch-result">
             <caption className="sr-only">Kết quả chạy nhóm DRG hàng loạt</caption>
             <thead>
