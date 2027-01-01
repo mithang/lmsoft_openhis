@@ -9,6 +9,9 @@ import { LoadingState } from '@his-next/ui-web';
 export default function Loading() {
   return (
     <main className="min-h-svh w-full max-w-none bg-white px-4 py-8 sm:px-6 lg:px-8">
+      {/* MRQC r40 S3: h1 sr-only để điều hướng heading/landmark
+          định vị được lúc chờ; role="status" vẫn thông báo nhãn. */}
+      <h1 className="sr-only">Đang tải trang</h1>
       <LoadingState label="Đang tải trang…" />
     </main>
   );

@@ -10,7 +10,11 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   // trình đọc màn hình không được báo có lỗi. Đưa focus về tiêu
   // đề ngay khi boundary mount (kể cả khi Thử lại lỗi lặp lại,
   // boundary mount lại); aria-describedby nghe kèm mô tả bên dưới.
+  // MRQC r40 S3: client component không export được metadata nên
+  // tiêu đề tài liệu vẫn là tên trang trước — đặt lại tiếng Việt
+  // có dấu cùng lúc, chuyển trang tiếp theo Next tự đặt title mới.
   useEffect(() => {
+    document.title = 'Đã xảy ra lỗi — MRQC | Viet HIS';
     headingRef.current?.focus();
   }, []);
 
