@@ -157,9 +157,25 @@ import type { OperatorModel } from '@his-next/shared-types';
  * các phút còn lại response dữ liệu sau guard không có
  * Cache-Control nên cache trình duyệt/trung gian có thể giữ và
  * phát lại sau đăng xuất/đổi tài khoản trên máy trạm dùng chung.
+ *
+ * Vòng 31 S1 (residual vòng 23): biên snapshot mới loại khóa
+ * chứa mảnh SECRET_KEY_PARTS, trong khi luật credential dùng
+ * chung ở strip-payload đã mở rộng qua các vòng S4 — tên ngắn
+ * theo segment (otp/pin/csrf/salt/nonce), matKhau, userPass,
+ * derivedKey/authCode đều là credential ở mọi đường strip/
+ * guard khác nhưng vẫn vào snapshot qua passthrough của
+ * SwithOrg và getSession trả ra mọi caller. Nay isOperatorSecretKey
+ * xét khóa bằng đúng luật dùng chung đó (hasNonNullSecretField
+ * trên khóa đơn + giá trị sentinel, cache theo khóa); trường
+ * lành tính shipping/passport và metadata pinLength/otpCount/
+ * passRate giữ nguyên như hợp đồng strip-payload.
  */
 import { SESSION_COOKIE } from './cookies';
-import { normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
+import {
+  hasNonNullSecretField,
+  normalizeSecretKey,
+  SECRET_KEY_PARTS,
+} from './strip-payload';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
 /** Trần tuyệt đối của phiên trượt — 12 giờ từ lúc mint (vòng 2 S1). */
@@ -405,10 +421,31 @@ const CLONE_INVALID = Symbol('clone-invalid');
  * mảnh) — accessToken/access_token/Token/userPassword/
  * userSecretkey/apiKey/authorization/sessionId đều khớp, khóa
  * nghiệp vụ thật của operator không chứa mảnh nào.
+ *
+ * Vòng 31 S1: luật mảnh chưa đủ — strip-payload đã công nhận
+ * thêm tên credential ngắn theo segment (otp/pin/csrf/salt/
+ * nonce), matKhau, userPass, derivedKey/authCode và cụm
+ * credential phi-Anh qua các vòng S4, nhưng biên này chưa theo
+ * nên các trường đó vẫn vào snapshot. Xét tiếp bằng chính luật
+ * dùng chung hasNonNullSecretField trên object một khóa với
+ * giá trị sentinel không-null (chỉ phân loại tên khóa, giá trị
+ * thật không tham gia nên khóa credential bị loại kể cả khi
+ * giá trị null/rỗng như vòng 23); kết quả cache theo khóa vì
+ * clone chạy ở mọi lần đọc phiên, trần cache như strip-payload
+ * để khóa lạ từ backend không phình bộ nhớ.
  */
+const operatorSecretKeyCache = new Map<string, boolean>();
+
 function isOperatorSecretKey(key: string): boolean {
+  const cached = operatorSecretKeyCache.get(key);
+  if (cached !== undefined) return cached;
   const normalized = normalizeSecretKey(key);
-  return SECRET_KEY_PARTS.some((part) => normalized.includes(part));
+  const result =
+    SECRET_KEY_PARTS.some((part) => normalized.includes(part)) ||
+    hasNonNullSecretField({ [key]: 'x' });
+  if (operatorSecretKeyCache.size >= 10_000) operatorSecretKeyCache.clear();
+  operatorSecretKeyCache.set(key, result);
+  return result;
 }
 
 function cloneOperatorValue(
