@@ -154,8 +154,13 @@ export default async function PersonalInfoPage() {
       {profileError ? (
         <div className="mb-6" data-testid="personal-info-profile-error">
           <AppAlert tone="danger" title="Chưa tải được hồ sơ của tài khoản">
-            {profileError} Thông tin phiên ở dưới vẫn là danh tính thật của lần đăng nhập này; tải
-            lại trang để thử lại.
+            {/* MRQC r46 S2: AppAlert dùng chung không có lớp bẻ
+                chuỗi — thông điệp lỗi máy chủ chuỗi liền dài tràn
+                ngang mobile nếu đặt trần (mẫu LoginForm). */}
+            <span className="block min-w-0 max-w-full break-words [overflow-wrap:anywhere]">
+              {profileError} Thông tin phiên ở dưới vẫn là danh tính thật của lần đăng nhập này; tải
+              lại trang để thử lại.
+            </span>
           </AppAlert>
         </div>
       ) : null}
@@ -170,7 +175,7 @@ export default async function PersonalInfoPage() {
             <Field label="Cơ sở y tế" value={text(orgName)} />
             <Field
               label="Ngôn ngữ"
-              value={languageCode === 'en' ? 'Tiếng Anh' : text(languageCode)}
+              value={languageCode.toLowerCase() === 'en' ? 'Tiếng Anh' : text(languageCode)}
             />
             <Field
               label="Trạng thái khóa"
@@ -193,7 +198,7 @@ export default async function PersonalInfoPage() {
           <AppCard title="Vai trò đang giữ" subtitle="Nguồn: cây vai trò của tổ chức hiện tại">
             <div data-testid="personal-info-roles">
               {rolesError ? (
-                <p role="alert" className="break-words text-sm text-slate-800">
+                <p role="alert" className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-slate-800">
                   Chưa tải được vai trò: {rolesError}
                 </p>
               ) : roles && roles.length === 0 ? (
@@ -232,14 +237,14 @@ export default async function PersonalInfoPage() {
               <Link
                 prefetch={false}
                 href="/chon-co-so"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 Cơ sở y tế của phiên
               </Link>
               <Link
                 prefetch={false}
                 href="/thong-bao-chua-doc"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 Thông báo chưa đọc
               </Link>

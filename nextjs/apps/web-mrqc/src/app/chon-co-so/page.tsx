@@ -97,7 +97,7 @@ export default async function OrgChoosePage() {
           : ''}
         .
       </p>
-      <div className="mt-4 rounded-md border border-slate-300 bg-white p-4" data-testid="current-org">
+      <div className="mt-4 min-w-0 max-w-full rounded-md border border-slate-300 bg-white p-4" data-testid="current-org">
         <dl className="text-sm">
           <div className="flex flex-wrap gap-1">
             <dt className="font-semibold">Tên cơ sở:</dt>
@@ -108,9 +108,28 @@ export default async function OrgChoosePage() {
             <dd className="min-w-0 break-words [overflow-wrap:anywhere]">{accountCode ?? '—'}</dd>
           </div>
         </dl>
-        <p className="mt-3 text-sm text-slate-600" role={switchableResult.loadError ? 'alert' : undefined}>
+        <p className="mt-3 min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-slate-600" role={switchableResult.loadError ? 'alert' : undefined}>
           {note}
         </p>
+        {/* MRQC r46 S2: lỗi tải danh sách cơ sở (getOrgList) trước
+            đây bị nuốt — tên cơ sở hiện dấu gạch như dữ liệu
+            trống. Nói rõ là lỗi tải, kèm liên kết tải lại thật
+            thay vì chỉ bảo tải lại trang trong ghi chú. */}
+        {orgListResult.loadError && !orgName ? (
+          <p className="mt-2 min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-red-800" role="alert">
+            Chưa tải được danh sách cơ sở từ hệ thống gốc nên chưa xác định được tên cơ sở hiện tại; dấu gạch ở trên không có nghĩa là cơ sở không có tên.
+          </p>
+        ) : null}
+        {switchableResult.loadError || orgListResult.loadError ? (
+          <p className="mt-3">
+            <a
+              href="/chon-co-so"
+              className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-[#003087] hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+            >
+              Tải lại trang chọn cơ sở
+            </a>
+          </p>
+        ) : null}
       </div>
       {switchable.length > 0 ? <OrgSwitchList orgs={switchable} /> : null}
     </Shell>
