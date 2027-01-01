@@ -204,6 +204,27 @@ main[tabindex='-1']:focus {
   outline: none;
 }
 
+/* Vòng 41 S5: quy tắc bỏ viền vòng 9 ở trên (độ ưu tiên 0,1,1)
+   thua quy tắc nền nhân đôi vòng 12 (0,2,0) nên khi kích hoạt
+   skip-link bằng bàn phím và main khớp :focus-visible, viền xanh
+   3px vẫn vẽ quanh toàn bộ nội dung chính, 4px ở
+   prefers-contrast; forced-colors đã có bản :focus-visible thắng
+   từ vòng 9 nhưng chế độ thường thì chưa. Nhân đôi pseudo-class
+   đưa độ ưu tiên lên 0,3,1, thắng cả hai quy tắc trên, phần tử
+   tương tác bên trong main không bị đụng. Chính skip-link hiện
+   ở góc trên trái đè lên thanh trên xanh mẫu 3 của Shell, hộp
+   trắng nhưng viền focus xanh mẫu 3 tách khỏi hộp 2px nên nằm
+   trọn trên nền thanh trên cùng mã xanh, tương phản 1:1 như nút
+   Đăng xuất vòng 38; selector neo theo href đích trả màu viền
+   về token trắng mẫu 3, bề dày và offset giữ nguyên, forced-
+   colors trả về Highlight ở khối riêng phía dưới. */
+main[tabindex='-1']:focus-visible:focus-visible {
+  outline-style: none;
+}
+a[href='#mrqc-main-content']:focus:focus {
+  outline-color: var(--his-mau3-surface);
+}
+
 /* Nhuộm utility teal cũ (đếm trên nền vòng 1: bg/text/border/ring
    teal-50..900 trong src) về một xanh mẫu 3 và xám tương ứng.
    Các quy tắc này đứng sau @tailwind utilities nên thắng ở cùng
@@ -1066,6 +1087,13 @@ summary {
      thường cũng phải về Highlight như liên kết ở trên; selector
      cùng dạng 0,2,1 và đứng sau quy tắc trắng mới thắng. */
   header button:focus-visible:focus-visible {
+    outline-color: Highlight;
+  }
+  /* Vòng 41 S5: viền trắng của skip-link đè thanh trên ở chế độ
+     thường cũng phải về Highlight như nút trong thanh trên ở
+     trên; selector cùng dạng và đứng sau quy tắc trắng mới
+     thắng. */
+  a[href='#mrqc-main-content']:focus:focus {
     outline-color: Highlight;
   }
   /* Vòng 9 S5: 5 ô outline-none + focus:ring-2 trong src dựa vào
