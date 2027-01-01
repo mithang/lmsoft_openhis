@@ -50,6 +50,23 @@ namespace HIS.BaseAPI.Controllers
             return new BusResult<List<SysOrgVo>> { code = ResponseResultCode.SUCCESS, Data = orgList };
         }
         /// <summary>
+        /// Danh sách cơ sở y tế tài khoản được chọn/chuyển tới
+        /// (Home/UserOrgChoose gốc): Data là UserId lấy từ phiên
+        /// đã xác thực phía BFF, không nhận từ trình duyệt.
+        /// Cần JWT như OrgList (không AllowAnonymous).
+        /// </summary>
+        [HttpPost]
+        [Route("GetMedicalOrganizeListByUserId")]
+        public async Task<BusResult<List<SysOrgVo>>> GetMedicalOrganizeListByUserIdAsync(Request<string> request)
+        {
+            if (request == null || string.IsNullOrWhiteSpace(request.Data))
+            {
+                return new BusResult<List<SysOrgVo>> { code = ResponseResultCode.FAIL, msg = "Mã người dùng không được để trống" };
+            }
+            var orgList = await _sysOrgVDmn.GetMedicalOrganizeListByUserId(request.Data.Trim());
+            return new BusResult<List<SysOrgVo>> { code = ResponseResultCode.SUCCESS, Data = orgList };
+        }
+        /// <summary>
         /// quan hệ liên kết nhân viên - vị trí
         /// </summary>
         /// <param name="request"></param>

@@ -284,7 +284,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           >
             <p className="font-semibold">Tổ chức hiện tại</p>
             <p className="break-words">{realMenu.organizeName ?? realMenu.organizeId ?? '—'}</p>
-            <p>Hiện chỉ có 1 tổ chức (không có tổ chức con).</p>
+            <p>Chuyển cơ sở tại trang Chọn cơ sở y tế (menu Hệ thống).</p>
           </div>
           <nav
             aria-label="Menu hệ thống MRQC (quản trị viên)"

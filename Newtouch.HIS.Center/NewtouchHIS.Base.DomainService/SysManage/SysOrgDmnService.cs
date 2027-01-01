@@ -1,4 +1,7 @@
 ﻿using Mapster;
+using Microsoft.Data.SqlClient;
+using NewtouchHIS.Lib.Base.EnumExtend;
+using System.Data.Common;
 using NewtouchHIS.Base.Domain.Entity;
 using NewtouchHIS.Base.Domain.Organize;
 using NewtouchHIS.Base.Domain.ValueObjects;
@@ -62,6 +65,31 @@ namespace NewtouchHIS.Base.DomainService.SysManage
                 orgList.AddRange(orgChild);
             }
             return orgList;
+        }
+
+        /// <summary>
+        /// Cơ sở y tế người dùng được chọn/chuyển tới (mục 44/45
+        /// web-mrqc): distinct cơ sở của các nhân viên liên kết
+        /// với tài khoản, zt='1' ở cả ba bảng — đúng SQL gốc
+        /// GetMedicalOrganizeListByUserId (Home/UserOrgChoose),
+        /// chỉ đổi view V_S_Sys_UserStaff/V_S_Sys_Staff như
+        /// GetStaffListByUserId hiện hành và chiếu SysOrgVo.
+        /// Tài khoản admin không liên kết nhân viên trả rỗng
+        /// (gốc SwithOrg của admin cũng thất bại vì không có
+        /// staff ở cơ sở đích).
+        /// </summary>
+        public async Task<List<SysOrgVo>> GetMedicalOrganizeListByUserId(string userId)
+        {
+            string sql = @"select distinct c.Id as OrganizeId, c.TopOrganizeId, c.Code, c.Name, c.ParentId, c.gjjgdm, c.zt
+from V_S_Sys_UserStaff(nolock) a
+left join V_S_Sys_Staff(nolock) b on a.StaffId = b.Id
+left join Sys_Organize(nolock) c on b.OrganizeId = c.Id
+where a.zt = '1' and b.zt = '1' and c.zt = '1' and c.Id is not null and a.UserId = @userId
+order by c.Name";
+            return await GetListBySqlQuery<SysOrgVo>(DBEnum.BaseDb.ToString(), sql, new List<DbParameter>()
+            {
+                new SqlParameter("@userId", userId ?? "")
+            });
         }
 
         private List<SysOrgVo> OrganizeTreeItem(string parentOrgId, List<SysOrgVo> orgList)

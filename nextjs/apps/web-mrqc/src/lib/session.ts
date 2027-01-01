@@ -531,6 +531,46 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   return copy;
 }
 
+/**
+ * Vòng 18 S3 (mục 45 SwithOrg): cập nhật operator trong chính
+ * phiên hiện tại khi chuyển cơ sở — giữ nguyên id phiên, mốc
+ * mint (trần tuyệt đối 12 giờ không bị kéo dài), cookie và
+ * phiên SSO .NET (Redis/cookie SSO không đụng tới; sso-adopt
+ * thấy phiên BFF còn sống thì giữ nguyên phiên này nên cơ sở
+ * đã chọn không bị adopt ghi đè). Chỉ nhận operator cùng danh
+ * tính với phiên hiện tại (userId và userCode khớp snapshot
+ * đang lưu, kể cả null/thiếu như nhau) và có danh tính thật
+ * theo chốt mint; lệch danh tính/phiên chết/id lạ -> false,
+ * phiên cũ giữ nguyên. Snapshot chụp sâu + sourceOperator
+ * thay cùng lúc để chốt sửa-danh-tính-sau-mint vòng 8 đối
+ * chiếu đúng operator mới; idle trượt như một lần hoạt động.
+ */
+export function updateSessionOperator(
+  presentedId: string | undefined | null,
+  nextOperator: OperatorModel,
+): boolean {
+  const bareId = resolvePresentedSessionId(presentedId);
+  if (!bareId) return false;
+  const rec = store.get(bareId);
+  if (!rec) return false;
+  const now = Date.now();
+  if (isRecordDead(rec, now)) { store.delete(bareId); return false; }
+  const snapshot = cloneOperatorSnapshot(nextOperator);
+  if (!snapshot || !hasOperatorIdentity(snapshot)) return false;
+  // Khớp mọi trường danh tính phiên hiện tại đang có thật
+  // (phiên SSO có thể chỉ có userId, operator mới bổ sung
+  // userCode là hợp lệ; trường đang có mà lệch là đổi người).
+  const identityMatches = (['userId', 'userCode'] as const).every(
+    (key) => isBlankIdentityText(rec.operator[key]) || snapshot[key] === rec.operator[key],
+  );
+  if (!identityMatches) return false;
+  rec.operator = snapshot;
+  rec.sourceOperator = nextOperator;
+  slideRecord(rec, now);
+  touchRecord(bareId, rec);
+  return true;
+}
+
 export function destroySession(id: string | undefined | null): void {
   // Id trần dạng UUID vẫn hủy được kể cả signed-only (logout cookie
   // cũ); signed sai vẫn null, không hủy phiên người khác bằng sig giả.

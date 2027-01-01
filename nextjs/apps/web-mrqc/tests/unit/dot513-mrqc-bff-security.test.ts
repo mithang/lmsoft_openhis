@@ -116,12 +116,13 @@ const ALL_HANDLERS = routeFiles.flatMap(handlersOf);
 const GUARDED_HANDLERS = GUARDED.flatMap(handlersOf);
 
 describe('dot513 inventory BFF route MRQC', () => {
-  it('đúng 35 route file; route mới chưa phân loại guard/ngoại lệ sẽ làm test đỏ', () => {
+  it('đúng 36 route file; route mới chưa phân loại guard/ngoại lệ sẽ làm test đỏ', () => {
     expect(routeFiles).toEqual([
       'auth/login/route.ts',
       'auth/logout/route.ts',
       'auth/session/route.ts',
       'auth/sso-adopt/route.ts',
+      'auth/switch-org/route.ts',
       'connection-status/route.ts',
       'drug-formulations/route.ts',
       'drug-usage/route.ts',
@@ -154,17 +155,17 @@ describe('dot513 inventory BFF route MRQC', () => {
       'qc/y-lenh/route.ts',
       'sso-admin/route.ts',
     ]);
-    expect(GUARDED).toHaveLength(31);
+    expect(GUARDED).toHaveLength(32);
   });
 
   // Health là `export function GET` (không async) nên handlersOf không đếm:
   // 35 route file nhưng vẫn 38 handler async / 35 handler guarded.
-  it('đúng 38 handler (GET 29 / POST 8 / DELETE 1), 35 handler guarded', () => {
-    expect(ALL_HANDLERS).toHaveLength(38);
+  it('đúng 39 handler (GET 29 / POST 9 / DELETE 1), 36 handler guarded', () => {
+    expect(ALL_HANDLERS).toHaveLength(39);
     expect(ALL_HANDLERS.filter((h) => h.method === 'GET')).toHaveLength(29);
-    expect(ALL_HANDLERS.filter((h) => h.method === 'POST')).toHaveLength(8);
+    expect(ALL_HANDLERS.filter((h) => h.method === 'POST')).toHaveLength(9);
     expect(ALL_HANDLERS.filter((h) => h.method === 'DELETE')).toHaveLength(1);
-    expect(GUARDED_HANDLERS).toHaveLength(35);
+    expect(GUARDED_HANDLERS).toHaveLength(36);
   });
 
   it('mọi route không tự fetch upstream, không chứa Authorization/Bearer trong code', () => {
