@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
+import { CURRENT_PATH_HEADER, SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
@@ -23,7 +23,31 @@ import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
  * redirect) để browser giữ nguyên host 127.0.0.1 — cookie SSO host-bound
  * vẫn đi kèm sang route adopt; route adopt trả 302 với Location TƯƠNG ĐỐI
  * nên cũng không vỡ host. Không có cookie SSO -> rewrite /login như cũ.
+ *
+ * Vòng 35 S1 (residual vòng 34, mẫu web-base-web vòng 46/48): cookie
+ * phiên còn đó nhưng record phía máy chủ có thể đã chết (middleware
+ * không đọc được store) — ghi đè header đường trang hiện tại để
+ * requireOperator nhận lại phiên SSO đúng deep link thay vì về trang
+ * chủ. Hai header nội bộ (x-adopt-next, CURRENT_PATH_HEADER) chỉ
+ * middleware được đặt: mọi nhánh qua thẳng/rewrite đều xóa giá trị
+ * client tự khai trước, rồi chỉ đặt lại giá trị thật ở đúng nhánh
+ * cần (trang còn cookie phiên -> đường hiện tại; rewrite adopt ->
+ * x-adopt-next), để header giả mạo không tới được handler/trang đích
+ * như thể middleware đã đặt. Đường API không đặt đường hiện tại
+ * (guard API tự trả 401).
  */
+const INTERNAL_REQUEST_HEADERS = ['x-adopt-next', CURRENT_PATH_HEADER] as const;
+
+function requestHeadersWithoutInternal(
+  req: NextRequest,
+  internal?: readonly [string, string],
+): Headers {
+  const headers = new Headers(req.headers);
+  for (const name of INTERNAL_REQUEST_HEADERS) headers.delete(name);
+  if (internal) headers.set(internal[0], internal[1]);
+  return headers;
+}
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (
@@ -33,7 +57,9 @@ export function middleware(req: NextRequest) {
     pathname.startsWith('/_next/') ||
     pathname === '/favicon.ico'
   ) {
-    return NextResponse.next();
+    return NextResponse.next({
+      request: { headers: requestHeadersWithoutInternal(req) },
+    });
   }
   if (!req.cookies.get(SESSION_COOKIE)?.value) {
     if (pathname.startsWith('/api/')) {
@@ -45,13 +71,26 @@ export function middleware(req: NextRequest) {
       // Rewrite làm mất searchParams đặt trên URL (chứng minh live
       // 2026-12-13: deep link rơi về `/`) — mang đích theo bằng header
       // request, route adopt đọc làm dự phòng (xem adoptTargetFromRequest).
-      const requestHeaders = new Headers(req.headers);
-      requestHeaders.set('x-adopt-next', pathname + req.nextUrl.search);
+      const requestHeaders = requestHeadersWithoutInternal(req, [
+        'x-adopt-next',
+        pathname + req.nextUrl.search,
+      ]);
       return NextResponse.rewrite(adopt, { request: { headers: requestHeaders } });
     }
-    return NextResponse.rewrite(new URL('/login', req.url));
+    return NextResponse.rewrite(new URL('/login', req.url), {
+      request: { headers: requestHeadersWithoutInternal(req) },
+    });
   }
-  return NextResponse.next();
+  if (pathname.startsWith('/api/')) {
+    return NextResponse.next({
+      request: { headers: requestHeadersWithoutInternal(req) },
+    });
+  }
+  const requestHeaders = requestHeadersWithoutInternal(req, [
+    CURRENT_PATH_HEADER,
+    pathname + req.nextUrl.search,
+  ]);
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
