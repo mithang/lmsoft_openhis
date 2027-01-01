@@ -25,6 +25,12 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * về strip-payload.ts làm nguồn duy nhất (strip + validator
  * client code-match/sso-admin-grid dùng chung, không zod); file
  * này chỉ còn bọc schema zod + re-export để caller cũ không đổi.
+ *
+ * mrqc r17 s4: quét thuần nay giải cả gzip/zlib/raw-deflate,
+ * base85 (Ascii85/b85), XOR 1 byte, mã hóa lồng nhau và probe
+ * ownKeys mở rộng (credential biến thể + khóa chứa tên lành tính)
+ * trong strip-payload.ts; schema ở đây tự hưởng qua
+ * hasNonNullSecretField/snapshot như các vòng trước.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
