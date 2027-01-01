@@ -45,6 +45,11 @@ export function rejectSecretFields<S extends z.ZodTypeAny>(
   // snapshot lỗi (Proxy revoked/bọc built-in, lồng quá sâu) là
   // lỗi tường minh fail-closed, consumer không còn giữ tham
   // chiếu proxy/getter gốc.
+  // mrqc r16 s4: Proxy ownKeys giấu khóa credential khỏi liệt kê
+  // (get/descriptor vẫn lộ khi đọc theo tên) — guard probe trực
+  // tiếp tên credential/chỉ số mảng + tái liệt kê đối chiếu
+  // mutation, snapshot ném lỗi cùng họ thay vì loại thầm field
+  // giấu; Token cấp trên hợp lệ (allowTopKeys) giữ nguyên.
   const issue = (ctx: z.RefinementCtx) => {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
