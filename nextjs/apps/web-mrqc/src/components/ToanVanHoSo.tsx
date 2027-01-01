@@ -70,6 +70,11 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
     // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
     // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
     setLoading(true);
+    // MRQC r60 S3: focus ở vùng nội dung thì nhánh loading tháo
+    // vùng đó ngay khi bắt đầu tải — chuyển focus tới section
+    // ngay, không để rơi về body suốt lúc chờ fetch xong mới
+    // chuyển (vòng 28); focus ở nút Thử lại không bị đụng.
+    if (focusAtLoadStart === 'content') requestAnimationFrame(() => sectionRef.current?.focus());
     try {
       const sp = new URLSearchParams({ blid, bllx, zyh });
       const res = await fetch(`${XEM_TRUOC_FULL_BFF}?${sp.toString()}`, {
