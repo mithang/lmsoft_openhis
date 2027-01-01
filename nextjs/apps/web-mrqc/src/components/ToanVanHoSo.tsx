@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { isEmptyRecordHtml, XEM_TRUOC_FULL_BFF } from '@/lib/ho-so-xem-truoc';
+import { containsSampleDataMarker, SAMPLE_DATA_LABEL } from './toan-van-sample-data';
 
 /**
  * Toàn văn một văn bản hồ sơ (MedicalCenter/PreView gốc, vòng 18 S5):
@@ -74,6 +75,21 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
     void load();
   }, [load]);
 
+  // Vòng 22 S2: nội dung/meta/tham số chứa dấu ZZFAKE là dữ liệu mẫu
+  // seed — gắn nhãn rõ ràng ngay dưới tiêu đề (trước meta + nội dung,
+  // in cùng hồ sơ), không trình bày như hồ sơ bệnh nhân thật.
+  const isSampleData = containsSampleDataMarker(
+    blid,
+    bllx,
+    zyh,
+    data?.html,
+    data?.meta.blmc,
+    data?.meta.zyh,
+    data?.meta.bllx,
+    data?.meta.ysxm,
+    data?.meta.blrq,
+  );
+
   return (
     <section
       id="toan-van"
@@ -95,6 +111,14 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
           In hồ sơ
         </button>
       </div>
+      {isSampleData ? (
+        <p
+          role="note"
+          className="mx-4 mt-4 rounded-md border border-l-4 border-[#003087] bg-white px-4 py-3 text-sm font-medium text-slate-900"
+        >
+          {SAMPLE_DATA_LABEL}
+        </p>
+      ) : null}
       {/* Vòng 21 S2: ô meta min-w-0 + dd bẻ chuỗi liền, giá trị dài
           không khoảng trắng không tràn ngang mobile. */}
       {data ? (
