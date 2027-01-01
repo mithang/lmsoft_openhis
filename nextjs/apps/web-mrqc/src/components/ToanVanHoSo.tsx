@@ -28,9 +28,11 @@ interface FullRecord {
 
 // MRQC r21 S3: meta trống hiện gạch cho mắt, chữ cho trình đọc
 // màn hình (cùng mẫu ManageBrowse/BllxTree), không đọc "gạch ngang".
+// MRQC r63 S2: meta thật đệm khoảng trắng (cột char) hiện nguyên
+// đệm — trim trước khi hiện, rỗng giữ nguyên gạch + chữ sr-only.
 function metaValue(v: string) {
   return v.trim() ? (
-    v
+    v.trim()
   ) : (
     <>
       <span aria-hidden="true">—</span>
@@ -131,6 +133,11 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
     data?.meta.blrq,
   );
 
+  // MRQC r63 S2: blmc toàn khoảng trắng vẫn truthy nên tiêu đề +
+  // aria-label nút In từng dính hậu tố trắng, blmc đệm hiện nguyên
+  // đệm — trim một lần, rỗng thì bỏ hậu tố như chưa có tên văn bản.
+  const recordName = data?.meta.blmc?.trim() ? data.meta.blmc.trim() : '';
+
   return (
     <section
       ref={sectionRef}
@@ -144,7 +151,7 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
       className="mt-6 rounded-md border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
-        <h2 id="toan-van-heading" className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-[#003087]">          Toàn văn hồ sơ{data?.meta.blmc ? `: ${data.meta.blmc}` : ''}
+        <h2 id="toan-van-heading" className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-[#003087]">          Toàn văn hồ sơ{recordName ? `: ${recordName}` : ''}
         </h2>
         {/* MRQC r59 S3: gợi ý sr-only luôn mounted nói lý do nút
             In đang khóa theo đúng trạng thái — aria-disabled
@@ -164,7 +171,7 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
           aria-disabled={printUnavailable || undefined}
           aria-describedby={printUnavailable ? 'mrqc-toan-van-print-hint' : undefined}
           className={`inline-flex shrink-0 min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-[#003087] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] print:hidden max-w-full${printUnavailable ? ' cursor-not-allowed opacity-50' : ''}`}
-          aria-label={`In hồ sơ — toàn văn${data?.meta.blmc ? ` ${data.meta.blmc}` : ''}`}
+          aria-label={`In hồ sơ — toàn văn${recordName ? ` ${recordName}` : ''}`}
           onClick={() => { if (!printUnavailable) window.print(); }}
         >
           In hồ sơ

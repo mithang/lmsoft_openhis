@@ -142,7 +142,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
   const sections = realMenu ? groupMenuByWorkspace(realMenu.nodes) : [];
   // MRQC r34 S2: trang truyền userCode dạng `?? ''` nên mã rỗng/
   // toàn khoảng trắng từng hiện liên kết trống bề ngang 0 ở header.
-  const displayUserCode = userCode.trim() ? userCode : 'Chưa có mã tài khoản';
+  // MRQC r63 S2: mã thật đệm khoảng trắng (cột char) hiện nguyên
+  // đệm ở header + aria-label — trim trước khi hiện.
+  const displayUserCode = userCode.trim() ? userCode.trim() : 'Chưa có mã tài khoản';
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
@@ -318,7 +320,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
             data-testid="org-status"
           >
             <p className="font-semibold">Tổ chức hiện tại</p>
-            <p className="min-w-0 break-words [overflow-wrap:anywhere]">{realMenu.organizeName?.trim() ? realMenu.organizeName : realMenu.organizeId?.trim() ? realMenu.organizeId : '—'}</p>
+            {/* MRQC r63 S2: tên/mã tổ chức trim đệm cột char, rỗng
+                thành fallback tiếng Việt có dấu thay "—" trần. */}
+            <p className="min-w-0 break-words [overflow-wrap:anywhere]">{realMenu.organizeName?.trim() ? realMenu.organizeName.trim() : realMenu.organizeId?.trim() ? realMenu.organizeId.trim() : '(không rõ tổ chức hiện tại)'}</p>
             <p>Chuyển cơ sở tại trang Chọn cơ sở y tế (menu Hệ thống).</p>
           </div>
           <nav
