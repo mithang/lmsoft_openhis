@@ -6,7 +6,7 @@ import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
-import { BFF_APP_ID, getUserToken } from './user-token';
+import { BFF_APP_ID, getUserToken, normalizedUserOrganizeId } from './user-token';
 import { rejectSecretFields } from './secret-guard';
 
 /**
@@ -224,7 +224,9 @@ export function buildSysUserPageBody(
  * Session login chỉ lưu topOrganizeId; dot-55 đã verify topOrganizeId của
  * user demo = org demo 6d5752a7-234a-403e-aa1c-df8b45d3469f. */
 export function resolveUserOrganizeId(operator: OperatorModel): string {
-  return operator.topOrganizeId ?? operator.organizeId ?? '';
+  // Vòng 12 S1: cùng mã đã chuẩn hóa với JWT user (trắng/vô
+  // hình lùi cấp dưới, trim mã thật), không mã thô lệch JWT.
+  return normalizedUserOrganizeId(operator);
 }
 
 /**

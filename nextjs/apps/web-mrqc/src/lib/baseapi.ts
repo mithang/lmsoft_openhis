@@ -17,7 +17,7 @@ import {
 } from '@his-next/shared-types';
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
-import { getServiceToken, getUserToken } from './user-token';
+import { getServiceToken, getUserToken, normalizedUserOrganizeId } from './user-token';
 import { isBlankIdentityText } from './session';
 import { normalizeMenuNode, type MenuNode } from './menu';
 import { hasNonNullSecretField, rejectSecretFields } from './secret-guard';
@@ -690,7 +690,11 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
   });
   const raw = await postParsed(
     '/api/system/GetMenuListbyAppId',
-    { ...envelope(req), OrganizeId: operator.topOrganizeId ?? undefined },
+    // Vòng 12 S1: envelope cùng mã đã chuẩn hóa với JWT user
+    // (normalizedUserOrganizeId) — trắng/vô hình cả hai cấp
+    // thì bỏ field như topOrganizeId null trước đây, không
+    // gửi mã trắng lệch JWT org ''.
+    { ...envelope(req), OrganizeId: normalizedUserOrganizeId(operator) || undefined },
     BaseApiMenuRowsSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
