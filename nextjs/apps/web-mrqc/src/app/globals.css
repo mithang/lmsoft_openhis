@@ -747,6 +747,22 @@ summary {
   [role='note'][class*='border-l-4'] {
     border-left-width: 4px;
   }
+  /* Vòng 43 S5: viền hộp vòng 5/10 ở trên ép cả vùng sống dạng
+     dòng chữ không nền — 15 span role=alert inline trong hộp
+     bg-red-50/dòng lỗi thường, span role=status của UserDetail
+     và các p role=status/alert là dòng đếm/dòng chữ không đệm
+     (SysConfig, BllxTree, SsoAdminGrids) bị viền 2px ép sát
+     chữ, span nhiều dòng còn vỡ viền theo từng dòng và chồng
+     viền hộp bọc ngoài. Chỉ gỡ viền cho span/p không mang class
+     nền bg-; hộp thật luôn có nền (kể cả nhánh hiện của
+     className điều kiện), hộp div AppAlert/AppStates và span
+     cảnh báo đăng xuất bg-white giữ nguyên viền. */
+  span[role='alert']:not([class*='bg-']),
+  span[role='status']:not([class*='bg-']),
+  p[role='alert']:not([class*='bg-']),
+  p[role='status']:not([class*='bg-']) {
+    border: none;
+  }
   /* Vòng 22 S5: hộp lỗi dạng div bọc span role=alert và nút thử
      lại (11 chỗ trong src) không có role trên chính div và không
      class border nên không được viền hộp ở trên; nền ngữ nghĩa
@@ -1171,6 +1187,18 @@ summary {
   [role='status'][class*='border-l-4'],
   [role='note'][class*='border-l-4'] {
     border-left-width: 4px;
+  }
+  /* Vòng 43 S5: cùng cảnh ở prefers-contrast — viền 1px
+     CanvasText của hộp vòng 5/6 ép cả span/p vùng sống dạng
+     dòng chữ không nền, chồng viền hộp bg-red-50 bọc ngoài.
+     Chỉ gỡ viền cho span/p không mang class nền bg-, màu chữ
+     CanvasText ở trên vẫn áp, hộp div và span bg-white giữ
+     nguyên viền như ở khối tương phản. */
+  span[role='alert']:not([class*='bg-']),
+  span[role='status']:not([class*='bg-']),
+  p[role='alert']:not([class*='bg-']),
+  p[role='status']:not([class*='bg-']) {
+    border: none;
   }
   /* Vòng 22 S5: hộp lỗi div không role như ở prefers-contrast,
      nền ngữ nghĩa bị hệ thống loại bỏ ở chế độ này nên viền
