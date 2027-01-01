@@ -10,6 +10,7 @@ import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 import { normalizeSearchText } from '@/lib/browse-filter';
 import { intParamOf } from '@/lib/int-param';
+import { normalizedUserOrganizeId } from '@/lib/user-token';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +54,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 
-  const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
+  // Vòng 19 S4: org phiên chuẩn hóa top -> organize (top trắng/
+  // vô hình không chặn organizeId thật, như JWT user); cả hai
+  // vắng mới lùi cơ sở demo như trước.
+  const organizeId = normalizedUserOrganizeId(operator) || DEMO_ORGANIZE_ID;
   // Khoảng ngày mặc định cùng trang đơn xin (toàn bộ đơn hiện có).
   const applyRange = { page: 1, rows: 1, ksrq: '2020-01-01 00:00:00', jsrq: '2030-12-31 23:59:59' };
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, pendingRes, approvedRes, unreadRes, configRes] = await Promise.allSettled([

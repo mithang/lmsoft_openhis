@@ -98,9 +98,12 @@ describe('users.ts — schema parse đúng 14 field thật từ probe dot-56 (co
     expect(SysUserRowSchema.parse(rowSynthetic).locked).toBeNull();
   });
 
-  it('toPublicUser loại bỏ userPassword/userSecretkey kể cả khi vendor trả non-null', () => {
-    const raw = { ...rowAdmin, userPassword: 'HASH_BI_LO', userSecretkey: 'SECRET_BI_LO' };
-    const pub = toPublicUser(raw) as Record<string, unknown>;
+  it('toPublicUser fail-closed khi vendor trả userPassword/userSecretkey non-null (vòng 5 S4)', () => {
+    // Hành vi cũ xóa thầm đã bị thay bằng rejectSecretFields
+    // (mrqc-r5-s4 khóa throw); assertion dot-111 cập nhật theo.
+    expect(() => toPublicUser({ ...rowAdmin, userPassword: 'HASH_BI_LO' })).toThrow();
+    expect(() => toPublicUser({ ...rowAdmin, userSecretkey: 'SECRET_BI_LO' })).toThrow();
+    const pub = toPublicUser(rowAdmin) as Record<string, unknown>;
     expect(pub['account']).toBe('000000');
     expect('userPassword' in pub).toBe(false);
     expect('userSecretkey' in pub).toBe(false);

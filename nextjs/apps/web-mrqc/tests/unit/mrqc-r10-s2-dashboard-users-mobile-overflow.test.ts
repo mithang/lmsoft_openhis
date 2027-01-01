@@ -68,7 +68,7 @@ describe('MRQC r10 S2 — tổng quan + người dùng hết tràn ngang mobile'
   it('ô bảng người dùng bẻ dòng: tên, khoa, tổ chức, trạng thái', () => {
     expect(users.split(WRAP).length - 1).toBeGreaterThanOrEqual(4);
     expect(users).toContain(`<span ${WRAP}>{text(r.name)}</span>`);
-    expect(users).toContain(`<span ${WRAP}>{r.organizeName?.trim() ? r.organizeName : '—'}</span>`);
+    expect(users).toContain(`<span ${WRAP}>{r.organizeName?.trim() ? r.organizeName.trim() : '—'}</span>`);
   });
 
   it('không bề rộng cố định nào vượt viewport mobile 320px', () => {

@@ -560,9 +560,16 @@ export function updateSessionOperator(
   // Khớp mọi trường danh tính phiên hiện tại đang có thật
   // (phiên SSO có thể chỉ có userId, operator mới bổ sung
   // userCode là hợp lệ; trường đang có mà lệch là đổi người).
-  const identityMatches = (['userId', 'userCode'] as const).every(
-    (key) => isBlankIdentityText(rec.operator[key]) || snapshot[key] === rec.operator[key],
-  );
+  // Vòng 19 S4: so danh tính sau trim + không phân biệt
+  // hoa/thường (GUID/tài khoản backend có thể khác hoa với
+  // phiên SSO/CheckPwd; gốc SwithOrg so OrdinalIgnoreCase) —
+  // trường phiên đang có mà snapshot vắng/lệch thật vẫn chặn.
+  const identityMatches = (['userId', 'userCode'] as const).every((key) => {
+    if (isBlankIdentityText(rec.operator[key])) return true;
+    const current = (rec.operator[key] as string).trim().toLowerCase();
+    const next = typeof snapshot[key] === 'string' ? snapshot[key].trim().toLowerCase() : '';
+    return next !== '' && next === current;
+  });
   if (!identityMatches) return false;
   rec.operator = snapshot;
   rec.sourceOperator = nextOperator;

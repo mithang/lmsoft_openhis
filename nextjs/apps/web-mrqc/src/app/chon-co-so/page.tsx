@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { OrgSwitchList, type SwitchableOrg } from '@/components/OrgSwitchList';
 import { requireOperator } from '@/lib/require-operator';
 import { getOrgList, getUserOrgList } from '@/lib/baseapi';
+import { currentOrgOf } from '@/lib/current-org';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,9 +70,9 @@ export default async function OrgChoosePage() {
   }
 
   const currentInSwitchable = switchable.find((o) => o.isCurrent);
-  const currentInOrgList = orgListResult.orgs.find(
-    (o) => sameOrg(o.organizeId) || sameOrg(o.topOrganizeId),
-  );
+  // Vòng 19 S4: khớp organizeId trước topOrganizeId như menu/
+  // thông tin cá nhân (lib/current-org).
+  const currentInOrgList = currentOrgOf(orgListResult.orgs, currentOrgId);
   const org = currentInSwitchable ?? currentInOrgList;
   const orgName = org?.name?.trim() ? org.name.trim() : undefined;
   const accountCode = operator.userCode?.trim() ? operator.userCode.trim() : undefined;
@@ -81,7 +82,9 @@ export default async function OrgChoosePage() {
     : switchable.length === 0
       ? 'Hệ thống gốc không trả cơ sở nào theo liên kết nhân viên của tài khoản này nên không có cơ sở để chuyển tới (tài khoản quản trị không liên kết nhân viên cũng thuộc trường hợp này).'
       : switchable.length === 1
-        ? 'Hệ thống chỉ trả một cơ sở cho tài khoản này nên không có lựa chọn khác để chuyển đổi.'
+        ? switchable[0].isCurrent
+          ? 'Hệ thống chỉ trả một cơ sở cho tài khoản này nên không có lựa chọn khác để chuyển đổi.'
+          : 'Hệ thống trả một cơ sở theo liên kết nhân viên của tài khoản này, khác cơ sở hiện tại của phiên; chọn “Chuyển đến cơ sở này” để làm việc tại cơ sở đó.'
         : `Hệ thống trả ${switchable.length} cơ sở theo liên kết nhân viên của tài khoản này. Chọn “Chuyển đến cơ sở này” để làm việc tại cơ sở đó; vai trò và khoa được nạp lại theo cơ sở đích.`;
 
   return (

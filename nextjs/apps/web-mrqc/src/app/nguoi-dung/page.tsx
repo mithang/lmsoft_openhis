@@ -41,7 +41,7 @@ export default async function UsersPage() {
         className="mt-2 rounded-md border border-[#D0D7DE] border-l-4 border-l-[#003087] bg-white px-3 py-2 text-sm text-slate-800"
         data-testid="readonly-note"
       >
-        Chỉ đọc — tạo/sửa người dùng, gán/đổi vai trò, đặt lại mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi.
+        Hồ sơ chỉ đọc — tạo/sửa người dùng, đặt lại mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi; gán/đổi vai trò thực hiện ở chi tiết người dùng (mục Gán vai trò).
       </p>
       <p className="mt-2 text-sm">
         <Link

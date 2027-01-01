@@ -1,7 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 
 export interface SwitchableOrg {
   organizeId: string;
@@ -18,13 +17,34 @@ export interface SwitchableOrg {
  * hiện nguyên thông điệp máy chủ, cơ sở hiện tại không đổi.
  * Chặn bấm đúp; aria-disabled thay disabled để focus không
  * rơi về body (mẫu LogoutButton vòng 13).
+ *
+ * Vòng 19 S4: chuyển thành công tải lại toàn trang như gốc
+ * SwithOrg thay vì chỉ router.refresh — Shell nạp menu/tên cơ
+ * sở một lần khi mount nên refresh giữ trạng thái client cũ,
+ * dòng "Tổ chức hiện tại" trên cùng trang vẫn là cơ sở cũ mâu
+ * thuẫn danh sách. Thông báo thành công giữ qua sessionStorage
+ * để hiện sau khi tải lại, đọc một lần rồi xóa.
  */
+const SWITCHED_ORG_KEY = 'mrqc-org-switched-name';
+
 export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
-  const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [doneName, setDoneName] = useState<string | null>(null);
   const busyRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      const name = window.sessionStorage.getItem(SWITCHED_ORG_KEY);
+      if (name) {
+        window.sessionStorage.removeItem(SWITCHED_ORG_KEY);
+        setDoneName(name);
+      }
+    } catch {
+      // sessionStorage bị chặn: trang đã tải lại đúng cơ sở mới,
+      // chỉ mất dòng thông báo, không chặn thao tác.
+    }
+  }, []);
 
   async function switchOrg(org: SwitchableOrg) {
     if (busyRef.current || org.isCurrent) return;
@@ -46,8 +66,12 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
       if (!res.ok || json?.ok !== true || (json.data?.organizeId ?? '').toLowerCase() !== org.organizeId.toLowerCase()) {
         throw new Error(json?.error?.trim() ? json.error : 'Không chuyển được cơ sở y tế');
       }
-      setDoneName(org.name);
-      router.refresh();
+      try {
+        window.sessionStorage.setItem(SWITCHED_ORG_KEY, org.name);
+      } catch {
+        // như trên: không giữ được thông báo vẫn tải lại trang.
+      }
+      window.location.reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không chuyển được cơ sở y tế');
     } finally {

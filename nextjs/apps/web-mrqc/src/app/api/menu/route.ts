@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { baseApiAppId } from '@/lib/env';
 import { getMenuListbyAppId, getOrgList } from '@/lib/baseapi';
+import { currentOrgOf } from '@/lib/current-org';
 import { requireApiOperator } from '@/lib/require-operator';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
@@ -53,13 +54,12 @@ export async function GET(req: NextRequest) {
     // trên) thì organizeName null trung thực; tên rỗng/toàn khoảng
     // trắng cũng null như dot-1451 thay vì chuỗi trắng Shell hiện
     // trống. Menu nodes/guard/wording giữ nguyên.
-    const matchedOrg = organizeId
-      ? orgs.find((o) =>
-          [o.organizeId, o.topOrganizeId].some(
-            (id) => id && id.toLowerCase() === organizeId.toLowerCase(),
-          ),
-        )
-      : undefined;
+    // Vòng 19 S4: khớp organizeId đúng cơ sở phiên trước
+    // topOrganizeId — OrgList gồm cả cơ sở con (topOrganizeId =
+    // phiên) đứng trước cơ sở phiên trong thứ tự DB nên khớp
+    // một lượt hiện tên cơ sở con (ZZFAKE137) như cơ sở hiện
+    // tại; xem lib/current-org.
+    const matchedOrg = currentOrgOf(orgs, organizeId);
     const matchedName = matchedOrg?.name;
     const organizeName = matchedName?.trim() ? matchedName : null;
     return withRefresh(NextResponse.json({

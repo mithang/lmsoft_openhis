@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { AppAlert, AppCard } from '@his-next/ui-web';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { getOrgList } from '@/lib/baseapi';
+import { currentOrgOf } from '@/lib/current-org';
 import { ownProfileOf } from '@/lib/personal-info';
+import { normalizedUserOrganizeId } from '@/lib/user-token';
 import { requireOperator } from '@/lib/require-operator';
 import { callSsoAdmin } from '@/lib/sso-admin';
 import { parseHeldRoles, type HeldRole } from '@/lib/user-roles';
@@ -26,7 +28,7 @@ export const dynamic = 'force-dynamic';
  * chỉ hiện khi khớp cả tài khoản lẫn mã người dùng của phiên
  * (ownProfileOf), vai trò đang giữ đọc thật qua GetRoleList.
  * Chỉ đọc — sửa hồ sơ, gán/đổi vai trò, đổi mật khẩu không mở tại
- * đây (gán vai trò là mục 31, chờ quyết mở khóa ghi).
+ * đây (gán/đổi vai trò mục 31/35 mở ở chi tiết người dùng).
  */
 export const metadata: Metadata = {
   title: 'Thông tin cá nhân — MRQC | Viet HIS',
@@ -99,15 +101,13 @@ export default async function PersonalInfoPage() {
 
   // Tên cơ sở thật khớp mã tổ chức của phiên (như /api/menu), không
   // lấy cơ sở đầu danh sách khi không khớp.
-  const orgId = (operator.topOrganizeId ?? '').trim();
+  // Vòng 19 S4: org phiên chuẩn hóa top -> organize như JWT
+  // user (top trắng không chặn organizeId thật) và khớp
+  // organizeId trước topOrganizeId (lib/current-org) để không
+  // hiện tên cơ sở con ZZFAKE137 như cơ sở hiện tại.
+  const orgId = normalizedUserOrganizeId(operator);
   const matchedOrg =
-    orgsRes.status === 'fulfilled' && orgId
-      ? orgsRes.value.find((o) =>
-          [o.organizeId, o.topOrganizeId].some(
-            (id) => id && id.trim().toLowerCase() === orgId.toLowerCase(),
-          ),
-        )
-      : undefined;
+    orgsRes.status === 'fulfilled' ? currentOrgOf(orgsRes.value, orgId) : undefined;
   const orgName = matchedOrg?.name?.trim() || profile?.organizeName?.trim() || '';
 
   const department = profile?.departmentName?.trim()
@@ -138,7 +138,7 @@ export default async function PersonalInfoPage() {
         data-testid="personal-info-readonly-note"
       >
         Chỉ đọc — trang này không sửa hồ sơ, không gán/đổi vai trò và không đổi mật khẩu. MRQC gốc
-        không có form đổi mật khẩu tại PersonalInfo; gán/đổi vai trò chờ quyết mở khóa ghi.
+        không có form đổi mật khẩu tại PersonalInfo; gán/đổi vai trò thực hiện ở chi tiết người dùng.
       </p>
 
       {profileError ? (

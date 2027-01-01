@@ -40,8 +40,9 @@ describe('dot-1851: menu organizeName chỉ từ cơ sở khớp phiên', () => 
   it('route bỏ fallback orgs[0], khớp cả topOrganizeId, tên trống thành null', () => {
     const route = read('app/api/menu/route.ts');
     expect(route).not.toContain('orgs[0]');
-    expect(route).toContain('[o.organizeId, o.topOrganizeId].some(');
-    expect(route).toContain('id.toLowerCase() === organizeId.toLowerCase()');
+    // Vòng 19 S4: khớp chuyển sang lib/current-org (organizeId
+    // trước topOrganizeId) — khóa helper thay predicate inline.
+    expect(route).toContain('currentOrgOf(orgs, organizeId)');
     expect(route).toContain('const organizeName = matchedName?.trim() ? matchedName : null;');
     // OrgList lỗi vẫn trả menu (dot-179), guard/wording cũ giữ nguyên.
     expect(route).toContain('getOrgList(operator).catch(() => []),');
