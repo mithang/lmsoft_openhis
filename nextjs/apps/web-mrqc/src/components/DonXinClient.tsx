@@ -341,8 +341,8 @@ export function DonXinClient() {
           nút Thử lại ngoài vùng alert nhưng còn suốt lúc thử lại. */}
       <div className={loadError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.` : ''}</span>
+        {/* MRQC r60 S3: Label-in-Name khi bận như vòng 53. */}
         {loadError ? (
-          {/* MRQC r60 S3: Label-in-Name khi bận như vòng 53. */}
           <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách đơn xin' : 'Thử lại tải danh sách đơn xin'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedStatus); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
