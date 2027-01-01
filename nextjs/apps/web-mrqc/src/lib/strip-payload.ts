@@ -1534,10 +1534,11 @@ function hexSeedMaterial(value: unknown, allowShort = false): boolean {
     return false;
   }
   if (isArray) {
+    const arr = value as unknown[];
     const byteLengths = allowShort ? [16, 32, 64] : [32, 64];
-    if (!byteLengths.includes(value.length)) return false;
+    if (!byteLengths.includes(arr.length)) return false;
     if (
-      !value.every(
+      !arr.every(
         (item) =>
           typeof item === 'number' &&
           Number.isInteger(item) &&
@@ -1547,8 +1548,8 @@ function hexSeedMaterial(value: unknown, allowShort = false): boolean {
     ) {
       return false;
     }
-    if (new Set(value).size < 8) return false;
-    const joined = (value as number[]).join(',');
+    if (new Set(arr).size < 8) return false;
+    const joined = (arr as number[]).join(',');
     return !/^(.{1,12})(,\1)+$/.test(joined);
   }
   if (typeof value !== 'string') return false;
