@@ -4179,6 +4179,180 @@ function otpMigrationSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r52 s4: mã QR Wi-Fi trần (chuẩn ZXing
+ * WIFI:T:WPA;S:<ssid>;P:<mật khẩu>;;) — trường mật khẩu mang
+ * tên một ký tự P nên scanner tên credential/cặp cho qua, dù
+ * QR Wi-Fi phòng khám/khu chờ lọt vào ghi chú/nhật ký là lộ
+ * mật khẩu mạng thật. Nhận diện theo ngữ pháp trường QR tại
+ * chỗ trong văn xuôi: thứ tự trường tùy ý, T/S/P/H/E/I/A/PH2
+ * (WPA2-EAP) + trường mở rộng, escape \; \, \: \\ trong giá
+ * trị, SSID quote, passphrase có khoảng trắng, dấu phân cách
+ * percent/entity/fullwidth, thiếu ;; cuối; P chỉ tính khi có
+ * trường ngữ cảnh (S/T/E/I/A/PH2/H) hoặc ;; kết thúc, và giá
+ * trị là vật liệu (dài >= 4, không placeholder/che sao/lặp
+ * một ký tự). T:nopass mà vẫn kèm P vẫn fail-closed. Span là
+ * đúng giá trị P để strip giữ SSID/loại mạng/văn còn lại;
+ * mạng mở không P, chỉ SSID, P rỗng/null/placeholder, nhắc
+ * định dạng và khóa công khai DPP giữ nguyên. Residual:
+ * WIFI:P: trần không ngữ cảnh và không ;;, mật khẩu Wi-Fi
+ * đứng một mình không kèm QR, WPS PIN.
+ */
+const WIFI_QR_COLON = /^(?::|：|%3a|&#58;|&#x3a;|&colon;)/i;
+const WIFI_QR_SEMI = /^(?:;|；|%3b|&#59;|&#x3b;|&semi;)/i;
+const WIFI_QR_CONTEXT_KEYS = new Set(['S', 'T', 'E', 'I', 'A', 'PH2', 'H']);
+const WIFI_QR_PLACEHOLDER_VALUES = new Set([
+  'password', 'passwd', 'matkhau', 'mật khẩu', 'secret', 'null',
+  'undefined', 'none', 'n/a', 'không có', 'chưa có', '-', '—',
+]);
+
+function wifiQrPasswordMaterial(
+  rawValue: string,
+  terminated: boolean,
+): boolean {
+  const value = rawValue.replace(/\\(.)/g, '$1').trim();
+  if (value.length < 4) return false;
+  // Giá trị không có dấu kết thúc trường mà mở đầu bằng từ
+  // placeholder là văn mô tả định dạng, không phải passphrase
+  // chứa khoảng trắng.
+  if (!terminated) {
+    const first = value.split(/\s+/)[0].toLowerCase();
+    if (WIFI_QR_PLACEHOLDER_VALUES.has(first)) return false;
+  }
+  if (
+    /^(.)\1+$/.test(value) ||
+    /^[*•·.]+$/.test(value) ||
+    /^<.*>$/.test(value) ||
+    /^\$\{.*\}$/.test(value) ||
+    /^\$[A-Za-z_][A-Za-z0-9_]*$/.test(value) ||
+    /example|placeholder|redacted|your[-_ ]|change[-_ ]?me/i.test(value) ||
+    WIFI_QR_PLACEHOLDER_VALUES.has(value.toLowerCase())
+  ) {
+    return false;
+  }
+  return new Set(value).size >= 2;
+}
+
+function wifiQrSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/wi-?fi/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const marker = /(?<![A-Za-z0-9])wi-?fi[ \t]*/gi;
+  let match: RegExpExecArray | null;
+  while ((match = marker.exec(text)) !== null) {
+    let pos = match.index + match[0].length;
+    const colon = WIFI_QR_COLON.exec(text.slice(pos, pos + 8));
+    if (!colon) continue;
+    pos += colon[0].length;
+    const fields: Array<{
+      key: string;
+      start: number;
+      end: number;
+      raw: string;
+      terminated: boolean;
+    }> = [];
+    let doubleSemi = false;
+    for (let guard = 0; guard < 32; guard += 1) {
+      while (text[pos] === ' ' || text[pos] === '\t') pos += 1;
+      const semi = WIFI_QR_SEMI.exec(text.slice(pos, pos + 8));
+      if (semi) {
+        pos += semi[0].length;
+        if (fields.length > 0) {
+          doubleSemi = true;
+          break;
+        }
+        continue;
+      }
+      const keyMatch = /^[A-Za-z][A-Za-z0-9_-]{0,15}/.exec(
+        text.slice(pos, pos + 16),
+      );
+      if (!keyMatch) break;
+      const key = keyMatch[0].toUpperCase();
+      let cursor = pos + keyMatch[0].length;
+      while (text[cursor] === ' ' || text[cursor] === '\t') cursor += 1;
+      const fieldColon = WIFI_QR_COLON.exec(text.slice(cursor, cursor + 8));
+      if (!fieldColon) break;
+      cursor += fieldColon[0].length;
+      while (text[cursor] === ' ' || text[cursor] === '\t') cursor += 1;
+      let valueStart = cursor;
+      let valueEnd = cursor;
+      if (text[cursor] === '"') {
+        let i = cursor + 1;
+        while (
+          i < text.length &&
+          text[i] !== '"' &&
+          text[i] !== '\n' &&
+          text[i] !== '\r'
+        ) {
+          if (text[i] === '\\') i += 1;
+          i += 1;
+        }
+        if (text[i] !== '"') break;
+        valueStart = cursor + 1;
+        valueEnd = i;
+        cursor = i + 1;
+      } else {
+        let i = cursor;
+        while (i < text.length) {
+          const ch = text[i];
+          if (ch === '\\') {
+            i += 2;
+            continue;
+          }
+          if (
+            ch === '\n' || ch === '\r' || ch === '"' || ch === "'" ||
+            ch === '<' || ch === '>' || ch === '`'
+          ) {
+            break;
+          }
+          if (WIFI_QR_SEMI.test(text.slice(i, i + 8))) break;
+          i += 1;
+        }
+        valueEnd = Math.min(i, text.length);
+        // Passphrase chứa ký tự dừng (<>'`) mà vẫn có dấu kết
+        // thúc trường phía sau: span kéo tới dấu đó để strip
+        // không để lại đuôi mật khẩu.
+        if (
+          key === 'P' &&
+          valueEnd < text.length &&
+          '<>\'`'.includes(text[valueEnd])
+        ) {
+          const tail = text.slice(valueEnd, valueEnd + 80);
+          const tailSemi = /;|；|%3b|&#59;|&#x3b;|&semi;/i.exec(
+            tail.split(/[\r\n"]/)[0],
+          );
+          if (tailSemi) valueEnd += tailSemi.index;
+        }
+        cursor = valueEnd;
+      }
+      const sep = WIFI_QR_SEMI.exec(text.slice(cursor, cursor + 8));
+      fields.push({
+        key,
+        start: valueStart,
+        end: valueEnd,
+        raw: text.slice(valueStart, valueEnd),
+        terminated: sep !== null,
+      });
+      if (!sep) break;
+      pos = cursor + sep[0].length;
+      if (pos >= text.length) break;
+    }
+    const hasContext = fields.some((field) =>
+      WIFI_QR_CONTEXT_KEYS.has(field.key),
+    );
+    if (!hasContext && !doubleSemi) continue;
+    for (const field of fields) {
+      if (field.key !== 'P') continue;
+      if (!wifiQrPasswordMaterial(field.raw, field.terminated)) continue;
+      spans.push({
+        start: field.start,
+        end: field.end,
+        replacement: 'null',
+      });
+    }
+  }
+  return spans;
+}
+
+/**
  * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
  * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
  * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
@@ -8517,6 +8691,8 @@ function structuredSecretSpansUncached(
     ...ibanSecretSpans(text),
     // mrqc r50 s4: URI otpauth-migration data=.
     ...otpMigrationSecretSpans(text),
+    // mrqc r52 s4: mã QR Wi-Fi WIFI:...;P:...;; trần.
+    ...wifiQrSecretSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -11313,6 +11489,8 @@ export function hasNonNullSecretField(
             ibanSecretSpans(text).length > 0 ||
             // mrqc r50 s4: URI otpauth-migration bị khóa trùng che.
             otpMigrationSecretSpans(text).length > 0 ||
+            // mrqc r52 s4: mã QR Wi-Fi bị khóa trùng che.
+            wifiQrSecretSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -11368,6 +11546,8 @@ export function hasNonNullSecretField(
               ibanSecretSpans(text).length > 0 ||
             // mrqc r50 s4: URI otpauth-migration bị khóa trùng che.
             otpMigrationSecretSpans(text).length > 0 ||
+            // mrqc r52 s4: mã QR Wi-Fi bị khóa trùng che.
+            wifiQrSecretSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
