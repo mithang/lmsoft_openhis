@@ -734,6 +734,50 @@ summary {
   }
 }
 
+/* Vòng 15 S5: thiết bị không hover được (máy chỉ chạm) vẫn khớp
+   :hover sau khi chạm và giữ trạng thái đó tới lần chạm kế tiếp,
+   vì utility hover: của Tailwind 3 ở portal này biên dịch thành
+   :hover trần, không bọc @media (hover: hover). Mục menu thả
+   xuống chưa chọn của Shell dính nền xám + chữ xanh gần như mục
+   đang chọn, hàng bảng và nút phụ dính nền xám như đang chọn,
+   liên kết và nút chính dính sắc hover đậm hơn. Trung hòa đúng
+   các utility hover thật sự render về nền/chữ gốc: nền xám về
+   trong suốt (nút phụ, mục menu, hàng bảng gốc không nền), riêng
+   thẻ chưa chọn NoticeTabs và nút phụ AppButton gốc bg-white thì
+   giữ trắng bằng selector ghép cao hơn; sắc hover đậm về xanh
+   mẫu 3 bằng selector theo đoạn mã trong tên class như vòng 11
+   để không đưa mã màu ngoài bảng vào CSS; chữ menu chưa chọn về
+   chữ chính. Khối này đứng sau khối forced-colors nên viền hover
+   Highlight vòng 10/11 cũng không dính sau chạm, còn viền
+   focus-visible độ ưu tiên cao hơn outline: none ở đây nên focus
+   bàn phím giữ nguyên. Máy có chuột thật (hover: hover) không
+   bị ảnh hưởng. */
+@media (hover: none) {
+  .hover\:bg-slate-100:hover,
+  .hover\:bg-slate-50:hover {
+    background-color: transparent;
+  }
+  .bg-white.hover\:bg-slate-100:hover {
+    background-color: var(--his-mau3-surface);
+  }
+  [class*='hover:text-'][class*='00215C']:hover {
+    color: var(--his-mau3-blue);
+  }
+  [class*='hover:bg-'][class*='00215C']:hover {
+    background-color: var(--his-mau3-blue);
+  }
+  .hover\:text-\[\#003087\]:hover {
+    color: var(--his-mau3-text);
+  }
+  a:hover,
+  button:hover,
+  summary:hover,
+  tr.cursor-pointer:hover,
+  label.cursor-pointer:hover {
+    outline: none;
+  }
+}
+
 /* dot-320: in trang chỉ in nội dung chính — ẩn menu Shell, nút bấm, form;
    bảng hiện đủ cột, không cắt khung cuộn (cùng mẫu CIS/EMR/MRMS). */
 @media print {
