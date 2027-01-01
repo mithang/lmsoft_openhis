@@ -44,11 +44,32 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
+  // MRQC r28 S3: khóa tải trùng theo khóa tham số (nút Thử lại của
+  // ErrorState không có aria-disabled; đổi hồ sơ giữa lúc tải vẫn
+  // tải được vì khóa khác) + đích focus khi khối lỗi/vùng nội dung
+  // tháo khỏi DOM.
+  const loadingRef = useRef<string | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const errorRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async () => {
+    const loadKey = `${blid}|${bllx}|${zyh}`;
+    if (loadingRef.current === loadKey) return;
+    loadingRef.current = loadKey;
     const seq = ++seqRef.current;
+    // MRQC r28 S3: ghi vị trí focus trước khi render lại tháo khối
+    // đang chứa focus (khối lỗi khi thử lại, vùng nội dung khi đổi
+    // tham số) để chuyển focus có đích thay vì rơi về body.
+    const focusAtLoadStart = errorRef.current?.contains(document.activeElement)
+      ? ('error' as const)
+      : contentRef.current?.contains(document.activeElement)
+        ? ('content' as const)
+        : null;
+    // MRQC r28 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
     setLoading(true);
-    setError(null);
     try {
       const sp = new URLSearchParams({ blid, bllx, zyh });
       const res = await fetch(`${XEM_TRUOC_FULL_BFF}?${sp.toString()}`, {
@@ -62,12 +83,21 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
         throw new Error(body?.error || 'Không tải được toàn văn hồ sơ');
       }
       setData(body.data);
+      setError(null);
+      // MRQC r28 S3: thành công thì khối lỗi/vùng nội dung cũ biến
+      // mất — focus từng ở đó thì chuyển tới section (tên từ h2)
+      // thay vì rơi về body; tải thường không chuyển focus.
+      if (focusAtLoadStart) requestAnimationFrame(() => sectionRef.current?.focus());
     } catch (e) {
       if (seq !== seqRef.current) return;
       setData(null);
       setError(friendlyErrorMessage(e, 'Không tải được toàn văn hồ sơ'));
+      // MRQC r28 S3: lỗi khi focus từng ở vùng nội dung (đã tháo
+      // khỏi DOM lúc bắt đầu tải) thì chuyển tới khối lỗi; focus
+      // ở nút Thử lại thì khối lỗi còn mounted nên giữ nguyên.
+      if (focusAtLoadStart === 'content') requestAnimationFrame(() => errorRef.current?.focus());
     } finally {
-      if (seq === seqRef.current) setLoading(false);
+      if (seq === seqRef.current) { loadingRef.current = null; setLoading(false); }
     }
   }, [blid, bllx, zyh]);
 
@@ -92,13 +122,15 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
 
   return (
     <section
+      ref={sectionRef}
+      aria-busy={loading || undefined}
       id="toan-van"
       // MRQC r21 S3: landmark lấy tên từ h2 (kèm tên văn bản);
       // tabIndex -1 để đích hash #toan-van nhận focus khi bấm
       // "Xem toàn văn hồ sơ", không rà lại từ đầu trang.
       aria-labelledby="toan-van-heading"
       tabIndex={-1}
-      className="mt-6 rounded-md border border-slate-200 bg-white"
+      className="mt-6 rounded-md border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <h2 id="toan-van-heading" className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-[#003087]">          Toàn văn hồ sơ{data?.meta.blmc ? `: ${data.meta.blmc}` : ''}
@@ -138,14 +170,24 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
         </dl>
       ) : null}
       <div className="px-4 py-4">
-        {loading ? (
+        {error ? (
+          // MRQC r28 S3: khối lỗi render trước nhánh loading để còn
+          // mounted suốt lúc thử lại (nút Thử lại đang focus không
+          // tháo khỏi DOM); dòng status báo đang tải lại.
+          <div ref={errorRef} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+            <ErrorState
+              title="Không tải được toàn văn hồ sơ"
+              description={error}
+              onRetry={() => void load()}
+            />
+            {loading ? (
+              <p role="status" className="pb-4 text-center text-sm text-slate-600">
+                Đang tải lại toàn văn hồ sơ…
+              </p>
+            ) : null}
+          </div>
+        ) : loading ? (
           <LoadingState label="Đang tải toàn văn hồ sơ…" />
-        ) : error ? (
-          <ErrorState
-            title="Không tải được toàn văn hồ sơ"
-            description={error}
-            onRetry={() => void load()}
-          />
         ) : data && isEmptyRecordHtml(data.html) ? (
           <p className="text-sm text-slate-600" role="status">
             Văn bản hồ sơ này không có nội dung hiển thị được. Nếu cần kiểm tra bản gốc, vui lòng
@@ -153,6 +195,7 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
           </p>
         ) : data ? (
           <div
+            ref={contentRef}
             // MRQC r21 S3: vùng cuộn ngang (bảng văn bản rộng) phải
             // tới được bằng bàn phím để cuộn và có tên vùng.
             role="region"
