@@ -133,6 +133,14 @@ input:-webkit-autofill {
   outline-offset: -3px;
 }
 
+/* Vòng 19 S5b: khung cây chọn người dùng vòng 18 là overflow-auto
+   duy nhất trong src (cuộn cả hai chiều, max-h 560px); cùng cảnh
+   mép khung cắt viền focus tách ra ngoài như khung cuộn ngang
+   vòng 4 nên vẽ viền vào trong cùng cách. */
+.overflow-auto :focus-visible {
+  outline-offset: -3px;
+}
+
 /* Vòng 9 S5: skip-link của Shell nhảy tới main tabindex -1; đích
    đến là toàn bộ nội dung chính chứ không phải một điều khiển, nên
    không vẽ viền focus quanh cả vùng nội dung (mẫu GOV.UK/NHS).
@@ -212,6 +220,12 @@ main[tabindex='-1']:focus {
 .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--his-mau3-border);
 }
+/* Vòng 19 S5b: danh sách chuyển cơ sở vòng 18 chia dòng bằng
+   divide-slate-200, chưa nhuộm về token như divide-slate-100 ở
+   trên nên đường chia không đậm lên ở prefers-contrast. */
+.divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--his-mau3-border);
+}
 .ring-slate-300 {
   --tw-ring-color: var(--his-mau3-control-border);
 }
@@ -220,6 +234,57 @@ main[tabindex='-1']:focus {
 }
 .bg-white {
   background-color: var(--his-mau3-surface);
+}
+
+/* Vòng 19 S5b: màn chọn người dùng vòng 18 viền ô tìm kiếm,
+   textarea kết quả và nút phụ bằng mã tùy ý nhạt hơn viền điều
+   khiển mẫu 3 (selector theo đoạn mã trong tên class như vòng 11
+   để không đưa mã màu ngoài bảng vào CSS); trả về token điều
+   khiển như border-slate-300 ở trên để ranh giới điều khiển đạt
+   3:1 và tự đậm ở prefers-contrast. Khung cây và chip không phải
+   điều khiển nên giữ viền nhạt, thẻ nhấn mạnh cạnh trái xanh
+   không bị đụng. */
+input[class*='D0D7DE'],
+textarea[class*='D0D7DE'],
+button[class*='D0D7DE'] {
+  border-color: var(--his-mau3-control-border);
+}
+
+/* Vòng 19 S5b: toàn văn hồ sơ vòng 18 — HTML gốc giữ style inline
+   (làm sạch phía server chỉ gỡ script/style/sự kiện), bảng trong
+   văn bản được component viền bằng arbitrary variant nên quy tắc
+   border-slate-300 vòng 2 không khớp, viền ô bảng không theo
+   token và không đậm ở prefers-contrast; selector id thắng
+   arbitrary variant, style inline của chính văn bản vẫn thắng
+   quy tắc này. Ảnh và khối pre cố định bề rộng trong văn bản
+   không đẩy tràn ngang trên mobile. */
+#toan-van td,
+#toan-van th {
+  border-color: var(--his-mau3-control-border);
+}
+#toan-van img {
+  max-width: 100%;
+  height: auto;
+}
+#toan-van pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Vòng 19 S5b: summary cây chọn người dùng dạng flex (duy nhất
+   trong src) mất dấu mở/đóng mặc định của trình duyệt vì phần tử
+   không còn là list-item, nút khoa/tổ chức trông như chữ đậm
+   thường; vẽ dấu tam giác theo trạng thái open, màu theo chữ của
+   chính summary nên forced-colors vẫn thấy. Tắt dấu mặc định để
+   trình duyệt nào còn vẽ thì không hiện hai dấu. */
+summary.flex::-webkit-details-marker {
+  display: none;
+}
+summary.flex::before {
+  content: '▸';
+}
+details[open] > summary.flex::before {
+  content: '▾';
 }
 
 /* Chữ gợi ý trong ô nhập đọc được như chữ phụ (mặc định trình duyệt
@@ -281,6 +346,19 @@ summary {
   th,
   td {
     overflow-wrap: anywhere;
+  }
+  /* Vòng 19 S5b: cây chọn người dùng vòng 18 thụt ml-6 kèm đệm
+     pl-3 mỗi cấp (ml-6 duy nhất trong src, nằm trong details);
+     cây tổ chức sâu trên khổ hẹp ăn hết bề rộng cho tên người
+     dùng, thu thụt về 0,75rem ở khổ hẹp. Mục tiêu chạm 32/36px
+     của nút bỏ chọn và dòng cây (duy nhất trong src) nâng lên
+     chuẩn 44px của portal ở khổ hẹp. */
+  details .ml-6 {
+    margin-left: 0.75rem;
+  }
+  .min-h-\[32px\],
+  .min-h-\[36px\] {
+    min-height: 44px;
   }
 }
 
@@ -396,6 +474,11 @@ summary {
   .overflow-x-auto :focus-visible {
     outline-offset: -4px;
   }
+  /* Vòng 19 S5b: khung cây overflow-auto vòng 18 cũng lùi đủ
+     4px như khung cuộn ngang ở trên. */
+  .overflow-auto :focus-visible {
+    outline-offset: -4px;
+  }
   /* Vòng 4 S5: viền ô nhập dày gấp đôi để ranh giới điều khiển rõ
      như viền focus; summary bấm mở/đóng được cũng gạch chân như
      liên kết, không chỉ dựa vào màu xanh. */
@@ -492,6 +575,13 @@ summary {
     border-top-color: var(--his-mau3-control-border);
     border-right-color: var(--his-mau3-control-border);
     border-bottom-color: var(--his-mau3-control-border);
+  }
+  /* Vòng 19 S5b: quy tắc vòng 11 chừa cạnh trái cho thẻ nhấn
+     mạnh border-l-4 xanh; khung cây chọn người dùng và chip viền
+     đều bốn cạnh không có cạnh nhấn mạnh nên cạnh trái của chúng
+     cũng đậm như ba cạnh còn lại. */
+  [class*='D0D7DE']:not([class*='border-l-']) {
+    border-left-color: var(--his-mau3-control-border);
   }
   button[class*='decoration-'] {
     text-decoration-color: currentColor;
@@ -655,6 +745,11 @@ summary {
   .overflow-x-auto :focus-visible:focus-visible {
     outline-offset: -3px;
   }
+  /* Vòng 19 S5b: khung cây overflow-auto vòng 18 giữ viền vẽ vào
+     trong ở forced-colors như khung cuộn ngang ở trên. */
+  .overflow-auto :focus-visible:focus-visible {
+    outline-offset: -3px;
+  }
   /* Vòng 9 S5: 5 ô outline-none + focus:ring-2 trong src dựa vào
      box-shadow làm dấu focus, nhưng hệ thống loại bỏ box-shadow ở
      chế độ này và select bấm chuột không khớp :focus-visible, nên
@@ -752,6 +847,11 @@ summary {
   .overflow-x-auto :focus-visible:focus-visible {
     outline-offset: -4px;
   }
+  /* Vòng 19 S5b: khung cây overflow-auto vòng 18 lùi đủ 4px khi
+     cả hai chế độ cùng bật như khung cuộn ngang ở trên. */
+  .overflow-auto :focus-visible:focus-visible {
+    outline-offset: -4px;
+  }
   /* Vòng 14 S5: selector trần ở đây (0,2,0) thua selector có
      type của vòng 11 trong khối prefers-contrast (0,2,1) nên
      shorthand outline 3px thắng, bề dày 4px chưa từng áp lên
@@ -809,6 +909,12 @@ summary {
     color: var(--his-mau3-blue);
   }
   [class*='hover:bg-'][class*='00215C']:hover {
+    background-color: var(--his-mau3-blue);
+  }
+  /* Vòng 19 S5b: nút chuyển cơ sở vòng 18 hover xanh đậm viết
+     chữ thường nên quy tắc 00215C ở trên bỏ sót, nền hover dính
+     sau chạm trên máy chỉ chạm như vòng 15 đã xử lý. */
+  [class*='hover:bg-'][class*='00205c']:hover {
     background-color: var(--his-mau3-blue);
   }
   .hover\:text-\[\#003087\]:hover {
@@ -896,6 +1002,26 @@ summary {
   }
   .overflow-x-auto {
     overflow: visible !important;
+  }
+  /* Vòng 19 S5b: khung cây chọn người dùng vòng 18 cuộn hai chiều
+     và chặn chiều cao 560px; in thì mở hết như khung cuộn ngang ở
+     trên, không cắt mất phần cây dưới nếp gấp. */
+  .overflow-auto {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  /* Vòng 19 S5b: nút In hồ sơ của toàn văn vòng 18 phải in đúng
+     văn bản hồ sơ, không in kèm cây bệnh án và biểu mẫu phía trên
+     cùng trang xem trước; khi toàn văn có mặt thì chỉ in nó, bỏ
+     khung viền và lề trên của thẻ để bản in như một văn bản. Trình
+     duyệt chưa hỗ trợ :has thì bỏ qua quy tắc này và in cả trang
+     như trước. */
+  main:has(> #toan-van) > *:not(#toan-van) {
+    display: none !important;
+  }
+  #toan-van {
+    border: none;
+    margin-top: 0;
   }
   /* dot-437: bảng rộng min-w-[860..1100px] (CIS/EMR/Herp/Base/OR/PDS) vượt
      khổ in A4 (lề 16mm) nên cột phải bị cắt; in thì bỏ min-width, bảng
