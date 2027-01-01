@@ -337,7 +337,7 @@ export function ManageBrowse({
     <div className="mt-4 min-w-0 max-w-full" data-testid="manage-browse">
       <form
         onSubmit={onSubmit}
-        className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+        className="flex min-w-0 max-w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
         role="search"
         aria-label={`Biểu mẫu tìm kiếm: ${caption}`}
       >
@@ -380,7 +380,7 @@ export function ManageBrowse({
             ))}
           </div>
         ) : null}
-        <div>
+        <div className="min-w-0 max-w-full">
           <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
             {loading ? 'Đang xử lý…' : searchLabel}
           </AppButton>
@@ -389,7 +389,7 @@ export function ManageBrowse({
 
       {hasClientFilter ? (
         <div
-          className="mt-4 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
+          className="mt-4 flex min-w-0 max-w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
           data-testid="manage-client-filter"
         >
           {clientSearchFields && clientSearchFields.length > 0 ? (
@@ -432,7 +432,7 @@ export function ManageBrowse({
         </div>
       ) : null}
 
-      <div className="mt-4" data-testid="manage-browse-result">
+      <div className="mt-4 min-w-0 max-w-full" data-testid="manage-browse-result">
         {/* MRQC r33 S3: dòng đếm luôn mounted (sr-only khi chưa có
             kết quả hiện được) — chữ đổi trong vùng sống đã hiện
             diện mới được thông báo; trước đây vùng chỉ mount ở
@@ -534,7 +534,7 @@ export function ManageBrowse({
             {filteredRows.length > PAGE_SIZE ? (
               <nav
                 aria-label={`Phân trang ${caption}`}
-                className="mt-3 flex flex-wrap items-center gap-2"
+                className="mt-3 flex min-w-0 max-w-full flex-wrap items-center gap-2"
                 data-testid="manage-pagination"
               >
                 {/* MRQC r21 S3: đổi trang đóng chi tiết dòng cũ —
@@ -576,9 +576,9 @@ export function ManageBrowse({
           id={detailId}
           aria-label={`Chi tiết dòng đã chọn trong ${caption}`}
           data-testid="manage-detail"
-          className="mt-4 rounded-md border border-slate-200 bg-white p-4"
+          className="mt-4 min-w-0 max-w-full rounded-md border border-slate-200 bg-white p-4"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 max-w-full items-center justify-between gap-2">
             <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">Chi tiết{columns[0] ? `: ${cellText(selected, columns[0])}` : ''}</h2>
             <AppButton variant="secondary" className="shrink-0" aria-label={`Đóng chi tiết dòng đã chọn trong ${caption}`} onClick={() => { setSelected(null); detailTriggerRef.current?.focus(); }}>              Đóng
             </AppButton>
@@ -606,7 +606,7 @@ export function ManageBrowse({
                   <a
                     href={href}
                     aria-label={`${detailLink.label}${columns[0] ? `: ${cellText(selected, columns[0])}` : ''}`}
-                    className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]"
+                    className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere] min-w-[44px]"
                   >
                     {detailLink.label}
                   </a>
