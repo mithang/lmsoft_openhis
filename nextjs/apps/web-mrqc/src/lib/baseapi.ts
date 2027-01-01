@@ -17,8 +17,12 @@ import {
 } from '@his-next/shared-types';
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
-import { getServiceToken, getUserToken, normalizedUserOrganizeId } from './user-token';
-import { isBlankIdentityText } from './session';
+import {
+  getServiceToken,
+  getUserToken,
+  normalizedIdentityText,
+  normalizedUserOrganizeId,
+} from './user-token';
 import { normalizeMenuNode, type MenuNode } from './menu';
 import { hasNonNullSecretField, rejectSecretFields } from './secret-guard';
 import { stripPayload } from './strip-payload';
@@ -553,10 +557,22 @@ export interface SvcOperatorContext {
  * dưới. Nay chuẩn hóa bằng đúng luật isBlankIdentityText +
  * trim của đường token: cấp trên thật -> cấp dưới thật -> demo,
  * envelope và token luôn cùng một mã.
+ *
+ * Vòng 15 S1 (residual vòng 14): dùng chung
+ * normalizedIdentityText thay cho isBlankIdentityText + trim
+ * — mã bẩn ký tự vô hình/điều khiển ở GIỮA chuỗi
+ * ('org<ZWSP>1') trước đây không trắng nên vào thẳng
+ * envelope trong khi getServiceToken vòng 14 chuẩn hóa mã
+ * đó thành '' (envelope lệch tổ chức với JWT) và mã cấp
+ * trên bẩn chặn mất organizeId sạch cấp dưới. Nay mã bẩn
+ * giữa chuỗi coi như không hợp lệ, lùi cấp dưới sạch rồi
+ * demo; KHÔNG strip giữa chuỗi để gộp lookalike thành mã
+ * thật. Envelope và token luôn cùng một mã đã chuẩn hóa.
  */
 function svcOrganizeId(operator?: SvcOperatorContext | null): string {
   for (const candidate of [operator?.topOrganizeId, operator?.organizeId]) {
-    if (!isBlankIdentityText(candidate)) return (candidate as string).trim();
+    const normalized = normalizedIdentityText(candidate);
+    if (normalized) return normalized;
   }
   return SVC_DEMO_ORGANIZE_ID;
 }
