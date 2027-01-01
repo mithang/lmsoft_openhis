@@ -46,6 +46,20 @@ function text(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
+// "gạch ngang" hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc,
+// như cellValueNode của ManageBrowse (vòng 4).
+function cellValueNode(s: string) {
+  return s === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    s
+  );
+}
+
 function useSsoGrid<T>(action: string) {
   const [grid, setGrid] = useState<SsoAdminGrid<T> | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,11 +69,21 @@ function useSsoGrid<T>(action: string) {
   const [loadedApplied, setLoadedApplied] = useState('');
   const [page, setPage] = useState(1);
   const seqRef = useRef(0);
+  // MRQC r27 S3: khóa tải trùng (nút Thử lại của ErrorState không
+  // có aria-disabled) + đích focus khi khối lỗi/lưới tháo khỏi DOM.
+  const loadingRef = useRef(false);
+  const errorRef = useRef<HTMLDivElement | null>(null);
+  const countRef = useRef<HTMLParagraphElement | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async () => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
     const seq = ++seqRef.current;
+    // MRQC r27 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
     setLoading(true);
-    setError(null);
     try {
       const r = await fetch('/api/sso-admin', {
         method: 'POST',
@@ -77,19 +101,31 @@ function useSsoGrid<T>(action: string) {
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được dữ liệu (HTTP ${r.status})`);
       }
       if (seq !== seqRef.current) return;
+      // MRQC r27 S3: thử lại thành công thì khối lỗi biến mất —
+      // focus đang ở nút Thử lại trong khối lỗi thì chuyển tới
+      // dòng đếm kết quả thay vì rơi về body; tải bằng nút tìm
+      // kiếm/phân trang không chuyển focus.
+      const focusInError = errorRef.current?.contains(document.activeElement) ?? false;
       setGrid(gridState);
+      setError(null);
       setLoadedApplied(applied);
+      if (focusInError) requestAnimationFrame(() => countRef.current?.focus());
     } catch (e) {
       if (seq !== seqRef.current) return;
+      // MRQC r27 S3: lỗi khi đang phân trang/tải lại làm lưới +
+      // nút Trước/Sau tháo khỏi DOM — focus đang trong lưới thì
+      // chuyển tới khối lỗi thay vì rơi về body.
+      const focusInGrid = gridRef.current?.contains(document.activeElement) ?? false;
       setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       setGrid(null);
+      if (focusInGrid) requestAnimationFrame(() => errorRef.current?.focus());
     } finally {
-      if (seq === seqRef.current) setLoading(false);
+      if (seq === seqRef.current) { loadingRef.current = false; setLoading(false); }
     }
   }, [action, applied, page]);
 
   useEffect(() => { void load(); }, [load]);
-  return { grid, error, loading, keyword, setKeyword, applied, loadedApplied, setApplied, page, setPage, load };
+  return { grid, error, loading, keyword, setKeyword, applied, loadedApplied, setApplied, page, setPage, load, errorRef, countRef, gridRef };
 }
 
 function GridChrome<T>({
@@ -104,7 +140,7 @@ function GridChrome<T>({
   state: ReturnType<typeof useSsoGrid<T>>;
   children: React.ReactNode;
 }) {
-  const { grid, error, loading, keyword, setKeyword, applied, loadedApplied, setApplied, page, setPage, load } = state;
+  const { grid, error, loading, keyword, setKeyword, applied, loadedApplied, setApplied, page, setPage, load, errorRef, countRef, gridRef } = state;
   const keywordChanged = keyword.trim() !== applied;
   return (
     <div data-testid={testId}>
@@ -146,25 +182,30 @@ function GridChrome<T>({
         </p>
       ) : null}
       {error ? (
-        <div data-testid={`${testId}-error`}>
+        <div data-testid={`${testId}-error`} ref={errorRef} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
           <ErrorState
             title="Không tải được dữ liệu"
             description={`${error} Danh sách trống ở đây không có nghĩa là chưa có dữ liệu; thử lại sẽ tải đúng từ khóa và trang của lần yêu cầu trước.`}
             onRetry={() => void load()}
           />
+          {loading ? (
+            <p role="status" className="pb-4 text-center text-sm text-slate-600">
+              Đang tải lại {gridLabel}…
+            </p>
+          ) : null}
         </div>
       ) : !grid ? (
         <div data-testid={`${testId}-loading`}>
           <LoadingState label="Đang tải dữ liệu thật…" />
         </div>
       ) : (
-        <>
+        <div ref={gridRef}>
           {loading ? (
             <p className="mb-2 text-sm text-slate-600" role="status" data-testid={`${testId}-reloading`}>
               Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.
             </p>
           ) : null}
-          <p className="mb-2 text-sm text-slate-600" role="status" data-testid={`${testId}-count`}>
+          <p ref={countRef} tabIndex={-1} className="mb-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status" data-testid={`${testId}-count`}>
             Tổng số: {grid.records} dòng · trang {grid.page}/{Math.max(1, grid.total)}
             {loadedApplied ? ` — khớp từ khóa đã tải “${loadedApplied}”` : ''}
             {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
@@ -177,7 +218,7 @@ function GridChrome<T>({
               <button type="button" className={ghostCls} aria-disabled={loading || page >= Math.max(1, grid.total) || undefined} aria-label={page < Math.max(1, grid.total) ? `Trang sau ${gridLabel}, tới trang ${page + 1}` : `Trang sau ${gridLabel}`} onClick={() => { if (!loading && page < Math.max(1, grid.total)) setPage(page + 1); }}>Sau</button>
             </span>
           </nav>
-        </>
+        </div>
       )}
     </div>
   );
@@ -214,14 +255,14 @@ export function SysLogGrid() {
       <AppTable
         caption="Nhật ký hệ thống"
         columns={[
-          { key: 'date', header: 'Thời gian', render: (r: SysLogRow) => (r.date ? formatCellValue(r.date, 'date') : '—') },
-          { key: 'account', header: 'Tài khoản', render: (r: SysLogRow) => text(r.account) },
-          { key: 'nickName', header: 'Họ tên', render: (r: SysLogRow) => text(r.nickName) },
-          { key: 'moduleName', header: 'Mô-đun', render: (r: SysLogRow) => text(r.moduleName) },
-          { key: 'type', header: 'Loại', render: (r: SysLogRow) => text(r.type) },
-          { key: 'ip', header: 'Địa chỉ IP', render: (r: SysLogRow) => text(r.ipAddress) },
-          { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => (r.result === true ? 'Thành công' : r.result === false ? 'Thất bại' : '—') },
-          { key: 'desc', header: 'Mô tả', render: (r: SysLogRow) => text(r.description) },
+          { key: 'date', header: 'Thời gian', render: (r: SysLogRow) => cellValueNode(r.date ? formatCellValue(r.date, 'date') : '—') },
+          { key: 'account', header: 'Tài khoản', render: (r: SysLogRow) => cellValueNode(text(r.account)) },
+          { key: 'nickName', header: 'Họ tên', render: (r: SysLogRow) => cellValueNode(text(r.nickName)) },
+          { key: 'moduleName', header: 'Mô-đun', render: (r: SysLogRow) => cellValueNode(text(r.moduleName)) },
+          { key: 'type', header: 'Loại', render: (r: SysLogRow) => cellValueNode(text(r.type)) },
+          { key: 'ip', header: 'Địa chỉ IP', render: (r: SysLogRow) => cellValueNode(text(r.ipAddress)) },
+          { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => cellValueNode(r.result === true ? 'Thành công' : r.result === false ? 'Thất bại' : '—') },
+          { key: 'desc', header: 'Mô tả', render: (r: SysLogRow) => cellValueNode(text(r.description)) },
         ]}
         rows={state.grid?.rows ?? []}
         // dot-1948: id normalize String(pick ?? '') nguyên văn đệm/trắng ('   ' truthy chặn fallback chỉ số)/trùng chung khóa — khóa trim + chỉ số, không giấu dòng trùng.
@@ -246,11 +287,11 @@ export function RoleGrid() {
       <AppTable
         caption="Danh sách vai trò hệ thống"
         columns={[
-          { key: 'name', header: 'Tên vai trò', render: (r: RoleRow) => text(r.name) },
-          { key: 'code', header: 'Mã', render: (r: RoleRow) => text(r.code) },
-          { key: 'desc', header: 'Mô tả', render: (r: RoleRow) => text(r.description) },
-          { key: 'px', header: 'Thứ tự', render: (r: RoleRow) => text(r.px) },
-          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => (typeof r.zt === 'string' && r.zt.trim() === '1' ? 'Đang hoạt động' : typeof r.zt === 'string' && r.zt.trim() === '0' ? 'Ngừng' : text(r.zt)) },
+          { key: 'name', header: 'Tên vai trò', render: (r: RoleRow) => cellValueNode(text(r.name)) },
+          { key: 'code', header: 'Mã', render: (r: RoleRow) => cellValueNode(text(r.code)) },
+          { key: 'desc', header: 'Mô tả', render: (r: RoleRow) => cellValueNode(text(r.description)) },
+          { key: 'px', header: 'Thứ tự', render: (r: RoleRow) => cellValueNode(text(r.px)) },
+          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => cellValueNode(typeof r.zt === 'string' && r.zt.trim() === '1' ? 'Đang hoạt động' : typeof r.zt === 'string' && r.zt.trim() === '0' ? 'Ngừng' : text(r.zt)) },
         ]}
         rows={state.grid?.rows ?? []}
         getRowKey={(r: RoleRow, i: number) => uniqueRowKey(r.id, i)}

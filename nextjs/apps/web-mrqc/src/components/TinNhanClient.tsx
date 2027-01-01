@@ -24,6 +24,20 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
+// "gạch ngang" hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc,
+// như cellValueNode của ManageBrowse (vòng 4).
+function cellValueNode(s: string) {
+  return s === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    s
+  );
+}
+
 const NOTICE_STU: Record<string, string> = {
   '0': 'Chưa gửi',
   '1': 'Đã gửi',
@@ -193,12 +207,12 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     e.preventDefault();
     if (sendingRef.current) return;
     // dot-321: trống bắt buộc chặn tiếng Việt, không gọi API.
-    if (!zyysgh.trim()) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); return; }
-    if (!form.zyys.trim()) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); return; }
-    if (!form.fknr.trim()) { setFieldError('fknr'); setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); return; }
+    if (!zyysgh.trim()) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); document.getElementById('mrqc-tin-nhan-zyysgh')?.focus(); return; }
+    if (!form.zyys.trim()) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); document.getElementById('mrqc-tin-nhan-zyys')?.focus(); return; }
+    if (!form.fknr.trim()) { setFieldError('fknr'); setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); document.getElementById('mrqc-tin-nhan-fknr')?.focus(); return; }
     // dot-1668: ngày kiểm soát/thời hạn xử lý bắt buộc (DateTime gốc).
-    if (!form.zkrq) { setFieldError('zkrq'); setError('Vui lòng chọn Ngày kiểm soát'); setMessage(null); return; }
-    if (!form.qxclsj) { setFieldError('qxclsj'); setError('Vui lòng chọn Thời hạn xử lý'); setMessage(null); return; }
+    if (!form.zkrq) { setFieldError('zkrq'); setError('Vui lòng chọn Ngày kiểm soát'); setMessage(null); document.getElementById('mrqc-tin-nhan-zkrq')?.focus(); return; }
+    if (!form.qxclsj) { setFieldError('qxclsj'); setError('Vui lòng chọn Thời hạn xử lý'); setMessage(null); document.getElementById('mrqc-tin-nhan-qxclsj')?.focus(); return; }
     sendingRef.current = true;
     setSending(true);
     setFieldError(null);
@@ -250,7 +264,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <h2 className="text-base font-semibold text-slate-900">Gửi tin kiểm soát chất lượng</h2>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Người nhận — bác sĩ điều trị<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-          <select ref={doctorsSelectRef} required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={fieldError === 'zyysgh' ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
+          <select ref={doctorsSelectRef} id="mrqc-tin-nhan-zyysgh" required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={fieldError === 'zyysgh' ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
             {/* dot-1912: dedupe RYDM đã trim — bác sĩ mã đệm char trùng
                 dòng thành option trùng, BFF gui trim zyysgh nên cùng
@@ -288,13 +302,14 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             <label key={f.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
               {f.label}{f.required ? <><span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span></> : ''}
               {f.type === 'textarea' ? (
-                <textarea required={f.required} rows={3} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={`${inputCls} py-2`} />
+                <textarea id={`mrqc-tin-nhan-${f.name}`} required={f.required} rows={3} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={`${inputCls} py-2`} />
               ) : f.options ? (
-                <select required={f.required} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
+                <select id={`mrqc-tin-nhan-${f.name}`} required={f.required} value={form[f.name]} onChange={(e) => { setForm({ ...form, [f.name]: e.target.value }); if (fieldError === f.name) { setFieldError(null); setError(null); } }} aria-invalid={fieldError === f.name ? true : undefined} aria-describedby={fieldError === f.name ? 'mrqc-tin-nhan-error' : undefined} className={inputCls}>
                   {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               ) : (
                 <input
+                  id={`mrqc-tin-nhan-${f.name}`}
                   required={f.required}
                   type={f.type ?? 'text'}
                   value={form[f.name]}
@@ -342,14 +357,16 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <AppTable
           caption="Tin kiểm soát chất lượng chờ xử lý"
           columns={[
-            { key: 'title', header: 'Tiêu đề', render: (r: Row) => fmt(r.Title) },
-            { key: 'recipient', header: 'Người nhận', render: (r: Row) => fmt(r.Recipient) },
+            { key: 'title', header: 'Tiêu đề', render: (r: Row) => cellValueNode(fmt(r.Title)) },
+            { key: 'recipient', header: 'Người nhận', render: (r: Row) => cellValueNode(fmt(r.Recipient)) },
             {
               key: 'patient',
               header: 'Bệnh nhân',
               render: (r: Row) => {
                 const p = r.parsed as Row | null;
-                return p ? `${fmt(p.xm)} (${fmt(p.jzh)})` : '—';
+                if (!p) return cellValueNode('—');
+                if (fmt(p.xm) === '—' && fmt(p.jzh) === '—') return cellValueNode('—');
+                return <>{cellValueNode(fmt(p.xm))} ({cellValueNode(fmt(p.jzh))})</>;
               },
             },
             {
@@ -357,10 +374,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
               header: 'Nội dung phản hồi',
               render: (r: Row) => {
                 const p = r.parsed as Row | null;
-                return p ? fmt(p.fknr) : fmt(r.Content);
+                return cellValueNode(p ? fmt(p.fknr) : fmt(r.Content));
               },
             },
-            { key: 'stu', header: 'Trạng thái', render: (r: Row) => NOTICE_STU[trimmedCode(r.NoticeStu)] ?? fmt(r.NoticeStu) },
+            { key: 'stu', header: 'Trạng thái', render: (r: Row) => cellValueNode(NOTICE_STU[trimmedCode(r.NoticeStu)] ?? fmt(r.NoticeStu)) },
           ]}
           rows={dcl}
           loading={loadingLists}
@@ -427,12 +444,12 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <AppTable
           caption="Tin kiểm soát chất lượng đã gửi"
           columns={[
-            { key: 'title', header: 'Tiêu đề', render: (r: Row) => fmt(r.Title) },
-            { key: 'group', header: 'Nhóm', render: (r: Row) => fmt(firstNonBlank(r.GroupName, r.GroupTag)) },
-            { key: 'from', header: 'Người gửi', render: (r: Row) => fmt(r.SendFrom) },
-            { key: 'recipient', header: 'Người nhận', render: (r: Row) => fmt(r.Recipient) },
-            { key: 'stu', header: 'Trạng thái', render: (r: Row) => NOTICE_STU[trimmedCode(r.NoticeStu)] ?? fmt(r.NoticeStu) },
-            { key: 'time', header: 'Thời gian tạo nhóm', render: (r: Row) => formatCellValue(r.CreateTime, 'CreateTime') },
+            { key: 'title', header: 'Tiêu đề', render: (r: Row) => cellValueNode(fmt(r.Title)) },
+            { key: 'group', header: 'Nhóm', render: (r: Row) => cellValueNode(fmt(firstNonBlank(r.GroupName, r.GroupTag))) },
+            { key: 'from', header: 'Người gửi', render: (r: Row) => cellValueNode(fmt(r.SendFrom)) },
+            { key: 'recipient', header: 'Người nhận', render: (r: Row) => cellValueNode(fmt(r.Recipient)) },
+            { key: 'stu', header: 'Trạng thái', render: (r: Row) => cellValueNode(NOTICE_STU[trimmedCode(r.NoticeStu)] ?? fmt(r.NoticeStu)) },
+            { key: 'time', header: 'Thời gian tạo nhóm', render: (r: Row) => cellValueNode(formatCellValue(r.CreateTime, 'CreateTime')) },
           ]}
           rows={sent}
           loading={loadingLists}

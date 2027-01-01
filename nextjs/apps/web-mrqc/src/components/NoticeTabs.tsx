@@ -124,7 +124,7 @@ export function NoticeTabs() {
           caption="Tin đã gửi chưa đọc"
           emptyTitle="Không có tin chưa đọc"
           emptyDescription="Hiện không có tin đã gửi quá 1 giờ mà chưa đọc. Nếu tải lỗi, trang hiện lỗi kèm nút thử lại thay vì danh sách trống."
-          searchLabel="Tải lại danh sách"
+          searchLabel="Tải lại danh sách tin chưa đọc"
           clientSearchFields={['Title', 'Content', 'SendFrom', 'Recipient']}
           clientSearchLabel="Tìm trong tin chưa đọc đã tải"
         />
@@ -141,7 +141,7 @@ export function NoticeTabs() {
           caption="Tin chờ xử lý"
           emptyTitle="Không có tin chờ xử lý"
           emptyDescription="Hiện không có tin đang chờ xử lý ngay. Nếu tải lỗi, trang hiện lỗi kèm nút thử lại thay vì danh sách trống."
-          searchLabel="Tải lại danh sách"
+          searchLabel="Tải lại danh sách tin chờ xử lý"
           clientSearchFields={['Title', 'Content', 'SendFrom', 'Recipient']}
           clientSearchLabel="Tìm trong tin chờ xử lý đã tải"
         />

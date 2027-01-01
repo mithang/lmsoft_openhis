@@ -30,6 +30,20 @@ function text(v: string | null | undefined): string {
   return v === null || v === undefined || v.trim() === '' ? '—' : v;
 }
 
+// MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
+// "gạch ngang" hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc,
+// như cellValueNode của ManageBrowse (vòng 4).
+function cellValueNode(s: string) {
+  return s === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    s
+  );
+}
+
 export function SysConfigClient() {
   const [keyword, setKeyword] = useState('');
   const [rows, setRows] = useState<SysConfigRow[]>([]);
@@ -42,6 +56,8 @@ export function SysConfigClient() {
   // MRQC r10 S3: chọn dòng cấu hình xong chuyển focus tới ô Giá trị
   // mới (biểu mẫu dưới bảng được điền, không còn lặng lẽ).
   const valueRef = useRef<HTMLInputElement | null>(null);
+  // MRQC r27 S3: ô Mã để chuyển focus khi kiểm tra tại chỗ sai.
+  const codeRef = useRef<HTMLInputElement | null>(null);
   const [loadError, setLoadError] = useState('');
   const [loadedKeyword, setLoadedKeyword] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
@@ -157,11 +173,11 @@ export function SysConfigClient() {
                     {text(row.Code)}
                   </button>
                 </td>
-                <td className="break-words px-3 py-2">{text(row.Name)}</td>
-                <td className="max-w-[240px] break-words px-3 py-2">{text(row.Value)}</td>
-                <td className="break-words px-3 py-2">{text(row.Memo)}</td>
-                <td className="break-words px-3 py-2">{text(row.LastModifierCode)}</td>
-                <td className="break-words px-3 py-2">{formatCellValue(row.LastModifyTime ?? '', 'lastModifyTime')}</td>
+                <td className="break-words px-3 py-2">{cellValueNode(text(row.Name))}</td>
+                <td className="max-w-[240px] break-words px-3 py-2">{cellValueNode(text(row.Value))}</td>
+                <td className="break-words px-3 py-2">{cellValueNode(text(row.Memo))}</td>
+                <td className="break-words px-3 py-2">{cellValueNode(text(row.LastModifierCode))}</td>
+                <td className="break-words px-3 py-2">{cellValueNode(formatCellValue(row.LastModifyTime ?? '', 'lastModifyTime'))}</td>
               </tr>
             ))}
             {!rows.length && !loading && !loadError && loadedKeyword !== null ? (
@@ -185,8 +201,8 @@ export function SysConfigClient() {
             e.preventDefault();
             if (busy) return;
             // dot-321: trống chặn tiếng Việt trước hộp xác nhận, không gọi API.
-            if (!code.trim()) { setFieldError('code'); setError('Vui lòng nhập Mã cấu hình'); return; }
-            if (!value.trim()) { setFieldError('value'); setError('Vui lòng nhập Giá trị mới'); return; }
+            if (!code.trim()) { setFieldError('code'); setError('Vui lòng nhập Mã cấu hình'); codeRef.current?.focus(); return; }
+            if (!value.trim()) { setFieldError('value'); setError('Vui lòng nhập Giá trị mới'); valueRef.current?.focus(); return; }
             if (!window.confirm(`Lưu cấu hình cho mã “${code.trim()}”? Thao tác ghi vào dữ liệu thật.`)) return;
             setBusy(true); setMsg(''); setError(''); setFieldError(null);
             try {
@@ -205,7 +221,7 @@ export function SysConfigClient() {
             } finally { setBusy(false); }
           }}>
           <label className="text-sm text-slate-700">Mã cấu hình<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
+            <input ref={codeRef} className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
           </label>
           <label className="text-sm text-slate-700">Giá trị mới<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
             <input ref={valueRef} className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
