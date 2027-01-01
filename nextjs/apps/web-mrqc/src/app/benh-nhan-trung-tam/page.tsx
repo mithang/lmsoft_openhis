@@ -56,7 +56,7 @@ export default async function CenterPatientsPage() {
         details={[
           { key: 'Xm', label: 'Họ tên', field: 'Xm' },
           { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
-          { key: 'Sex', label: 'Giới tính', field: 'Sex' },
+          { key: 'Sex', label: 'Mã giới tính', field: 'Sex' },
           { key: 'Age', label: 'Tuổi', field: 'Age' },
           { key: 'Dept', label: 'Khoa', fields: ['DeptName', 'DeptCode'] },
           { key: 'Bed', label: 'Giường', fields: ['BedCode', 'BedName'] },

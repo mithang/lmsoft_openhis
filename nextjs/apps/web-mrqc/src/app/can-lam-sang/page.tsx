@@ -57,7 +57,7 @@ export default async function InspectionExamPage({
           { key: 'Sqxm', label: 'Hạng mục chỉ định', field: 'Sqxm' },
           { key: 'Sqys', label: 'Bác sĩ chỉ định', field: 'Sqys' },
           { key: 'Sqsj', label: 'Thời gian chỉ định', field: 'Sqsj' },
-          { key: 'SyncStatus', label: 'Trạng thái', field: 'SyncStatus' },
+          { key: 'SyncStatus', label: 'Trạng thái đồng bộ', field: 'SyncStatus' },
           { key: 'Sqdh', label: 'Số đơn', field: 'Sqdh' },
         ]}
         details={[
@@ -68,7 +68,7 @@ export default async function InspectionExamPage({
           { key: 'Lissqdh', label: 'Số đơn hệ thống xét nghiệm (LIS)', field: 'Lissqdh' },
           { key: 'Sqsj', label: 'Thời gian chỉ định', field: 'Sqsj' },
           { key: 'Bgrq', label: 'Ngày báo cáo', field: 'Bgrq' },
-          { key: 'SyncStatus', label: 'Trạng thái', field: 'SyncStatus' },
+          { key: 'SyncStatus', label: 'Trạng thái đồng bộ', field: 'SyncStatus' },
         ]}
         rowKeyFields={['Sqdh', 'Sqxm']}
         caption="Danh sách đơn cận lâm sàng"
