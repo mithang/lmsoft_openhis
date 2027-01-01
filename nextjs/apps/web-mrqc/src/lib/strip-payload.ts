@@ -70,6 +70,29 @@ export const SECRET_KEY_PARTS = [
 ] as const;
 
 /**
+ * mrqc r23 s4: tên credential ngắn/tiếng Việt không đưa vào
+ * substring SECRET_KEY_PARTS được (pin trong shipping/opinion,
+ * otp trong hotpot) — vòng 21 chỉ nhận diện chúng ở container văn
+ * bản cấu trúc và probe container vòng 17, nên khóa object/JSON
+ * thường {otp,pin,csrf,matKhau...} qua guard/strip/schema nguyên
+ * vẹn. Nay nhận diện theo segment camel/snake + tiền/hậu tố
+ * credential đã biết ở isExactCredentialName; hậu tố metadata
+ * lành tính (pinLength/mfaEnabled/otpCount) giữ nguyên như hợp
+ * đồng structured vòng 21.
+ */
+const EXACT_CREDENTIAL_NAMES = [
+  'csrf', 'xsrf', 'otp', 'totp', 'mfa', 'pin', 'salt', 'nonce',
+  'matkhau',
+] as const;
+const BENIGN_NAME_SUFFIXES = [
+  'count', 'total', 'consent', 'strength', 'label', 'name', 'type',
+  'placeholder', 'hint', 'policy', 'length', 'required', 'visible',
+  'icon', 'status', 'state', 'expired', 'expiry', 'expires',
+  'valid', 'invalid', 'enabled', 'disabled', 'mode', 'format',
+  'algorithm', 'alg', 'typ', 'field', 'input', 'box', 'form',
+] as const;
+
+/**
  * Chuẩn hóa key CHỈ để so khớp bí mật/denylist/preserve: Unicode
  * NFKD + bỏ dấu tổ hợp (key toàn-width/có dấu ａｐｉＫｅｙ/pässword
  * không lách), thường hóa, bỏ mọi ký tự không phải chữ-số (vd
@@ -314,6 +337,62 @@ function decodedKeyVariants(key: string): string[] {
   return out;
 }
 
+/**
+ * mrqc r23 s4: segment của khóa (camel/snake/leet/homoglyph đã
+ * fold qua structuredNameSegments) trùng tên credential exact,
+ * hoặc tên exact dính tiền/hậu tố credential đã biết ở dạng
+ * lowercase liền (otpcode/userpin/saltvalue) — shipping/opinion/
+ * hotpot/pinyin/saltwater không khớp vì phần dính không thuộc
+ * danh sách; hậu tố metadata lành tính (pinLength/mfaEnabled,
+ * cả dạng liền pinlength) không phải credential. matkhau là cụm
+ * tiếng Việt không trùng từ lành tính nên xét substring như
+ * structured vòng 21 (matKhauMoi/myMatKhau).
+ */
+const EXACT_CREDENTIAL_SUFFIXES = new Set([
+  'code', 'value', 'string', 'text', 'hash', 'data', 'field',
+  'param', 'header', 'raw', 'plain', 'encrypted', 'key', 's',
+]);
+const EXACT_CREDENTIAL_PREFIXES = new Set([
+  'my', 'user', 'app', 'client', 'current', 'the', 'new', 'old',
+  'admin', 'system', 'server', 'master', 'main', 'primary',
+  'real', 'actual', 'raw', 'inner', 'account', 'login', 'auth',
+  'access', 'private', 'x', 'api',
+]);
+
+function isExactCredentialName(key: string): boolean {
+  const segments = structuredNameSegments(key);
+  if (segments.length === 0) return false;
+  const joined = segments.join('');
+  if (joined.includes('matkhau')) return true;
+  const benignSuffix = BENIGN_NAME_SUFFIXES as readonly string[];
+  if (
+    segments.length > 1 &&
+    benignSuffix.includes(segments[segments.length - 1])
+  ) {
+    return false;
+  }
+  if (segments.some((segment) =>
+    (EXACT_CREDENTIAL_NAMES as readonly string[]).includes(segment))) {
+    return true;
+  }
+  for (const name of EXACT_CREDENTIAL_NAMES) {
+    if (joined.startsWith(name)) {
+      const rest = joined.slice(name.length);
+      if (
+        EXACT_CREDENTIAL_SUFFIXES.has(rest) ||
+        /^[0-9]+$/.test(rest)
+      ) {
+        return true;
+      }
+    }
+    if (joined.endsWith(name)) {
+      const head = joined.slice(0, joined.length - name.length);
+      if (EXACT_CREDENTIAL_PREFIXES.has(head)) return true;
+    }
+  }
+  return false;
+}
+
 const credentialKeyCache = new Map<string, boolean>();
 
 function isCredentialKey(key: string): boolean {
@@ -322,9 +401,13 @@ function isCredentialKey(key: string): boolean {
   const norm = foldSecretKey(key);
   const result =
     SECRET_KEY_PARTS.some((p) => norm.includes(p)) ||
+    isExactCredentialName(key) ||
     decodedKeyVariants(key).some((variant) => {
       const folded = foldSecretKey(variant);
-      return SECRET_KEY_PARTS.some((p) => folded.includes(p));
+      return (
+        SECRET_KEY_PARTS.some((p) => folded.includes(p)) ||
+        isExactCredentialName(variant)
+      );
     });
   if (credentialKeyCache.size >= 10_000) credentialKeyCache.clear();
   credentialKeyCache.set(key, result);
@@ -679,17 +762,10 @@ interface StructuredSecretSpan {
   replacement: string;
 }
 
-const STRUCTURED_BENIGN_SUFFIXES = new Set([
-  'count', 'total', 'consent', 'strength', 'label', 'name', 'type',
-  'placeholder', 'hint', 'policy', 'length', 'required', 'visible',
-  'icon', 'status', 'state', 'expired', 'expiry', 'expires',
-  'valid', 'invalid', 'enabled', 'disabled', 'mode', 'format',
-  'algorithm', 'alg', 'typ', 'field', 'input', 'box', 'form',
-]);
-const STRUCTURED_EXACT_CREDENTIALS = new Set([
-  'csrf', 'xsrf', 'otp', 'totp', 'mfa', 'pin', 'salt', 'nonce',
-  'matkhau',
-]);
+// mrqc r23 s4: dùng chung danh sách exact/metadata với khóa
+// object thường (EXACT_CREDENTIAL_NAMES/BENIGN_NAME_SUFFIXES).
+const STRUCTURED_BENIGN_SUFFIXES = new Set<string>(BENIGN_NAME_SUFFIXES);
+const STRUCTURED_EXACT_CREDENTIALS = new Set<string>(EXACT_CREDENTIAL_NAMES);
 
 function structuredNameSegments(name: string): string[] {
   return decodeHtmlEntities(name)
@@ -707,7 +783,9 @@ function isStructuredCredentialName(name: string): boolean {
   if (segments.length === 0) return false;
   const joined = segments.join('');
   if (STRUCTURED_EXACT_CREDENTIALS.has(joined)) return true;
-  if (joined.includes('matkhau')) return true;
+  // mrqc r23 s4: compound exact (otpCode/userPin/matKhauMoi) ở
+  // container cấu trúc cũng là credential như khóa object thường.
+  if (isExactCredentialName(trimmed)) return true;
   if (
     segments.length > 1 &&
     STRUCTURED_BENIGN_SUFFIXES.has(segments[segments.length - 1])
@@ -1764,6 +1842,10 @@ const XOR_MULTI_CREDENTIAL_NAMES = [
   'authorization', 'privateKey', 'passphrase', 'credential',
   'accessKey', 'password', 'matKhau', 'apiKey', 'session', 'cookie',
   'bearer', 'secret', 'token', 'passwd', 'hmac', 'jwt', 'pwd',
+  // mrqc r23 s4: tên exact ngắn như pwd/jwt — JSON {"otp":...}
+  // XOR khóa lặp suy khóa từ mẫu này, bản otp:null lành tính
+  // giải ra đúng bản gốc nên không chặn oan.
+  'nonce', 'csrf', 'xsrf', 'totp', 'salt', 'otp', 'mfa', 'pin',
 ] as const;
 const XOR_MULTI_PATTERNS: readonly string[] =
   XOR_MULTI_CREDENTIAL_NAMES.map((name) => `"${name}":`);
@@ -2992,6 +3074,10 @@ const HIDDEN_CREDENTIAL_PROBE_BASE = [
   'authorization', 'cookie', 'credential', 'credentials', 'session',
   'sessionId', 'sessionKey', 'bearer', 'jwt', 'hmac', 'userPassword',
   'currentPassword', 'newPassword',
+  // mrqc r23 s4: tên exact giấu khỏi ownKeys (otp/pin/csrf...)
+  // là credential như token, không còn chỉ probe dạng container.
+  'otp', 'otpCode', 'pin', 'pinCode', 'csrf', 'xsrf', 'totp',
+  'mfa', 'salt', 'nonce', 'matKhau',
 ] as const;
 
 const HIDDEN_CREDENTIAL_PROBE_BASE_KEYS: readonly (string | symbol)[] = (() => {
@@ -3415,6 +3501,12 @@ function isSharedArrayBuffer(value: unknown): value is SharedArrayBuffer {
  * `allowTopKeys` chỉ dành cho schema token/danh tính (Token/
  * TokenType/MustChangePassword cấp trên cùng là field gốc hợp lệ
  * duy nhất); bí mật lồng cấp sâu hơn vẫn tính.
+ * mrqc r23 s4: chuỗi mờ của khóa được phép cấp trên cùng (JWT
+ * GetAppToken/GetTokenData) không quét tiếp — nhận diện JWT
+ * vòng 21 từng chặn oan token ứng dụng hợp lệ (live vòng 23:
+ * GetAppToken 125 lần lỗi schema, cây bệnh án 502) vì allowTopKeys
+ * chỉ bỏ qua tên khóa. Object/mảng lồng dưới khóa được phép và
+ * bí mật ở khóa khác vẫn quét fail-closed như cũ.
  */
 export function hasNonNullSecretField(
   value: unknown,
@@ -3632,7 +3724,9 @@ export function hasNonNullSecretField(
             if (desc && (desc.get || desc.set)) return true;
             const val = (v as unknown as Record<PropertyKey, unknown>)[key];
             const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
-            const credential = key !== 'prototype' && isCredentialKey(keyName);
+            const allowedTop = isTop && allow.has(keyName);
+            const credential =
+              key !== 'prototype' && isCredentialKey(keyName) && !allowedTop;
             // mrqc r16 s4: khóa credential bịa không descriptor,
             // hoặc descriptor chứa bí mật nhưng get trả null.
             if (credential && !desc) return true;
@@ -3649,6 +3743,7 @@ export function hasNonNullSecretField(
             ) {
               return true;
             }
+            if (allowedTop && typeof val === 'string') return false;
             return walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState);
           }),
         );
@@ -3690,8 +3785,8 @@ export function hasNonNullSecretField(
           return true;
         }
         const keyName = typeof key === 'symbol' ? (key.description ?? '') : key;
-        const credential =
-          isCredentialKey(keyName) && !(isTop && allow.has(keyName));
+        const allowedTop = isTop && allow.has(keyName);
+        const credential = isCredentialKey(keyName) && !allowedTop;
         if (credential && !desc) return true;
         if (
           credential &&
@@ -3707,6 +3802,10 @@ export function hasNonNullSecretField(
         ) {
           return true;
         }
+        // mrqc r23 s4: JWT/chuỗi mờ của khóa token được phép cấp
+        // trên cùng là giá trị hợp lệ của schema GetAppToken —
+        // không quét chuỗi này (object lồng vẫn quét ở dưới).
+        if (allowedTop && typeof val === 'string') return false;
         return walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState);
       }),
     );
@@ -3748,6 +3847,11 @@ export function hasNonNullSecretField(
           isCredentialKey(keyName)
         ) {
           return true;
+        }
+        // mrqc r23 s4: như khóa own — chuỗi token được phép cấp
+        // trên cùng kế thừa qua prototype không quét tiếp.
+        if (isTop && allow.has(keyName) && typeof val === 'string') {
+          return false;
         }
         return walk(val, seen, jsonDepth, false, depth + 1, ancestors, altState);
       });

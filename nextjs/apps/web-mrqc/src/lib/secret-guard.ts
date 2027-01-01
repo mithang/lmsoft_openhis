@@ -49,6 +49,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * lành tính ở màn người dùng/nhật ký; nay undecodable của giả
  * thuyết đó chỉ giữ khi nội dung giải nén kiểm chứng được, bí
  * mật non-null thật vẫn chặn, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r23 s4: tên credential exact ngắn/tiếng Việt (otp/pin/
+ * csrf/xsrf/totp/mfa/salt/nonce/matKhau + compound otpCode/
+ * userPin...) nay được nhận diện theo segment ở cả khóa object/
+ * JSON thường trong strip-payload.ts, không chỉ container văn
+ * bản cấu trúc vòng 21; shipping/opinion/hotpot, metadata
+ * pinLength/mfaEnabled và []/0/null/false giữ nguyên, schema ở
+ * đây tự hưởng như trên. Cùng vòng: chuỗi JWT của khóa được
+ * phép cấp trên cùng (AppToken Token/GetTokenData token) không
+ * còn bị quét chuỗi chặn oan như live GetAppToken vòng 23 —
+ * phân biệt theo schema token qua allowTopKeys, không nới guard
+ * toàn cục; bí mật kèm theo/lồng vẫn fail-closed.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

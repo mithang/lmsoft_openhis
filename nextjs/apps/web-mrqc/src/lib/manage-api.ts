@@ -46,9 +46,14 @@ export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 // token giả — AuthCenter SUCCESS chỉ trả JWT thật không trắng.
 // mrqc r5 s4: Token cấp trên cùng là giá trị hợp lệ duy nhất;
 // field bí mật lạ khác (apiKey/sessionId...) chặn fail-closed.
+// mrqc r23 s4: response GetAppToken thật là JWTToken {Token,
+// MustChangePassword} (vendor JWTTokenRequest.cs) — cờ bool
+// MustChangePassword chứa mảnh 'password' và chuỗi JWT của Token
+// từng bị guard chặn oan (live vòng 23); cho phép đúng hai khóa
+// gốc này ở schema GetAppToken, bí mật khác/lồng vẫn fail-closed.
 export const AppTokenSchema = rejectSecretFields(
   z.object({ Token: z.string().regex(/^[!-~]+$/, 'token không hợp lệ') }).passthrough(),
-  ['Token'],
+  ['Token', 'MustChangePassword'],
 );
 
 let _authClient: ApiClient | null = null;
