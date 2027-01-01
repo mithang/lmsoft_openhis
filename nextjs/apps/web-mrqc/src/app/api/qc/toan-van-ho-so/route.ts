@@ -1,11 +1,16 @@
-import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiOperator } from '@/lib/require-operator';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
 import { normalizedIdentityText } from '@/lib/user-token';
-import { getRecordContent, sanitizeRecordHtml } from '@/lib/emr-record-content';
+import {
+  getRecordContent,
+  recordContentErrorMessage,
+  recordMetaDateText,
+  recordMetaText,
+  sanitizeRecordHtml,
+} from '@/lib/emr-record-content';
 
 /**
  * GET /api/qc/toan-van-ho-so?blid=..&bllx=..&zyh=.. — toàn văn một
@@ -46,6 +51,9 @@ export async function GET(req: NextRequest) {
   }
   try {
     const userCode = (operator.userCode ?? operator.rygh ?? '').trim();
+    // Vòng 20 S1: thiếu mã người dùng trong phiên là lỗi rõ, không
+    // gửi identity rỗng xuống EMR.API để nhận lỗi khó hiểu.
+    if (!userCode) throw new Error('Phiên đăng nhập thiếu mã người dùng');
     // Vòng 19 S2: tổ chức phải từ phiên (chuẩn hóa như clients-data
     // vòng 18) — thiếu/trắng thì lỗi rõ, không fallback lặng sang
     // tổ chức demo để đọc hồ sơ của tổ chức khác.
@@ -59,18 +67,19 @@ export async function GET(req: NextRequest) {
       organizeId,
     );
     const meta = data.meta as Record<string, unknown>;
-    const str = (v: unknown) => (typeof v === 'string' ? v : null);
+    // Vòng 20 S1: meta rỗng/toàn khoảng trắng thành null (giao diện
+    // fallback thay vì ô trống); ngày lập ISO hiện dd/MM/yyyy HH:mm.
     return withRefresh(
       NextResponse.json({
         ok: true,
         data: {
           html: sanitizeRecordHtml(data.html),
           meta: {
-            blmc: str(meta.blmc),
-            zyh: str(meta.zyh),
-            bllx: str(meta.bllx),
-            ysxm: str(meta.ysxm),
-            blrq: str(meta.blrq),
+            blmc: recordMetaText(meta.blmc),
+            zyh: recordMetaText(meta.zyh),
+            bllx: recordMetaText(meta.bllx),
+            ysxm: recordMetaText(meta.ysxm),
+            blrq: recordMetaDateText(meta.blrq),
           },
         },
       }),
@@ -78,7 +87,7 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     return withRefresh(
       NextResponse.json(
-        { ok: false, error: friendlyErrorMessage(e, 'Không tải được toàn văn hồ sơ') },
+        { ok: false, error: recordContentErrorMessage(e) },
         { status: 502 },
       ),
     );

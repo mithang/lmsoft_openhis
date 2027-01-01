@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { friendlyErrorMessage } from '@his-next/i18n';
-import { XEM_TRUOC_FULL_BFF } from '@/lib/ho-so-xem-truoc';
+import { isEmptyRecordHtml, XEM_TRUOC_FULL_BFF } from '@/lib/ho-so-xem-truoc';
 
 /**
  * Toàn văn một văn bản hồ sơ (MedicalCenter/PreView gốc, vòng 18 S5):
@@ -84,19 +84,19 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
         <dl className="grid gap-2 border-b border-slate-100 px-4 py-3 text-sm md:grid-cols-4">
           <div>
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Số nhập viện</dt>
-            <dd className="text-slate-800">{data.meta.zyh ?? zyh}</dd>
+            <dd className="text-slate-800">{data.meta.zyh || zyh}</dd>
           </div>
           <div>
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Mã loại mẫu</dt>
-            <dd className="text-slate-800">{data.meta.bllx ?? (bllx || '—')}</dd>
+            <dd className="text-slate-800">{data.meta.bllx || bllx || '—'}</dd>
           </div>
           <div>
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Người lập</dt>
-            <dd className="text-slate-800">{data.meta.ysxm ?? '—'}</dd>
+            <dd className="text-slate-800">{data.meta.ysxm || '—'}</dd>
           </div>
           <div>
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Ngày lập</dt>
-            <dd className="text-slate-800">{data.meta.blrq ?? '—'}</dd>
+            <dd className="text-slate-800">{data.meta.blrq || '—'}</dd>
           </div>
         </dl>
       ) : null}
@@ -109,9 +109,10 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
             description={error}
             onRetry={() => void load()}
           />
-        ) : data && data.html.trim() === '' ? (
+        ) : data && isEmptyRecordHtml(data.html) ? (
           <p className="text-sm text-slate-600">
-            Văn bản hồ sơ này chưa có nội dung (tệp văn bản rỗng trong hệ thống gốc).
+            Văn bản hồ sơ này không có nội dung hiển thị được. Nếu cần kiểm tra bản gốc, vui lòng
+            liên hệ quản trị hệ thống.
           </p>
         ) : data ? (
           <div

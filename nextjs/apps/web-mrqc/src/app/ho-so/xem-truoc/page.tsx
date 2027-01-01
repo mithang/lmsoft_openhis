@@ -30,6 +30,12 @@ export const metadata: Metadata = {
 export default async function PreviewPage({ searchParams }: { searchParams: Promise<{ zyh?: string; blid?: string; bllx?: string }> }) {
   const sp = await searchParams;
   const operator = await requireOperator();
+  // Vòng 20 S1: tham số toàn khoảng trắng coi như chưa chọn văn
+  // bản (hiện hướng dẫn) thay vì mở toàn văn rồi lỗi; giá trị thật
+  // được trim trước khi dùng cho cây và toàn văn.
+  const blid = (sp.blid ?? '').trim();
+  const zyh = (sp.zyh ?? '').trim();
+  const bllx = (sp.bllx ?? '').trim();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Xem trước hồ sơ</h1>
@@ -44,7 +50,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
       </p>
       <ManageBrowse
         apiPath={XEM_TRUOC_TREE_BFF}
-        defaultParams={{ zyh: sp.zyh ?? XEM_TRUOC_DEFAULT_ZYH }}
+        defaultParams={{ zyh: zyh || XEM_TRUOC_DEFAULT_ZYH }}
         fields={[
           {
             name: 'zyh',
@@ -77,8 +83,8 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
         searchLabel="Tìm cây bệnh án"
         detailLink={XEM_TRUOC_FULL_LINK}
       />
-      {sp.blid && sp.zyh ? (
-        <ToanVanHoSo blid={sp.blid} bllx={sp.bllx ?? ''} zyh={sp.zyh} />
+      {blid && zyh ? (
+        <ToanVanHoSo blid={blid} bllx={bllx} zyh={zyh} />
       ) : (
         <p className="mt-6 rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
           Chọn một văn bản trong cây ở trên, mở chi tiết rồi bấm Xem toàn văn hồ sơ để đọc toàn văn.

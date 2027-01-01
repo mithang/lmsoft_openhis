@@ -94,19 +94,125 @@ export type RecordContent = z.infer<typeof RecordContentSchema>;
  * không phủ giao diện cổng): gỡ script/iframe/object/embed/form/
  * link/meta/base/style, thuộc tính sự kiện on*, href/src javascript:.
  * Nội dung trình bày (bảng, đoạn văn, style inline) giữ nguyên.
+ *
+ * Vòng 20 S1: trình duyệt parse thuộc tính cả khi dấu phân cách là
+ * '/' (`<svg/onload=...>`) hoặc ngay sau dấu nháy đóng thuộc tính
+ * trước (`<img src="x"onerror=...>`), và giải mã entity trong giá
+ * trị thuộc tính trước khi phân giải URL (`&#106;avascript:`,
+ * `java&#9;script:` vẫn chạy như javascript:). Vì vậy on* nhận mọi
+ * dấu phân cách đó, còn thuộc tính URL (href/src/xlink:href/
+ * formaction/action/background/poster) được giải mã entity + bỏ
+ * tab/newline/ký tự điều khiển đầu rồi mới xét scheme nguy hiểm
+ * (javascript/vbscript/livescript/mocha, data:text/html và
+ * data:image/svg+xml ở thuộc tính điều hướng). animate/set (SMIL
+ * gán href) gỡ hẳn; noscript/template chỉ gỡ thẻ, giữ nội dung
+ * (giữ thẻ thì nội dung thành văn bản thô/trơ, hiện rỗng giả).
+ * ping (gửi tracking khi bấm link) và style chứa
+ * expression()/javascript:/behavior gỡ bỏ; ảnh nhúng data:image/*
+ * và style trình bày thường giữ nguyên.
  */
+const NAMED_ATTR_ENTITIES: Record<string, string> = {
+  tab: '\t',
+  newline: '\n',
+  colon: ':',
+  sol: '/',
+};
+
+function decodeAttrEntities(value: string): string {
+  const fromCode = (code: number) =>
+    Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+  return value
+    .replace(/&#x([0-9a-f]+);?/gi, (_m, hex: string) => fromCode(parseInt(hex, 16)))
+    .replace(/&#(\d+);?/g, (_m, dec: string) => fromCode(parseInt(dec, 10)))
+    .replace(/&(tab|newline|colon|sol);/gi, (_m, name: string) => NAMED_ATTR_ENTITIES[name.toLowerCase()] ?? '');
+}
+
+function unquoteAttrValue(raw: string): string {
+  return raw.length >= 2 && (raw.startsWith('"') || raw.startsWith("'")) ? raw.slice(1, -1) : raw;
+}
+
+/** URL thuộc tính có scheme chạy mã/điều hướng tới tài liệu mã hay không. */
+function isDangerousAttrUrl(attr: string, rawValue: string): boolean {
+  const url = decodeAttrEntities(rawValue)
+    .replace(/[\t\n\r]/g, '')
+    .replace(/^[\u0000-\u0020]+/, '')
+    .toLowerCase();
+  if (/^(javascript|vbscript|livescript|mocha):/.test(url)) return true;
+  if (url.startsWith('data:')) {
+    const mediaType = url.slice('data:'.length).split(/[;,]/, 1)[0].trim();
+    if (mediaType === 'text/html' || mediaType === 'application/xhtml+xml') return true;
+    // Ảnh SVG nhúng qua src/poster/background không chạy mã; qua
+    // href/formaction/action thì bấm vào mở tài liệu SVG có mã.
+    if (
+      mediaType === 'image/svg+xml' &&
+      attr !== 'src' &&
+      attr !== 'poster' &&
+      attr !== 'background'
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function sanitizeRecordHtml(html: string): string {
   return html
-    .replace(/<\s*(script|iframe|object|form|style)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '')
-    .replace(/<\/?\s*(script|iframe|object|embed|form|link|meta|base|style)\b[^>]*\/?>/gi, '')
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    // Vòng 19 S2: javascript: cả dạng không nháy và chèn khoảng
-    // trắng/tab/newline trong scheme (trình duyệt bỏ qua các ký tự
-    // đó khi phân giải URL nên vẫn chạy như javascript: thường).
+    .replace(/<\s*(script|iframe|object|form|style|animate|set)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '')
     .replace(
-      /\s(href|src)\s*=\s*("\s*j[\s]*a[\s]*v[\s]*a[\s]*s[\s]*c[\s]*r[\s]*i[\s]*p[\s]*t[\s]*:[^"]*"|'\s*j[\s]*a[\s]*v[\s]*a[\s]*s[\s]*c[\s]*r[\s]*i[\s]*p[\s]*t[\s]*:[^']*'|javascript:[^\s>]*)/gi,
+      /<\/?\s*(script|iframe|object|embed|form|link|meta|base|style|animate|set|noscript|template)\b[^>]*\/?>/gi,
       '',
+    )
+    .replace(/([\s/"'])on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '$1')
+    .replace(
+      /([\s/"'])(xlink:href|href|src|formaction|action|background|poster)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,
+      (match, sep: string, attr: string, raw: string) =>
+        isDangerousAttrUrl(attr.toLowerCase(), unquoteAttrValue(raw)) ? sep : match,
+    )
+    .replace(/([\s/"'])ping\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '$1')
+    .replace(
+      /([\s/"'])style\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,
+      (match, sep: string, raw: string) => {
+        const value = decodeAttrEntities(unquoteAttrValue(raw))
+          .replace(/[\t\n\r]/g, '')
+          .toLowerCase();
+        return /expression\s*\(|javascript:|vbscript:|behavior\s*:|-moz-binding/.test(value)
+          ? sep
+          : match;
+      },
     );
+}
+
+/**
+ * Meta hiển thị của toàn văn: chỉ chuỗi thật có nội dung (đã trim)
+ * mới trả; rỗng/toàn khoảng trắng/sai kiểu thành null để giao diện
+ * fallback ('—'/số nhập viện đã chọn) thay vì ô trống giả.
+ */
+export function recordMetaText(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+/**
+ * Ngày lập (blrq là DateTime? phía EMR.API, serialize ISO): hiện
+ * dd/MM/yyyy HH:mm thay vì chuỗi ISO thô có chữ T; giá trị không
+ * phải ISO giữ nguyên như dữ liệu gốc, rỗng thành null.
+ */
+export function recordMetaDateText(value: unknown): string | null {
+  const text = recordMetaText(value);
+  if (!text) return null;
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(
+      text,
+    );
+  if (!m) return text;
+  const [, year, month, day, hour, minute] = m;
+  const monthNum = Number(month);
+  const dayNum = Number(day);
+  if (monthNum < 1 || monthNum > 12 || dayNum < 1 || dayNum > 31) return text;
+  if (hour !== undefined && (Number(hour) > 23 || Number(minute) > 59)) return text;
+  const date = `${day}/${month}/${year}`;
+  return hour !== undefined ? `${date} ${hour}:${minute}` : date;
 }
 
 const GetTokenDataSchema = rejectSecretFields(
@@ -142,6 +248,53 @@ const tokenStore: EmrRecordTokenStore = (() => {
 export function isEmrRecordTokenInvalidError(e: unknown): boolean {
   const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
   return /token/i.test(msg) && /(không hợp lệ|hết hạn|invalid|expired)/i.test(msg);
+}
+
+/**
+ * Vòng 20 S1 — thông báo lỗi toàn văn cho người dùng: EMR.API tắt/
+ * không kết nối được, phản hồi quá lâu, HTTP lỗi, token dịch vụ bị
+ * từ chối sau retry, thiếu cấu hình BFF đều thành câu tiếng Việt
+ * có dấu rõ việc cần làm, không lộ message kỹ thuật ("HTTP 503",
+ * "Internal Server Error", tên biến env, "Token..."). Lỗi nghiệp
+ * vụ tiếng Việt của backend (vd "Không tìm thấy tệp bệnh án.")
+ * giữ nguyên để người dùng biết đúng nguyên nhân.
+ */
+export function recordContentErrorMessage(e: unknown): string {
+  const message = e instanceof Error ? e.message.trim() : '';
+  const name = e instanceof Error ? e.name : '';
+  const code =
+    e !== null && typeof e === 'object' && typeof (e as { code?: unknown }).code === 'string'
+      ? ((e as { code: string }).code as string)
+      : '';
+  if (/^Thiếu cấu hình/.test(message)) {
+    return 'Hệ thống chưa được cấu hình đầy đủ để đọc toàn văn hồ sơ. Vui lòng liên hệ quản trị hệ thống.';
+  }
+  if (isEmrRecordTokenInvalidError(e)) {
+    return 'Không xác thực được với hệ thống bệnh án điện tử để đọc toàn văn hồ sơ. Vui lòng thử lại sau.';
+  }
+  if (
+    code === 'NETWORK' ||
+    /fetch failed|failed to fetch|networkerror|load failed|network request failed/i.test(message)
+  ) {
+    return 'Không kết nối được hệ thống bệnh án điện tử để đọc toàn văn hồ sơ. Vui lòng thử lại sau.';
+  }
+  if (
+    code === 'TIMEOUT' ||
+    name === 'AbortError' ||
+    name === 'TimeoutError' ||
+    /timed?\s?out|abort/i.test(message)
+  ) {
+    return 'Hệ thống bệnh án điện tử phản hồi quá lâu khi đọc toàn văn hồ sơ. Vui lòng thử lại sau.';
+  }
+  if (code === 'BAD_SCHEMA') {
+    return 'Dữ liệu toàn văn hồ sơ trả về không đúng định dạng. Vui lòng thử lại sau hoặc liên hệ quản trị hệ thống.';
+  }
+  // Message đã có dấu tiếng Việt là lỗi nghiệp vụ của backend/BFF.
+  if (message && /[\u00c0-\u024f\u1e00-\u1eff]/.test(message)) return message;
+  if (/^HTTP_\d+$/.test(code) || /^HTTP \d+$/.test(message)) {
+    return 'Hệ thống bệnh án điện tử đang không sẵn sàng để đọc toàn văn hồ sơ. Vui lòng thử lại sau.';
+  }
+  return 'Không tải được toàn văn hồ sơ. Vui lòng thử lại sau.';
 }
 
 async function getEmrRecordToken(): Promise<string> {
