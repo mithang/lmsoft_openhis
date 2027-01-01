@@ -20,6 +20,14 @@ interface TreeResponse {
   error?: string;
 }
 
+// MRQC r64 S2: họ nameLabel vòng 57–62 — gạch trần "—"/"-" là
+// placeholder chưa có tên/mã, lùi về fallback có dấu như rỗng;
+// chữ thật hiện đã trim (r47 mới trim + fallback khi rỗng).
+function nameLabel(v: string, fallback: string): string {
+  const text = v.trim();
+  return text === '' || text === '—' || text === '-' ? fallback : text;
+}
+
 export function HangMucTypes() {
   const [data, setData] = useState<{ types: BllxRecord[]; templates: BlmbRecord[] } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -170,9 +178,9 @@ export function HangMucTypes() {
                   data-testid="hang-muc-type-node"
                   className="flex min-w-0 max-w-full flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white p-3"
                 >
-                  <span className="min-w-0 break-words [overflow-wrap:anywhere] text-base font-semibold text-slate-900">{t.name.trim() ? t.name.trim() : '(không rõ tên loại bệnh án)'}</span>
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere] text-base font-semibold text-slate-900">{nameLabel(t.name, '(không rõ tên loại bệnh án)')}</span>
                   <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
-                    Mã loại {t.code.trim() ? t.code.trim() : '(không rõ mã loại)'} · {t.templateCount} mẫu
+                    Mã loại {nameLabel(t.code, '(không rõ mã loại)')} · {t.templateCount} mẫu
                   </span>
                 </li>
               ))}

@@ -60,6 +60,14 @@ function orgDisplayName(org: SwitchableOrg): string {
   return name && name !== '—' && name !== '-' ? name : 'Chưa có tên cơ sở';
 }
 
+// MRQC r64 S2: mã cơ sở gạch trần là placeholder chưa có mã như
+// tên gạch trần ở trên — bỏ hẳn dòng/hậu tố mã thay vì hiện
+// "Mã cơ sở: —" và đọc "mã cơ sở —" trong aria-label.
+function orgDisplayCode(org: SwitchableOrg): string {
+  const code = org.code?.trim() ?? '';
+  return code === '—' || code === '-' ? '' : code;
+}
+
 export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +105,7 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
         data?: { organizeId?: string };
       } | null;
       if (!res.ok || json?.ok !== true || (json.data?.organizeId ?? '').toLowerCase() !== org.organizeId.toLowerCase()) {
-        throw new Error(json?.error?.trim() ? json.error : 'Không chuyển được cơ sở y tế');
+        throw new Error(json?.error?.trim() ? json.error.trim() : 'Không chuyển được cơ sở y tế');
       }
       try {
         window.sessionStorage.setItem(SWITCHED_ORG_KEY, orgDisplayName(org));
@@ -139,18 +147,14 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
             className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 px-4 py-3"
           >
             <span className="min-w-0">
-              {/* MRQC r49 S2: tên rỗng trước đây vẫn render một
-                  dòng trống phía trên nhãn thay thế (hai dòng cho
-                  một cơ sở) — chỉ render tên khi có chữ. */}
-              {org.name.trim() ? (
-                <span className="block break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">{org.name}</span>
-              ) : null}
-              {/* MRQC r35 S2: tên rỗng/toàn khoảng trắng có nhãn thay thế. */}
-              {org.name.trim() ? null : (
-                <span className="block break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">Chưa có tên cơ sở</span>
-              )}
-              {org.code?.trim() ? (
-                <span className="block break-words [overflow-wrap:anywhere] text-sm text-slate-600">Mã cơ sở: {org.code.trim()}</span>
+              {/* MRQC r64 S2: một dòng tên duy nhất qua
+                  orgDisplayName như aria-label — trước đây tên
+                  nhìn thấy nguyên văn đệm, tên gạch trần hiện
+                  "—" lệch tên truy cập "Chưa có tên cơ sở"
+                  (r35/r49 hai nhánh, r56 S3 mới sửa phía aria). */}
+              <span className="block break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">{orgDisplayName(org)}</span>
+              {orgDisplayCode(org) ? (
+                <span className="block break-words [overflow-wrap:anywhere] text-sm text-slate-600">Mã cơ sở: {orgDisplayCode(org)}</span>
               ) : null}
             </span>
             {org.isCurrent ? (
@@ -162,8 +166,8 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
                 type="button"
                 aria-label={
                   busyId === org.organizeId
-                    ? `Đang chuyển… tới cơ sở ${orgDisplayName(org)}${org.code?.trim() ? `, mã cơ sở ${org.code.trim()}` : ''}`
-                    : `Chuyển đến cơ sở này: ${orgDisplayName(org)}${org.code?.trim() ? `, mã cơ sở ${org.code.trim()}` : ''}`
+                    ? `Đang chuyển… tới cơ sở ${orgDisplayName(org)}${orgDisplayCode(org) ? `, mã cơ sở ${orgDisplayCode(org)}` : ''}`
+                    : `Chuyển đến cơ sở này: ${orgDisplayName(org)}${orgDisplayCode(org) ? `, mã cơ sở ${orgDisplayCode(org)}` : ''}`
                 }
                 aria-disabled={busyId !== null || undefined}
                 aria-busy={busyId === org.organizeId || undefined}
@@ -189,7 +193,7 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
         {doneName
           ? `Đã chuyển sang cơ sở: ${doneName}. Dữ liệu các trang từ nay theo cơ sở này.`
           : busyOrg
-            ? `Đang chuyển tới cơ sở ${orgDisplayName(busyOrg)}${busyOrg.code?.trim() ? `, mã cơ sở ${busyOrg.code.trim()}` : ''}…`
+            ? `Đang chuyển tới cơ sở ${orgDisplayName(busyOrg)}${orgDisplayCode(busyOrg) ? `, mã cơ sở ${orgDisplayCode(busyOrg)}` : ''}…`
             : ''}
       </p>
       <p role="alert" className={error ? 'mt-3 border-l-4 border-l-red-700 min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-red-800' : 'sr-only'}>
