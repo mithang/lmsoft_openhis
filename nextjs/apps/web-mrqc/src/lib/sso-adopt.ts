@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
@@ -9,6 +10,7 @@ import {
   hasInvisibleIdentityCharMidString,
   hasOperatorIdentity,
   isBlankIdentityText,
+  resolvePresentedSessionId,
 } from './session';
 
 export { resolveAdoptTarget } from './redirect-target';
@@ -224,6 +226,83 @@ export async function validateSsoToken(
 type RedisRevoker = Pick<Redis, 'del'>;
 
 /**
+ * Vòng 45 S1 (residual vòng 41): liên kết token SSO -> các
+ * phiên BFF đã mint từ token đó, hoặc phiên trực tiếp đã được
+ * adopt-keep đối chiếu cùng người với token đó, trong tiến
+ * trình cổng này. Trước đây đăng xuất chỉ hủy khóa Redis +
+ * phiên BFF trình kèm nên phiên anh em mint từ cùng token
+ * (bản sao cookie SSO ở máy/tab khác adopt trước) vẫn sống
+ * theo trượt tới trần tuyệt đối 12 giờ dù token đã thu hồi;
+ * adopt đua với đăng xuất (validate đọc Redis xong trước DEL)
+ * còn mint được phiên mới sau thu hồi. Nay revokeSsoToken hủy
+ * mọi phiên liên kết ngay tại chỗ và ghi dấu thu hồi để adopt
+ * trình lại token đó không mint thêm, không keep phiên liên
+ * kết (đã bị hủy) nữa.
+ * - Chỉ lưu vân tay SHA-256 của token (chuẩn hóa hoa-thường:
+ *   GUID viết khác hoa vẫn là cùng một credential), không giữ
+ *   token thô trong bộ nhớ thêm một bản.
+ * - Chỉ gắn liên kết khi token đã validate thành công (mint
+ *   mới hoặc keep cùng người): gắn theo token chưa validate
+ *   (SSO chết/garbage trình kèm phiên người khác) sẽ cho chủ
+ *   token đó hủy phiên người khác khi họ đăng xuất.
+ * - Trần 10.000 token cho cả hai bảng, loại mục cũ nhất khi
+ *   chạm trần như trần store phiên — GUID không tái sử dụng
+ *   nên dấu thu hồi không cần hạn thời gian, chỉ cần trần bộ
+ *   nhớ. Mục bị loại theo trần là residual đã ghi: phiên liên
+ *   kết của token đó quay về hành vi trước vòng 45.
+ * - Residual còn lại: phiên BFF ở cổng khác là store/tiến
+ *   trình riêng, không chạm được từ đây, sống tới hết
+ *   idle/trần của cổng đó như ghi ở vòng 41.
+ */
+const SSO_TOKEN_LINK_MAX = 10_000;
+const ssoTokenSessions = new Map<string, Set<string>>();
+const revokedSsoTokenFingerprints = new Set<string>();
+
+function ssoTokenFingerprint(token: string): string {
+  return createHash('sha256').update(token.toLowerCase()).digest('hex');
+}
+
+function linkSessionToSsoToken(
+  token: string,
+  presentedSessionId: string | undefined | null,
+): void {
+  const bareId = resolvePresentedSessionId(presentedSessionId);
+  if (!bareId) return;
+  const fingerprint = ssoTokenFingerprint(token);
+  if (revokedSsoTokenFingerprints.has(fingerprint)) return;
+  let linked = ssoTokenSessions.get(fingerprint);
+  if (!linked) {
+    if (ssoTokenSessions.size >= SSO_TOKEN_LINK_MAX) {
+      const oldest = ssoTokenSessions.keys().next().value;
+      if (oldest !== undefined) ssoTokenSessions.delete(oldest);
+    }
+    linked = new Set<string>();
+    ssoTokenSessions.set(fingerprint, linked);
+  }
+  linked.add(bareId);
+}
+
+function isSsoTokenRevoked(token: string): boolean {
+  return revokedSsoTokenFingerprints.has(ssoTokenFingerprint(token));
+}
+
+/** Hủy mọi phiên BFF liên kết với token + ghi dấu thu hồi (vòng 45 S1). */
+function destroySessionsLinkedToSsoToken(token: string): void {
+  const fingerprint = ssoTokenFingerprint(token);
+  revokedSsoTokenFingerprints.add(fingerprint);
+  while (revokedSsoTokenFingerprints.size > SSO_TOKEN_LINK_MAX) {
+    const oldest = revokedSsoTokenFingerprints.values().next().value;
+    if (oldest === undefined) break;
+    revokedSsoTokenFingerprints.delete(oldest);
+  }
+  const linked = ssoTokenSessions.get(fingerprint);
+  if (linked) {
+    for (const sessionId of linked) destroySession(sessionId);
+    ssoTokenSessions.delete(fingerprint);
+  }
+}
+
+/**
  * Vòng 41 S1 (residual vòng 39–40): hủy token SSO phía máy chủ
  * khi đăng xuất — đúng gốc .NET OperatorProvider.RemoveCurrent()
  * (xóa cookie + RedisHelper.Remove(token)). Trước đây logout chỉ
@@ -243,6 +322,11 @@ type RedisRevoker = Pick<Redis, 'del'>;
  * - Chỉ hủy đúng token trình kèm; phiên BFF đã mint ở cổng khác
  *   là store riêng từng cổng, không bị chạm ở đây (residual:
  *   sống tới hết idle/trần tuyệt đối của cổng đó).
+ * - Vòng 45 S1: hủy thêm mọi phiên BFF liên kết với token
+ *   trong chính cổng này + ghi dấu thu hồi, làm ngay tại chỗ
+ *   TRƯỚC khi await DEL — DEL lỗi/timeout vẫn không để phiên
+ *   anh em sống tiếp, và adopt đang validate song song không
+ *   mint được phiên mới từ token vừa thu hồi.
  * `client` chỉ để test chích fake Redis như validateSsoToken.
  */
 export async function revokeSsoToken(
@@ -250,6 +334,7 @@ export async function revokeSsoToken(
   client?: RedisRevoker,
 ): Promise<boolean> {
   if (!token || !SSO_TOKEN_GUID_RE.test(token)) return false;
+  destroySessionsLinkedToSsoToken(token);
   try {
     const redis = client ?? redisClient();
     await withTimeout(redis.del(ssoRedisKey(token)), 5000);
@@ -347,7 +432,12 @@ export async function resolveSsoAdoptSession(input: {
     return current ? { kind: 'keep', operator: current } : { kind: 'login' };
   }
   const ssoOperator = await validateSsoToken(input.ssoToken, input.client);
-  if (!ssoOperator) {
+  // Vòng 45 S1: token đã bị thu hồi ở cổng này (đăng xuất song
+  // song trong lúc validate, validate đọc Redis xong trước DEL)
+  // thì không mint phiên mới từ nó nữa; xử như SSO chết ở dưới
+  // — phiên liên kết đã bị revoke hủy nên alive rỗng -> login,
+  // phiên trực tiếp chưa từng gắn token này vẫn keep như cũ.
+  if (!ssoOperator || isSsoTokenRevoked(input.ssoToken)) {
     // SSO chết/bị đá/lỗi: chỉ keep khi record còn sống tại
     // thời điểm trả quyết định (bị hủy song song trong lúc
     // validate thì về login, không keep cookie chết).
@@ -360,13 +450,22 @@ export async function resolveSsoAdoptSession(input: {
     // ghi đè sẽ mất lựa chọn). Record chết song song thì rơi
     // xuống mint lại từ token SSO đã trình, không keep chết.
     const alive = getSession(input.sessionId);
-    if (alive) return { kind: 'keep', operator: alive };
+    if (alive) {
+      // Vòng 45 S1: token đã validate + cùng người nên phiên
+      // này thuộc về token đó — đăng xuất thu hồi token sau
+      // này hủy cả phiên trực tiếp đã keep theo token.
+      linkSessionToSsoToken(input.ssoToken, input.sessionId);
+      return { kind: 'keep', operator: alive };
+    }
   }
   // Người khác / không chứng minh được cùng người / chưa có
   // phiên: hủy phiên cũ TRƯỚC khi mint để id cũ không sống
   // song song với danh tính mới.
   if (current) destroySession(input.sessionId);
   const session = createSession(ssoOperator);
+  // Vòng 45 S1: gắn phiên mới với token đã mint ra nó ngay
+  // trong cùng lượt đồng bộ, không để khoảng đua với revoke.
+  linkSessionToSsoToken(input.ssoToken, session.id);
   return {
     kind: 'adopted',
     operator: ssoOperator,
