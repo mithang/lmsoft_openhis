@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { ApiClient } from '@his-next/api-client';
+import { ApiClient, ApiError } from '@his-next/api-client';
 import { mrqcApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { stripPayload } from './strip-payload';
 import { typedRows } from './manage-api';
@@ -316,12 +316,44 @@ export async function getMrqcToken(): Promise<string> {
 // nullableStr/nullableNum (mẫu ApiClient.post dot-2081, wrapper dot-2082);
 // ZodType<T> cũ suy T thành input nên caller phải cast as unknown as.
 async function callQc<T>(path: string, data: Record<string, unknown>, schema: z.ZodType<T, z.ZodTypeDef, unknown>, organizeId: string): Promise<T> {
+  const attempt = (token: string): Promise<T> =>
+    client().post(
+      path,
+      { ...data, Token: token, TokenType: MRQC_TOKEN_TYPE, Timestamp: formatMrqcTimestamp(), OrganizeId: organizeId },
+      schema,
+    );
   const token = await getMrqcToken();
-  return client().post(
-    path,
-    { ...data, Token: token, TokenType: MRQC_TOKEN_TYPE, Timestamp: formatMrqcTimestamp(), OrganizeId: organizeId },
-    schema,
-  );
+  try {
+    return await attempt(token);
+  } catch (e) {
+    // Vòng 51 S1 (residual vòng 40): token cache chết phía
+    // MRQC.API trước hạn ~19 phút (Redis bị xóa/flush, đổi
+    // Redis, thu hồi) thì Authorize trả envelope FAIL
+    // sub_code TOKEN_IS_EXPIRED trước khi action chạy — kể cả
+    // đường ghi cũng chưa thực thi nên thử lại an toàn. Trước
+    // đây lỗi ném thẳng lên và token hỏng còn nằm cache, mọi
+    // gọi QC hỏng lặp lại tới khi cache tự hết hạn. Nay hủy
+    // đúng token hỏng trong cache (không đá token mới của gọi
+    // song song đã xin lại), xin lại 1 lần (gộp inflight vòng
+    // 30) và thử lại đúng 1 lần; thử lại vẫn hết hạn thì hủy
+    // luôn token mới hỏng và ném lỗi tường minh. Lỗi khác
+    // TOKEN_IS_EXPIRED giữ nguyên, không hủy cache.
+    if (!(e instanceof ApiError && e.subCode === 'TOKEN_IS_EXPIRED')) throw e;
+    if (cachedToken?.token === token) cachedToken = null;
+    const fresh = await getMrqcToken();
+    try {
+      return await attempt(fresh);
+    } catch (retryError) {
+      if (
+        retryError instanceof ApiError &&
+        retryError.subCode === 'TOKEN_IS_EXPIRED' &&
+        cachedToken?.token === fresh
+      ) {
+        cachedToken = null;
+      }
+      throw retryError;
+    }
+  }
 }
 
 export interface ApplyListQuery {
