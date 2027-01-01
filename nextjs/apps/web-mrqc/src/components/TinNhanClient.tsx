@@ -367,16 +367,16 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         </div>
       </form>
 
-      {error ? (
-        <p id="mrqc-tin-nhan-error" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {message ? (
-        <p className="mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800" role="status">
-          {message}
-        </p>
-      ) : null}
+      {/* MRQC r31 S3: hai vùng sống luôn mounted, trống thì
+          sr-only — chữ đổi trong vùng đã hiện diện mới được
+          thông báo tin cậy, chèn kèm nội dung có thể lặng lẽ
+          (gửi thành công/thất bại focus vẫn ở nút gửi). */}
+      <p id="mrqc-tin-nhan-error" className={error ? 'mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'} role="alert">
+        {error ?? ''}
+      </p>
+      <p className={message ? 'mt-4 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800' : 'sr-only'} role="status">
+        {message ?? ''}
+      </p>
 
       <h2 className="mt-6 text-lg font-semibold text-slate-900">Tin chờ xử lý</h2>
       {dclError ? (
@@ -389,12 +389,20 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           <button type="button" ref={dclRetryRef} aria-label="Thử lại tải tin chờ xử lý" aria-disabled={loadingLists || undefined} aria-busy={loadingLists || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loadingLists) void loadSent(requestedStatus); }}>Thử lại</button>
         </div>
-      ) : dclLoaded ? (
-        <p ref={dclCountRef} tabIndex={-1} className="mt-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status" aria-busy={loadingLists || undefined}>
-          Số tin chờ xử lý trong dữ liệu trả về: {dcl.length}
-          {loadingLists ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
-        </p>
       ) : null}
+      {/* MRQC r31 S3: dòng đếm luôn mounted (trống sr-only khi
+          lỗi/chưa tải) để số mới được thông báo, vẫn là đích
+          focus khi thử lại thành công vòng 26. */}
+      <p ref={dclCountRef} tabIndex={-1} className={dclLoaded && !dclError ? 'mt-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status" aria-busy={loadingLists || undefined}>
+        {dclLoaded && !dclError ? (
+          <>
+            Số tin chờ xử lý trong dữ liệu trả về: {dcl.length}
+            {loadingLists ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
+          </>
+        ) : (
+          ''
+        )}
+      </p>
       <div className="mt-2">
         <AppTable
           caption="Tin kiểm soát chất lượng chờ xử lý"
@@ -486,13 +494,21 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           <button type="button" ref={sentRetryRef} aria-label="Thử lại tải tin đã gửi" aria-disabled={loadingLists || undefined} aria-busy={loadingLists || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loadingLists) void loadSent(requestedStatus); }}>Thử lại</button>
         </div>
-      ) : loadedStatus !== null ? (
-        <p ref={sentCountRef} tabIndex={-1} className="mt-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status" aria-busy={loadingLists || undefined}>
-          Số tin trong dữ liệu trả về cho trạng thái đã tải: {sent.length}
-          {loadedStatus !== status ? ' (trạng thái đang chọn chưa được tải)' : ''}
-          {loadingLists ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
-        </p>
       ) : null}
+      {/* MRQC r31 S3: như dòng đếm tin chờ xử lý — luôn mounted,
+          lọc từ trạng thái lỗi sang thành công số mới vẫn được
+          thông báo dù focus ở nút lọc. */}
+      <p ref={sentCountRef} tabIndex={-1} className={loadedStatus !== null && !sentError ? 'mt-2 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status" aria-busy={loadingLists || undefined}>
+        {loadedStatus !== null && !sentError ? (
+          <>
+            Số tin trong dữ liệu trả về cho trạng thái đã tải: {sent.length}
+            {loadedStatus !== status ? ' (trạng thái đang chọn chưa được tải)' : ''}
+            {loadingLists ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
+          </>
+        ) : (
+          ''
+        )}
+      </p>
       <div className="mt-2">
         <AppTable
           caption="Tin kiểm soát chất lượng đã gửi"
