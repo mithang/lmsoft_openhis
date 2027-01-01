@@ -1555,6 +1555,15 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
   span.min-h-\[36px\] {
     min-height: 0;
   }
+  /* Vòng 37 S5: dòng lá không chọn được của cây chọn người
+     dùng đã lên đích chạm 44px từ vòng 29 S2 (span.min-h-[44px]
+     duy nhất trong src) nhưng selector in vòng 27 ở trên vẫn
+     nhắm 36px nên không còn khớp phần tử nào, dòng lá in cao
+     44px trong khi summary và nhãn ô kiểm cùng cây đã bỏ chiều
+     cao chạm; bỏ cùng cách, trên màn hình đích chạm giữ nguyên. */
+  span.min-h-\[44px\] {
+    min-height: 0;
+  }
   /* Vòng 23 S5: nhãn tab đang chọn của NoticeTabs bị ẩn cùng
      tablist vòng 6 nên in tab "Chờ xử lý" vẫn chỉ thấy h1
      "Thông báo chưa đọc", không phân biệt được danh sách nào
@@ -1567,6 +1576,11 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
   [role='tab'][aria-selected='true'] {
     display: inline-block !important;
     min-height: 0;
+    /* Vòng 37 S5: tab mới thêm min-w-[44px] đích chạm ngang ở
+       vòng 36 S2, sau vòng 33 đã bỏ bề rộng chạm tối thiểu khi
+       in cho liên kết/nút lọc viên/nút gạch chân; nhãn tab hiện
+       lại khi in bỏ cùng lúc như chiều cao ở trên. */
+    min-width: 0;
     padding: 0;
     border: none;
     background-color: transparent;
