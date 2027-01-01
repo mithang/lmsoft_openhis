@@ -454,6 +454,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token + MustChangePassword, lưới người dùng
  * limit=100, nhật ký lành tính và []/0/null/false giữ
  * nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r63 s4: residual vòng 57/61/62 — share mnemonic
+ * SLIP-0039 (Shamir) trần 20/33 từ thuộc wordlist 1024 từ,
+ * metadata id/ext/e/GI/Gt/g/I/t hợp lệ, bit đệm share value
+ * bằng 0, checksum RS1024 30 bit theo bit ext, nay
+ * fail-closed trong strip-payload.ts (kể cả mảng từ và tách
+ * field word1..word33); sai checksum, 19 từ, metadata lệch
+ * ngưỡng/bit đệm khác 0, nhắc tên SLIP39/Shamir, metadata
+ * shareCount, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
