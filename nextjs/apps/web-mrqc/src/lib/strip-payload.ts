@@ -3144,18 +3144,137 @@ function phpSerializeSpans(
   return spans;
 }
 
-function jwtAndPemSpans(text: string): StructuredSecretSpan[] {
+/**
+ * mrqc r34 s4: khóa riêng PGP/PEM thiếu END — PEM đầy đủ
+ * BEGIN...END PRIVATE KEY đã đóng vòng 21 nhưng bản cắt cụt
+ * (log cắt dòng, copy thiếu đuôi, END lệch nhãn/thiếu gạch/chữ
+ * thường, PGP PRIVATE KEY BLOCK, OPENSSH/ENCRYPTED, header armor
+ * Version/Comment/Proc-Type/DEK-Info + thân base64, checksum
+ * =xxxx) từng lọt nguyên vẹn vì regex cũ đòi cặp BEGIN/END khớp.
+ * Nay marker BEGIN ... PRIVATE KEY (3+ gạch, nhãn tiền tố tùy ý,
+ * BLOCK tùy chọn, thiếu gạch đuôi vẫn xét) kèm vật liệu thân
+ * armor là span bí mật: token thân base64 (chữ+số/hỗn hợp hoa
+ * thường/hoa dài/+/=/checksum, dòng tiếp nối dài), header
+ * Proc-Type/DEK-Info (IV) tự thân là vật liệu, Comment chứa
+ * token vật liệu cũng vậy; END biến thể ngay sau thân được nuốt
+ * vào span, cặp BEGIN/END khớp cũ giữ nguyên kể cả thân rỗng/
+ * placeholder. Marker trần, thân null/[]/0/false/placeholder/
+ * văn xuôi thường, PUBLIC KEY/CERTIFICATE/PGP PUBLIC KEY BLOCK
+ * giữ nguyên; span đúng phần armor để strip giữ văn xuôi quanh.
+ */
+const PEM_NON_MATERIAL_TOKENS = new Set([
+  'null', 'undefined', 'none', 'nil', 'redacted', 'masked',
+  'hidden', 'placeholder', 'example', 'sample', 'changeme',
+  'yourprivatekeyhere', 'yourkeyhere', 'privatekeyhere',
+  'insertkeyhere', 'privatekey', 'publickey', 'header',
+  'footer', 'marker',
+]);
+
+function pemBodyTokenMaterial(token: string): boolean {
+  const normalized = token.replace(/[_-]+/g, '').toLowerCase();
+  if (PEM_NON_MATERIAL_TOKENS.has(normalized)) return false;
+  if (/^x{4,}$/i.test(token)) return false;
+  if (token.length >= 20) return true;
+  if (token.length >= 4 && /[A-Za-z]/.test(token) && /\d/.test(token)) {
+    return true;
+  }
+  if (token.length >= 6 && /[+/=]/.test(token)) return true;
+  if (
+    token.length >= 6 &&
+    /[a-z]/.test(token) &&
+    /[A-Z]/.test(token)
+  ) {
+    return true;
+  }
+  return /^[A-Z]{8,}$/.test(token);
+}
+
+function privateKeyArmorSpans(text: string): StructuredSecretSpan[] {
+  if (!/private/i.test(text)) return [];
   const spans: StructuredSecretSpan[] = [];
-  const pem =
-    /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g;
+  const beginPattern =
+    /-{3,}BEGIN[ \t_-]+(?:[A-Za-z0-9]+[ \t_-]+){0,3}?PRIVATE[ \t_-]+KEY(?:[ \t_-]+BLOCK)?[ \t]*-*/gi;
+  const endPattern =
+    /^-{3,}END[ \t_-]+(?:[A-Za-z0-9]+[ \t_-]+){0,3}?(?:KEY|BLOCK|CERTIFICATE)(?:[ \t_-]+BLOCK)?[ \t]*-*/i;
+  const headerPattern =
+    /^(Proc-Type|DEK-Info|Version|Comment|Charset|Hash)[ \t]*:[^\r\n]*?(?=\\r\\n|\\n|\\r|\r|\n|$)/i;
   let match: RegExpExecArray | null;
-  while ((match = pem.exec(text)) !== null) {
+  let coveredUntil = -1;
+  while ((match = beginPattern.exec(text)) !== null) {
+    if (match.index < coveredUntil) continue;
+    let at = match.index + match[0].length;
+    let spanEnd = at;
+    let material = false;
+    for (;;) {
+      const separator =
+        /^(?:[ \t\r\n\u2028\u2029\u0085]|\\r\\n|\\n|\\r)+/.exec(
+          text.slice(at),
+        );
+      const probeAt = at + (separator?.[0].length ?? 0);
+      const rest = text.slice(probeAt);
+      const endMarker = endPattern.exec(rest);
+      if (endMarker !== null) {
+        // Cặp BEGIN/END (kể cả END lệch nhãn/thiếu gạch) tự thân
+        // là armor khóa riêng như regex vòng 21, thân rỗng cũng vậy.
+        material = true;
+        spanEnd = probeAt + endMarker[0].length;
+        break;
+      }
+      const header = headerPattern.exec(rest);
+      if (header !== null) {
+        const name = header[1].toLowerCase();
+        if (name === 'proc-type' || name === 'dek-info') {
+          material = true;
+        } else if (
+          name === 'comment' &&
+          header[0]
+            .slice(header[0].indexOf(':') + 1)
+            .split(/[^A-Za-z0-9+/=_-]+/)
+            .some((token) => pemBodyTokenMaterial(token))
+        ) {
+          material = true;
+        }
+        spanEnd = probeAt + header[0].length;
+        at = spanEnd;
+        continue;
+      }
+      const token = /^=?[A-Za-z0-9+/][A-Za-z0-9+/=_-]*/.exec(rest);
+      if (token === null) break;
+      // Token đầu phải là vật liệu thật (marker trần/thân vắng
+      // mặt/placeholder/văn xuôi giữ nguyên); dòng thân tiếp nối
+      // dài được nuốt kể cả khi tự thân chưa đủ dấu hiệu base64.
+      const continuation =
+        material &&
+        token[0].length >= 8 &&
+        !PEM_NON_MATERIAL_TOKENS.has(
+          token[0].replace(/[_-]+/g, '').toLowerCase(),
+        );
+      if (!pemBodyTokenMaterial(token[0]) && !continuation) break;
+      material = true;
+      spanEnd = probeAt + token[0].length;
+      at = spanEnd;
+    }
+    if (!material) {
+      // Thân placeholder/không parse được nhưng có END khớp phía
+      // sau: giữ hành vi vòng 21, span trọn cặp BEGIN...END.
+      const pair =
+        /-----END [A-Z0-9 ]*PRIVATE KEY-----/.exec(text.slice(at));
+      if (pair === null) continue;
+      spanEnd = at + pair.index + pair[0].length;
+    }
     spans.push({
       start: match.index,
-      end: match.index + match[0].length,
+      end: spanEnd,
       replacement: 'null',
     });
+    coveredUntil = spanEnd;
   }
+  return spans;
+}
+
+function jwtAndPemSpans(text: string): StructuredSecretSpan[] {
+  const spans: StructuredSecretSpan[] = [...privateKeyArmorSpans(text)];
+  let match: RegExpExecArray | null;
   const jwt = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g;
   while ((match = jwt.exec(text)) !== null) {
     const [header, payload] = match[0].split('.');
@@ -8008,6 +8127,9 @@ export function hasNonNullSecretField(
           // họ header nhúng trên raw, đồng bộ với strip.
           return (
             embeddedAuthHeaderSpans(text, altState).length > 0 ||
+            // mrqc r34 s4: armor khóa riêng thiếu END bị khóa
+            // trùng che trong JSON strict như header vòng 33.
+            privateKeyArmorSpans(text).length > 0 ||
             (altState === null
               ? jsonTextHasSecretKey(text)
               : looseSecret(parseLooseJsonWhole(text)?.pairs ?? [])) ||
@@ -8032,6 +8154,9 @@ export function hasNonNullSecretField(
               // mrqc r33 s4: header nhúng bị khóa trùng che trong
               // JSON lỏng như nhánh strict trên.
               embeddedAuthHeaderSpans(text, altState).length > 0 ||
+              // mrqc r34 s4: armor thiếu END bị khóa trùng che
+              // trong JSON lỏng như nhánh strict trên.
+              privateKeyArmorSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
               walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
               encodedCandidateSecret()
