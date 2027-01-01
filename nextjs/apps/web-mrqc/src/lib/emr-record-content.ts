@@ -258,10 +258,16 @@ const GetTokenDataSchema = rejectSecretFields(
   ['token'],
 );
 
-let _client: ApiClient | null = null;
+let _client: { baseUrl: string; api: ApiClient } | null = null;
 function client(): ApiClient {
-  _client ??= new ApiClient({ baseUrl: emrApiUrl(), timeoutMs: 30000, maxRetries: 1 });
-  return _client;
+  // Vòng 38 S1: ApiClient khóa theo EMR_API_URL hiện tại — đổi
+  // host trong env mà giữ client cũ thì token/credential vẫn bị
+  // gửi sang host cũ (hoặc token host cũ sang host mới).
+  const baseUrl = emrApiUrl();
+  if (_client?.baseUrl !== baseUrl) {
+    _client = { baseUrl, api: new ApiClient({ baseUrl, timeoutMs: 30000, maxRetries: 1 }) };
+  }
+  return _client.api;
 }
 
 /**
@@ -272,8 +278,8 @@ function client(): ApiClient {
  * request một GetToken (mỗi lần là một lần CheckPwd ở BaseAPI).
  */
 interface EmrRecordTokenStore {
-  cached: { token: string; expiresAtMs: number } | null;
-  inFlight: Promise<string> | null;
+  cached: { key: string; token: string; expiresAtMs: number } | null;
+  inFlight: { key: string; promise: Promise<string> } | null;
 }
 const tokenStore: EmrRecordTokenStore = (() => {
   const g = globalThis as Record<symbol, EmrRecordTokenStore | undefined>;
@@ -366,29 +372,70 @@ export function recordContentErrorMessage(e: unknown): string {
   return 'Không tải được toàn văn hồ sơ. Vui lòng thử lại sau.';
 }
 
+/**
+ * Vòng 38 S1: ô cache/inflight khóa theo đúng đầu vào cấp token
+ * (mẫu cache MRQC.API vòng 37, residual còn lại ở cache EMR TTL
+ * 100 phút) — trước đây một ô dùng chung mọi credential nên đổi
+ * SVC_NEXTJS_ACCOUNT/mật khẩu hay EMR_API_URL trong env vẫn gửi
+ * token mint cho credential/host cũ tới khi cache hết hạn, đường
+ * cache-hit còn không đọc env nên tài khoản đã gỡ/bẩn vẫn dùng
+ * token cũ. Khóa gồm EMR_API_URL, tài khoản đã chuẩn hóa hai đầu
+ * (cùng luật normalizedIdentityText vòng 13–14) và dấu vân tay
+ * SHA-256 của mật khẩu — chỉ để nhận biết xoay credential, không
+ * lưu mật khẩu/MD5 mật khẩu (MD5 mới là credential gửi
+ * Auth/GetToken) vào trạng thái cache. Credential env được đọc +
+ * chuẩn hóa TRƯỚC khi xét cache: tài khoản trắng/bẩn ký tự vô
+ * hình giữa chuỗi fail-closed như thiếu cấu hình (không trả token
+ * cache cũ, không gửi tài khoản lookalike cho Auth/GetToken).
+ */
 async function getEmrRecordToken(): Promise<string> {
-  if (tokenStore.cached && tokenStore.cached.expiresAtMs - Date.now() > 60_000) {
+  const account = normalizedIdentityText(svcNextjsAccount());
+  if (!account) {
+    throw new Error('Thiếu cấu hình SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
+  }
+  const password = svcNextjsPassword();
+  const key = JSON.stringify([
+    emrApiUrl(),
+    account,
+    createHash('sha256').update(password, 'utf-8').digest('hex'),
+  ]);
+  if (
+    tokenStore.cached?.key === key &&
+    tokenStore.cached.expiresAtMs - Date.now() > 60_000
+  ) {
     return tokenStore.cached.token;
   }
-  tokenStore.inFlight ??= (async () => {
-    const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+  if (tokenStore.inFlight?.key === key) return tokenStore.inFlight.promise;
+  const promise = (async (): Promise<string> => {
+    const passwordMd5 = createHash('md5').update(password, 'utf-8').digest('hex');
     const res = (await client().post(
       '/api/Auth/GetToken',
       {
         AppId: EMR_RECORD_APP_ID,
-        Account: svcNextjsAccount(),
+        Account: account,
         Password: passwordMd5,
         TokenType: EMR_RECORD_TOKEN_TYPE,
         Timestamp: formatMrqcTimestamp(),
       },
       GetTokenDataSchema,
     )) as { token: string };
-    tokenStore.cached = { token: res.token, expiresAtMs: Date.now() + EMR_RECORD_TOKEN_CACHE_MS };
+    // Credential/host đổi giữa lúc xin token: lần xin mới đã thay
+    // ô inflight, kết quả cũ không được ghi đè cache của khóa mới.
+    if (tokenStore.inFlight?.key === key) {
+      tokenStore.cached = {
+        key,
+        token: res.token,
+        expiresAtMs: Date.now() + EMR_RECORD_TOKEN_CACHE_MS,
+      };
+    }
     return res.token;
-  })().finally(() => {
-    tokenStore.inFlight = null;
-  });
-  return tokenStore.inFlight;
+  })();
+  tokenStore.inFlight = { key, promise };
+  try {
+    return await promise;
+  } finally {
+    if (tokenStore.inFlight?.promise === promise) tokenStore.inFlight = null;
+  }
 }
 
 /** Bỏ cache token (chỉ khi vẫn là token vừa bị backend từ chối). */
