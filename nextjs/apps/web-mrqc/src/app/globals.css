@@ -404,6 +404,19 @@ summary {
   textarea {
     border-width: 2px;
   }
+  /* Vòng 17 S5: selector trần ở trên (0,0,1) thua utility
+     `border` của Tailwind (0,1,0, border-width: 1px) mà mọi ô
+     nhập thật trong src đều mang (cả sáu inputCls dùng chung
+     lẫn ô nhập lẻ đều là border border-slate-300), nên viền
+     2px chưa từng áp, viền ô nhập vẫn chỉ dày 1px. Bản [class]
+     (0,1,1) thắng utility đó như vòng 5/6/11; loại trừ
+     aria-invalid='true' để ô lỗi giữ viền 3px dashed vòng 7
+     thay vì bị bề dày 2px này đè. */
+  input[class]:not([aria-invalid='true']),
+  select[class]:not([aria-invalid='true']),
+  textarea[class]:not([aria-invalid='true']) {
+    border-width: 2px;
+  }
   main a,
   summary {
     text-decoration: underline;
