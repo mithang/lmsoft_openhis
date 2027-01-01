@@ -24,6 +24,16 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r57 S2: tiêu đề tin trong hai bảng — rỗng/toàn khoảng
+// trắng/sai kiểu hiện fallback tiếng Việt có dấu thay vì "—"
+// trần, tiêu đề thật đệm khoảng trắng (cột char) trim trước khi
+// hiện, như BllxTree/ChamDiem/HangMuc/PatientSearch r53–56. Ô
+// bảng khác qua cellValueNode đã có sr-only nên giữ nguyên.
+function nameLabel(v: unknown, fallback: string): string {
+  const text = fmt(v);
+  return text === '—' ? fallback : text.trim();
+}
+
 // MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
 // "gạch ngang" hoặc bỏ qua — hiện gạch cho mắt, chữ cho trình đọc,
 // như cellValueNode của ManageBrowse (vòng 4).
@@ -442,7 +452,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <AppTable
           caption="Tin kiểm soát chất lượng chờ xử lý"
           columns={[
-            { key: 'title', header: 'Tiêu đề', render: (r: Row) => cellValueNode(fmt(r.Title)) },
+            { key: 'title', header: 'Tiêu đề', render: (r: Row) => cellValueNode(nameLabel(r.Title, '(không rõ tiêu đề)')) },
             { key: 'recipient', header: 'Người nhận', render: (r: Row) => cellValueNode(fmt(r.Recipient)) },
             {
               key: 'patient',
@@ -553,7 +563,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <AppTable
           caption="Tin kiểm soát chất lượng đã gửi"
           columns={[
-            { key: 'title', header: 'Tiêu đề', render: (r: Row) => cellValueNode(fmt(r.Title)) },
+            { key: 'title', header: 'Tiêu đề', render: (r: Row) => cellValueNode(nameLabel(r.Title, '(không rõ tiêu đề)')) },
             { key: 'group', header: 'Nhóm', render: (r: Row) => cellValueNode(fmt(firstNonBlank(r.GroupName, r.GroupTag))) },
             { key: 'from', header: 'Người gửi', render: (r: Row) => cellValueNode(fmt(r.SendFrom)) },
             { key: 'recipient', header: 'Người nhận', render: (r: Row) => cellValueNode(fmt(r.Recipient)) },

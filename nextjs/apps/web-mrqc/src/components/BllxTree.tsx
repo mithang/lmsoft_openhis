@@ -6,7 +6,7 @@ import { AppButton, ErrorState, LoadingState } from '@his-next/ui-web';
 import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
 import { buildBllxTree } from '@/lib/bllx-tree';
 import { normalizeSearchText } from '@/lib/browse-filter';
-import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Cây loại bệnh án → mẫu con (dot-83 #86a).
@@ -49,6 +49,10 @@ function fmt(v: unknown): string {
 // Việt có dấu thay vì "—" trần ("Thu gọn loại —", "— (—) — xem
 // chi tiết mẫu"), giá trị thật đệm khoảng trắng (cột char) trim
 // trước khi ghép nhãn, như ChamDiem/HangMuc/PatientSearch r53–55.
+// MRQC r57 S2: tên mẫu không lấy mã làm tên nữa — tên rỗng mà mã
+// có trước đây thành nhãn trùng "MÃ (MÃ)", nay fallback tên kèm
+// mã một lần như templateLabel; nút loại dùng thẳng typeLabel
+// để tên rỗng hiện fallback kèm mã như nhãn nhìn thấy.
 function nameLabel(v: unknown, fallback: string): string {
   const text = fmt(v);
   return text === '—' ? fallback : text.trim();
@@ -284,7 +288,7 @@ export function BllxTree() {
                     aria-controls={isOpen ? `mrqc-bllx-templates-${node.nodeIndex}` : undefined}
                     aria-disabled={q !== '' || undefined}
                     aria-describedby={q !== '' ? 'mrqc-bllx-toggle-hint' : undefined}
-                    aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${nameLabel(firstNonBlank(node.type.Bllxmc, node.type.Bllx), '(không rõ tên loại bệnh án)')}`}
+                    aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${typeLabel(node.type)}`}
                     onClick={() => { if (q !== '') return; setExpanded((prev) => ({ ...prev, [id]: !prev[id] })); }}
                     className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                   >
@@ -292,7 +296,7 @@ export function BllxTree() {
                   </button>
                   <button
                     type="button"
-                    aria-label={`${nameLabel(firstNonBlank(node.type.Bllxmc, node.type.Bllx), '(không rõ tên loại bệnh án)')} — xem chi tiết loại`}
+                    aria-label={`${typeLabel(node.type)} — xem chi tiết loại`}
                     aria-pressed={selectedType === node.type}
                     aria-controls={selectedType === node.type ? 'mrqc-bllx-detail' : undefined}
                     onClick={(e) => {
@@ -329,7 +333,7 @@ export function BllxTree() {
                         <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="min-w-0 max-w-full py-1">
                           <button
                             type="button"
-                    aria-label={`${nameLabel(firstNonBlank(tpl.Mbmc, tpl.Mbbm), '(không rõ tên mẫu bệnh án)')} (${nameLabel(tpl.Mbbm, 'không rõ mã mẫu')}) — xem chi tiết mẫu`}
+                    aria-label={`${nameLabel(tpl.Mbmc, '(không rõ tên mẫu bệnh án)')} (${nameLabel(tpl.Mbbm, 'không rõ mã mẫu')}) — xem chi tiết mẫu`}
                     aria-pressed={selectedTemplate === tpl}
                     aria-controls={selectedTemplate === tpl ? 'mrqc-bllx-detail' : undefined}
                             onClick={(e) => {
@@ -368,7 +372,7 @@ export function BllxTree() {
                 <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="min-w-0 max-w-full py-1">
                   <button
                     type="button"
-                    aria-label={`${nameLabel(firstNonBlank(tpl.Mbmc, tpl.Mbbm), '(không rõ tên mẫu bệnh án)')} (${nameLabel(tpl.Mbbm, 'không rõ mã mẫu')}) — xem chi tiết mẫu`}
+                    aria-label={`${nameLabel(tpl.Mbmc, '(không rõ tên mẫu bệnh án)')} (${nameLabel(tpl.Mbbm, 'không rõ mã mẫu')}) — xem chi tiết mẫu`}
                     aria-pressed={selectedTemplate === tpl}
                     aria-controls={selectedTemplate === tpl ? 'mrqc-bllx-detail' : undefined}
                     onClick={(e) => {
