@@ -5,7 +5,12 @@ import { checkPwd } from '@/lib/baseapi';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasJsonContentType } from '@/lib/content-type';
 import { parseJsonBody } from '@/lib/json-body';
-import { createSession, isBlankIdentityText, sessionCookieHeader } from '@/lib/session';
+import {
+  createSession,
+  hasInvisibleIdentityCharMidString,
+  isBlankIdentityText,
+  sessionCookieHeader,
+} from '@/lib/session';
 
 /**
  * POST /api/auth/login — BFF login.
@@ -50,7 +55,17 @@ export async function POST(req: NextRequest) {
     // vòng 7 chỉ cần một trường thật), cả hai trắng thì
     // createSession throw thành 502 như lỗi upstream. Fail-closed
     // 401 cùng thông điệp sai mật khẩu, không mint, không cookie.
-    if (isBlankIdentityText(user.id) || isBlankIdentityText(user.account)) {
+    // Vòng 16 S1 (residual vòng 15): id/account chứa ký tự vô
+    // hình/điều khiển GIỮA chuỗi cũng vậy — chốt mint vòng 15
+    // chặn nhưng kiểm trắng ở đây cho qua nên throw thành 502
+    // sai mã. Kiểm cùng luật trước mint, vẫn 401 không lộ chi
+    // tiết, không strip-gộp lookalike thành tài khoản thật.
+    if (
+      isBlankIdentityText(user.id) ||
+      isBlankIdentityText(user.account) ||
+      hasInvisibleIdentityCharMidString(user.id) ||
+      hasInvisibleIdentityCharMidString(user.account)
+    ) {
       return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 });
     }
     const session = createSession({

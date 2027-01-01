@@ -111,6 +111,13 @@ import type { OperatorModel } from '@his-next/shared-types';
  * vòng 7–8. KHÔNG strip giữa chuỗi: strip sẽ gộp hai danh
  * tính chỉ khác nhau ký tự vô hình thành một. Dấu tiếng
  * Việt dạng kết hợp (Mn) là nội dung thật, giữ nguyên.
+ *
+ * Vòng 16 S1 (residual vòng 15): login route mới kiểm trắng
+ * toàn bộ trước mint nên id/account bẩn giữa chuỗi lọt tới
+ * createSession throw thành 502 như lỗi upstream. Nay export
+ * hasInvisibleIdentityCharMidString để login kiểm bằng đúng
+ * luật này trước mint và trả 401 fail-closed; sso-adopt đã
+ * qua hasOperatorIdentity nên không đổi.
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
@@ -229,11 +236,13 @@ export function isBlankIdentityText(value: unknown): boolean {
  * ký tự thuộc tập này thì chuỗi bẩn giữa chuỗi; trắng toàn
  * bộ không bẩn (đã bỏ hết ở hai đầu) nên hành vi vòng 7–8
  * giữ nguyên, dấu kết hợp Mn không thuộc tập này.
+ * Vòng 16 S1: export để login route kiểm id/account CheckPwd
+ * bằng đúng luật này trước mint (401 thay vì 502 do throw).
  */
 const INVISIBLE_IDENTITY_CHAR_RE =
   /[\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u;
 
-function hasInvisibleIdentityCharMidString(value: unknown): boolean {
+export function hasInvisibleIdentityCharMidString(value: unknown): boolean {
   if (typeof value !== 'string') return false;
   const trimmed = value.replace(
     /^[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+|[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+$/gu,
