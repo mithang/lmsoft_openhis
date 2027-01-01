@@ -18,7 +18,14 @@ import {
  * KHÔNG nhận từ browser (params bị identity ghi đè).
  */
 
-export const SSO_ADMIN_READ_ACTIONS = ['GetSysLogGridJson', 'GetRoleGridJson', 'GetRoleList'] as const;
+export const SSO_ADMIN_READ_ACTIONS = [
+  'GetSysLogGridJson',
+  'GetRoleGridJson',
+  'GetRoleList',
+  // Vòng 18 S1 (mục 34): cây chọn người dùng tổ chức > khoa >
+  // người dùng, chỉ đọc (xem lib/user-selector.ts).
+  'GetSysUserSelectorTree',
+] as const;
 export type SsoAdminReadAction = (typeof SSO_ADMIN_READ_ACTIONS)[number];
 
 export function isSsoAdminReadAction(v: unknown): v is SsoAdminReadAction {
@@ -51,6 +58,11 @@ export interface SsoAdminGridQuery {
   rows?: number;
   /** dot-2026: chỉ GetRoleList — người dùng đích cần tra vai trò. */
   targetUserId?: string;
+  /** Vòng 18 S1: chỉ GetSysUserSelectorTree — mã vai trò (keyValue gốc). */
+  keyValue?: string;
+  isShowEmpty?: boolean;
+  isExpand?: boolean;
+  isContansChildOrg?: boolean;
 }
 
 /** Gọi 1 action đọc ssoadmin; envelope OrganizeId = topOrganizeId của phiên. */
@@ -72,6 +84,21 @@ export async function callSsoAdmin<T = unknown>(
     // phiên; các action khác không nhận targetUserId từ browser.
     ...(action === 'GetRoleList' && params.targetUserId
       ? { userId: params.targetUserId }
+      : {}),
+    // Vòng 18 S1: cây chọn người dùng — keyValue là mã vai trò cần
+    // đánh dấu checkstate; gốc MRQC chỉ cần keyValue, backend
+    // ssoadmin còn đòi from=rolerelatioinuser nên BFF tự gắn khi có
+    // keyValue. Tổ chức vẫn từ phiên (OrganizeId envelope +
+    // topOrganizeId danh tính), trình duyệt không khai orgId được.
+    ...(action === 'GetSysUserSelectorTree'
+      ? {
+          ...(params.keyValue
+            ? { keyValue: params.keyValue, from: 'rolerelatioinuser' }
+            : {}),
+          isShowEmpty: params.isShowEmpty ?? false,
+          isExpand: params.isExpand ?? true,
+          isContansChildOrg: params.isContansChildOrg ?? true,
+        }
       : {}),
   };
   return baseApi().post(

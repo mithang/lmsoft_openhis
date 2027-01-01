@@ -15,7 +15,7 @@ import { groupMenuByWorkspace, normalizeMenuNode, type MenuNode } from '@/lib/me
  * thanh bên, trắng trong nghiêm túc một xanh duy nhất, nội dung
  * FULL màn hình không gom giữa.
  *
- * Menu điều hướng thật (21 mục Next.js) LUÔN hiện trên thanh ngang.
+ * Menu điều hướng thật (22 mục Next.js) LUÔN hiện trên thanh ngang.
  * Trước đây khi menu hệ thống tải được, menu thật bị thay hẳn bằng
  * danh sách chỉ-để-xem nên quản trị viên không bấm đi đâu được; nay
  * menu hệ thống nằm ở panel riêng dưới thanh menu (thu gọn được,
@@ -44,6 +44,7 @@ const NAV: { href: string; label: string; group: string }[] = [
   { href: '/thong-bao', label: 'Hộp tin nhắn', group: 'Thông báo' },
   { href: '/thong-bao-chua-doc', label: 'Thông báo chưa đọc', group: 'Thông báo' },
   { href: '/nguoi-dung', label: 'Người dùng', group: 'Hệ thống' },
+  { href: '/nguoi-dung/chon', label: 'Chọn người dùng', group: 'Hệ thống' },
   { href: '/cai-dat', label: 'Cài đặt hệ thống', group: 'Hệ thống' },
   { href: '/nhat-ky', label: 'Nhật ký hệ thống', group: 'Hệ thống' },
   { href: '/chon-co-so', label: 'Chọn cơ sở y tế', group: 'Hệ thống' },
