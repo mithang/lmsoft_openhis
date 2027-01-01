@@ -39,7 +39,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   const [types, setTypes] = useState<{ value: string; label: string }[]>([]);
   const [bllx, setBllx] = useState('');
   const [blmc, setBlmc] = useState('');
-  const [zyh, setZyh] = useState(initialZyh ?? '01000');
+  // MRQC r42 S2: initialZyh trắng/rỗng từ URL như vắng mặt, lùi
+  // mặc định — trước đây ô hiện trắng nhưng giữ giá trị đệm.
+  const [zyh, setZyh] = useState(initialZyh?.trim() ? initialZyh : '01000');
   const [rows, setRows] = useState<Row[]>([]);
   const [qxs, setQxs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
