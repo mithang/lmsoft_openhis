@@ -196,8 +196,11 @@ export function PatientSearch() {
           </label>
         </div>
         {/* MRQC r41 S3: đoạn mô tả lỗi luôn mounted (sr-only khi
-            hợp lệ) để aria-describedby không trỏ tới id vắng mặt. */}
-        <p id="mrqc-patient-date-range-error" className={dateRangeInvalid ? 'text-sm text-red-700' : 'sr-only'}>
+            hợp lệ) để aria-describedby không trỏ tới id vắng mặt.
+            MRQC r53 S3: thêm role="alert" — chữ lỗi nạp vào khi
+            đang focus ở ô ngày thì phải được thông báo ngay,
+            describedby chỉ đọc khi focus lại (mẫu SysConfig). */}
+        <p id="mrqc-patient-date-range-error" role="alert" className={dateRangeInvalid ? 'text-sm text-red-700' : 'sr-only'}>
           {dateRangeInvalid ? 'Từ ngày phải trước hoặc bằng Đến ngày — sửa khoảng ngày rồi bấm Tìm hồ sơ.' : ''}
         </p>
         <div>
@@ -209,12 +212,12 @@ export function PatientSearch() {
 
       {/* MRQC r41 S3: khối lỗi luôn mounted (sr-only khi trống) để
           vùng sống role="alert" hiện diện trước khi có chữ; nút
-          Thử lại nằm ngoài vùng sống, chỉ hiện khi có lỗi. */}
+          Thử lại nằm ngoài vùng sống, chỉ hiện khi có lỗi. MRQC r53 S3: nút Thử lại khi bận đổi chữ hiện + tên truy cập sang "Đang xử lý…" như nút gửi (Label-in-Name), vẫn mounted/focus được. */}
       <div className={error ? 'mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{error ? `${error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.` : ''}</span>
         {error ? (
-          <button type="button" ref={loadRetryRef} aria-label="Thử lại tìm hồ sơ" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
-            onClick={() => { if (!loading) void load(requestedFilters ?? filters); }}>Thử lại</button>
+          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tìm hồ sơ' : 'Thử lại tìm hồ sơ'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loading) void load(requestedFilters ?? filters); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
 
@@ -286,18 +289,20 @@ export function PatientSearch() {
         />
       </div>
 
+      {/* MRQC r53 S3: vùng status này phải luôn mounted NGOÀI
+          khối {selected && zyh} (vòng 47 mới luôn mounted trong
+          khối) — khối tháo khi tải lỗi rồi lắp lại kèm sẵn chữ
+          cảnh báo thì vùng sống mount kèm nội dung, không thông
+          báo tin cậy. Trống sr-only, chỉ hiện chữ khi có hồ sơ
+          chọn và bộ lọc đã đổi. */}
+      <p className={selected && zyh && filtersChanged ? 'mt-4 text-sm text-amber-800' : 'sr-only'} role="status">
+        {selected && zyh && filtersChanged ? 'Hồ sơ đang chọn thuộc lần tìm trước; bộ lọc đã thay đổi nhưng chưa được tìm lại.' : ''}
+      </p>
       {selected && zyh ? (
         <section className="mt-4 min-w-0 max-w-full rounded-md border border-slate-200 bg-white p-4" aria-label="Hồ sơ đang chọn">
           <h2 className="break-words [overflow-wrap:anywhere] text-base font-semibold text-slate-900">
             Hồ sơ {fmt(selected.Xm)} — số nhập viện {zyh}
           </h2>
-          {/* MRQC r47 S3: vùng status luôn mounted trong khối hồ
-              sơ đang chọn, trống sr-only — trước đây chỉ mount
-              kèm chữ khi bộ lọc vừa đổi nên không thông báo tin
-              cậy (mẫu vòng 42/43/46). */}
-          <p className={filtersChanged ? 'mt-1 text-sm text-amber-800' : 'sr-only'} role="status">
-            {filtersChanged ? 'Hồ sơ đang chọn thuộc lần tìm trước; bộ lọc đã thay đổi nhưng chưa được tìm lại.' : ''}
-          </p>
           <p className="mt-1 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
             Khoa {fmt(firstNonBlank(selected.DeptName, selected.DeptCode))} · Giường {fmt(firstNonBlank(selected.BedName, selected.BedCode))} · Bác sĩ{' '}
             {/* dot-1969: ZYYS toàn khoảng trắng chặn RyysGh qua ?? (sót dot-1960). */}

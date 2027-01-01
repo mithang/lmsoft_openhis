@@ -126,12 +126,12 @@ export function SysConfigClient() {
           trống) như DonXinClient vòng 42 — vùng role="alert"
           chèn kèm nội dung không thông báo tin cậy; nút Thử lại
           ngoài vùng alert, chỉ hiện khi có lỗi nên không focus
-          được lúc khối đang ẩn. */}
+          được lúc khối đang ẩn. MRQC r53 S3: nút Thử lại khi bận đổi chữ hiện + tên truy cập sang "Đang xử lý…" như nút gửi (Label-in-Name), vẫn mounted/focus được. */}
       <div className={loadError ? 'mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.${trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}` : ''}</span>
         {loadError ? (
-          <button type="button" ref={loadRetryRef} aria-label="Thử lại tải danh sách cấu hình" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
-            onClick={() => { if (!loading) void load(requestedKeyword); }}>Thử lại</button>
+          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách cấu hình' : 'Thử lại tải danh sách cấu hình'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+            onClick={() => { if (!loading) void load(requestedKeyword); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
       {/* MRQC r36 S3: vùng sống lỗi/thành công luôn mounted, trống
@@ -241,9 +241,12 @@ export function SysConfigClient() {
             <input ref={codeRef} name="code" autoComplete="off" enterKeyHint="done" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={inputCls} value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); if (fieldError === 'code') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'code' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'code' ? true : undefined} />
           </label>
           {/* MRQC r42 S2: giá trị cấu hình thường dài (đường
-              dẫn/JSON) nên nhãn chiếm 2/3 cột, nút xuống hàng dưới. */}
+              dẫn/JSON) nên nhãn chiếm 2/3 cột, nút xuống hàng dưới.
+              MRQC r53 S3: ô Giá trị chống tự viết hoa/tự sửa như
+              ô Mã — giá trị đường dẫn/JSON/mã bị bàn phím di động
+              sửa lặng lẽ là sai dữ liệu khi lưu. */}
           <label className="min-w-0 text-sm text-slate-700 sm:col-span-2">Giá trị mới<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-            <input ref={valueRef} name="value" autoComplete="off" enterKeyHint="done" className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
+            <input ref={valueRef} name="value" autoComplete="off" enterKeyHint="done" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
           </label>
           <div className="flex min-w-0 max-w-full items-end">
             <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined} aria-label={busy ? 'Đang lưu… cấu hình' : undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
