@@ -165,11 +165,19 @@ export function UsersClient() {
   // MRQC r38 S3: nút tải lại khoa bị tháo khi lỗi được xóa lúc
   // bắt đầu tải lại — giữ ref ô chọn Khoa để trả focus về đó.
   const deptSelectRef = useRef<HTMLSelectElement>(null);
+  // MRQC r54 S3: khối lỗi danh sách + dòng đếm — thử lại thành
+  // công chuyển focus từ nút Thử lại sắp tháo tới dòng đếm kết
+  // quả thay vì rơi về body (mẫu SsoAdminGrids vòng 27).
+  const errorRef = useRef<HTMLDivElement | null>(null);
+  const countRef = useRef<HTMLParagraphElement | null>(null);
 
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
+    // MRQC r54 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+    // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ),
+    // như SsoAdminGrids/SysConfigClient/UserDetailClient.
     setLoading(true);
-    setLoadError(null);
     const params = new URLSearchParams({
       offset: String((page - 1) * pageSize),
       limit: String(pageSize),
@@ -197,9 +205,16 @@ export function UsersClient() {
       // thiếu/rỗng/tổng giả), không hiện như danh sách thật.
       const pageState = usersPageState(body.data, body.total);
       if (!pageState) throw new Error('Dữ liệu người dùng trả về không đúng định dạng');
+      // MRQC r54 S3: thử lại thành công thì khối lỗi biến mất —
+      // focus đang ở nút Thử lại trong khối lỗi thì chuyển tới
+      // dòng đếm kết quả; tải bằng tìm kiếm/phân trang/đổi bộ
+      // lọc không chuyển focus.
+      const focusInError = errorRef.current?.contains(document.activeElement) ?? false;
       setRows(pageState.rows);
       setTotal(pageState.total);
+      setLoadError(null);
       setLoaded({ keyword: appliedKeyword, dept, page, pageSize });
+      if (focusInError) requestAnimationFrame(() => countRef.current?.focus());
     } catch (e: unknown) {
       if (seq !== seqRef.current) return;
       setRows(null);
@@ -432,12 +447,21 @@ export function UsersClient() {
       </p>
 
       {loadError ? (
-        <div data-testid="nguoi-dung-error">
+        <div data-testid="nguoi-dung-error" ref={errorRef}>
           <ErrorState
             title="Không tải được danh sách người dùng"
             description={`${loadError} Danh sách trống ở đây không có nghĩa là chưa có người dùng nào; thử lại sẽ tải đúng từ khóa, khoa và trang của lần yêu cầu trước.`}
-            onRetry={() => void load()}
+            onRetry={() => { if (!loading) void load(); }}
           />
+          {/* MRQC r54 S3: vùng status luôn mounted trong khối
+              lỗi, trống sr-only — bấm Thử lại được thông báo
+              đang tải lại thay vì lặng lẽ, như SsoAdminGrids
+              vòng 47; nút Thử lại của ErrorState dùng chung
+              không có aria-disabled nên chặn bấm chồng tại
+              onRetry ở trên, nút vẫn mounted + giữ focus. */}
+          <p role="status" className={loading ? 'pb-4 text-center text-sm text-slate-600' : 'sr-only'}>
+            {loading ? 'Đang tải lại danh sách người dùng…' : ''}
+          </p>
         </div>
       ) : rows === null ? (
         <div data-testid="nguoi-dung-loading">
@@ -452,7 +476,7 @@ export function UsersClient() {
               ? 'Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.'
               : ''}
           </p>
-      <p className="mb-2 break-words text-sm text-slate-600" role="status" data-testid="nguoi-dung-count">
+      <p ref={countRef} tabIndex={-1} className="mb-2 break-words text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status" data-testid="nguoi-dung-count">
         Tổng số: {rows.length} / {total} người dùng
         {loaded?.keyword.trim() ? ` — khớp từ khóa đã tải “${loaded.keyword.trim()}”` : ''}
         {deptLabel ? ` — khoa ${deptLabel}` : ''}
