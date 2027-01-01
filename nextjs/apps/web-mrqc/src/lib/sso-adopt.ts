@@ -70,22 +70,45 @@ export function ssoRedisKey(token: string): string {
   return `${REDIS_KEY_PREFIX}:${token}`;
 }
 
-let _client: Redis | null = null;
+let _client: { url: string; password: string; client: Redis } | null = null;
 
-/** Client Redis lười kết nối (singleton theo process BFF). */
+/**
+ * Client Redis lười kết nối (singleton theo process BFF).
+ * Vòng 52 S1 (residual vòng 42–43): singleton khóa theo cấu
+ * hình Redis hiện tại như client AuthCenter/Manage/MRQC khóa
+ * theo host — trước đây client tạo một lần rồi trả lại mãi nên
+ * đổi REDIS_URL/REDIS_PASSWORD trong lúc tiến trình còn chạy
+ * (chuyển máy Redis, xoay mật khẩu) thì validate/revoke vẫn
+ * đọc và DEL trên Redis cũ (token ở Redis mới không thu hồi
+ * được khi đăng xuất, phiên ở Redis cũ vẫn adopt được), gỡ
+ * hẳn REDIS_URL cũng không fail-closed vì đường cache-hit
+ * không đọc env. Nay đọc cấu hình trước khi xét client đã
+ * tạo (thiếu REDIS_URL thì redisUrl() ném, validate/revoke
+ * fail-closed như vòng 28); đổi URL/mật khẩu thì tạo client
+ * mới rồi ngắt client cũ để không rò socket/kết nối lại Redis
+ * cũ — lệnh đang bay trên client cũ bị từ chối và rơi vào
+ * fail-closed sẵn có của validate/revoke. Constructor ném
+ * (URL sai dạng) thì không ghi đè client đã tạo, lần gọi sau
+ * vẫn lệch cấu hình và ném tiếp, không lùi về Redis cũ.
+ */
 export function redisClient(): Redis {
-  if (!_client) {
-    _client = new Redis(redisUrl(), {
-      password: redisPassword() || undefined,
+  const url = redisUrl();
+  const password = redisPassword();
+  if (_client?.url !== url || _client?.password !== password) {
+    const previous = _client?.client;
+    const client = new Redis(url, {
+      password: password || undefined,
       lazyConnect: true,
       connectTimeout: 5000,
       maxRetriesPerRequest: 1,
     });
     // ioredis ném 'error' không có listener sẽ crash process — nuốt ở đây,
     // lỗi lệnh vẫn trả về qua promise để route xử lý (về form login).
-    _client.on('error', () => {});
+    client.on('error', () => {});
+    _client = { url, password, client };
+    previous?.disconnect();
   }
-  return _client;
+  return _client.client;
 }
 
 type RedisReader = Pick<Redis, 'get' | 'expire'>;
