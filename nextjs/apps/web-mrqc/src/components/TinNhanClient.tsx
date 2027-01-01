@@ -27,8 +27,11 @@ function fmt(v: unknown): string {
 // MRQC r57 S2: tiêu đề tin trong hai bảng — rỗng/toàn khoảng
 // trắng/sai kiểu hiện fallback tiếng Việt có dấu thay vì "—"
 // trần, tiêu đề thật đệm khoảng trắng (cột char) trim trước khi
-// hiện, như BllxTree/ChamDiem/HangMuc/PatientSearch r53–56. Ô
-// bảng khác qua cellValueNode đã có sr-only nên giữ nguyên.
+// hiện, như BllxTree/ChamDiem/HangMuc/PatientSearch r53–56.
+// MRQC r58 S2: mọi ô bảng còn lại của hai bảng tin (người nhận/
+// bệnh nhân/nội dung phản hồi/trạng thái; nhóm/người gửi) cùng
+// qua nameLabel — hết fmt() trần hiện "—"/lọt đệm khoảng trắng,
+// mã trạng thái lạ vẫn giữ nguyên mã đã trim.
 function nameLabel(v: unknown, fallback: string): string {
   const text = fmt(v);
   return text === '—' ? fallback : text.trim();
@@ -453,15 +456,15 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           caption="Tin kiểm soát chất lượng chờ xử lý"
           columns={[
             { key: 'title', header: 'Tiêu đề', render: (r: Row) => cellValueNode(nameLabel(r.Title, '(không rõ tiêu đề)')) },
-            { key: 'recipient', header: 'Người nhận', render: (r: Row) => cellValueNode(fmt(r.Recipient)) },
+            { key: 'recipient', header: 'Người nhận', render: (r: Row) => cellValueNode(nameLabel(r.Recipient, '(không rõ người nhận)')) },
             {
               key: 'patient',
               header: 'Bệnh nhân',
               render: (r: Row) => {
                 const p = r.parsed as Row | null;
-                if (!p) return cellValueNode('—');
-                if (fmt(p.xm) === '—' && fmt(p.jzh) === '—') return cellValueNode('—');
-                return <>{cellValueNode(fmt(p.xm))} ({cellValueNode(fmt(p.jzh))})</>;
+                if (!p) return cellValueNode('(không rõ bệnh nhân)');
+                if (fmt(p.xm) === '—' && fmt(p.jzh) === '—') return cellValueNode('(không rõ bệnh nhân)');
+                return <>{cellValueNode(nameLabel(p.xm, '(không rõ họ tên)'))} ({cellValueNode(nameLabel(p.jzh, 'không rõ số nhập viện'))})</>;
               },
             },
             {
@@ -469,10 +472,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
               header: 'Nội dung phản hồi',
               render: (r: Row) => {
                 const p = r.parsed as Row | null;
-                return cellValueNode(p ? fmt(p.fknr) : fmt(r.Content));
+                return cellValueNode(nameLabel(p ? p.fknr : r.Content, '(không rõ nội dung phản hồi)'));
               },
             },
-            { key: 'stu', header: 'Trạng thái', render: (r: Row) => cellValueNode(NOTICE_STU[trimmedCode(r.NoticeStu)] ?? fmt(r.NoticeStu)) },
+            { key: 'stu', header: 'Trạng thái', render: (r: Row) => cellValueNode(NOTICE_STU[trimmedCode(r.NoticeStu)] ?? nameLabel(r.NoticeStu, '(không rõ trạng thái)')) },
           ]}
           rows={dcl}
           loading={loadingLists}
@@ -564,10 +567,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           caption="Tin kiểm soát chất lượng đã gửi"
           columns={[
             { key: 'title', header: 'Tiêu đề', render: (r: Row) => cellValueNode(nameLabel(r.Title, '(không rõ tiêu đề)')) },
-            { key: 'group', header: 'Nhóm', render: (r: Row) => cellValueNode(fmt(firstNonBlank(r.GroupName, r.GroupTag))) },
-            { key: 'from', header: 'Người gửi', render: (r: Row) => cellValueNode(fmt(r.SendFrom)) },
-            { key: 'recipient', header: 'Người nhận', render: (r: Row) => cellValueNode(fmt(r.Recipient)) },
-            { key: 'stu', header: 'Trạng thái', render: (r: Row) => cellValueNode(NOTICE_STU[trimmedCode(r.NoticeStu)] ?? fmt(r.NoticeStu)) },
+            { key: 'group', header: 'Nhóm', render: (r: Row) => cellValueNode(nameLabel(firstNonBlank(r.GroupName, r.GroupTag), '(không rõ nhóm)')) },
+            { key: 'from', header: 'Người gửi', render: (r: Row) => cellValueNode(nameLabel(r.SendFrom, '(không rõ người gửi)')) },
+            { key: 'recipient', header: 'Người nhận', render: (r: Row) => cellValueNode(nameLabel(r.Recipient, '(không rõ người nhận)')) },
+            { key: 'stu', header: 'Trạng thái', render: (r: Row) => cellValueNode(NOTICE_STU[trimmedCode(r.NoticeStu)] ?? nameLabel(r.NoticeStu, '(không rõ trạng thái)')) },
             { key: 'time', header: 'Thời gian tạo nhóm', render: (r: Row) => cellValueNode(formatCellValue(r.CreateTime, 'CreateTime')) },
           ]}
           rows={sent}

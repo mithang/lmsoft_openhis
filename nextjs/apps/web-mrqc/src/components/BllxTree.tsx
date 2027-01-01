@@ -53,6 +53,10 @@ function fmt(v: unknown): string {
 // có trước đây thành nhãn trùng "MÃ (MÃ)", nay fallback tên kèm
 // mã một lần như templateLabel; nút loại dùng thẳng typeLabel
 // để tên rỗng hiện fallback kèm mã như nhãn nhìn thấy.
+// MRQC r58 S2: dòng chi tiết mẫu/loại cũng qua nameLabel như
+// nhãn nút — hết fmt() trần hiện "—"/lọt đệm khoảng trắng; Là
+// gốc 0 hiện "Không phải gốc" như màn loại bệnh án, mã lạ giữ
+// nguyên mã đã trim, rỗng hiện fallback.
 function nameLabel(v: unknown, fallback: string): string {
   const text = fmt(v);
   return text === '—' ? fallback : text.trim();
@@ -190,18 +194,18 @@ export function BllxTree() {
 
   const selected = selectedTemplate
     ? { title: 'Chi tiết mẫu bệnh án', rows: [
-        ['Tên mẫu', fmt(selectedTemplate.Mbmc)],
-        ['Mã mẫu', fmt(selectedTemplate.Mbbm)],
-        ['Loại bệnh án', fmt(selectedTemplate.Bllxmc)],
-        ['Mã loại', fmt(selectedTemplate.Bllx)],
-        ['Đường dẫn mẫu', fmt(selectedTemplate.Mblj)],
+        ['Tên mẫu', nameLabel(selectedTemplate.Mbmc, '(không rõ tên mẫu bệnh án)')],
+        ['Mã mẫu', nameLabel(selectedTemplate.Mbbm, '(không rõ mã mẫu)')],
+        ['Loại bệnh án', nameLabel(selectedTemplate.Bllxmc, '(không rõ tên loại bệnh án)')],
+        ['Mã loại', nameLabel(selectedTemplate.Bllx, '(không rõ mã loại)')],
+        ['Đường dẫn mẫu', nameLabel(selectedTemplate.Mblj, '(không rõ đường dẫn mẫu)')],
       ] as [string, string][] }
     : selectedType
       ? { title: 'Chi tiết loại bệnh án', rows: [
-          ['Tên loại', fmt(selectedType.Bllxmc)],
-          ['Mã loại', fmt(selectedType.Bllx)],
+          ['Tên loại', nameLabel(selectedType.Bllxmc, '(không rõ tên loại bệnh án)')],
+          ['Mã loại', nameLabel(selectedType.Bllx, '(không rõ mã loại)')],
           // dot-1919: IsRoot chuỗi đệm '1   ' trim trước khi so nhãn.
-          ['Là gốc', trimmedCode(selectedType.IsRoot) === '1' ? 'Gốc' : fmt(selectedType.IsRoot)],
+          ['Là gốc', trimmedCode(selectedType.IsRoot) === '1' ? 'Gốc' : trimmedCode(selectedType.IsRoot) === '0' ? 'Không phải gốc' : nameLabel(selectedType.IsRoot, '(không rõ vị trí trong cây)')],
         ] as [string, string][] }
       : null;
 
