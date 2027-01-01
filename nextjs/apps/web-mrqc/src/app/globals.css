@@ -371,6 +371,22 @@ main td button[aria-pressed='true'] {
   font-weight: 700;
 }
 
+/* Vòng 29 S5: bảng của portal là bảng số liệu (Điểm trừ mỗi lỗi,
+   Số lỗi, Điểm trừ, Thứ tự, mã hồ sơ/tài khoản) nhưng chưa chỗ
+   nào đặt font-variant-numeric, nên chữ số theo bề rộng tỉ lệ
+   của phông hệ thống: cột số không thẳng hàng giữa các dòng,
+   dấu thập phân lệch nhau và số 0 dễ lẫn chữ O trong mã. Số
+   tabular cùng bề rộng và gạch chéo số 0 cho ô bảng; ô nhập số
+   phải khai riêng vì điều khiển biểu mẫu không kế thừa thuộc
+   tính này từ ô bảng chứa nó (ô số lỗi vòng 28 in bằng
+   font: inherit nên bản in cũng giữ số tabular của ô bảng).
+   Chỉ ô bảng và ô nhập số, chữ thường ngoài bảng giữ nguyên. */
+th,
+td,
+input[type='number'] {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
 /* Chạm trên iOS/Android không chờ nhận diện double-tap để phóng to:
    thao tác bấm phản hồi ngay, phóng to bằng hai ngón vẫn giữ. */
 a,
@@ -1420,6 +1436,24 @@ summary {
     background-color: transparent;
     color: var(--his-mau3-text);
     font-weight: 700;
+  }
+  /* Vòng 29 S5: bốn thanh phân trang trong main (ManageBrowse,
+     UsersClient, SsoAdminGrids, cách dùng thuốc ở trang chủ) là
+     nav nên bị ẩn cùng menu ở trên, bản in chỉ còn dòng của trang
+     hiện tại mà mất chữ "Trang x / y — tổng …" nên dễ hiểu nhầm
+     danh sách đã đầy đủ; hiện lại chữ ngữ cảnh như nhãn tab vòng
+     23, nút chuyển trang vẫn ẩn theo danh sách ẩn nút và liên
+     kết Trước/Sau của trang chủ ẩn riêng ở đây. Nav chức năng
+     theo hồ sơ và menu Shell ngoài main vẫn ẩn như cũ. */
+  main nav[aria-label^='Phân trang'] {
+    display: block !important;
+    margin-top: 0.5rem;
+    color: var(--his-mau3-text);
+    font-weight: 700;
+  }
+  main nav[aria-label^='Phân trang'] button,
+  main nav[aria-label^='Phân trang'] a {
+    display: none !important;
   }
   /* Vòng 24 S5: nhãn ô kiểm trong li là nội dung thật chứ không
      phải nhãn biểu mẫu — danh sách vai trò của UserDetailClient
