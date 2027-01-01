@@ -234,6 +234,8 @@ const NON_ENGLISH_CREDENTIAL_TERMS = [
   // Cụm tiếng Việt dạng fold (mã xác thực/khóa bí mật/chuỗi bí
   // mật/mã bảo mật); matKhau đã có ở exact vòng 23.
   'maxacthuc', 'khoabimat', 'chuoibimat', 'mabaomat',
+  // mrqc r38 s4: mã khôi phục/dự phòng/xác minh/kích hoạt.
+  'makhoiphuc', 'maduphong', 'maxacminh', 'makichhoat',
 ] as const;
 
 /** Hậu tố metadata lành tính sau cụm credential phi-Anh. */
@@ -497,6 +499,25 @@ function isExactCredentialName(key: string): boolean {
   ) {
     return false;
   }
+  // mrqc r38 s4: tên credential nhiều từ dạng code ngoài danh
+  // sách (recoveryCode/backupCode/verificationCode/securityCode/
+  // resetCode/activationCode/pairingCode/oneTimeCode/
+  // confirmationCode/authenticationCode/accessCode/passcode/
+  // seedPhrase/recoveryPhrase/mnemonic) từng qua mọi cửa nguyên
+  // vẹn vì không chứa mảnh SECRET_KEY_PARTS/exact nào; hậu tố
+  // metadata (recoveryCodeLength/verificationCodeType/
+  // passcodePolicy) đã trả false ở kiểm hậu tố trên, số nhiều/
+  // tiền tố/hậu tố giá trị (recoveryCodes/myRecoveryCode/
+  // recoveryCodeValue) vẫn là credential.
+  const codeStems = [
+    'recoverycode', 'backupcode', 'verificationcode',
+    'securitycode', 'resetcode', 'activationcode', 'pairingcode',
+    'onetimecode', 'confirmationcode', 'authenticationcode',
+    'accesscode', 'passcode', 'seedphrase', 'recoveryphrase',
+    'backupphrase', 'mnemonicphrase',
+  ];
+  if (codeStems.some((stem) => joined.includes(stem))) return true;
+  if (segments.includes('mnemonic')) return true;
   // mrqc r30 s4: derivedKey (khóa dẫn xuất) là credential dù
   // segment key trần lành tính (publicKey); derivedKeyLength đã
   // trả false ở hậu tố metadata trên. auth trần là nhãn lành
@@ -3841,6 +3862,16 @@ function embeddedPairNameCredentialUncached(name: string): boolean {
       'apikey', 'accesskey', 'secretkey', 'privatekey',
       'encryptionkey', 'signingkey', 'masterkey', 'sessionkey',
       'matkhau', 'khoabimat',
+      // mrqc r38 s4: tên code nhiều từ trong văn xuôi (recovery
+      // code/mã khôi phục...) — từ cuối trần (code/phục) không
+      // phải credential nên xét cả cụm như api key vòng 36.
+      'recoverycode', 'backupcode', 'verificationcode',
+      'securitycode', 'resetcode', 'activationcode',
+      'pairingcode', 'onetimecode', 'confirmationcode',
+      'authenticationcode', 'accesscode', 'passcode',
+      'seedphrase', 'recoveryphrase', 'backupphrase',
+      'makhoiphuc', 'maduphong', 'maxacminh', 'makichhoat',
+      'maxacthuc',
     ].includes(normalized)
   );
 }
@@ -3853,7 +3884,7 @@ function embeddedPairNameCredentialUncached(name: string): boolean {
  * vẫn ở embeddedPairNameCredential.
  */
 const EMBEDDED_PAIR_HINT =
-  /token|pass|secret|session|cookie|bearer|basic|digest|ntlm|negotiate|credential|authorization|private|api|access|signing|encryption|master|auth|csrf|xsrf|otp|totp|mfa|pin|salt|nonce|khau|mật|khẩu|khóa|signature|sig|jwt|hmac|derived|pwd|key|ken|ssw|oken|ecret|ession|ookie|okie|earer|cret|ssion|p[4@]ss|t[o0]k[e3]n|s[e3]cr[e3]t|c[o0]{2}k|s[e3]ss|b[e3][a4]r|hm[a4]c|[o0]tp|p[i1]n|s[a4]lt|n[o0]nc[e3]|%[0-9a-f]{2}|[\u0250-\u02af\u0370-\u058f\u13a0-\u13ff\u1d00-\u1d7f\u2070-\u209c\u2c80-\u2cff\uff01-\uff5e]|密码|密碼|口令|令牌|密钥|秘钥|密鑰|私钥|私鑰|凭证|憑證|会话|會話|验证码|驗證碼|认证码|認證碼|授权码|授權碼|秘密|パスワード|トークン|秘密鍵|暗号鍵|認証コード|セッション|クッキー|資格情報|비밀번호|토큰|비밀키|개인키|인증코드|세션|쿠키|자격증명|รหัสผ่าน|รหัสลับ|โทเค็น|เซสชัน|คุกกี้|كلمة|رمزالتحقق|مفتاح|סיסמה|אסימון|מפתח|पासवर्ड|टोकन|गुप्त|συνθηματικό|κωδικός|maxacthuc|khoabimat|chuoibimat|mabaomat/i;
+  /token|pass|secret|session|cookie|bearer|basic|digest|ntlm|negotiate|credential|authorization|private|api|access|signing|encryption|master|auth|csrf|xsrf|otp|totp|mfa|pin|salt|nonce|khau|mật|khẩu|khóa|signature|sig|jwt|hmac|derived|pwd|key|ken|ssw|oken|ecret|ession|ookie|okie|earer|cret|ssion|p[4@]ss|t[o0]k[e3]n|s[e3]cr[e3]t|c[o0]{2}k|s[e3]ss|b[e3][a4]r|hm[a4]c|[o0]tp|p[i1]n|s[a4]lt|n[o0]nc[e3]|%[0-9a-f]{2}|[\u0250-\u02af\u0370-\u058f\u13a0-\u13ff\u1d00-\u1d7f\u2070-\u209c\u2c80-\u2cff\uff01-\uff5e]|密码|密碼|口令|令牌|密钥|秘钥|密鑰|私钥|私鑰|凭证|憑證|会话|會話|验证码|驗證碼|认证码|認證碼|授权码|授權碼|秘密|パスワード|トークン|秘密鍵|暗号鍵|認証コード|セッション|クッキー|資格情報|비밀번호|토큰|비밀키|개인키|인증코드|세션|쿠키|자격증명|รหัสผ่าน|รหัสลับ|โทเค็น|เซสชัน|คุกกี้|كلمة|رمزالتحقق|مفتاح|סיסמה|אסימון|מפתח|पासवर्ड|टोकन|गुप्त|συνθηματικό|κωδικός|maxacthuc|khoabimat|chuoibimat|mabaomat|recovery|backup|verification|security|reset|activation|pairing|confirmation|passcode|mnemonic|seed|khôi|dự phòng|xác minh|kích hoạt|makhoiphuc|maduphong|maxacminh|makichhoat|mysql|mariadb|docker/i;
 
 function embeddedPairSpans(
   text: string,
@@ -3870,7 +3901,60 @@ function embeddedPairSpans(
     '(?:[A-Za-z%][A-Za-z0-9_.\\-%+]{0,47}|[\\p{L}][\\p{L}\\p{N}_.\\-%+]{0,47})';
   const boundaryPattern = '(^|[^A-Za-z0-9_.\\-%+\\u0080-\\uffff])';
 
-  type PairKind = 'equals' | 'colon' | 'arrow' | 'pipe' | 'cli' | 'env';
+  // Tên credential nhiều từ dùng chung mọi dấu phân cách.
+  const multiWordName =
+    '(?:api|access|secret|private|encryption|signing|master|session)[ \\t]+key' +
+    '|mật[ \\t]+khẩu|khóa[ \\t]+bí[ \\t]+mật' +
+    // mrqc r38 s4: recovery code/mã khôi phục... trong văn xuôi.
+    '|(?:recovery|backup|verification|security|reset|activation|pairing|confirmation|authentication|access|pass)[ \\t]+code' +
+    '|one[ \\t-]+time[ \\t]+code' +
+    '|(?:seed|recovery|backup)[ \\t]+phrase' +
+    '|mã[ \\t]+(?:xác[ \\t]+thực|khôi[ \\t]+phục|dự[ \\t]+phòng|xác[ \\t]+minh|kích[ \\t]+hoạt)';
+
+  /**
+   * mrqc r38 s4: giá trị trần sau tên credential trong văn xuôi
+   * tự do chỉ là bí mật khi trông như vật liệu credential (mã số
+   * >=6, chữ+số, hoa-thường trộn dài, ký hiệu trộn, chuỗi dài
+   * >=24) — từ mô tả/status (expired/policy/management/không/
+   * đã...) và số ngắn (token length 36, session timeout 30)
+   * giữ nguyên. Tên file/ngày/giờ/URL không phải vật liệu.
+   */
+  const credentialMaterial = (core: string): boolean => {
+    let decoded = core;
+    try {
+      decoded = decodeURIComponent(core);
+    } catch {
+      // Giá trị nguyên văn.
+    }
+    if (/^[0-9]{6,}$/.test(decoded)) return true;
+    if (decoded.length < 8) return false;
+    if (
+      /\.(?:pdf|png|jpe?g|gif|docx?|xlsx?|pptx?|txt|log|json|xml|html?|csv|zip)$/i.test(
+        decoded,
+      ) ||
+      /^\d{4}-\d{2}-\d{2}/.test(decoded) ||
+      /^(?:https?|ftp):\/\//i.test(decoded)
+    ) {
+      return false;
+    }
+    const hasDigit = /[0-9]/.test(decoded);
+    const hasLower = /[a-z]/.test(decoded);
+    const hasUpper = /[A-Z]/.test(decoded);
+    if (hasDigit && (hasLower || hasUpper)) return true;
+    if (hasLower && hasUpper && decoded.length >= 10) return true;
+    if (
+      /[_\-./+~]/.test(decoded) &&
+      hasLower &&
+      hasUpper &&
+      decoded.length >= 10
+    ) {
+      return true;
+    }
+    return /^[A-Za-z0-9]+$/.test(decoded) && decoded.length >= 24;
+  };
+
+  type PairKind =
+    | 'equals' | 'colon' | 'arrow' | 'pipe' | 'cli' | 'env' | 'free';
   // Xử lý một cặp đã tách tên/giá trị; trả span, 'rescan' khi
   // giá trị chứa cặp lồng cần quét lại từ đầu giá trị, hoặc
   // null khi lành tính. Dấu phân cách yếu (colon/arrow/pipe/
@@ -3950,6 +4034,18 @@ function embeddedPairSpans(
     ) {
       return mayContainPair ? 'rescan' : null;
     }
+    // mrqc r38 s4: cặp khoảng trắng tự do (token <giá trị>,
+    // mật khẩu là ...) — giá trị trần phải là vật liệu
+    // credential mới chặn, mô tả/status giữ nguyên; giá trị
+    // quote vẫn fail-closed như dấu bằng. Giá trị là cặp kế
+    // tiếp (token limit=100/password=...) quét lại vào trong
+    // để cặp lành tính không bị nuốt oan.
+    if (kind === 'free' && !quoted) {
+      if (/^[\p{L}][\p{L}\p{N}_.\-%+]*=/u.test(core)) return 'rescan';
+      if (!credentialMaterial(core)) {
+        return mayContainPair ? 'rescan' : null;
+      }
+    }
     return {
       start: valueStart,
       end: valueStart + core.length,
@@ -3964,8 +4060,9 @@ function embeddedPairSpans(
     boundaryPattern +
       '(-D|--?)?' +
       '(["\'`])?' +
-      '((?:api|access|secret|private|encryption|signing|master|session)[ \\t]+key' +
-      '|mật[ \\t]+khẩu|khóa[ \\t]+bí[ \\t]+mật|' +
+      '(' +
+      multiWordName +
+      '|' +
       namePattern +
       ')' +
       '\\3?' +
@@ -4054,6 +4151,154 @@ function embeddedPairSpans(
     const kind: PairKind = /^(?:ENV|setx)/i.test(prefix) ? 'env' : 'cli';
     const result = processPair(name, kind, rawValue, valueStart);
     if (result !== null && result !== 'rescan') spans.push(result);
+  }
+
+  // mrqc r38 s4: cặp khoảng trắng tự do trong văn xuôi/log
+  // (token <giá trị>, password is ..., mật khẩu là ..., api
+  // key <giá trị>, token - <giá trị>) — residual vòng 36/37.
+  // Chỉ chặn khi giá trị quote hoặc là vật liệu credential
+  // (processPair kind 'free'); mô tả/status/số ngắn giữ nguyên.
+  const freePattern = new RegExp(
+    boundaryPattern +
+      '(["\'`])?' +
+      '(' +
+      multiWordName +
+      '|' +
+      namePattern +
+      ')' +
+      '\\2?' +
+      '[ \\t]+' +
+      '(?:(?:is|was|equals|là)[ \\t]+|[-–—][ \\t]+)?' +
+      valuePattern,
+    'giu',
+  );
+  while ((match = freePattern.exec(text)) !== null) {
+    const [, , , name, rawValue] = match;
+    const valueStart = match.index + match[0].length - rawValue.length;
+    if (/^-[A-Za-z-]/.test(rawValue)) {
+      freePattern.lastIndex = Math.max(0, valueStart - 1);
+      continue;
+    }
+    // Cặp lành tính không được nuốt tên credential làm giá trị
+    // ("the password is ...": match the/password phải tua lại
+    // để password thành tên của match kế).
+    if (
+      !embeddedPairNameCredential(name) &&
+      !EMBEDDED_PAIR_SCHEME_NAMES.has(name.toLowerCase())
+    ) {
+      freePattern.lastIndex = Math.max(0, valueStart - 1);
+      continue;
+    }
+    const result = processPair(name, 'free', rawValue, valueStart);
+    if (result === 'rescan' || result === null) {
+      freePattern.lastIndex = Math.max(0, valueStart - 1);
+    } else {
+      spans.push(result);
+    }
+  }
+
+  // mrqc r38 s4: cờ ngắn -p chỉ là mật khẩu trong ngữ cảnh
+  // lệnh đã biết (mysql/mariadb/mysqldump -p<giá trị> dính
+  // hoặc -p <vật liệu>, docker login -p <giá trị>); ssh/psql
+  // -p cổng, mysql -P cổng, mysql -p nhắc nhập kèm tên DB và
+  // placeholder $VAR giữ nguyên.
+  const commandPattern =
+    /(?:^|[\s;|&])(mysql|mysqldump|mysqladmin|mariadb|mariadb-dump|docker[ \t]+login)\b([^\r\n;|&]*)/gi;
+  while ((match = commandPattern.exec(text)) !== null) {
+    const command = match[1].toLowerCase();
+    const segment = match[2];
+    const segmentStart = match.index + match[0].length - segment.length;
+    const flagPattern = /(?:^|[ \t])-p(?=$|[ \t]|[^ \t])/g;
+    let flag: RegExpExecArray | null;
+    while ((flag = flagPattern.exec(segment)) !== null) {
+      const afterFlag = flag.index + flag[0].length;
+      const rest = segment.slice(afterFlag);
+      const attached = /^[^ \t]/.test(rest);
+      const valueMatch = attached
+        ? /^("[^"\r\n]*"|'[^'\r\n]*'|[^\s;&|]+)/.exec(rest)
+        : /^[ \t]+("[^"\r\n]*"|'[^'\r\n]*'|[^\s;&|]+)/.exec(rest);
+      if (!valueMatch) continue;
+      const rawValue = valueMatch[1];
+      const valueStart =
+        segmentStart + afterFlag + valueMatch[0].length - rawValue.length;
+      if (/^-[A-Za-z-]/.test(rawValue)) continue;
+      const core = rawValue.replace(/^["']|["']$/g, '');
+      if (embeddedPairValueBenign(core, altState)) continue;
+      // mysql -p <tên DB> là nhắc nhập mật khẩu: dạng khoảng
+      // trắng chỉ chặn khi giá trị là vật liệu credential;
+      // docker login -p nhận mọi giá trị non-placeholder.
+      if (
+        !command.startsWith('docker') &&
+        !attached &&
+        !credentialMaterial(core.replace(/[.:!-]+$/, ''))
+      ) {
+        continue;
+      }
+      const quoteLength = rawValue.startsWith('"') || rawValue.startsWith("'")
+        ? 1
+        : 0;
+      const spanCore = core.replace(/[.:!-]+$/, '');
+      spans.push({
+        start: valueStart + quoteLength,
+        end: valueStart + quoteLength + spanCore.length,
+        replacement: 'null',
+      });
+    }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r38 s4: token không tiền tố trong path URL sau đoạn khóa
+ * credential (/reset/<giá trị>, /verify/<mã số>, /auth/token/
+ * <giá trị>, /activation/<giá trị>) — residual vòng 37, scanner
+ * query/userinfo không thấy cặp tên=giá trị nào. Chỉ chặn đoạn
+ * là vật liệu credential (mã số >=6, chữ+số dài >=10, hoa-thường
+ * trộn, chuỗi dài); path mô tả (/auth/login, /reset/password,
+ * /verify/email, /token/refresh) và GUID sau đoạn nghiệp vụ
+ * (/patients/<GUID>) giữ nguyên.
+ */
+function urlPathSecretSpans(text: string): StructuredSecretSpan[] {
+  if (
+    !/\/(?:reset|verify|verification|confirm|confirmation|activation|activate|recovery|magic|signature|token|password)\//i.test(
+      text,
+    )
+  ) {
+    return [];
+  }
+  const spans: StructuredSecretSpan[] = [];
+  const pattern =
+    /\/(reset|verify|verification|confirm|confirmation|activation|activate|recovery|magic|signature|token|password)\/([A-Za-z0-9][A-Za-z0-9._~%+-]*)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const segment = match[2].replace(/[.:!-]+$/, '');
+    const segmentStart = match.index + match[0].length - match[2].length;
+    let decoded = segment;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      // Đoạn nguyên văn.
+    }
+    const material =
+      /^[0-9]{6,}$/.test(decoded) ||
+      (decoded.length >= 10 &&
+        /[0-9]/.test(decoded) &&
+        /[A-Za-z]/.test(decoded)) ||
+      (decoded.length >= 12 &&
+        /[a-z]/.test(decoded) &&
+        /[A-Z]/.test(decoded)) ||
+      /^[A-Za-z0-9]+$/.test(decoded) && decoded.length >= 24;
+    if (!material) {
+      // /auth/token/<giá trị>: đoạn token chưa phải vật liệu,
+      // quét tiếp từ trong để cặp đoạn khóa kế tiếp được xét.
+      pattern.lastIndex = match.index + 1;
+      continue;
+    }
+    spans.push({
+      start: segmentStart,
+      end: segmentStart + segment.length,
+      replacement: 'null',
+    });
   }
   return spans;
 }
@@ -5977,6 +6222,8 @@ function structuredSecretSpansUncached(
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
     // (PGP MESSAGE đã ở jwtAndPemSpans trên).
     ...embeddedPairSpans(text, altState),
+    // mrqc r38 s4: token không tiền tố trong path URL.
+    ...urlPathSecretSpans(text),
     ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
     ...mappingBlockSpans(text, 0, false, altState),
     ...pairListSpans(text, 0, false, altState),
@@ -7914,6 +8161,12 @@ const HIDDEN_CREDENTIAL_PROBE_BASE = [
   'mfa', 'salt', 'nonce', 'matKhau',
   // mrqc r30 s4: khóa ngắn pass/authCode/derivedKey giấu ownKeys.
   'pass', 'authCode', 'authValue', 'derivedKey',
+  // mrqc r38 s4: tên code nhiều từ giấu ownKeys.
+  'recoveryCode', 'backupCode', 'verificationCode', 'securityCode',
+  'resetCode', 'activationCode', 'pairingCode', 'oneTimeCode',
+  'confirmationCode', 'authenticationCode', 'accessCode',
+  'passcode', 'seedPhrase', 'recoveryPhrase', 'mnemonic',
+  'maKhoiPhuc', 'maDuPhong', 'maXacMinh', 'maKichHoat',
   // mrqc r27 s4: tên credential phi-Anh giấu khỏi ownKeys cũng
   // là credential như token (密码/令牌/비밀번호/пароль...).
   '密码', '令牌', '密钥', '私钥', '验证码', '会话', '凭证',
