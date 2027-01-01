@@ -1253,6 +1253,23 @@ summary {
   }
 }
 
+/* Vòng 30 S5: cùng cảnh vòng 23 nhưng ở forced-colors — nút Xem
+   của ManageBrowse là nút aria-pressed duy nhất mang cặp bg-white
+   kèm hover:bg-slate-100 (AppButton secondary) nên trên máy chỉ
+   chạm quy tắc giữ trắng vòng 15 trả nền trắng cho nút đang chọn
+   sau chạm, trong khi chữ vẫn HighlightText của khối
+   forced-colors vòng 3: cặp màu hệ thống bị tách, chữ sáng trên
+   nền trắng gần như vô hình ở chủ đề tương phản cao tối. Selector
+   ghép cùng độ ưu tiên với quy tắc giữ trắng và khối này đứng sau
+   cả khối hover-none lẫn khối vòng 23 nên khi cả ba chế độ cùng
+   bật, Highlight vẫn thắng xanh mẫu 3. */
+@media (hover: none) and (forced-colors: active) {
+  .bg-white[aria-pressed='true']:hover {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 /* dot-320: in trang chỉ in nội dung chính — ẩn menu Shell, nút bấm, form;
    bảng hiện đủ cột, không cắt khung cuộn (cùng mẫu CIS/EMR/MRMS). */
 @media print {
