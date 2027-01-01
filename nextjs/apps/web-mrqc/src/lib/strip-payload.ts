@@ -3192,6 +3192,181 @@ function jwtAndPemSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
+ * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
+ * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
+ * Authorization: Bearer <giá trị> là được", curl -H "...",
+ * Cookie: session=...; Path=/) từng lọt nguyên vẹn vì scanner
+ * cấu trúc đòi parse trọn chuỗi/khối. Nay nhận diện tại chỗ:
+ * (Proxy-)Authorization[:=] scheme+giá trị / giá trị trần /
+ * không dấu hai chấm, Bearer trần trong log, tham số Digest/
+ * AWS4 (response/nonce/Signature/Credential...), và cặp cookie
+ * liên tục sau Cookie:/Set-Cookie: (thuộc tính Path/HttpOnly/
+ * Max-Age/Expires... không phải giá trị). Mô tả scheme (Bearer
+ * token/authentication), vắng mặt (null/—/không có), placeholder
+ * (<token>/$TOKEN — ký tự mở đầu ngoài charset giá trị) và cookie
+ * null/rỗng giữ nguyên; giá trị 0/false trình diện vẫn
+ * fail-closed như các vòng trước. Span là đúng giá trị credential
+ * để strip giữ nguyên văn xuôi còn lại.
+ */
+const EMBEDDED_AUTH_PROSE_WORDS = new Set([
+  'a', 'an', 'the', 'is', 'was', 'are', 'be', 'to', 'of', 'in',
+  'on', 'for', 'with', 'without', 'not', 'no', 'yes', 'token',
+  'tokens', 'jwt', 'scheme', 'header', 'headers', 'authentication',
+  'auth', 'required', 'missing', 'invalid', 'expired', 'revoked',
+  'empty', 'none', 'null', 'undefined', 'nil', 'redacted',
+  'masked', 'hidden', 'example', 'sample', 'placeholder',
+  'bearer', 'basic', 'digest', 'cookie', 'session', 'khong',
+  'chua', 'co',
+]);
+
+function embeddedAuthValueSpan(
+  text: string,
+  valueStart: number,
+  rawValue: string,
+  altState: AltTextState,
+): StructuredSecretSpan | null {
+  // Dấu câu cuối câu (. : | -) không thuộc giá trị; cắt cả khi
+  // nhận diện để bản đã strip (Bearer null.) không bị báo lại.
+  const value = rawValue.replace(/[.:|-]+$/, '');
+  if (value === '') return null;
+  // Mảnh từ tiếng Việt có dấu (không -> "kh" + ô) không phải giá
+  // trị ASCII: ký tự ngay sau mảnh là chữ phi-ASCII thì bỏ qua.
+  const next = text[valueStart + rawValue.length];
+  if (next !== undefined && next.charCodeAt(0) > 127 && /\p{L}/u.test(next)) {
+    return null;
+  }
+  if (EMBEDDED_AUTH_PROSE_WORDS.has(value.toLowerCase())) return null;
+  if (structuredValueNullish(value, altState)) return null;
+  return {
+    start: valueStart,
+    end: valueStart + value.length,
+    replacement: 'null',
+  };
+}
+
+function embeddedAuthHeaderSpans(
+  text: string,
+  altState: AltTextState,
+): StructuredSecretSpan[] {
+  if (!/authorization|bearer|cookie/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const valuePattern = '[A-Za-z0-9][A-Za-z0-9._~+/=:%|-]*';
+  const schemePattern =
+    'Bearer|Basic|Digest|Token|ApiKey|API-Key|Negotiate|NTLM|' +
+    'AWS4-HMAC-SHA256|HOBA|Mutual|Vapid|SCRAM-SHA-1|SCRAM-SHA-256';
+
+  // (Proxy-)Authorization với/không scheme, dấu :/= hoặc khoảng
+  // trắng; Bearer trần (log) xét cùng một lượt quét giá trị.
+  // Dạng không dấu hai chấm bắt buộc có scheme để văn xuôi
+  // "authorization ok/header missing" không thành header.
+  const authPattern = new RegExp(
+    `\\b(?:Proxy-)?Authorization(?:\\s*[:=]\\s*` +
+      `(?:(${schemePattern})[ \\t]+)?(${valuePattern})` +
+      `|\\s+(${schemePattern})[ \\t]+(${valuePattern}))` +
+      `|\\bBearer[ \\t]+(${valuePattern})`,
+    'gi',
+  );
+  let match: RegExpExecArray | null;
+  while ((match = authPattern.exec(text)) !== null) {
+    const scheme = (match[1] ?? match[3])?.toLowerCase();
+    const rawValue = match[2] ?? match[4] ?? match[5];
+    const valueStart = match.index + match[0].length - rawValue.length;
+    if (scheme === 'digest' || scheme === 'aws4-hmac-sha256') {
+      // Tham số Digest/AWS4: giá trị nằm ở response/nonce/
+      // Signature/Credential... trong đoạn header, không phải
+      // token đầu tiên (username=...). Đoạn kết thúc ở quote/
+      // backtick/ngắt dòng/đóng ngoặc hoặc trần 400 ký tự.
+      // Chỉ xét danh sách tham số liên tục name=value cách nhau
+      // dấu phẩy ngay sau scheme — quote là dấu bọc giá trị tham
+      // số chứ không phải dấu kết thúc header, và văn xuôi phía
+      // sau (response=200) không bị nuốt vào.
+      const sensitiveParams = new Set([
+        'response', 'nonce', 'cnonce', 'opaque', 'signature',
+        'credential',
+      ]);
+      let at = valueStart;
+      let foundParam = false;
+      for (;;) {
+        const param =
+          /^([A-Za-z][A-Za-z0-9-]*)\s*=\s*("[^"]*"|[^,\s)"'`<\]]+)\s*(,)?\s*/.exec(
+            text.slice(at, at + 400),
+          );
+        if (param === null) break;
+        foundParam = true;
+        if (sensitiveParams.has(param[1].toLowerCase())) {
+          const quoted = param[2].startsWith('"');
+          const inner = quoted ? param[2].slice(1, -1) : param[2];
+          const paramValueStart =
+            at + param[0].indexOf(param[2]) + (quoted ? 1 : 0);
+          const span = embeddedAuthValueSpan(
+            text,
+            paramValueStart,
+            inner,
+            altState,
+          );
+          if (span !== null) spans.push(span);
+        }
+        at += param[0].length;
+        if (param[3] !== ',') break;
+      }
+      if (foundParam) continue;
+    }
+    const span = embeddedAuthValueSpan(text, valueStart, rawValue, altState);
+    if (span !== null) spans.push(span);
+  }
+
+  // Cookie/Set-Cookie nhúng: cặp tên=giá trị liên tục phân cách
+  // ; (hoặc , giữa hai cookie), thuộc tính không phải giá trị.
+  const cookieAttributes = new Set([
+    'path', 'domain', 'expires', 'max-age', 'secure', 'httponly',
+    'samesite', 'partitioned', 'priority',
+  ]);
+  const cookiePattern = /\b(?:Set-Cookie|Cookie)\s*[:=]\s*/gi;
+  while ((match = cookiePattern.exec(text)) !== null) {
+    let at = match.index + match[0].length;
+    for (;;) {
+      const pair = /^([A-Za-z0-9!#$%&'*+.^_`|~-]+)=("[^"]*"|'[^']*'|[^;\s,)"'`<\]]*)/.exec(
+        text.slice(at),
+      );
+      if (pair === null) break;
+      const name = pair[1].toLowerCase();
+      const rawValue = pair[2];
+      const quoted =
+        rawValue.length >= 2 &&
+        ((rawValue.startsWith('"') && rawValue.endsWith('"')) ||
+          (rawValue.startsWith("'") && rawValue.endsWith("'")));
+      const inner = quoted ? rawValue.slice(1, -1) : rawValue;
+      if (!cookieAttributes.has(name) && inner !== '') {
+        const valueStart = at + pair[1].length + 1 + (quoted ? 1 : 0);
+        if (!structuredValueNullish(inner, altState)) {
+          spans.push({
+            start: valueStart,
+            end: valueStart + inner.length,
+            replacement: 'null',
+          });
+        }
+      }
+      at += pair[0].length;
+      if (name === 'expires') {
+        // Expires chứa dấu phẩy + ngày: bỏ tới dấu ; kế tiếp.
+        const semi = text.indexOf(';', at);
+        if (semi === -1) break;
+        at = semi;
+      }
+      const separator = /^\s*([;,])\s*/.exec(text.slice(at));
+      if (separator === null) break;
+      const after = at + separator[0].length;
+      // Sau dấu phân cách phải là cặp kế tiếp mới đi tiếp, tránh
+      // nuốt cặp px=0 của văn xuôi phía sau vào cookie.
+      if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]+=/.test(text.slice(after))) break;
+      at = after;
+    }
+  }
+  return spans;
+}
+
+/**
  * mrqc r25 s4: container bảng cột-hàng còn sót — CSV/TSV/PSV
  * (kể cả CSV dấu ; kiểu Excel châu Âu, ô quote chứa dấu phân
  * cách), markdown table, bảng HTML th/td và SQL INSERT danh sách
@@ -5081,6 +5256,8 @@ function structuredSecretSpans(
   if (text.length > 4_000_000) return [];
   const spans = [
     ...jwtAndPemSpans(text),
+    // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
+    ...embeddedAuthHeaderSpans(text, altState),
     ...(text.includes('<') ? tagSpans(text, 0, altState) : []),
     ...mappingBlockSpans(text, 0, false, altState),
     ...pairListSpans(text, 0, false, altState),
@@ -7824,7 +8001,13 @@ export function hasNonNullSecretField(
         if (nested) {
           if (jsonDepth >= MAX_JSON_STRING_DEPTH) return true;
           // Khóa trùng bí mật-trước-null chỉ thấy trên văn bản gốc.
+          // mrqc r33 s4: header nhúng trong giá trị bị khóa trùng
+          // phía sau che ({"note":"Authorization: Bearer ...",
+          // "note":"lành tính"}) cũng chỉ thấy trên văn bản gốc —
+          // bản parse lấy khóa cuối lành tính nên phải quét hẹp
+          // họ header nhúng trên raw, đồng bộ với strip.
           return (
+            embeddedAuthHeaderSpans(text, altState).length > 0 ||
             (altState === null
               ? jsonTextHasSecretKey(text)
               : looseSecret(parseLooseJsonWhole(text)?.pairs ?? [])) ||
@@ -7846,6 +8029,9 @@ export function hasNonNullSecretField(
           if (looseNested) {
             if (jsonDepth >= MAX_JSON_STRING_DEPTH) return true;
             return (
+              // mrqc r33 s4: header nhúng bị khóa trùng che trong
+              // JSON lỏng như nhánh strict trên.
+              embeddedAuthHeaderSpans(text, altState).length > 0 ||
               looseSecret(loose.pairs) ||
               walk(loose.value, seen, jsonDepth + 1, false, depth, ancestors, altState) ||
               encodedCandidateSecret()
