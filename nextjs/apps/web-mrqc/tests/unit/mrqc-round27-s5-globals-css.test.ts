@@ -97,7 +97,7 @@ describe('mrqc vòng 27 S5 — in liên kết/địa chỉ SSO/chiều cao chạ
     expect(css.split('/*').length).toBe(css.split('*/').length);
   });
 
-  it('tiền đề thật trong src và ui-web: liên kết min-h-44 có viền, SSO target blank, summary/span 36px, py-8 trạng thái, aria-current/pressed/disabled', () => {
+  it('tiền đề thật trong src và ui-web: liên kết min-h-44 có viền, SSO target blank, summary/span 44px (vòng 29 S2), py-8 trạng thái, aria-current/pressed/disabled', () => {
     expect(users).toContain(
       'className="inline-flex min-h-[44px] max-w-full items-center font-mono text-sm font-medium text-[#003087] underline [overflow-wrap:anywhere] hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"',
     );
@@ -113,7 +113,7 @@ describe('mrqc vòng 27 S5 — in liên kết/địa chỉ SSO/chiều cao chạ
       '<summary className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">',
     );
     expect(selector).toContain(
-      '<span className="flex min-h-[36px] min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]">',
+      '<span className="flex min-h-[44px] min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]">',
     );
     expect(appStates).toContain('min-h-[160px] flex-col items-center justify-center gap-2 py-8');
     expect(shell).toContain("? 'bg-slate-100 font-bold text-[#003087]'");

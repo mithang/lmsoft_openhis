@@ -63,13 +63,13 @@ describe('MRQC r23 S2 — tên/mã dài liền chuỗi không tràn mobile', () 
       '<span className="min-w-0 break-words [overflow-wrap:anywhere] font-semibold text-slate-900">',
     );
     expect(src).toContain(
-      '<span className="flex min-h-[36px] min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]">',
+      '<span className="flex min-h-[44px] min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]">', // vòng 29 S2: hàng lá 36px -> 44px
     );
   });
 
   it('hàng đã chọn: nút Bỏ chọn không bị tên dài ép/tràn theo', () => {
     expect(src).toContain(
-      'className="min-h-[32px] shrink-0 rounded-md border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-medium text-[#003087]"',
+      'className="min-h-[44px] shrink-0 rounded-md border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-medium text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"', // vòng 29 S2: nút Bỏ chọn 32px -> 44px + focus
     );
   });
 });

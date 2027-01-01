@@ -285,11 +285,14 @@ export function UserSelectorClient({
                   {n.text || 'Chưa có tên'}
                   {n.code ? ` (${n.code})` : ''}
                 </span>
+                {/* Vòng 29 S2: nút Bỏ chọn lên đích chạm 44px
+                    (đóng residual vòng 23/25) + vòng focus-visible
+                    như các nút anh em trong màn. */}
                 <button
                   type="button"
                   onClick={() => removeSelected(n)}
                   aria-label={`Bỏ chọn ${n.text || 'Chưa có tên'}${n.code ? ` (${n.code})` : ''}`}
-                  className="min-h-[32px] shrink-0 rounded-md border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-medium text-[#003087]"
+                  className="min-h-[44px] shrink-0 rounded-md border border-[#D0D7DE] bg-white px-3 py-1 text-sm font-medium text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                 >
                   Bỏ chọn
                 </button>
@@ -432,7 +435,7 @@ function SelectorTree({
           ) : n.showcheck ? (
             <UserCheck node={n} checked={checked} onToggle={onToggle} />
           ) : (
-            <span className="flex min-h-[36px] min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]">
+            <span className="flex min-h-[44px] min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]">
               {n.text || 'Chưa có tên'}
               {n.code ? ` (${n.code})` : ''}
             </span>

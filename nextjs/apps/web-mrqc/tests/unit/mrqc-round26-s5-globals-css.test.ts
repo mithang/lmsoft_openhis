@@ -90,9 +90,9 @@ describe('mrqc vòng 26 S5 — chạm máy lai, thanh tỉ lệ contrast, hộp 
     expect(css.split('/*').length).toBe(css.split('*/').length);
   });
 
-  it('tiền đề thật trong src và ui-web: mục tiêu 32/36px, thanh h-2, hộp bg-red-50 không viền, chip D0D7DE, textarea readonly, summary', () => {
-    expect(selector).toContain('min-h-[32px] shrink-0 rounded-md border border-[#D0D7DE]');
-    expect(selector).toContain('flex min-h-[36px] min-w-0 items-center gap-2');
+  it('tiền đề thật trong src và ui-web: mục tiêu 44px (vòng 29 S2), thanh h-2, hộp bg-red-50 không viền, chip D0D7DE, textarea readonly, summary', () => {
+    expect(selector).toContain('min-h-[44px] shrink-0 rounded-md border border-[#D0D7DE]');
+    expect(selector).toContain('flex min-h-[44px] min-w-0 items-center gap-2');
     expect(selector).toContain('<label htmlFor="user-selector-result"');
     expect(selector).toContain('readOnly');
     expect(selector).toContain("rows={callbackType === 'json' ? 8 : 2}");
