@@ -98,6 +98,16 @@ progress {
   accent-color: var(--his-mau3-blue);
 }
 
+/* Vòng 27 S5: ô kiểm vai trò bị khóa bằng aria-disabled
+   (UserDetailClient khi đang lưu/xác nhận) không có class
+   opacity như nút khóa nên dấu tích vẫn xanh mẫu 3, trông hệt ô
+   bấm được; về chữ phụ như chữ khóa, ở prefers-contrast token
+   này đậm lên mức chữ chính nên vẫn đọc rõ trạng thái đã chọn.
+   Forced-colors trả về GrayText ở khối riêng phía dưới. */
+input[type='checkbox'][aria-disabled='true'] {
+  accent-color: var(--his-mau3-muted);
+}
+
 /* Vòng 9 S5: LoginForm dùng autoComplete username/current-password
    nên Chrome nhuộm nền autofill xanh nhạt/vàng, phá nền trắng mẫu
    3; bóng inset phủ nền đó, chữ và con trỏ nhập theo token. Viền
@@ -347,6 +357,18 @@ textarea:disabled {
 [aria-invalid='true'] {
   border-width: 2px;
   border-style: dashed;
+}
+
+/* Vòng 27 S5: nút dữ liệu gạch chân đang chọn (tên loại/mẫu
+   BllxTree, mã cấu hình SysConfigClient) và nút Xem trong ô bảng
+   (ManageBrowse) class không đổi theo aria-pressed nên ở chế độ
+   thường trông hệt nút chưa chọn, chỉ bản in vòng 25 mới đậm
+   chữ và prefers-contrast vòng 23 mới đổi nền; đậm chữ ở mọi
+   chế độ như bản in, không thêm màu mới. Nút lọc viên và nút
+   Chọn hồ sơ đã đổi nền/chữ theo trạng thái nên không đụng. */
+button.underline[aria-pressed='true'],
+main td button[aria-pressed='true'] {
+  font-weight: 700;
 }
 
 /* Chạm trên iOS/Android không chờ nhận diện double-tap để phóng to:
@@ -767,6 +789,18 @@ summary {
   [aria-expanded='true'] {
     border-bottom: 3px solid var(--his-mau3-blue);
   }
+  /* Vòng 27 S5: mục đang chọn trong danh mục thả xuống của Shell
+     chỉ khác mục thường ở nền xám nhạt và chữ xanh đậm; hai
+     trạng thái aria-pressed/aria-expanded ở trên đã có dấu hiệu
+     riêng ở chế độ này, aria-current là trạng thái còn lại chưa
+     có. Gạch chân dày như liên kết trong main, chỉ trong danh
+     mục thả xuống vì mục cấp trên đã có viền dưới xanh đậm.
+     Forced-colors vẫn theo Highlight ở khối phía dưới. */
+  nav li > ul a[aria-current='page'] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 2px;
+  }
   /* Vòng 26 S5: thanh tỉ lệ chỉ số trang chủ đã có khung ngoài ở
      forced-colors và in ấn vòng 22, nhưng ở chế độ này rãnh thanh
      nền xám rất nhạt trên thẻ trắng gần như không thấy nên không
@@ -909,6 +943,12 @@ summary {
   input[type='radio'],
   progress {
     accent-color: Highlight;
+  }
+  /* Vòng 27 S5: ô kiểm aria-disabled ở chế độ thường đã về chữ
+     phụ; ở chế độ này dấu tích Highlight vẫn sáng như ô bấm
+     được nên về GrayText như chữ khóa ở trên. */
+  input[type='checkbox'][aria-disabled='true'] {
+    accent-color: GrayText;
   }
   mark {
     background: Highlight;
@@ -1284,6 +1324,22 @@ summary {
     color: inherit;
     text-decoration: none;
     background-color: transparent;
+    /* Vòng 27 S5: liên kết trong main mang inline-flex
+       min-h-[44px] kèm viền/đệm nút (mã tài khoản trong ô bảng
+       UsersClient, liên kết cổng đăng nhập chung LoginForm);
+       chiều cao chạm và khung nút còn trên giấy làm mỗi dòng
+       bảng cao gấp đôi cỡ chữ in, bỏ cả ba để in như chữ thường
+       đúng ý vòng 1. Bản [class] thắng utility min-h/viền/đệm. */
+    min-height: 0;
+    border: none;
+    padding: 0;
+  }
+  /* Vòng 27 S5: liên kết mở thẻ mới duy nhất trong src là cổng
+     đăng nhập chung của LoginForm; bản in chỉ còn chữ nên hiện
+     địa chỉ đích sau chữ, liên kết nội bộ giữ nguyên như cũ. */
+  main a[target='_blank']::after {
+    content: ' (' attr(href) ')';
+    overflow-wrap: anywhere;
   }
   main,
   main[class] {
@@ -1335,6 +1391,17 @@ summary {
   }
   main summary.flex::before {
     content: none;
+  }
+  /* Vòng 27 S5: summary trong main (DonXinClient, cây chọn
+     người dùng) và dòng không chọn được của cây vẫn giữ chiều
+     cao chạm 44/36px trên giấy; bản [class] mới thắng utility
+     min-h-[44px] của summary, quy tắc summary ở trên giữ nguyên
+     cho các guard vòng trước. */
+  main summary[class] {
+    min-height: 0;
+  }
+  span.min-h-\[36px\] {
+    min-height: 0;
   }
   /* Vòng 23 S5: nhãn tab đang chọn của NoticeTabs bị ẩn cùng
      tablist vòng 6 nên in tab "Chờ xử lý" vẫn chỉ thấy h1
@@ -1449,6 +1516,11 @@ summary {
      đó chỉ để khoảng trắng lớn quanh một nhãn ngắn. */
   .min-h-\[160px\] {
     min-height: 0 !important;
+    /* Vòng 27 S5: đệm py-8 của trạng thái dùng chung vẫn còn
+       quanh nhãn ngắn trên giấy sau khi bỏ chiều cao tối thiểu
+       vòng 24; bỏ đệm dọc như đã bỏ chiều cao. */
+    padding-top: 0;
+    padding-bottom: 0;
   }
   /* Vòng 19 S5b: nút In hồ sơ của toàn văn vòng 18 phải in đúng
      văn bản hồ sơ, không in kèm cây bệnh án và biểu mẫu phía trên
