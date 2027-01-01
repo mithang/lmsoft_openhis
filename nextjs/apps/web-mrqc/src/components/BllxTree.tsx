@@ -44,6 +44,26 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r47 S2: nhãn nhìn thấy của nút loại/mẫu — tên rỗng/toàn
+// khoảng trắng hiện fallback tiếng Việt có dấu kèm mã đã trim
+// (mẫu nameLabel vòng 45), thay mã trần/"— (—)"/"mã (mã)" trùng;
+// tên đệm khoảng trắng hiện đã trim. aria-label giữ nguyên mẫu
+// vòng 39 (S3 sở hữu tên truy cập).
+function typeLabel(type: BllxRecord): string {
+  const code = trimmedCode(type.Bllx);
+  if (fmt(type.Bllxmc) === '—')
+    return code ? `(không rõ tên loại bệnh án) (${code})` : '(không rõ tên loại bệnh án)';
+  return fmt(type.Bllxmc).trim();
+}
+
+function templateLabel(tpl: BlmbRecord): string {
+  const code = trimmedCode(tpl.Mbbm);
+  if (fmt(tpl.Mbmc) === '—')
+    return code ? `(không rõ tên mẫu bệnh án) (${code})` : '(không rõ tên mẫu bệnh án)';
+  const name = fmt(tpl.Mbmc).trim();
+  return code ? `${name} (${code})` : name;
+}
+
 export function BllxTree() {
   const [types, setTypes] = useState<BllxRecord[] | null>(null);
   const [templates, setTemplates] = useState<BlmbRecord[] | null>(null);
@@ -198,7 +218,7 @@ export function BllxTree() {
             className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
           />
         </label>
-        <div>
+        <div className="min-w-0 max-w-full">
           <AppButton variant="secondary" onClick={toggleAll} aria-disabled={q !== '' || undefined} aria-expanded={allExpanded} aria-describedby={q !== '' ? 'mrqc-bllx-toggle-hint' : undefined} className={q !== '' ? 'cursor-not-allowed opacity-50' : ''}>
             {allExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả'}
           </AppButton>
@@ -243,7 +263,7 @@ export function BllxTree() {
                 className="rounded-md border border-slate-200 bg-white"
                 data-testid="bllx-tree-node"
               >
-                <div className="flex flex-wrap items-center gap-2 p-3">
+                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 p-3">
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -276,11 +296,11 @@ export function BllxTree() {
                     // bẻ dòng nhờ break-anywhere + max-w-full.
                     className="min-h-[44px] min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-left text-base font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]"
                   >
-                    {/* dot-1969: tên loại trắng hiện '—' dù mã loại có sẵn. */}
-                    {fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}
+                    {/* MRQC r47 S2: tên loại rỗng hiện fallback kèm mã. */}
+                    {typeLabel(node.type)}
                   </button>
                   <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
-                    Mã loại {fmt(node.type.Bllx)} ·{' '}
+                    Mã loại {trimmedCode(node.type.Bllx) || '(không rõ mã loại)'} ·{' '}
                     {q !== ''
                       ? `${node.templates.length}/${node.totalTemplates} mẫu khớp tìm kiếm`
                       : `${node.templates.length} mẫu`}
@@ -292,7 +312,7 @@ export function BllxTree() {
                       <li className="py-1 text-sm text-slate-600">Loại này chưa có mẫu bệnh án nào.</li>
                     ) : (
                       node.templates.map((tpl, tplIdx) => (
-                        <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="py-1">
+                        <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="min-w-0 max-w-full py-1">
                           <button
                             type="button"
                     aria-label={`${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)}) — xem chi tiết mẫu`}
@@ -303,9 +323,9 @@ export function BllxTree() {
                               setSelectedTemplate(selectedTemplate === tpl ? null : tpl);
                               setSelectedType(null);
                             }}
-                            className="min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] text-left text-sm text-slate-800 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                            className="min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] text-left text-sm text-slate-800 underline decoration-slate-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]"
                           >
-                            <span aria-hidden="true">↳ </span>{fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} ({fmt(tpl.Mbbm)})
+                            <span aria-hidden="true">↳ </span>{templateLabel(tpl)}
                           </button>
                         </li>
                       ))
@@ -321,17 +341,17 @@ export function BllxTree() {
       {tree.unmatched.length > 0 ? (
         <section
           aria-label="Mẫu chưa ghép được vào loại"
-          className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+          className="mt-3 min-w-0 max-w-full rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
         >
-          <p>
+          <p className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]">
             {q !== ''
               ? `Có ${tree.unmatched.length} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc), trong đó ${visibleUnmatched.length} mẫu khớp từ khóa đang tìm.`
               : `Có ${tree.unmatched.length} mẫu không ghép được vào loại nào (mã loại lạ trong dữ liệu gốc).`}
           </p>
           {visibleUnmatched.length > 0 ? (
-            <ul className="mt-1">
+            <ul className="mt-1 min-w-0 max-w-full">
               {visibleUnmatched.map((tpl, tplIdx) => (
-                <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="py-1">
+                <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="min-w-0 max-w-full py-1">
                   <button
                     type="button"
                     aria-label={`${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)}) — xem chi tiết mẫu`}
@@ -342,9 +362,9 @@ export function BllxTree() {
                       setSelectedTemplate(selectedTemplate === tpl ? null : tpl);
                       setSelectedType(null);
                     }}
-                    className="min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] text-left text-sm text-amber-900 underline decoration-amber-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                    className="min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] text-left text-sm text-amber-900 underline decoration-amber-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]"
                   >
-                    <span aria-hidden="true">↳ </span>{fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} ({fmt(tpl.Mbbm)})
+                    <span aria-hidden="true">↳ </span>{templateLabel(tpl)}
                   </button>
                 </li>
               ))}
@@ -358,9 +378,9 @@ export function BllxTree() {
           id="mrqc-bllx-detail"
           aria-labelledby="mrqc-bllx-detail-heading"
           data-testid="bllx-tree-detail"
-          className="mt-4 rounded-md border border-slate-200 bg-white p-4"
+          className="mt-4 min-w-0 max-w-full rounded-md border border-slate-200 bg-white p-4"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 max-w-full items-center justify-between gap-2">
             <h2 id="mrqc-bllx-detail-heading" className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">{selected.title}</h2>
             <AppButton
               variant="secondary"

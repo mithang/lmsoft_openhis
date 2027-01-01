@@ -287,11 +287,14 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     // dot-1969: RYXM trắng hiện '— (mã)', RYDM đệm nguyên văn
     // trong nhãn dù value đã trim — nhãn lấy mã trim, tên
     // trắng thì chỉ hiện mã.
+    // MRQC r47 S2: tên bác sĩ đệm hiện đã trim (fmt giữ nguyên
+    // đệm), tên rỗng hiện fallback tiếng Việt có dấu kèm mã
+    // thay mã trần như nhãn loại mẫu vòng 45.
     doctors.map((d) => ({
       value: d.RYDM ?? '',
       label: trimmedCode(d.RYXM)
-        ? `${fmt(d.RYXM)} (${trimmedCode(d.RYDM)})`
-        : trimmedCode(d.RYDM),
+        ? `${trimmedCode(d.RYXM)} (${trimmedCode(d.RYDM)})`
+        : `(không rõ tên bác sĩ) (${trimmedCode(d.RYDM)})`,
     })),
   );
   // MRQC r30 S3: mã nhập trực tiếp không trùng lựa chọn bác sĩ

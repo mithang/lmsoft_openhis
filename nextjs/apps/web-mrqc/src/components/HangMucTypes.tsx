@@ -96,11 +96,11 @@ export function HangMucTypes() {
               // khóa mã trim + chỉ số, không giấu dòng nào.
               key={uniqueRowKey(trimmedCode(t.id) || trimmedCode(t.code), i)}
               data-testid="hang-muc-type-node"
-              className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white p-3"
+              className="flex min-w-0 max-w-full flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white p-3"
             >
-              <span className="min-w-0 break-words [overflow-wrap:anywhere] text-base font-semibold text-slate-900">{t.name.trim() ? t.name : (<><span aria-hidden="true">—</span><span className="sr-only">Không có dữ liệu</span></>)}</span>
+              <span className="min-w-0 break-words [overflow-wrap:anywhere] text-base font-semibold text-slate-900">{t.name.trim() ? t.name.trim() : '(không rõ tên loại bệnh án)'}</span>
               <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
-                Mã loại {t.code.trim() ? t.code : (<><span aria-hidden="true">—</span><span className="sr-only">Không có dữ liệu</span></>)} · {t.templateCount} mẫu
+                Mã loại {t.code.trim() ? t.code.trim() : '(không rõ mã loại)'} · {t.templateCount} mẫu
               </span>
             </li>
           ))}
