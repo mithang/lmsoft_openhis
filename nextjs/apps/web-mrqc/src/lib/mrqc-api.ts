@@ -193,10 +193,21 @@ export const GetTokenDataSchema = rejectSecretFields(
   ['token'],
 );
 
-let _client: ApiClient | null = null;
+// Vòng 43 S1 (residual vòng 42): ApiClient khóa theo
+// MRQC_API_URL hiện tại (mẫu EMR vòng 38) — singleton `??=`
+// cũ giữ baseUrl lần đầu nên đổi host trong env vẫn gửi
+// token/credential sang host cũ, gỡ env cũng không
+// fail-closed vì client cũ không đọc env.
+let _client: { baseUrl: string; api: ApiClient } | null = null;
 function client(): ApiClient {
-  _client ??= new ApiClient({ baseUrl: mrqcApiUrl(), timeoutMs: 15000, maxRetries: 1 });
-  return _client;
+  const baseUrl = mrqcApiUrl();
+  if (_client?.baseUrl !== baseUrl) {
+    _client = {
+      baseUrl,
+      api: new ApiClient({ baseUrl, timeoutMs: 15000, maxRetries: 1 }),
+    };
+  }
+  return _client.api;
 }
 
 /** Timestamp MRQC.API: ISO local "yyyy-MM-ddTHH:mm:ss" (mẫu CIS.API). */
@@ -233,6 +244,11 @@ const TOKEN_REFRESH_BEFORE_MS = 60_000;
  * SHA-256 của mật khẩu — chỉ để nhận biết xoay credential,
  * không lưu mật khẩu/MD5 mật khẩu (MD5 mới là credential gửi
  * Auth/GetToken) vào trạng thái cache.
+ * Vòng 43 S1 (residual vòng 42): khóa còn gồm MRQC_API_URL —
+ * GUID token do host cũ cấp không được trả tiếp sau khi đổi
+ * host (cùng tài khoản/mật khẩu vẫn là token của máy khác),
+ * đọc host trước khi xét cache nên gỡ MRQC_API_URL
+ * fail-closed thay vì trúng cache cũ.
  */
 let cachedToken: { key: string; token: string; expiresAtMs: number } | null = null;
 /** Vòng 30 S1: gộp các lần xin token song song thành 1 request (mẫu dot-185). */
@@ -258,6 +274,7 @@ export async function getMrqcToken(): Promise<string> {
     throw new Error('Thiếu cấu hình SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ BFF)');
   }
   const key = JSON.stringify([
+    mrqcApiUrl(),
     account,
     createHash('sha256').update(svcNextjsPassword(), 'utf-8').digest('hex'),
   ]);
@@ -280,7 +297,11 @@ export async function getMrqcToken(): Promise<string> {
     },
     GetTokenDataSchema,
   );
-  cachedToken = { key, token: res.token, expiresAtMs: Date.now() + TOKEN_TTL_MS };
+  // Host/credential đổi giữa lúc xin token: lần xin mới đã
+  // thay ô inflight, kết quả cũ không ghi đè cache khóa mới.
+  if (inflightToken?.key === key) {
+    cachedToken = { key, token: res.token, expiresAtMs: Date.now() + TOKEN_TTL_MS };
+  }
   return res.token;
   })();
   inflightToken = { key, promise };

@@ -56,25 +56,44 @@ export const AppTokenSchema = rejectSecretFields(
   ['Token', 'MustChangePassword'],
 );
 
-let _authClient: ApiClient | null = null;
+// Vòng 43 S1 (residual vòng 42): ApiClient khóa theo host
+// hiện tại (mẫu EMR vòng 38 / AuthCenter vòng 42) — singleton
+// `??=` cũ giữ baseUrl lần đầu nên đổi AUTHCENTER_URL/
+// MANAGE_API_URL trong lúc tiến trình còn chạy vẫn gửi
+// token/dữ liệu sang host cũ, gỡ env cũng không fail-closed
+// vì client cũ không đọc env.
+let _authClient: { baseUrl: string; api: ApiClient } | null = null;
 function authClient(): ApiClient {
-  _authClient ??= new ApiClient({ baseUrl: authCenterUrl(), timeoutMs: 15000, maxRetries: 1 });
-  return _authClient;
+  const baseUrl = authCenterUrl();
+  if (_authClient?.baseUrl !== baseUrl) {
+    _authClient = {
+      baseUrl,
+      api: new ApiClient({ baseUrl, timeoutMs: 15000, maxRetries: 1 }),
+    };
+  }
+  return _authClient.api;
 }
 
-let _manageClient: ApiClient | null = null;
+let _manageClient: { baseUrl: string; api: ApiClient } | null = null;
 function manageClient(): ApiClient {
-  _manageClient ??= new ApiClient({ baseUrl: manageApiUrl(), timeoutMs: 15000, maxRetries: 1 });
-  return _manageClient;
+  const baseUrl = manageApiUrl();
+  if (_manageClient?.baseUrl !== baseUrl) {
+    _manageClient = {
+      baseUrl,
+      api: new ApiClient({ baseUrl, timeoutMs: 15000, maxRetries: 1 }),
+    };
+  }
+  return _manageClient.api;
 }
 
 interface CachedAppToken {
+  key: string;
   token: string;
   expiresAtMs: number;
 }
 let cachedAppToken: CachedAppToken | null = null;
 /** Vòng 30 S1: gộp các lần xin app-token song song thành 1 request (mẫu dot-185). */
-let inflightAppToken: Promise<string> | null = null;
+let inflightAppToken: { key: string; promise: Promise<string> } | null = null;
 
 /**
  * App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s).
@@ -85,8 +104,20 @@ let inflightAppToken: Promise<string> | null = null;
  * TOKEN_CACHE_MAX_TTL_MS, không đọc được exp vẫn dự phòng 60s.
  */
 export async function getAppToken(): Promise<string> {
-  if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
-  if (inflightAppToken) return inflightAppToken;
+  // Vòng 43 S1: khóa cache/inflight gồm host AuthCenter cấp
+  // token + tài khoản app/target (mẫu vòng 37–38, 42) — đổi
+  // AUTHCENTER_URL (chuyển máy/khóa ký khác) không còn trúng
+  // JWT do host cũ cấp tới hết tuổi cache, đọc host TRƯỚC khi
+  // xét cache nên gỡ AUTHCENTER_URL fail-closed thay vì trả
+  // token cũ. Host Manage đích khóa riêng ở manageClient().
+  const key = JSON.stringify([authCenterUrl(), MANAGE_APP_ID, MANAGE_TOKEN_TARGET]);
+  if (
+    cachedAppToken?.key === key &&
+    cachedAppToken.expiresAtMs - Date.now() > 60_000
+  ) {
+    return cachedAppToken.token;
+  }
+  if (inflightAppToken?.key === key) return inflightAppToken.promise;
   const promise = (async (): Promise<string> => {
     const res = await authClient().post(
       '/api/Auth/GetAppToken',
@@ -95,19 +126,24 @@ export async function getAppToken(): Promise<string> {
     );
     const now = Date.now();
     const exp = decodeJwtExp(res.Token);
-    cachedAppToken = {
-      token: res.Token,
-      expiresAtMs: exp
-        ? Math.min(exp * 1000, now + TOKEN_CACHE_MAX_TTL_MS)
-        : now + 60_000,
-    };
+    // Host đổi giữa lúc xin token: lần xin mới đã thay ô
+    // inflight, kết quả cũ không ghi đè cache của khóa mới.
+    if (inflightAppToken?.key === key) {
+      cachedAppToken = {
+        key,
+        token: res.Token,
+        expiresAtMs: exp
+          ? Math.min(exp * 1000, now + TOKEN_CACHE_MAX_TTL_MS)
+          : now + 60_000,
+      };
+    }
     return res.Token;
   })();
-  inflightAppToken = promise;
+  inflightAppToken = { key, promise };
   try {
     return await promise;
   } finally {
-    if (inflightAppToken === promise) inflightAppToken = null;
+    if (inflightAppToken?.promise === promise) inflightAppToken = null;
   }
 }
 
