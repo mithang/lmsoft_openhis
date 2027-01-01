@@ -49,6 +49,12 @@ export function UserSelectorClient({
   // người, nút Xác nhận khi bỏ người cuối cùng.
   const selectedHeadingRef = useRef<HTMLHeadingElement>(null);
   const acceptButtonRef = useRef<HTMLButtonElement>(null);
+  // MRQC r43 S3: nút Tải lại + dòng đếm + vùng cây — tải lại
+  // thành công/xác nhận sai chuyển focus có đích rõ ràng,
+  // không rơi về body.
+  const loadRetryRef = useRef<HTMLButtonElement>(null);
+  const countRef = useRef<HTMLParagraphElement>(null);
+  const treeRegionRef = useRef<HTMLDivElement>(null);
 
   // Vòng 19 S3: đổi tùy chọn cây liên tiếp, phản hồi muộn của lần
   // tải cũ không ghi đè cây/lựa chọn của lần tải mới.
@@ -56,7 +62,10 @@ export function UserSelectorClient({
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
     setLoading(true);
-    setError(null);
+    // MRQC r43 S3: không xóa lỗi lúc bắt đầu tải — khối lỗi
+    // kèm nút Tải lại đang focus phải còn mounted suốt lúc
+    // tải lại, chỉ xóa khi tải thành công (lỗi lại thì cập
+    // nhật chữ tại chỗ trong vùng alert luôn mounted).
     setResult(null);
     setAcceptError(null);
     try {
@@ -91,7 +100,13 @@ export function UserSelectorClient({
       if (!nodes) throw new Error('Dữ liệu cây người dùng trả về không đúng định dạng');
       if (seq !== seqRef.current) return;
       setFlat(nodes);
+      setError(null);
       setChecked(new Set(initialCheckedUserIds(nodes)));
+      // MRQC r43 S3: tải lại thành công thì nút Tải lại biến
+      // mất theo khối lỗi — focus vẫn ở nút đó thì chuyển tới
+      // dòng đếm; tải do đổi tùy chọn không chuyển focus.
+      if (document.activeElement === loadRetryRef.current)
+        requestAnimationFrame(() => countRef.current?.focus());
     } catch (e) {
       if (seq !== seqRef.current) return;
       setFlat([]);
@@ -155,6 +170,21 @@ export function UserSelectorClient({
     if (loading) return;
     const err = selectorAcceptError(selected.length, single);
     setAcceptError(err);
+    // MRQC r43 S3: xác nhận sai chuyển focus về ô sai đầu
+    // tiên — checkbox đã chọn đầu tiên khi chọn thừa,
+    // checkbox người dùng đầu tiên khi chưa chọn; cây không
+    // có checkbox nào thì về vùng cây.
+    if (err) {
+      requestAnimationFrame(() => {
+        const firstChecked =
+          treeRegionRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]:checked');
+        const firstUser =
+          treeRegionRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]');
+        const target = firstChecked ?? firstUser;
+        if (target) target.focus();
+        else treeRegionRef.current?.focus();
+      });
+    }
     setCopied(false);
     setCopyError(false);
     setResult(err ? null : selectorResultText(flat, checked, callbackType));
@@ -189,6 +219,9 @@ export function UserSelectorClient({
           </label>
           <input
             id="user-selector-keyword"
+            name="user-selector-keyword"
+            autoComplete="off"
+            enterKeyHint="search"
             type="search"
             enterKeyHint="search"
             value={keyword}
@@ -202,6 +235,8 @@ export function UserSelectorClient({
           <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-800">
             <input
               type="checkbox"
+              name="user-selector-show-empty"
+              autoComplete="off"
               className="h-5 w-5 shrink-0 accent-[#003087]"
               checked={isShowEmpty}
               onChange={(e) => setIsShowEmpty(e.target.checked)}
@@ -211,6 +246,8 @@ export function UserSelectorClient({
           <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-800">
             <input
               type="checkbox"
+              name="user-selector-contains-child-org"
+              autoComplete="off"
               className="h-5 w-5 shrink-0 accent-[#003087]"
               checked={isContansChildOrg}
               onChange={(e) => setIsContansChildOrg(e.target.checked)}
@@ -220,6 +257,8 @@ export function UserSelectorClient({
           <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-800">
             <input
               type="checkbox"
+              name="user-selector-expand"
+              autoComplete="off"
               className="h-5 w-5 shrink-0 accent-[#003087]"
               checked={isExpand}
               onChange={(e) => setIsExpand(e.target.checked)}
@@ -229,34 +268,41 @@ export function UserSelectorClient({
         </fieldset>
       </div>
 
-      <p id="user-selector-count" className="mt-3 text-sm text-slate-600" aria-live="polite" data-testid="selector-count">
+      <p ref={countRef} tabIndex={-1} id="user-selector-count" className="mt-3 text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" aria-live="polite" data-testid="selector-count">
         {loading
           ? 'Đang tải cây tổ chức / khoa / người dùng…'
           : `${userCount} người dùng, đã chọn ${selected.length}${single ? ' (chỉ chọn một người)' : ''}`}
       </p>
 
-      {error ? (
-        <div
-          className="mt-3 min-w-0 max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900"
-          role="alert"
-          data-testid="selector-error"
-        >
-          <p>{error}</p>
+      {/* MRQC r43 S3: vùng alert luôn mounted, trống sr-only —
+          chèn kèm nội dung không thông báo tin cậy. Nút Tải
+          lại nằm ngoài vùng alert, chỉ hiện khi có lỗi nên
+          không focus được lúc khối đang ẩn. */}
+      <div
+        className={error ? 'mt-3 min-w-0 max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900' : 'sr-only'}
+        data-testid="selector-error"
+      >
+        <span role="alert">{error ?? ''}</span>
+        {error ? (
           <button
+            ref={loadRetryRef}
             type="button"
-            onClick={() => void load()}
+            aria-label="Tải lại cây người dùng"
+            aria-disabled={loading || undefined}
+            aria-busy={loading || undefined}
+            onClick={() => { if (!loading) void load(); }}
             className="mt-2 min-h-[44px] rounded-md border border-red-300 bg-white px-3 py-1 font-medium text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
           >
             Tải lại
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       {/* MRQC r24 S3: khung cây là vùng cuộn có tên + tabIndex 0
           (mẫu toàn văn r21) để cuộn rà soát cây bằng phím mũi
           tên/PageDown, không chỉ Tab qua từng checkbox; cây
           trống/đang tải cũng tới được. */}
-      <div className="mt-3 min-w-0 max-w-full max-h-[560px] overflow-auto rounded-md border border-[#D0D7DE] bg-white p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Cây người dùng, khoa và tổ chức" tabIndex={0}>
+      <div ref={treeRegionRef} className="mt-3 min-w-0 max-w-full max-h-[560px] overflow-auto rounded-md border border-[#D0D7DE] bg-white p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Cây người dùng, khoa và tổ chức" tabIndex={0}>
         {visibleTree.length > 0 ? (
           <SelectorTree
             nodes={visibleTree}
@@ -312,16 +358,16 @@ export function UserSelectorClient({
           onClick={accept}
           aria-disabled={loading || undefined}
           aria-busy={loading || undefined}
+          aria-label={loading ? 'Xác nhận lựa chọn (đang tải cây người dùng)' : undefined}
           aria-describedby="user-selector-count"
           className={`min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
         >
           Xác nhận lựa chọn
         </button>
-        {acceptError ? (
-          <p className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-red-800" role="alert">
-            {acceptError}
-          </p>
-        ) : null}
+        {/* MRQC r43 S3: vùng alert luôn mounted, trống sr-only. */}
+        <p className={acceptError ? 'min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-red-800' : 'sr-only'} role="alert">
+          {acceptError ?? ''}
+        </p>
       </div>
 
       {result !== null ? (
@@ -331,6 +377,8 @@ export function UserSelectorClient({
           </label>
           <textarea
             id="user-selector-result"
+            name="user-selector-result"
+            autoComplete="off"
             readOnly
             value={result}
             rows={callbackType === 'json' ? 8 : 2}
@@ -350,11 +398,11 @@ export function UserSelectorClient({
             <span className="text-sm text-slate-700" aria-live="polite">
               {copied ? 'Đã sao chép.' : ''}
             </span>
-            {copyError ? (
-              <p className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-red-800" role="alert">
-                Không sao chép được tự động — hãy chọn nội dung kết quả ở trên và sao chép thủ công.
-              </p>
-            ) : null}
+            {/* MRQC r43 S3: vùng alert luôn mounted trong khối
+                kết quả, trống sr-only. */}
+            <p className={copyError ? 'min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-red-800' : 'sr-only'} role="alert">
+              {copyError ? 'Không sao chép được tự động — hãy chọn nội dung kết quả ở trên và sao chép thủ công.' : ''}
+            </p>
           </div>
           <p className="mt-2 text-sm text-slate-600">
             Màn hình này chưa được nhúng vào biểu mẫu nhận kết quả nên chưa lưu
@@ -379,6 +427,8 @@ function UserCheck({
     <label className="flex min-h-[44px] items-center gap-2">
       <input
         type="checkbox"
+        name="user-selector-user"
+        autoComplete="off"
         className="h-5 w-5 shrink-0 accent-[#003087]"
         data-testid={`user-selector-check-${node.id}`}
         checked={checked.has(node.id)}
