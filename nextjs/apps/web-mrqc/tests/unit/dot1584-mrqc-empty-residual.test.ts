@@ -67,8 +67,9 @@ describe('dot-1584 MRQC ManageBrowse empty/error residual', () => {
   });
 
   it('lỗi tải: thử lại đúng lần yêu cầu trước, HTTP lỗi là lỗi tải', () => {
-    expect(browse).toContain('onRetry={() => void fetchRows(requestedParams ?? params)}');
-    expect(browse).not.toContain('onRetry={() => void fetchRows(params)}');
+    // Vòng 33 S3: nút Thử lại tự vẽ, vẫn thử lại đúng lần yêu cầu trước.
+    expect(browse).toContain('if (!loading) void fetchRows(requestedParams ?? params)');
+    expect(browse).not.toContain('void fetchRows(params); }}');
     expect(browse).toContain(
       'Thử lại sẽ tải lại đúng điều kiện của lần yêu cầu trước, chưa áp dụng điều kiện hiện tại trên biểu mẫu.',
     );
