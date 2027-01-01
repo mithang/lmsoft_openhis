@@ -2404,4 +2404,35 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
   label:has(> input[type='checkbox']:focus-visible) {
     outline: none !important;
   }
+  /* Vòng 63 S5: quy tắc trên mới tắt outline hover/focus, màu
+     và nền hover vẫn in lên giấy — liên kết trong main khắp
+     portal mang hover:text-[#00215C] (mã tài khoản
+     UsersClient, liên kết chi tiết ManageBrowse, liên kết
+     chéo các trang), utility hover đó (0,2,0) thắng quy tắc
+     in trả liên kết về chữ thường main a[class] (0,1,2) nên
+     chuột đang đậu trên liên kết lúc bấm in thì liên kết đó
+     in xanh mẫu 3 thay vì chữ chính như mọi liên kết còn
+     lại. Nền hover cũng vậy: hàng bảng AppTable
+     hover:bg-slate-50 và liên kết/nút phụ hover:bg-slate-100
+     trong main chưa được trung hòa khi in, bật in nền thì
+     phần tử đang được rê chuột mang vệt xám lên giấy; nút/
+     liên kết chính hover:bg-[#00215C] còn thắng nền trong
+     suốt của quy tắc in liên kết trong khi chữ đã trả về
+     chữ chính. Trả chữ về kế thừa và nền về trong suốt bằng
+     !important như quy tắc outline ở trên; viền :active khi
+     chạm vòng 55/57 cũng tắt cùng lúc như viền hover/focus.
+     Trên màn hình hover/active ở mọi chế độ giữ nguyên. */
+  main a:hover,
+  main button:hover,
+  main tr:hover {
+    color: inherit !important;
+    background-color: transparent !important;
+  }
+  a:active,
+  button:active,
+  summary:active,
+  tr:active,
+  label:active {
+    outline: none !important;
+  }
 }
