@@ -421,6 +421,30 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
+/* Vòng 61 S5: hai textarea duy nhất trong src (nội dung phản
+   hồi TinNhanClient, kết quả lựa chọn chỉ đọc
+   UserSelectorClient) đều w-full/max-w-full nhưng không mang
+   utility resize- nào nên trình duyệt cho kéo giãn cả hai
+   chiều mặc định; kéo ngang làm ô rộng hơn thẻ chứa và bị
+   overflow-x clip vòng 9 cắt mất phần phải, vỡ bố cục trắng
+   mẫu 3. Chỉ cho kéo dọc để đọc nội dung dài, bề rộng giữ
+   theo thẻ; trần chiều cao màn thấp 40dvh phía dưới và bản
+   in textarea chỉ đọc giữ nguyên. Nút lịch trong ô ngày
+   (PatientSearch, ManageBrowse, TinNhanClient) và nút xóa
+   chữ trong ô tìm kiếm là nút bấm được của trình duyệt nhưng
+   con trỏ vẫn mặc định như chữ thường ở Chrome, khác mọi
+   đích bấm khác của portal; trả con trỏ pointer cho đúng
+   hai nút gốc đó, loại trừ ô khóa disabled như quy tắc trên.
+   Firefox không vẽ hai nút gốc này; không thêm màu mới nên
+   forced-colors/print/hover-none không cần bản riêng. */
+textarea {
+  resize: vertical;
+}
+input[type='date']:not(:disabled)::-webkit-calendar-picker-indicator,
+input[type='search']:not(:disabled)::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
 /* Vòng 40 S5: chỉ nhãn ô kiểm trong ô bảng DonXinClient mang
    cursor-pointer; nhãn vai trò UserDetailClient và nhãn tùy
    chọn/cây UserSelectorClient bấm được cả dòng 44px nhưng con
