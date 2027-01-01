@@ -44,11 +44,20 @@ function fmt(v: unknown): string {
   return String(v).trim() === '' ? '—' : String(v);
 }
 
+// MRQC r56 S2: tên/mã trong aria-label nút mở/thu loại, chi tiết
+// loại/mẫu — rỗng/toàn khoảng trắng/sai kiểu hiện fallback tiếng
+// Việt có dấu thay vì "—" trần ("Thu gọn loại —", "— (—) — xem
+// chi tiết mẫu"), giá trị thật đệm khoảng trắng (cột char) trim
+// trước khi ghép nhãn, như ChamDiem/HangMuc/PatientSearch r53–55.
+function nameLabel(v: unknown, fallback: string): string {
+  const text = fmt(v);
+  return text === '—' ? fallback : text.trim();
+}
+
 // MRQC r47 S2: nhãn nhìn thấy của nút loại/mẫu — tên rỗng/toàn
 // khoảng trắng hiện fallback tiếng Việt có dấu kèm mã đã trim
 // (mẫu nameLabel vòng 45), thay mã trần/"— (—)"/"mã (mã)" trùng;
-// tên đệm khoảng trắng hiện đã trim. aria-label giữ nguyên mẫu
-// vòng 39 (S3 sở hữu tên truy cập).
+// tên đệm khoảng trắng hiện đã trim.
 function typeLabel(type: BllxRecord): string {
   const code = trimmedCode(type.Bllx);
   if (fmt(type.Bllxmc) === '—')
@@ -275,7 +284,7 @@ export function BllxTree() {
                     aria-controls={isOpen ? `mrqc-bllx-templates-${node.nodeIndex}` : undefined}
                     aria-disabled={q !== '' || undefined}
                     aria-describedby={q !== '' ? 'mrqc-bllx-toggle-hint' : undefined}
-                    aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
+                    aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${nameLabel(firstNonBlank(node.type.Bllxmc, node.type.Bllx), '(không rõ tên loại bệnh án)')}`}
                     onClick={() => { if (q !== '') return; setExpanded((prev) => ({ ...prev, [id]: !prev[id] })); }}
                     className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                   >
@@ -283,7 +292,7 @@ export function BllxTree() {
                   </button>
                   <button
                     type="button"
-                    aria-label={`${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))} — xem chi tiết loại`}
+                    aria-label={`${nameLabel(firstNonBlank(node.type.Bllxmc, node.type.Bllx), '(không rõ tên loại bệnh án)')} — xem chi tiết loại`}
                     aria-pressed={selectedType === node.type}
                     aria-controls={selectedType === node.type ? 'mrqc-bllx-detail' : undefined}
                     onClick={(e) => {
@@ -320,7 +329,7 @@ export function BllxTree() {
                         <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="min-w-0 max-w-full py-1">
                           <button
                             type="button"
-                    aria-label={`${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)}) — xem chi tiết mẫu`}
+                    aria-label={`${nameLabel(firstNonBlank(tpl.Mbmc, tpl.Mbbm), '(không rõ tên mẫu bệnh án)')} (${nameLabel(tpl.Mbbm, 'không rõ mã mẫu')}) — xem chi tiết mẫu`}
                     aria-pressed={selectedTemplate === tpl}
                     aria-controls={selectedTemplate === tpl ? 'mrqc-bllx-detail' : undefined}
                             onClick={(e) => {
@@ -359,7 +368,7 @@ export function BllxTree() {
                 <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="min-w-0 max-w-full py-1">
                   <button
                     type="button"
-                    aria-label={`${fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} (${fmt(tpl.Mbbm)}) — xem chi tiết mẫu`}
+                    aria-label={`${nameLabel(firstNonBlank(tpl.Mbmc, tpl.Mbbm), '(không rõ tên mẫu bệnh án)')} (${nameLabel(tpl.Mbbm, 'không rõ mã mẫu')}) — xem chi tiết mẫu`}
                     aria-pressed={selectedTemplate === tpl}
                     aria-controls={selectedTemplate === tpl ? 'mrqc-bllx-detail' : undefined}
                     onClick={(e) => {
