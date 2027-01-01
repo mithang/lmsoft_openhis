@@ -29,7 +29,9 @@ describe('mrqc r29 s2: ManageBrowse ô bảng ngắt chuỗi, trang/lọc không
     expect(browse).toContain(`<span className="${W}">{s}</span>`);
     expect(browse).not.toContain('  ) : (\n    s\n  );');
     expect(browse).toContain('<div className="mt-4 min-w-0 max-w-full" data-testid="manage-browse">');
-    expect(browse).toContain(`<p className="mb-2 ${W} text-sm text-slate-600" role="status" data-testid="manage-browse-count">`);
+    // Vòng 33 S3: dòng đếm luôn mounted, lớp hiện vẫn ngắt chuỗi liền.
+    expect(browse).toContain(`'mb-2 ${W} text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'`);
+    expect(browse).toContain('data-testid="manage-browse-count"');
   });
 
   it('trang hiệu lực bị kẹp theo tổng số trang ở lát cắt, phân trang và khóa dòng', () => {

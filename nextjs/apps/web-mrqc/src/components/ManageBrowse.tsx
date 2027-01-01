@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
-import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { AppButton, AppTable, LoadingState } from '@his-next/ui-web';
 import { distinctFilterOptions, filterRows } from '@/lib/browse-filter';
 import { objectRows } from '@/lib/code-match';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
@@ -186,14 +186,20 @@ export function ManageBrowse({
   // MRQC r9 S3: nút Xem đã mở chi tiết, để Đóng trả focus về đó
   // thay vì rơi về body khi nút Đóng tháo khỏi DOM.
   const detailTriggerRef = useRef<HTMLButtonElement | null>(null);
+  // MRQC r33 S3: nút Thử lại + dòng đếm — thử lại thành công
+  // chuyển focus tới dòng đếm thay vì rơi về body (mẫu vòng 26).
+  const loadRetryRef = useRef<HTMLButtonElement | null>(null);
+  const resultCountRef = useRef<HTMLParagraphElement | null>(null);
 
   const fetchRows = useCallback(
     async (p: Record<string, string>) => {
       const seq = ++seqRef.current;
       const requested = { ...p };
       setRequestedParams(requested);
+      // MRQC r33 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+      // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
+      // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
       setLoading(true);
-      setError(null);
       setSelected(null);
       setPage(1);
       try {
@@ -209,7 +215,13 @@ export function ManageBrowse({
           throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);
         if (seq !== seqRef.current) return;
         setRows(dataRows);
+        setError(null);
         setLoadedParams(requested);
+        // MRQC r33 S3: thử lại thành công thì nút Thử lại biến mất
+        // theo khối lỗi — focus vẫn ở nút đó thì chuyển tới dòng
+        // đếm kết quả; tải bằng nút gửi không chuyển focus.
+        if (document.activeElement === loadRetryRef.current)
+          requestAnimationFrame(() => resultCountRef.current?.focus());
       } catch (e) {
         if (seq !== seqRef.current) return;
         setRows(null);
@@ -413,23 +425,59 @@ export function ManageBrowse({
       ) : null}
 
       <div className="mt-4" data-testid="manage-browse-result">
-        {loading ? (
-          <LoadingState label="Đang tải dữ liệu thật từ hệ thống gốc…" />
-        ) : error ? (
-          <ErrorState
-            title="Không tải được dữ liệu"
-            description={
-              requestedChanged
+        {/* MRQC r33 S3: dòng đếm luôn mounted (sr-only khi chưa có
+            kết quả hiện được) — chữ đổi trong vùng sống đã hiện
+            diện mới được thông báo; trước đây vùng chỉ mount ở
+            nhánh thành công kèm nội dung sẵn. */}
+        <p
+          ref={resultCountRef}
+          tabIndex={-1}
+          className={
+            error || (loading && rows === null)
+              ? 'sr-only'
+              : 'mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'
+          }
+          role="status"
+          aria-busy={loading || undefined}
+          data-testid="manage-browse-count"
+        >
+          {error
+            ? loading
+              ? `Đang thử lại tải ${caption}…`
+              : ''
+            : loading && rows === null
+              ? `Đang tải ${caption}…`
+              : `${countText}${loading ? ' — đang tải lại…' : ''}`}
+        </p>
+        {error ? (
+          // MRQC r33 S3: khối lỗi tự vẽ (mẫu PatientSearch vòng 26)
+          // thay ErrorState dùng chung — nút Thử lại của ErrorState
+          // chỉ tên trơ, không ref/aria-disabled nên focus rơi về
+          // body khi thử lại và bấm đúp gửi trùng. Nhánh lỗi xét
+          // trước loading để khối còn mounted suốt lúc thử lại.
+          <div className="flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+            <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">
+              Không tải được dữ liệu:{' '}
+              {requestedChanged
                 ? `${error} Thử lại sẽ tải lại đúng điều kiện của lần yêu cầu trước, chưa áp dụng điều kiện hiện tại trên biểu mẫu.`
-                : error
-            }
-            onRetry={() => void fetchRows(requestedParams ?? params)}
-          />
+                : error}
+            </span>
+            <button
+              type="button"
+              ref={loadRetryRef}
+              aria-label={`Thử lại tải ${caption}`}
+              aria-disabled={loading || undefined}
+              aria-busy={loading || undefined}
+              className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+              onClick={() => { if (!loading) void fetchRows(requestedParams ?? params); }}
+            >
+              Thử lại
+            </button>
+          </div>
+        ) : loading ? (
+          <LoadingState label="Đang tải dữ liệu thật từ hệ thống gốc…" />
         ) : (
           <>
-            <p className="mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600" role="status" data-testid="manage-browse-count">
-              {countText}
-            </p>
             <AppTable
               caption={caption}
               columns={[

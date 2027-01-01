@@ -37,9 +37,10 @@ describe('dot-1538 MRQC residual thong-bao-chua-doc', () => {
     );
     expect(page).toContain('chưa đọc là tin đã gửi');
     expect(page).toContain('quá 1 giờ mà chưa đọc, chờ xử lý là tin đang chờ xử lý ngay');
-    // Đối chiếu code: ManageBrowse thật sự có ErrorState + onRetry riêng với empty.
-    expect(browse).toContain('<ErrorState');
-    expect(browse).toContain('onRetry=');
+    // Đối chiếu code: ManageBrowse thật sự có khối lỗi + Thử lại riêng với empty
+    // (vòng 33 S3: khối lỗi tự vẽ thay ErrorState dùng chung để giữ focus).
+    expect(browse).toContain('<span role="alert"');
+    expect(browse).toContain('void fetchRows(requestedParams ?? params)');
     expect(browse).toContain('emptyDescription={emptyDescription}');
   });
 
