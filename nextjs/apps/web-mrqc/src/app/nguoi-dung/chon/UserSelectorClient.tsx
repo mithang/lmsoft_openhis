@@ -174,8 +174,10 @@ export function UserSelectorClient({
     }
   };
 
+  // Vòng 33 S2: gốc màn co ngang + bẻ chuỗi liền kế thừa xuống
+  // lỗi tải/xác nhận/sao chép; fieldset/cây co ngang chống tràn.
   return (
-    <div className="mt-4">
+    <div className="mt-4 min-w-0 max-w-full break-words [overflow-wrap:anywhere]">
       {/* Vòng 25 S2: điều khiển theo chuẩn màn anh em — đích
           chạm 44px, ô nhập chữ 16px (iOS không tự phóng to khi
           focus), vòng focus #003087; khung ô tìm co được dưới
@@ -194,7 +196,7 @@ export function UserSelectorClient({
             className="mt-1 min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-[#D0D7DE] bg-white px-3 py-2 text-base text-slate-900 outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </div>
-        <fieldset className="flex flex-wrap items-center gap-4">
+        <fieldset className="flex min-w-0 max-w-full flex-wrap items-center gap-4">
           <legend className="sr-only">Tùy chọn hiển thị cây</legend>
           <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-800">
             <input
@@ -234,7 +236,7 @@ export function UserSelectorClient({
 
       {error ? (
         <div
-          className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900"
+          className="mt-3 min-w-0 max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900"
           role="alert"
           data-testid="selector-error"
         >
@@ -253,7 +255,7 @@ export function UserSelectorClient({
           (mẫu toàn văn r21) để cuộn rà soát cây bằng phím mũi
           tên/PageDown, không chỉ Tab qua từng checkbox; cây
           trống/đang tải cũng tới được. */}
-      <div className="mt-3 max-h-[560px] overflow-auto rounded-md border border-[#D0D7DE] bg-white p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Cây người dùng, khoa và tổ chức" tabIndex={0}>
+      <div className="mt-3 min-w-0 max-w-full max-h-[560px] overflow-auto rounded-md border border-[#D0D7DE] bg-white p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="region" aria-label="Cây người dùng, khoa và tổ chức" tabIndex={0}>
         {visibleTree.length > 0 ? (
           <SelectorTree
             nodes={visibleTree}
@@ -273,7 +275,7 @@ export function UserSelectorClient({
       </div>
 
       {selected.length > 0 ? (
-        <div className="mt-4" data-testid="selector-selected">
+        <div className="mt-4 min-w-0 max-w-full" data-testid="selector-selected">
           <h2 ref={selectedHeadingRef} tabIndex={-1} className="text-base font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">Người dùng đã chọn</h2>
           <ul className="mt-2 space-y-1 text-sm text-slate-800">
             {selected.map((n) => (
@@ -302,7 +304,7 @@ export function UserSelectorClient({
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex min-w-0 max-w-full flex-wrap items-center gap-3">
         <button
           ref={acceptButtonRef}
           type="button"
@@ -315,14 +317,14 @@ export function UserSelectorClient({
           Xác nhận lựa chọn
         </button>
         {acceptError ? (
-          <p className="text-sm font-medium text-red-800" role="alert">
+          <p className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-red-800" role="alert">
             {acceptError}
           </p>
         ) : null}
       </div>
 
       {result !== null ? (
-        <div className="mt-4" data-testid="selector-result">
+        <div className="mt-4 min-w-0 max-w-full" data-testid="selector-result">
           <label htmlFor="user-selector-result" className="text-sm font-medium text-slate-800">
             Kết quả lựa chọn ({callbackType === 'json' ? 'dạng JSON' : 'mã người dùng'})
           </label>
@@ -348,7 +350,7 @@ export function UserSelectorClient({
               {copied ? 'Đã sao chép.' : ''}
             </span>
             {copyError ? (
-              <p className="text-sm font-medium text-red-800" role="alert">
+              <p className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-red-800" role="alert">
                 Không sao chép được tự động — hãy chọn nội dung kết quả ở trên và sao chép thủ công.
               </p>
             ) : null}
@@ -404,9 +406,9 @@ function SelectorTree({
   onToggle: (node: SelectorNode, next: boolean) => void;
 }) {
   return (
-    <ul className="space-y-1" data-testid="user-selector-tree">
+    <ul className="min-w-0 max-w-full space-y-1" data-testid="user-selector-tree">
       {nodes.map((n) => (
-        <li key={`${n.id}-${n.parentId ?? 'root'}`} className="text-sm text-slate-800">
+        <li key={`${n.id}-${n.parentId ?? 'root'}`} className="min-w-0 max-w-full text-sm text-slate-800">
           {n.children.length > 0 ? (
             <>
               {/* Vòng 19 S3: nút người dùng có nút con (trùng mã với

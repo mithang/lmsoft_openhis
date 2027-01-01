@@ -17,8 +17,8 @@ interface DetailResponse {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2 last:border-0 sm:flex-row sm:gap-4">
-      <dt className="w-48 shrink-0 text-sm font-medium text-slate-600">{label}</dt>
+    <div className="flex min-w-0 max-w-full flex-col gap-0.5 border-b border-slate-100 py-2 last:border-0 sm:flex-row sm:gap-4">
+      <dt className="w-48 max-w-full shrink-0 text-sm font-medium text-slate-600">{label}</dt>
       <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-900">
         {/* vòng 23 S3: "—" trần bị trình đọc đọc thành dấu gạch;
             mắt thấy gạch, trình đọc nghe rõ là trống như
@@ -156,7 +156,7 @@ export function UserDetailClient({ account }: { account: string }) {
 
   if (loadError) {
     return (
-      <div data-testid="nguoi-dung-detail-error">
+      <div className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]" data-testid="nguoi-dung-detail-error">
         <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => void load()} />
         <p className="mt-4">
           <Link prefetch={false} href="/nguoi-dung" className="inline-flex min-h-[44px] items-center text-sm font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
@@ -168,15 +168,15 @@ export function UserDetailClient({ account }: { account: string }) {
   }
   if (row === null) {
     return (
-      <div data-testid="nguoi-dung-detail-loading">
+      <div className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]" data-testid="nguoi-dung-detail-loading">
         <LoadingState label="Đang tải hồ sơ người dùng…" />
       </div>
     );
   }
 
   return (
-    <div data-testid="nguoi-dung-detail">
-      <dl className="rounded-md border border-slate-200 bg-white px-4 py-2">
+    <div className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]" data-testid="nguoi-dung-detail">
+      <dl className="min-w-0 max-w-full rounded-md border border-slate-200 bg-white px-4 py-2">
         <Field label="Tài khoản" value={text(row.account)} />
         <Field label="Tên nhân viên" value={text(row.name)} />
         <Field label="Mã nhân viên" value={text(row.gh)} />
@@ -211,9 +211,9 @@ export function UserDetailClient({ account }: { account: string }) {
           ) : roles.length === 0 ? (
             <span>Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
           ) : (
-            <ul className="flex flex-wrap gap-2">
+            <ul className="flex min-w-0 max-w-full flex-wrap gap-2">
               {roles.map((r) => (
-                <li key={r.id} className="max-w-full break-words rounded-md border border-[#D0D7DE] bg-[#F0F4F5] px-3 py-1 text-sm font-medium text-[#003087]">
+                <li key={r.id} className="max-w-full break-words rounded-md border border-[#D0D7DE] bg-[#F0F4F5] px-3 py-1 text-sm font-medium text-[#003087] [overflow-wrap:anywhere]">
                   {r.name}
                   {r.code ? <span className="ml-1 font-normal text-[#003087]">({r.code})</span> : null}
                 </li>
@@ -409,8 +409,11 @@ function RoleAssignSection({
   // vòng 23 S3: aria-disabled thay disabled gốc để nút/checkbox
   // giữ chỗ trong thứ tự Tab và không làm rơi focus đang ở đó;
   // handler tự chặn khi chưa dùng được (mẫu vòng 12–17, 22).
-  const btnPrimary = 'inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 text-sm font-medium text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
-  const btnGhost = 'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+  // vòng 33 S2: nút khóa aria-disabled không đổi màu hover như
+  // nút dùng được, đủ đích chạm ngang và bẻ nhãn dài; gốc màn
+  // bẻ chuỗi liền kế thừa xuống thông báo/chip/tóm tắt xác nhận.
+  const btnPrimary = 'inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md bg-[#003087] px-4 text-sm font-medium text-white hover:bg-[#00215C] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
+  const btnGhost = 'inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
 
   function openConfirm() {
     if (!dirty || saving) return;
@@ -438,14 +441,14 @@ function RoleAssignSection({
       </h2>
       <div className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-3" data-testid="nguoi-dung-role-assign">
         {msg ? (
-          <p role="status" className="mb-3 rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800" data-testid="role-assign-msg">{msg}</p>
+          <p role="status" className="mb-3 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800" data-testid="role-assign-msg">{msg}</p>
         ) : null}
         {error ? (
-          <p role="alert" className="mb-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="role-assign-error">{error}</p>
+          <p role="alert" className="mb-3 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="role-assign-error">{error}</p>
         ) : null}
         {loadError ? (
           <div>
-            <p role="alert" className="text-sm text-slate-700">Chưa tải được danh sách vai trò: {loadError}</p>
+            <p role="alert" className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-700">Chưa tải được danh sách vai trò: {loadError}</p>
             <button type="button" className={`${btnGhost} mt-2`} aria-label={`Thử lại tải danh sách vai trò cho tài khoản ${account}`} onClick={retryLoad}>Thử lại</button>
           </div>
         ) : options === null ? (
@@ -465,10 +468,10 @@ function RoleAssignSection({
             <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
               {options.map((o) => (
                 <li key={o.id}>
-                  <label className={`flex min-h-[44px] items-center gap-2 break-words text-sm text-slate-800${saving || confirming ? ' cursor-not-allowed' : ''}`}>
+                  <label className={`flex min-h-[44px] min-w-0 max-w-full items-center gap-2 break-words text-sm text-slate-800${saving || confirming ? ' cursor-not-allowed' : ''}`}>
                     <input
                       type="checkbox"
-                      className="h-5 w-5 shrink-0 accent-[#003087]"
+                      className="h-5 w-5 shrink-0 accent-[#003087] aria-disabled:cursor-not-allowed"
                       data-testid={`role-assign-check-${o.id}`}
                       checked={checked.has(o.id)}
                       aria-disabled={saving || confirming || undefined}
@@ -504,8 +507,8 @@ function RoleAssignSection({
                   Xác nhận cập nhật vai trò?<span className="sr-only"> cho tài khoản {account}</span>
                 </h3>
                 <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
-                  {added.map((o) => <li key={`add-${o.id}`}>Gán thêm: {o.name}</li>)}
-                  {removed.map((o) => <li key={`rm-${o.id}`}>Gỡ bỏ: {o.name}</li>)}
+                  {added.map((o) => <li key={`add-${o.id}`} className="min-w-0 break-words [overflow-wrap:anywhere]">Gán thêm: {o.name}</li>)}
+                  {removed.map((o) => <li key={`rm-${o.id}`} className="min-w-0 break-words [overflow-wrap:anywhere]">Gỡ bỏ: {o.name}</li>)}
                 </ul>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
