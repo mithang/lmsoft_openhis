@@ -234,3 +234,24 @@ export function checkBaseHeldSet(
   if (held.length !== base.size) return 'mismatch';
   return held.every((o) => base.has(o.id)) ? 'match' : 'mismatch';
 }
+
+/**
+ * Vòng 20 S2: phía client đối chiếu tập held BFF trả về sau ghi
+ * với đúng tập đã gửi trước khi hiện thành công — BFF đã đọc lại
+ * đối chiếu phía server, nhưng phản hồi ok:true lệch tập (proxy/
+ * BFF hỏng) trước đây vẫn hiện thông báo thành công và mục "Vai
+ * trò đang giữ" sai. Trùng id ở một trong hai phía là lệch, không khớp
+ * thầm nhờ Set.
+ */
+export function roleIdSetMatches(
+  actualIds: readonly string[],
+  expectedIds: readonly string[],
+): boolean {
+  if (actualIds.length !== expectedIds.length) return false;
+  const actual = new Set(actualIds);
+  const expected = new Set(expectedIds);
+  if (actual.size !== actualIds.length || expected.size !== expectedIds.length) {
+    return false;
+  }
+  return expectedIds.every((id) => actual.has(id));
+}

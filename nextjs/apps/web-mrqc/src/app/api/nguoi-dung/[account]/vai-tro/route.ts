@@ -41,6 +41,16 @@ import { parseJsonBody } from '@/lib/json-body';
  *  - baseHeldIds tùy chọn (UI luôn gửi): tập held lúc tải danh
  *    sách; đã đổi trong lúc chờ -> 409 không ghi, tránh lưu từ danh
  *    sách cũ gỡ thầm vai trò vừa gán. Vắng mặt giữ hợp đồng vòng 18.
+ * Vòng 20 S2 rà đường ghi:
+ *  - Hai POST đồng thời cùng baseHeldIds từng cùng qua chốt tập
+ *    gốc trước khi bên nào ghi xong (TOCTOU hai tab/quản trị), bên
+ *    sau ghi đè thầm bên trước. Nay tuần tự hóa trong cùng tiến
+ *    trình theo người dùng đích từ lúc đọc options tới
+ *    đọc lại sau ghi; POST thứ hai đọc tập gốc mới -> 409.
+ *    Nhiều tiến trình BFF vẫn cần chốt ở backend (residual).
+ *  - Ghi đã ack nhưng đọc lại đối chiếu lỗi: báo rõ đã gửi cập
+ *    nhật nhưng chưa đọc lại được, không gộp thành "không cập
+ *    nhật được" như thể chưa ghi khiến người dùng ghi trùng.
  * Giới hạn quyền như danh sách người dùng: session chưa có cờ admin
  * (isAdminOperator) nên chỉ yêu cầu đăng nhập + khóa tổ chức phiên +
  * JWT theo chính người thao tác, đúng mức gốc (controller gốc cũng
@@ -122,6 +132,34 @@ async function loadOptions(operator: OperatorModel, targetUserId: string): Promi
   return options;
 }
 
+/**
+ * Vòng 20 S2: hàng đợi ghi theo khóa trong cùng tiến trình BFF.
+ * Chuỗi promise không bao giờ reject (lỗi của lượt trước không
+ * khóa lượt sau) và tự xóa khi là lượt cuối, không rò khóa theo
+ * người dùng. Chỉ tuần tự hóa đúng một người dùng đích (kể cả khi
+ * hai phiên ở hai tổ chức cùng ghi cho người đó); người dùng khác
+ * vẫn ghi song song.
+ */
+const roleWriteQueues = new Map<string, Promise<void>>();
+
+async function withRoleWriteQueue<T>(
+  key: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  const previous = roleWriteQueues.get(key) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => { release = resolve; });
+  const queued = previous.then(() => current);
+  roleWriteQueues.set(key, queued);
+  await previous;
+  try {
+    return await run();
+  } finally {
+    release();
+    if (roleWriteQueues.get(key) === queued) roleWriteQueues.delete(key);
+  }
+}
+
 async function prepare(req: NextRequest, params: Promise<{ account: string }>) {
   const guard = requireApiOperator(req);
   if (!guard) return { response: usersUnauthorized() };
@@ -180,45 +218,62 @@ export async function POST(
     if (!targetUserId) {
       return fail(guard, 'Hồ sơ không có mã người dùng nên chưa cập nhật được vai trò', 409);
     }
-    const options = await loadOptions(guard.operator, targetUserId);
-    const check = validateRoleAssignment(parsed.data.roleIds, options);
-    if (!check.ok) return fail(guard, check.error, 400);
-    // Vòng 19 S3: chốt tập gốc — tập held đã đổi kể từ khi client
-    // tải danh sách thì không ghi đè từ dữ liệu cũ.
-    if (parsed.data.baseHeldIds !== undefined) {
-      const base = checkBaseHeldSet(parsed.data.baseHeldIds, options);
-      if (base === 'invalid') {
-        return fail(guard, 'Danh sách vai trò gốc không hợp lệ', 400);
+    // Vòng 20 S2: đọc options/chốt tập gốc/ghi/đọc lại là một
+    // đoạn tới hạn theo người dùng đích — hai POST đồng thời
+    // không cùng qua chốt tập gốc rồi ghi đè nhau.
+    return await withRoleWriteQueue(targetUserId, async () => {
+      const options = await loadOptions(guard.operator, targetUserId);
+      const check = validateRoleAssignment(parsed.data.roleIds, options);
+      if (!check.ok) return fail(guard, check.error, 400);
+      // Vòng 19 S3: chốt tập gốc — tập held đã đổi kể từ khi client
+      // tải danh sách thì không ghi đè từ dữ liệu cũ.
+      if (parsed.data.baseHeldIds !== undefined) {
+        const base = checkBaseHeldSet(parsed.data.baseHeldIds, options);
+        if (base === 'invalid') {
+          return fail(guard, 'Danh sách vai trò gốc không hợp lệ', 400);
+        }
+        if (base === 'mismatch') {
+          return fail(
+            guard,
+            'Vai trò của người dùng đã thay đổi kể từ khi tải danh sách, vui lòng tải lại để kiểm tra trước khi cập nhật',
+            409,
+          );
+        }
       }
-      if (base === 'mismatch') {
+      const message = await callSsoAdminUpdateUserRole(guard.operator, {
+        targetUserId, roleIds: check.roleIds,
+      });
+      // Đọc lại đối chiếu: ghi báo thành công nhưng tập held lệch
+      // tập đã gửi (vd vai trò bị tắt giữa chừng) phải báo lỗi
+      // tường minh. Vòng 20 S2: đọc lại lỗi sau khi ghi đã ack
+      // cũng tường minh là đã gửi nhưng chưa xác nhận được, không
+      // rơi vào catch chung như thể chưa ghi.
+      let after: RoleOption[];
+      try {
+        after = await loadOptions(guard.operator, targetUserId);
+      } catch {
         return fail(
           guard,
-          'Vai trò của người dùng đã thay đổi kể từ khi tải danh sách, vui lòng tải lại để kiểm tra trước khi cập nhật',
-          409,
+          'Đã gửi cập nhật vai trò nhưng chưa đọc lại được để xác nhận kết quả, vui lòng tải lại để kiểm tra trước khi thử lại',
+          502,
         );
       }
-    }
-    const message = await callSsoAdminUpdateUserRole(guard.operator, {
-      targetUserId, roleIds: check.roleIds,
+      const held = after.filter((o) => o.held);
+      const heldIds = new Set(held.map((o) => o.id));
+      if (heldIds.size !== check.roleIds.length || check.roleIds.some((id) => !heldIds.has(id))) {
+        return fail(
+          guard,
+          'Đã gửi cập nhật nhưng vai trò đọc lại không khớp tập đã chọn, vui lòng tải lại để kiểm tra',
+          502,
+        );
+      }
+      return guard.withRefresh(NextResponse.json({
+        ok: true,
+        data: held.map(({ id, name, code }) => ({ id, name, code })),
+        count: held.length,
+        message,
+      }));
     });
-    // Đọc lại đối chiếu: ghi báo thành công nhưng tập held lệch tập
-    // đã gửi (vd vai trò bị tắt giữa chừng) phải báo lỗi tường minh.
-    const after = await loadOptions(guard.operator, targetUserId);
-    const held = after.filter((o) => o.held);
-    const heldIds = new Set(held.map((o) => o.id));
-    if (heldIds.size !== check.roleIds.length || check.roleIds.some((id) => !heldIds.has(id))) {
-      return fail(
-        guard,
-        'Đã gửi cập nhật nhưng vai trò đọc lại không khớp tập đã chọn, vui lòng tải lại để kiểm tra',
-        502,
-      );
-    }
-    return guard.withRefresh(NextResponse.json({
-      ok: true,
-      data: held.map(({ id, name, code }) => ({ id, name, code })),
-      count: held.length,
-      message,
-    }));
   } catch (e) {
     const res = usersError(e, 'cập nhật vai trò người dùng', req);
     if (res.status !== 502) return res;

@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
-import { heldRolesOf, roleOptionsOf, type HeldRole, type RoleOption } from '@/lib/user-roles';
+import {
+  heldRolesOf, roleIdSetMatches, roleOptionsOf, type HeldRole, type RoleOption,
+} from '@/lib/user-roles';
 
 interface DetailResponse {
   ok?: boolean;
@@ -211,7 +213,9 @@ export function UserDetailClient({ account }: { account: string }) {
         </div>
       </section>
 
-      <RoleAssignSection account={account} onSaved={setRoles} />
+      {/* Vòng 20 S2: key theo tài khoản để trạng thái gán vai trò
+          của tài khoản cũ không sống sang tài khoản mới. */}
+      <RoleAssignSection key={account} account={account} onSaved={setRoles} />
 
       <section className="mt-6" aria-labelledby="sessions-heading">
         <h2 id="sessions-heading" className="text-lg font-semibold text-slate-900">
@@ -243,7 +247,18 @@ export function UserDetailClient({ account }: { account: string }) {
  * GET /api/nguoi-dung/[account]/vai-tro; lưu theo hai bước — bấm
  * "Cập nhật vai trò" chỉ hiện tóm tắt thêm/gỡ để xác nhận, xác nhận
  * mới POST {roleIds, confirm:true}. Mẫu 3: trắng, một xanh #003087.
+ * Vòng 20 S2: chống gửi trùng bằng ref đồng bộ (state saving chưa
+ * kịp render khi bấm nhanh hai lần), phản hồi ghi muộn của tài
+ * khoản cũ không onSaved/tải lại đè tài khoản mới, tập held trả về
+ * phải khớp đúng tập đã gửi mới hiện thành công, và tải lại sau
+ * ghi/lỗi đồng bộ cả mục "Vai trò đang giữ" với dữ liệu thật.
  */
+function heldOf(options: readonly RoleOption[]): HeldRole[] {
+  return options
+    .filter((o) => o.held)
+    .map(({ id, name, code }) => ({ id, name, code }));
+}
+
 function RoleAssignSection({
   account, onSaved,
 }: {
@@ -258,8 +273,15 @@ function RoleAssignSection({
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
+  const savingRef = useRef(false);
+  const accountRef = useRef(account);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    accountRef.current = account;
+    return () => { accountRef.current = ''; };
+  }, [account]);
+
+  const load = useCallback(async (): Promise<RoleOption[] | null> => {
     const seq = ++seqRef.current;
     setOptions(null);
     setLoadError(null);
@@ -274,12 +296,14 @@ function RoleAssignSection({
       }
       const data = roleOptionsOf(body.data, body.count);
       if (!data) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
-      if (seq !== seqRef.current) return;
+      if (seq !== seqRef.current) return null;
       setOptions(data);
       setChecked(new Set(data.filter((o) => o.held).map((o) => o.id)));
+      return data;
     } catch (e: unknown) {
-      if (seq !== seqRef.current) return;
+      if (seq !== seqRef.current) return null;
       setLoadError(friendlyErrorMessage(e, 'Không tải được danh sách vai trò'));
+      return null;
     }
   }, [account]);
 
@@ -293,42 +317,58 @@ function RoleAssignSection({
   const dirty = added.length > 0 || removed.length > 0;
 
   async function save() {
-    // Vòng 19 S3: chặn gửi trùng khi bấm xác nhận hai lần nhanh;
-    // kèm baseHeldIds (tập held lúc tải) để BFF 409 không ghi nếu
-    // vai trò đã đổi trong lúc chờ xác nhận.
-    if (saving || !options) return;
+    // Vòng 19 S3: kèm baseHeldIds (tập held lúc tải) để BFF 409
+    // không ghi nếu vai trò đã đổi trong lúc chờ xác nhận. Vòng 20
+    // S2: ref đồng bộ chặn gửi trùng trước khi state kịp render,
+    // và chỉ ghi khi đang ở bước xác nhận thứ hai.
+    if (savingRef.current || saving || !options || !confirming) return;
+    savingRef.current = true;
+    const saveAccount = account;
+    const sentRoleIds = [...checked];
     setSaving(true);
     setError(null);
     setMsg(null);
     try {
-      const r = await fetch(`/api/nguoi-dung/${encodeURIComponent(account)}/vai-tro`, {
+      const r = await fetch(`/api/nguoi-dung/${encodeURIComponent(saveAccount)}/vai-tro`, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({
-          roleIds: [...checked],
+          roleIds: sentRoleIds,
           confirm: true,
           baseHeldIds: options.filter((o) => o.held).map((o) => o.id),
         }),
       });
       const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; count?: unknown; message?: string; error?: string } | null;
+      // Tài khoản đã đổi/gỡ khỏi màn hình trong lúc chờ ghi: kết
+      // quả của tài khoản cũ không được ghi đè màn hình mới.
+      if (accountRef.current !== saveAccount) return;
       if (!r.ok || body?.ok !== true) {
         throw new Error(typeof body?.error === 'string' && body.error.trim() ? body.error.trim() : `Không cập nhật được vai trò (HTTP ${r.status})`);
       }
       const held = heldRolesOf(body.data, body.count);
       if (!held) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
+      if (!roleIdSetMatches(held.map((r) => r.id), sentRoleIds)) {
+        throw new Error('Đã gửi cập nhật nhưng vai trò trả về không khớp tập đã chọn, vui lòng tải lại để kiểm tra');
+      }
       onSaved(held);
       setMsg(typeof body.message === 'string' && body.message.trim() ? body.message.trim() : 'Đã cập nhật vai trò người dùng');
-      await load();
+      const fresh = await load();
+      if (fresh && accountRef.current === saveAccount) onSaved(heldOf(fresh));
     } catch (e: unknown) {
+      if (accountRef.current !== saveAccount) return;
       setError(friendlyErrorMessage(e, 'Không cập nhật được vai trò'));
       setConfirming(false);
       // Vòng 19 S3: tải lại danh sách sau lỗi lưu (gồm 409 tập gốc
       // đã đổi, hoặc ghi đã ăn nhưng phản hồi lỗi) để tập gốc và
       // lựa chọn khớp dữ liệu thật, không xác nhận lại trên tập cũ.
-      await load();
+      // Vòng 20 S2: đồng bộ luôn mục "Vai trò đang giữ" từ lần tải
+      // lại này, không để hai mục lệch nhau sau lỗi.
+      const fresh = await load();
+      if (fresh && accountRef.current === saveAccount) onSaved(heldOf(fresh));
     } finally {
-      setSaving(false);
+      savingRef.current = false;
+      if (accountRef.current === saveAccount) setSaving(false);
     }
   }
 
