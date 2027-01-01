@@ -19,6 +19,24 @@ import { createSession, SESSION_COOKIE } from '@/lib/session';
  * tĩnh toàn bộ route + hành vi thật trên route đại diện GET/POST/
  * nguoi-dung) → Review (không đổi nghiệp vụ/shape/status) →
  * Publishing (1 commit, không merge/push — parent làm).
+ *
+ * Vòng 60 S1: đỏ tồn dư ở nguoi-dung/[account]/vai-tro — route
+ * thêm vòng 18 dùng helper prepare(req, params) dùng chung cho
+ * GET+POST nên chỉ có 1 điểm gọi requireApiOperator(req) cho 2
+ * handler, assertion đếm điểm gọi == số handler (viết vòng 6,
+ * trước khi có mẫu prepare) đỏ dù hành vi guard/gia hạn đúng
+ * (chứng minh hành vi ở mrqc-r60-s1-*.test.ts). Đây là
+ * assertion cũ, không phải defect: prepare gọi guard trước mọi
+ * upstream, 401 (vắng phiên, thiếu mã người thao tác/tổ chức
+ * vòng 56) không gia hạn, lỗi/success qua fail(guard,...)/
+ * guard.withRefresh/usersError(req). Quét tĩnh nay nhận diện
+ * mẫu helper dùng chung nhưng chặt hơn cũ: từng handler phải
+ * gọi guard trực tiếp hoặc gọi helper chứa guard TRƯỚC return
+ * đầu tiên và trả response của helper khi guard trượt; mọi
+ * NextResponse.json phải phân loại được (bọc withRefresh/
+ * guard.withRefresh thì không phải 401, trần thì phải 401),
+ * dạng lạ không phân loại được là đỏ thay vì lọt qua như cũ
+ * (guard.withRefresh/{ response: ... } từng không bị quét).
  */
 vi.mock('@/lib/baseapi', () => ({
   getMediUsageList: vi.fn(),
@@ -67,29 +85,94 @@ describe('mrqc-r6-s1 quét tĩnh: mọi route nghiệp vụ đã nối requireAp
     expect(business.length).toBeGreaterThanOrEqual(30);
   });
 
-  it('mỗi handler nghiệp vụ guard bằng requireApiOperator, không còn getSession/getUsersOperator trực tiếp', () => {
+  it('mỗi handler nghiệp vụ guard bằng requireApiOperator (trực tiếp hoặc helper dùng chung), không còn getSession/getUsersOperator trực tiếp', () => {
     for (const file of business) {
       const src = readFileSync(file, 'utf8');
       const rel = relative(apiDir, file);
-      const handlers = (src.match(/export async function (GET|POST|PUT|PATCH|DELETE)/g) ?? []).length;
-      const guards = (src.match(/requireApiOperator\(req\)/g) ?? []).length;
-      expect(guards, rel).toBe(handlers);
       expect(src, rel).not.toContain('getSession(');
       expect(src, rel).not.toContain('getUsersOperator(');
+      // Helper cục bộ chứa điểm gọi guard (mẫu prepare vòng 18):
+      // thân helper tính tới khai báo function cấp cao kế tiếp.
+      const guardHelpers = new Set<string>();
+      for (const m of src.matchAll(/(?:^|\n)(?:export )?(?:async )?function (\w+)\(/g)) {
+        const rest = src.slice(m.index + m[0].length);
+        const nextFn = rest.search(/\n(?:export )?(?:async )?function \w+\(/);
+        const body = nextFn === -1 ? rest : rest.slice(0, nextFn);
+        if (body.includes('requireApiOperator(req)')) guardHelpers.add(m[1]);
+      }
+      const handlerStarts = [
+        ...src.matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)\(/g),
+      ];
+      expect(handlerStarts.length, rel).toBeGreaterThan(0);
+      handlerStarts.forEach((h, i) => {
+        const end =
+          i + 1 < handlerStarts.length ? handlerStarts[i + 1].index : src.length;
+        const body = src.slice(h.index, end);
+        const label = `${rel} ${h[1]}`;
+        const directAt = body.indexOf('requireApiOperator(req)');
+        const helperCall = [...guardHelpers]
+          .map((name) => ({ name, at: body.search(new RegExp(`\\b${name}\\(`)) }))
+          .filter((c) => c.at !== -1)
+          .sort((a, b) => a.at - b.at)[0];
+        const guardAt =
+          directAt !== -1 && (helperCall === undefined || directAt < helperCall.at)
+            ? directAt
+            : helperCall?.at;
+        expect(guardAt, `${label}: handler phải qua guard`).toBeDefined();
+        // Guard phải chạy trước return đầu tiên của handler —
+        // không handler nào trả response rồi mới guard.
+        const firstReturn = body.search(/\breturn\b/);
+        expect(
+          firstReturn === -1 || (guardAt as number) < firstReturn,
+          `${label}: guard phải trước return đầu tiên`,
+        ).toBe(true);
+        if (directAt === -1) {
+          // Mẫu helper dùng chung: handler phải trả response
+          // guard-trượt của helper (prep.response) thay vì đi
+          // tiếp khi không có guard.
+          expect(body, `${label}: phải trả response của helper khi guard trượt`).toMatch(
+            /return \w+\.response;/,
+          );
+        }
+      });
     }
   });
 
-  it('mọi return NextResponse.json sau guard đều bọc withRefresh; nhánh 401 không bọc', () => {
+  it('mọi NextResponse.json sau guard đều bọc withRefresh/guard.withRefresh/fail(guard); nhánh 401 không bọc', () => {
     for (const file of business) {
       const src = readFileSync(file, 'utf8');
       const rel = relative(apiDir, file);
-      for (const m of src.matchAll(/return (withRefresh\()?NextResponse\.json/g)) {
-        const slice = src.slice(m.index, m.index + 400);
-        const is401 = /status: 401/.test(slice.split('return ')[1] ?? slice);
+      // Phân loại MỌI NextResponse.json theo tiền tố ngay trước
+      // nó; dạng không nhận diện được là đỏ (vòng 60: cũ chỉ
+      // quét `return (withRefresh()?NextResponse.json` nên
+      // guard.withRefresh và { response: ... } lọt khỏi quét).
+      for (const m of src.matchAll(/NextResponse\.json/g)) {
+        const before = src.slice(Math.max(0, m.index - 60), m.index);
+        const wrapped = /(?:^|[^\w.])(?:guard\.)?withRefresh\(\s*$/.test(before);
+        const bare = /(?:return|response:)\s+$/.test(before);
+        expect(
+          wrapped || bare,
+          `${rel}: NextResponse.json dạng lạ không phân loại được tại ${m.index}`,
+        ).toBe(true);
+        const ahead = src.slice(m.index, m.index + 600);
+        const is401 = /status: 401/.test(ahead.split(/\n\s*return /)[0]);
         if (is401) {
-          expect(m[1], `${rel}: 401 không được gia hạn`).toBeUndefined();
+          expect(wrapped, `${rel}: 401 không được gia hạn`).toBe(false);
         } else {
-          expect(m[1], `${rel}: response sau guard phải bọc withRefresh`).toBe('withRefresh(');
+          expect(wrapped, `${rel}: response sau guard phải bọc withRefresh`).toBe(true);
+        }
+      }
+      // Helper fail(guard, ...) phải tự bọc guard.withRefresh và
+      // không caller nào dùng nó cho 401 (401 không gia hạn).
+      if (src.includes('function fail(guard')) {
+        expect(src, `${rel}: fail phải bọc guard.withRefresh`).toContain(
+          'return guard.withRefresh(NextResponse.json',
+        );
+        for (const m of src.matchAll(/fail\(guard,/g)) {
+          expect(
+            src.slice(m.index, m.index + 400),
+            `${rel}: fail(guard) không dùng cho 401`,
+          ).not.toContain(', 401)');
         }
       }
       // usersOk/usersError phải nhận req để gia hạn (vòng 5), 401 của
