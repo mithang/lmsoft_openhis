@@ -21,8 +21,10 @@ describe('dot-1415 MRQC ẩn GUID/trường kỹ thuật hiển thị, giữ mã
     expect(src).not.toContain('OrgList`');
     expect(src).toContain('Tên cơ sở:');
     expect(src).toContain('operator.userCode');
-    // logic chọn org giữ nguyên
-    expect(src).toContain('o.organizeId === operator.topOrganizeId');
+    // vòng 18 S3: danh sách cơ sở theo liên kết nhân viên của
+    // tài khoản + nút chuyển thật, vẫn không hiện GUID tổ chức
+    expect(src).toContain('getUserOrgList(operator)');
+    expect(src).toContain('<OrgSwitchList orgs={switchable} />');
   });
 
   it('loại/mẫu/cây bệnh án: bỏ Id/OrganizeId/ParentId/BllxId/BlId/MbId khỏi chi tiết, giữ mã nghiệp vụ + rowKey', () => {

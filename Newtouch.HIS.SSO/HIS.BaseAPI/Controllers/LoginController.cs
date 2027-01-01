@@ -72,6 +72,46 @@ namespace HIS.BaseAPI.Controllers
             return new BusResult<OperatorModel> { code = ResponseResultCode.SUCCESS, Data = userOpr };
         }
         /// <summary>
+        /// Chuyển cơ sở y tế (Home/SwithOrg gốc, giữ nguyên văn
+        /// tên): dựng lại OperatorModel theo cơ sở đích —
+        /// BuildLoginStatusOpr(userId, dstnOrgId) lọc staff đúng
+        /// cơ sở đích (không có staff thì ném FailedException
+        /// "chưa liên kết nhân viên hệ thống") và nạp vai trò/
+        /// khoa theo cơ sở đích, đúng các trường gốc SwithOrg
+        /// ghi lại vào phiên. Cần JWT như BuildLoginStatusOpr;
+        /// UserId do BFF lấy từ phiên đã xác thực, trình duyệt
+        /// chỉ chọn DstnOrgId. Admin không liên kết nhân viên:
+        /// operator trả về OrganizeId null nên bị từ chối như
+        /// gốc (orgStaff null -> "Chuyển đổi thất bại").
+        /// </summary>
+        [Route("SwithOrg")]
+        [HttpPost]
+        public async Task<BusResult<OperatorModel>> SwithOrgAsync(Request<SwithOrgBO> request)
+        {
+            if (request == null || request.Data == null
+                || string.IsNullOrWhiteSpace(request.Data.UserId)
+                || string.IsNullOrWhiteSpace(request.Data.DstnOrgId))
+            {
+                return new BusResult<OperatorModel> { code = ResponseResultCode.FAIL, msg = "Chuyển đổi cơ sở y tế thất bại: thiếu mã người dùng hoặc cơ sở y tế đích" };
+            }
+            var dstnOrgId = request.Data.DstnOrgId.Trim();
+            OperatorModel userOpr;
+            try
+            {
+                userOpr = await _userVDmnService.BuildLoginStatusOpr(request.Data.UserId.Trim(), dstnOrgId);
+            }
+            catch (Exception ex) when (ex is NewtouchHIS.Lib.Base.Exceptions.FailedException)
+            {
+                return new BusResult<OperatorModel> { code = ResponseResultCode.FAIL, msg = "Chuyển đổi cơ sở y tế thất bại: tài khoản chưa liên kết nhân viên tại cơ sở đích" };
+            }
+            if (userOpr == null || !string.Equals(userOpr.OrganizeId, dstnOrgId, StringComparison.OrdinalIgnoreCase))
+            {
+                return new BusResult<OperatorModel> { code = ResponseResultCode.FAIL, msg = "Chuyển đổi cơ sở y tế thất bại: tài khoản chưa liên kết nhân viên tại cơ sở đích" };
+            }
+            userOpr.NeedChooseOrgFlag = false;
+            return new BusResult<OperatorModel> { code = ResponseResultCode.SUCCESS, msg = "Chuyển đổi cơ sở y tế thành công", Data = userOpr };
+        }
+        /// <summary>
         /// token đổi lấy thông tin danh tính người dùng
         /// </summary>
         /// <param name="request"></param>

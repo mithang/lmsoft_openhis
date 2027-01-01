@@ -601,6 +601,98 @@ export async function getOrgList(operator?: SvcOperatorContext | null) {
   );
 }
 
+/**
+ * Vòng 18 S3 (mục 44 UserOrgChoose): danh sách cơ sở tài khoản
+ * được chọn/chuyển tới, theo liên kết nhân viên của chính tài
+ * khoản (BaseAPI GetMedicalOrganizeListByUserId bổ sung vòng
+ * này, mẫu gốc GetMedicalOrganizeListByUserId) — khác OrgList
+ * (mọi cơ sở dưới cơ sở gốc, chỉ để tra tên cơ sở hiện tại).
+ * UserId lấy từ phiên server-side; phiên thiếu userId (chỉ có
+ * userCode) thì không suy diễn được liên kết nhân viên nên
+ * ném lỗi tường minh để trang hiện trạng thái lỗi thật.
+ */
+export async function getUserOrgList(operator: OperatorModel) {
+  const userId = normalizedIdentityText(operator.userId);
+  if (!userId) {
+    throw new Error('Phiên đăng nhập thiếu mã người dùng nên chưa tra được danh sách cơ sở');
+  }
+  return stripPayload(
+    await postParsed(
+      '/api/organize/GetMedicalOrganizeListByUserId',
+      svcEnvelope(userId, operator),
+      SysOrgVoRowsSchema,
+      await svcAuth(operator),
+    ),
+    ['organizeId', 'topOrganizeId'],
+  );
+}
+
+/** Backend từ chối chuyển cơ sở (không có staff ở cơ sở đích / operator lệch). */
+export class OrgSwitchRejectedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OrgSwitchRejectedError';
+  }
+}
+
+/**
+ * Vòng 18 S3 (mục 45 SwithOrg): chuyển cơ sở thật qua BaseAPI
+ * api/login/SwithOrg — backend dựng lại OperatorModel theo cơ
+ * sở đích (staff/vai trò/khoa của cơ sở đích, không có staff
+ * thì FAIL). Envelope + JWT dịch vụ mang cơ sở ĐÍCH (cơ chế
+ * envelope hiện có: svcOrganizeId ưu tiên topOrganizeId nên
+ * context đích đặt cả hai trường = dstnOrgId). Operator trả về
+ * phải cùng userId với phiên và organizeId đúng cơ sở đích
+ * (không phân biệt hoa/thường như gốc) mới nhận; lệch là từ
+ * chối, phiên cũ giữ nguyên. Chuẩn hóa phạm vi phiên:
+ * organizeId = topOrganizeId = cơ sở đích — topOrganizeId của
+ * phiên là trường phạm vi dữ liệu/envelope hiện có của portal
+ * (login trực tiếp đặt từ Sys_User.TopOrganizeId, mọi route
+ * lấy topOrganizeId làm OrganizeId, svcOrganizeId ưu tiên nó)
+ * nên không đặt theo cơ sở đích thì dữ liệu vẫn ở cơ sở cũ.
+ * Token/access_token backend có thể kèm bị loại trước khi vào
+ * phiên; NeedChooseOrgFlag tắt vì đã chọn xong.
+ */
+export async function switchOrgOperator(
+  operator: OperatorModel,
+  dstnOrgId: string,
+): Promise<OperatorModel> {
+  const userId = normalizedIdentityText(operator.userId);
+  const dstn = normalizedIdentityText(dstnOrgId);
+  if (!userId) {
+    throw new OrgSwitchRejectedError('Phiên đăng nhập thiếu mã người dùng nên chưa chuyển được cơ sở y tế');
+  }
+  if (!dstn) {
+    throw new OrgSwitchRejectedError('Cơ sở y tế đích không hợp lệ');
+  }
+  const dstnContext: SvcOperatorContext = { organizeId: dstn, topOrganizeId: dstn };
+  const next = await postParsed(
+    '/api/login/SwithOrg',
+    svcEnvelope({ UserId: userId, DstnOrgId: dstn }, dstnContext),
+    OperatorModelSchema,
+    await svcAuth(dstnContext),
+  );
+  const nextUserId = normalizedIdentityText(next.userId);
+  const nextOrgId = normalizedIdentityText(next.organizeId);
+  if (!nextUserId || nextUserId !== userId) {
+    throw new OrgSwitchRejectedError('Chuyển đổi cơ sở y tế thất bại: thông tin người dùng trả về không khớp phiên đăng nhập');
+  }
+  if (!nextOrgId || nextOrgId.toLowerCase() !== dstn.toLowerCase()) {
+    throw new OrgSwitchRejectedError('Chuyển đổi cơ sở y tế thất bại: tài khoản chưa liên kết nhân viên tại cơ sở đích');
+  }
+  const clean: Record<string, unknown> = { ...(next as Record<string, unknown>) };
+  delete clean.token;
+  delete clean.access_token;
+  delete clean.Token;
+  delete clean.AccessToken;
+  return {
+    ...(clean as OperatorModel),
+    organizeId: nextOrgId,
+    topOrganizeId: nextOrgId,
+    needChooseOrgFlag: false,
+  } as OperatorModel;
+}
+
 export async function getDepartList(operator?: SvcOperatorContext | null) {
   return stripPayload(
     await postParsed('/api/organize/GetsysDepartList', svcEnvelope('', operator), SysDepartmentRowsSchema, await svcAuth(operator)),

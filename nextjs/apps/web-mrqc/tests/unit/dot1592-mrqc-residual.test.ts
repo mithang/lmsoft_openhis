@@ -74,15 +74,19 @@ describe('dot-1592 MRQC residual chắc chắn', () => {
 
   it('chọn cơ sở: lỗi/rỗng/nhiều/không khớp không bị khẳng định thành một cơ sở hiện tại', () => {
     expect(org).toContain('loadError: true');
-    expect(org).toContain('o.organizeId === operator.topOrganizeId');
+    // vòng 18 S3: khớp cơ sở hiện tại theo phạm vi phiên
+    // (sameOrg/isCurrent), danh sách theo liên kết nhân viên
+    expect(org).toContain('isCurrent: sameOrg(organizeId)');
+    expect(org).toContain('getUserOrgList(operator)');
     expect(org).not.toContain('?? orgs[0]');
     expect(org).not.toContain('.catch(() => [])');
-    expect(org).toContain('Không tải được danh sách cơ sở từ hệ thống gốc');
-    expect(org).toContain('Hệ thống gốc không trả cơ sở nào cho tài khoản này');
-    expect(org).toContain('không cơ sở nào khớp phiên đăng nhập hiện tại');
+    expect(org).toContain('Không tải được danh sách cơ sở tài khoản được chuyển tới từ hệ thống gốc');
+    expect(org).toContain('Hệ thống gốc không trả cơ sở nào theo liên kết nhân viên của tài khoản này');
     expect(org).toContain('Hệ thống chỉ trả một cơ sở cho tài khoản này nên không có lựa chọn khác');
-    expect(org).toContain('trang này chưa hỗ trợ chuyển sang cơ sở khác');
-    expect(org).toContain("org?.name ?? '— (chưa xác định được từ dữ liệu trả về)'");
+    // vòng 18 S3: đã hỗ trợ chuyển cơ sở thật (mục 45)
+    expect(org).not.toContain('chưa hỗ trợ chuyển sang cơ sở khác');
+    expect(org).toContain('<OrgSwitchList orgs={switchable} />');
+    expect(org).toContain("orgName ?? '— (chưa xác định được từ dữ liệu trả về)'");
     expect(org).not.toContain('Chỉ có một cơ sở nên không có lựa chọn khác để chuyển đổi.');
     expect(org).not.toContain('đơn cơ sở — chỉ có một cơ sở trong triển khai này');
   });
