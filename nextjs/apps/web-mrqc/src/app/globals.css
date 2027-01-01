@@ -538,6 +538,27 @@ summary {
   touch-action: manipulation;
 }
 
+/* Vòng 64 S5: Safari/Chrome di động còn vẽ vệt xám/xanh mờ mặc
+   định của hệ thống phủ lên phần tử khi chạm tay, màu ngoài
+   bảng mẫu 3 chồng lên cả nút chính xanh, tab đang chọn, hàng
+   bảng bấm được của SysConfigClient, summary và nhãn ô kiểm.
+   Dấu hiệu chạm đã nhận không mất: máy chỉ chạm có viền
+   :active vẽ vào trong vòng 55/57, máy lai gắn chuột có nền/
+   viền hover, focus bàn phím giữ viền vòng 12. Tắt vệt cho
+   đúng các họ điều khiển tương tác thật trong src; thuộc tính
+   chỉ có tác dụng khi chạm tay nên máy để bàn, bản in,
+   forced-colors và prefers-contrast không cần bản riêng. */
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary,
+tr.cursor-pointer {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Vòng 5 S5: Shell và LoginForm bọc trang bằng min-h-screen
    (100vh); trên iOS 100vh gồm cả vùng dưới thanh địa chỉ nên
    trang luôn cao hơn khung nhìn thật, dvh trừ đúng phần đó. */
