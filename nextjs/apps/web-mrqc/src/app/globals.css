@@ -1544,6 +1544,30 @@ summary {
   label.cursor-pointer:hover {
     outline: none;
   }
+  /* Vòng 55 S5: khối này đã trung hòa mọi hover dính sau chạm
+     và tắt viền hover ở trên, nhưng src không có utility
+     active: nào nên trong lúc ngón tay đang giữ nút/liên kết/
+     summary/hàng bảng/nhãn ô kiểm, giao diện không đổi gì cả —
+     máy tính bảng ở khoa phòng không biết chạm đã nhận hay
+     chưa. Viền vẽ vào trong 2px theo màu chữ của chính phần tử
+     chỉ trong lúc :active: nút chính/tab đang chọn chữ trắng
+     trên xanh mẫu 3 thấy viền trắng, nút phụ/mục menu chữ đậm
+     trên trắng thấy viền đậm, summary/liên kết chữ xanh thấy
+     viền xanh, không thêm màu mới. Loại trừ nút khóa
+     disabled/aria-disabled để nút không bấm được không sáng như
+     nút thường, và lúc focus-visible để viền focus bàn phím
+     3px (4px ở prefers-contrast, Highlight ở forced-colors)
+     giữ nguyên; đứng sau outline: none ở trên nên thắng ở hòa
+     độ ưu tiên với a/summary/tr/label :hover trong cùng khối.
+     Máy có chuột thật đã có hover nên không bị đụng. */
+  a:not(:focus-visible):active,
+  button:not(:disabled):not([aria-disabled='true']):not(:focus-visible):active,
+  summary:not(:focus-visible):active,
+  tr.cursor-pointer:active,
+  label.cursor-pointer:active {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
 }
 
 /* Vòng 20 S5: hai liên kết trang người dùng chỉ gạch chân khi
