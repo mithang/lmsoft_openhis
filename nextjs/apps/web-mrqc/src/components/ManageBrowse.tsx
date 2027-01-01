@@ -105,18 +105,33 @@ function rawFmt(v: unknown): string {
   return '—';
 }
 
+// MRQC r62 S2: ô bảng/chi tiết qua nameLabel thay fmt() trần —
+// formatCellValue trả chuỗi thật nguyên văn nên đệm khoảng trắng
+// (cột char) lọt ra ô và mã đệm (" 1 ") trượt bảng map, hiện mã
+// trần thay nhãn; rỗng/sai kiểu (fmt trả "—") hiện fallback tiếng
+// Việt có dấu suy từ nhãn cột, mã lạ giữ nguyên mã đã trim.
+function nameLabel(v: unknown, fallback: string, key?: string): string {
+  const text = fmt(v, key).trim();
+  return text === '—' || text === '' ? fallback : text;
+}
+
+function cellFallback(cell: BrowseCell): string {
+  const label = cell.label.trim();
+  return label ? `(không rõ ${label.charAt(0).toLowerCase()}${label.slice(1)})` : '(không rõ thông tin)';
+}
+
 function cellText(row: Row, cell: BrowseCell): string {
   let s: string;
   if (cell.fields && cell.fields.length > 0) {
-    const parts = cell.fields.map((f) => fmt(row[f], f)).filter((p) => p !== '—');
-    s = parts.length > 0 ? parts.join(' / ') : '—';
+    const parts = cell.fields.map((f) => nameLabel(row[f], '', f)).filter((p) => p !== '');
+    s = parts.join(' / ');
   } else if (cell.field) {
-    s = fmt(row[cell.field], cell.field);
+    s = nameLabel(row[cell.field], '', cell.field);
   } else {
-    s = '—';
+    s = '';
   }
-  if (cell.map && s !== '—') s = cell.map[s] ?? s;
-  return s;
+  if (cell.map && s) s = cell.map[s] ?? s;
+  return s || cellFallback(cell);
 }
 
 // MRQC r4 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
@@ -331,9 +346,10 @@ export function ManageBrowse({
   // MRQC r55 S3: cột đầu rỗng thì tên truy cập nút Xem/link chi
   // tiết chứa dấu gạch trần — fallback tiếng Việt như tiêu đề
   // chi tiết vòng 51 S2, dùng chung một nhãn dòng.
+  // MRQC r62 S2: cellText đã tự fallback theo nhãn cột đầu, chỉ
+  // còn thiếu cột mới dùng nhãn dòng chung.
   function rowLabel(row: Row): string {
-    const s = columns[0] ? cellText(row, columns[0]) : 'dòng';
-    return s === '—' ? '(không rõ thông tin dòng)' : s;
+    return columns[0] ? cellText(row, columns[0]) : '(không rõ thông tin dòng)';
   }
 
   function rowKey(row: Row, index: number): string {
@@ -610,8 +626,9 @@ export function ManageBrowse({
         >
           <div className="flex min-w-0 max-w-full items-center justify-between gap-2">
             {/* MRQC r51 S2: cột đầu rỗng thì dấu gạch kèm fallback
-                tiếng Việt, không "Chi tiết: —" trơ. */}
-            <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">Chi tiết{columns[0] ? `: ${cellText(selected, columns[0])}` : ''}{columns[0] && cellText(selected, columns[0]) === '—' ? ' (không rõ thông tin dòng)' : ''}</h2>
+                tiếng Việt, không "Chi tiết: —" trơ. MRQC r62 S2:
+                cellText tự fallback theo nhãn cột, bỏ hậu tố gạch. */}
+            <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-lg font-semibold text-slate-900">Chi tiết{columns[0] ? `: ${cellText(selected, columns[0])}` : ''}</h2>
             <AppButton variant="secondary" className="shrink-0" aria-label={`Đóng chi tiết dòng đã chọn trong ${caption}`} onClick={() => { setSelected(null); detailTriggerRef.current?.focus(); }}>              Đóng
             </AppButton>
           </div>

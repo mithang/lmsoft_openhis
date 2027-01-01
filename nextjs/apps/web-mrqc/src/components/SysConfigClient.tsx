@@ -26,8 +26,12 @@ const btnCls = 'min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:
 // dot-1884: ô toàn khoảng trắng/rỗng/vắng (cột char đệm) hiện '—' như
 // text() ở SsoAdminGrids/Users, không hiện ô trắng; giá trị thật kể cả
 // đệm hai đầu giữ nguyên văn. Chỉ hiển thị — bấm dòng vẫn điền giá trị gốc.
-function text(v: string | null | undefined): string {
-  return v === null || v === undefined || v.trim() === '' ? '—' : v;
+// MRQC r62 S2: ô bảng qua nameLabel thay text() trần — trim đệm,
+// rỗng hiện fallback tiếng Việt có dấu thay "—" trần (mẫu vòng
+// 56–61); chỉ hiển thị, bấm dòng vẫn điền giá trị gốc nguyên văn.
+function nameLabel(v: string | null | undefined, fallback: string): string {
+  const text = v?.trim() ?? '';
+  return text === '' || text === '—' ? fallback : text;
 }
 
 // MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
@@ -196,11 +200,11 @@ export function SysConfigClient() {
                     {trimmedCode(row.Code) || '(không rõ mã cấu hình)'}
                   </button>
                 </td>
-                <td className="break-words px-3 py-2">{cellValueNode(text(row.Name))}</td>
-                <td className="max-w-[240px] break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(text(row.Value))}</td>
-                <td className="break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(text(row.Memo))}</td>
-                <td className="break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(text(row.LastModifierCode))}</td>
-                <td className="break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(formatCellValue(row.LastModifyTime ?? '', 'lastModifyTime'))}</td>
+                <td className="break-words px-3 py-2">{cellValueNode(nameLabel(row.Name, '(không rõ tên cấu hình)'))}</td>
+                <td className="max-w-[240px] break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(nameLabel(row.Value, '(không rõ giá trị)'))}</td>
+                <td className="break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(nameLabel(row.Memo, '(không rõ ghi chú)'))}</td>
+                <td className="break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(nameLabel(row.LastModifierCode, '(không rõ mã người sửa cuối)'))}</td>
+                <td className="break-words [overflow-wrap:anywhere] px-3 py-2">{cellValueNode(nameLabel(formatCellValue(row.LastModifyTime ?? '', 'lastModifyTime'), '(không rõ thời gian sửa cuối)'))}</td>
               </tr>
             ))}
             {!rows.length && !loading && !loadError && loadedKeyword !== null ? (

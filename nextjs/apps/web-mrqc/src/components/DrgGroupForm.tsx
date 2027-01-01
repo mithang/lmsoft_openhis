@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useRef, useState } from 'react';
-import { firstNonBlank, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Form tra cứu nhóm DRG (dot-86 #90) — client component.
@@ -47,13 +47,15 @@ function statusNote(status: string): string {
   // MRQC r40 S2: trạng thái rỗng hiện "—" qua cellText — chú
   // thích không được nói bộ xử lý đã trả trạng thái nguyên văn.
   if (!status || status.trim() === '') return 'Bộ xử lý không trả trạng thái cho hồ sơ này.';
-  if (status === '分组成功') return 'Bộ xử lý báo nhóm thành công.';
-  if (status === '无法入组') return 'Bộ xử lý báo hồ sơ không vào được nhóm nào (không phải lỗi hệ thống).';
+  if (status.trim() === '分组成功') return 'Bộ xử lý báo nhóm thành công.';
+  if (status.trim() === '无法入组') return 'Bộ xử lý báo hồ sơ không vào được nhóm nào (không phải lỗi hệ thống).';
   return 'Trạng thái do bộ xử lý trả (nguyên văn, chưa dịch).';
 }
 
 function GroupCodes({ result }: { result: GroupResult }) {
-  const show = (v: string) => (v && v.trim() !== '' ? v : '— (bộ xử lý không trả mã)');
+  // MRQC r62 S2: mã đệm trim, rỗng hiện fallback có dấu thay
+  // dấu gạch trần; mã lạ giữ nguyên mã đã trim.
+  const show = (v: string) => (v && v.trim() !== '' ? v.trim() : '(bộ xử lý không trả mã)');
   return (
     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="drg-codes">
       {(
@@ -76,7 +78,9 @@ function GroupCodes({ result }: { result: GroupResult }) {
 
 // MRQC r16 S2: bảng hàng loạt — trạng thái/mã rỗng hiện '—' (có chú
 // thích trên bảng) thay ô trống, như thẻ tra một hồ sơ ở GroupCodes.
-const cellText = (v: string) => (v && v.trim() !== '' ? v : '—');
+// MRQC r62 S2: qua nameLabel — trim đệm, rỗng hiện fallback tiếng
+// Việt có dấu theo từng ô thay "—" trần, mã lạ giữ nguyên đã trim.
+const nameLabel = (v: string, fallback: string) => (v && v.trim() !== '' ? v.trim() : fallback);
 
 // MRQC r51 S2: ô số đầu vào (Tuổi/Số ngày nội trú) — guard client
 // chỉ kiểm zdList nên số thiếu/sai kiểu trước đây thành ô trống
@@ -295,7 +299,7 @@ export function DrgGroupForm() {
           {phase === 'loading'
             ? 'Đang gọi bộ xử lý DRG…'
             : phase === 'success' && single?.result
-              ? `Đã nhóm DRG xong cho số hồ sơ ${String(firstNonBlank(single.zyh, submittedZyh) ?? '')}.`
+              ? `Đã nhóm DRG xong cho số hồ sơ ${trimmedCode(firstNonBlank(single.zyh, submittedZyh))}.`
               : ''}
         </p>
         {phase === 'idle' && (
@@ -322,12 +326,12 @@ export function DrgGroupForm() {
         {phase === 'success' && single?.result && (
           <div data-testid="drg-result">
             <p className="mt-4 break-words [overflow-wrap:anywhere] text-sm font-medium text-slate-800">
-              Kết quả cho số hồ sơ đã tra: {String(firstNonBlank(single.zyh, submittedZyh) ?? '')}
+              Kết quả cho số hồ sơ đã tra: {trimmedCode(firstNonBlank(single.zyh, submittedZyh))}
             </p>
             <GroupCodes result={single.result} />
             <p className="mt-3 break-words [overflow-wrap:anywhere] text-sm text-slate-700">
               <span className="font-medium">Trạng thái xử lý (nguyên văn): </span>
-              {cellText(single.result.status)} — {statusNote(single.result.status)}
+              {nameLabel(single.result.status, '(không rõ trạng thái)')} — {statusNote(single.result.status)}
             </p>
             <EngineMessages messages={single.result.messages} />
             {single.input && (
@@ -339,7 +343,7 @@ export function DrgGroupForm() {
                     <tr className="border-t border-slate-200">
                       {/* MRQC r32 S2: ô đầu vào rỗng hiện — qua cellText. */}
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Giới tính</th>
-                      <td className="break-words [overflow-wrap:anywhere] py-1">{cellText(single.input.gender)}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{nameLabel(single.input.gender, '(không rõ giới tính)')}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Tuổi</th>
@@ -347,7 +351,7 @@ export function DrgGroupForm() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Khoa</th>
-                      <td className="break-words [overflow-wrap:anywhere] py-1">{cellText(single.input.dept)}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{nameLabel(single.input.dept, '(không rõ khoa)')}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Số ngày nội trú</th>
@@ -355,7 +359,7 @@ export function DrgGroupForm() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Chẩn đoán</th>
-                      <td className="break-words [overflow-wrap:anywhere] py-1">{cellText(single.input.zdList.filter((z) => z.trim() !== '').join(', '))}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{nameLabel(single.input.zdList.map((z) => z.trim()).filter((z) => z !== '').join(', '), '(không rõ chẩn đoán)')}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -439,11 +443,11 @@ export function DrgGroupForm() {
                 <tr key={uniqueRowKey(r.Index, i)} className="border-t border-slate-200 align-top">
                   {/* MRQC r38 S2: ô Thứ tự qua cellText như trạng
                       thái/mã — Index rỗng hiện "—", không ô trống. */}
-                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2 font-medium">{cellText(r.Index)}</td>
-                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{cellText(r.status)}</td>
-                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{cellText(r.mdc)}</td>
-                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{cellText(r.adrg)}</td>
-                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2 font-semibold">{cellText(r.drg)}</td>
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2 font-medium">{nameLabel(r.Index, '(không rõ thứ tự)')}</td>
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{nameLabel(r.status, '(không rõ trạng thái)')}</td>
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{nameLabel(r.mdc, '(không rõ mã MDC)')}</td>
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2">{nameLabel(r.adrg, '(không rõ mã ADRG)')}</td>
+                  <td className="break-words [overflow-wrap:anywhere] py-2 pr-2 font-semibold">{nameLabel(r.drg, '(không rõ mã DRG)')}</td>
                   <td className="break-words [overflow-wrap:anywhere] py-2">
                     {/* MRQC r44 S2 (residual vòng 38): Index rỗng/
                         toàn khoảng trắng trước đây thành "Hồ sơ
