@@ -290,6 +290,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * sai độ dài, payload toàn 0/một byte lặp, GetAppToken Token
  * JWT, lưới người dùng limit=100, nhật ký lành tính và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r47 s4: khóa khôi phục in giấy dạng nhóm ký tự trần
+ * (BitLocker numerical password 48 số/8 nhóm 6 số checksum
+ * chia 11 + bound 720885, 1Password Secret Key A3 + tài khoản
+ * 6 + bí mật 26 ký tự bảng 31) nay fail-closed theo cấu trúc/
+ * checksum trong strip-payload.ts; Recovery Key ID GUID, nhóm
+ * sai checksum/vượt bound, ký tự ngoài bảng, placeholder
+ * X/EXAMPLE/toàn 0, GetAppToken Token JWT, lưới người dùng
+ * limit=100, nhật ký lành tính và []/0/null/false giữ nguyên,
+ * schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

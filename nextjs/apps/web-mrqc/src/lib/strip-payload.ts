@@ -3564,6 +3564,142 @@ function bech32SecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r47 s4: khóa khôi phục in giấy dạng nhóm ký tự có cấu
+ * trúc kiểm chứng được trần — BitLocker numerical password
+ * (48 số, 8 nhóm 6 số; mỗi nhóm là giá trị 16-bit × 11 nên
+ * chia hết cho 11 và ≤ 720885, ngăn cách gạch ngang/khoảng
+ * trắng/xuống dòng thụt lề hoặc liền 48 số, kể cả dãy nhóm dài
+ * hơn 8/hai khóa liền nhau) và 1Password Secret Key (A3 + mã
+ * tài khoản 6 ký tự + phần bí mật 26 ký tự thuộc bảng 31 ký tự
+ * loại 0/1/I/O/U, nhóm 6-5-5-5-5 hoặc 11-5-5-5 ngăn gạch
+ * ngang/khoảng trắng, liền 34 ký tự, hoa/thường) nằm dưới khóa
+ * lành tính/giữa văn xuôi từng lọt nguyên vẹn. Recovery Key ID
+ * dạng GUID, nhóm sai checksum/vượt bound, 7 nhóm, phần bí mật
+ * chứa ký tự ngoài bảng, placeholder toàn X/EXAMPLE/toàn 0/một
+ * nhóm lặp và nhắc tên định dạng giữ nguyên. Residual:
+ * FileVault 6×4/Apple Account 7×4 (mơ hồ serial/license cùng
+ * hình), mnemonic BIP39, khóa hex trần mơ hồ, WireGuard trần,
+ * KDB 1.x, BKS/UBER, Bitwarden type 0/3/4, Salted
+ * stream-cipher, os_crypt plaintext dưới 8 byte, bech32
+ * checksum sai/cắt cụt, số Unicode toàn chiều rộng.
+ */
+function bitlockerWindowValid(groups: readonly string[]): boolean {
+  return (
+    groups.length === 8 &&
+    groups.every((group) => {
+      const value = Number(group);
+      return value <= 720885 && value % 11 === 0;
+    }) &&
+    // Toàn 0/một nhóm lặp là placeholder, không phải vật liệu.
+    !groups.every((group) => group === groups[0])
+  );
+}
+
+function recoveryKeySecretSpans(text: string): StructuredSecretSpan[] {
+  const spans: StructuredSecretSpan[] = [];
+  // BitLocker dạng nhóm: các token đúng 6 số nối bằng một ngăn
+  // cách (gạch ngang/en-dash/em-dash/khoảng trắng/tab hoặc
+  // xuống dòng thụt lề) thành dãy; cửa sổ 8 nhóm liên tiếp hợp
+  // lệ là khóa kể cả khi dãy dài hơn 8 nhóm.
+  if (/\d{6}/.test(text)) {
+    const tokens: Array<{ start: number; end: number; value: string }> = [];
+    const tokenPattern = /(?<!\d)\d{6}(?!\d)/g;
+    let tokenMatch: RegExpExecArray | null;
+    while ((tokenMatch = tokenPattern.exec(text)) !== null) {
+      tokens.push({
+        start: tokenMatch.index,
+        end: tokenMatch.index + 6,
+        value: tokenMatch[0],
+      });
+    }
+    const separator =
+      /^[-–— \t]$|^(?:\r\n|[\r\n\u2028\u2029\u0085])[ \t]*$/;
+    let runStart = 0;
+    for (let i = 1; i <= tokens.length; i += 1) {
+      const continues =
+        i < tokens.length &&
+        separator.test(text.slice(tokens[i - 1].end, tokens[i].start));
+      if (continues) continue;
+      for (let j = runStart; j + 8 <= i; j += 1) {
+        if (
+          bitlockerWindowValid(
+            tokens.slice(j, j + 8).map((token) => token.value),
+          )
+        ) {
+          spans.push({
+            start: tokens[j].start,
+            end: tokens[j + 7].end,
+            replacement: 'null',
+          });
+          j += 7;
+        }
+      }
+      runStart = i;
+    }
+    // BitLocker liền 48 số (kể cả hai khóa liền nhau: strip lặp
+    // lại quét phần còn lại sau span đầu).
+    const runPattern = /\d{48,}/g;
+    let runMatch: RegExpExecArray | null;
+    while ((runMatch = runPattern.exec(text)) !== null) {
+      const run = runMatch[0];
+      for (let offset = 0; offset + 48 <= run.length; offset += 1) {
+        const groups = Array.from({ length: 8 }, (_, k) =>
+          run.slice(offset + k * 6, offset + k * 6 + 6),
+        );
+        if (bitlockerWindowValid(groups)) {
+          spans.push({
+            start: runMatch.index + offset,
+            end: runMatch.index + offset + 48,
+            replacement: 'null',
+          });
+          break;
+        }
+      }
+    }
+  }
+  // 1Password Secret Key: phần bí mật chỉ thuộc bảng 31 ký tự
+  // (loại 0/1/I/O/U), mã tài khoản 6 ký tự chữ/số bất kỳ.
+  if (/A3/i.test(text)) {
+    const secret = '[2-9A-HJ-NP-TV-Z]';
+    const patterns = [
+      new RegExp(
+        `(?<![A-Za-z0-9])A3[- ][A-Z0-9]{6}[- ]` +
+          `(?:${secret}{11}|${secret}{6}[- ]${secret}{5})` +
+          `(?:[- ]${secret}{5}){3}(?![A-Za-z0-9])`,
+        'gi',
+      ),
+      new RegExp(
+        `(?<![A-Za-z0-9])A3[A-Z0-9]{6}${secret}{26}(?![A-Za-z0-9])`,
+        'gi',
+      ),
+    ];
+    for (const pattern of patterns) {
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(text)) !== null) {
+        const material = match[0]
+          .replace(/[- ]/g, '')
+          .slice(8)
+          .toUpperCase();
+        if (
+          material.length !== 26 ||
+          new Set(material).size < 8 ||
+          material.includes('XXXX') ||
+          material.includes('EXAMPLE')
+        ) {
+          continue;
+        }
+        spans.push({
+          start: match.index,
+          end: match.index + match[0].length,
+          replacement: 'null',
+        });
+      }
+    }
+  }
+  return spans;
+}
+
+/**
  * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
  * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
  * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
@@ -7775,6 +7911,8 @@ function structuredSecretSpansUncached(
     ...vendorTokenSpans(text),
     // mrqc r46 s4: khóa riêng bech32 trần.
     ...bech32SecretSpans(text),
+    // mrqc r47 s4: khóa khôi phục BitLocker/1Password trần.
+    ...recoveryKeySecretSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -10559,6 +10697,8 @@ export function hasNonNullSecretField(
             vendorTokenSpans(text).length > 0 ||
             // mrqc r46 s4: khóa riêng bech32 bị khóa trùng che.
             bech32SecretSpans(text).length > 0 ||
+            // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
+            recoveryKeySecretSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -10604,6 +10744,8 @@ export function hasNonNullSecretField(
               vendorTokenSpans(text).length > 0 ||
               // mrqc r46 s4: khóa riêng bech32 bị khóa trùng che.
               bech32SecretSpans(text).length > 0 ||
+              // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
+              recoveryKeySecretSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
