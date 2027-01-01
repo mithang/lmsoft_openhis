@@ -377,7 +377,9 @@ function UserCheck({
         data-testid={`user-selector-check-${node.id}`}
         checked={checked.has(node.id)}
         onChange={(e) => onToggle(node, e.target.checked)}
-        aria-label={`Chọn người dùng ${node.text}${node.code ? ` (${node.code})` : ''}`}
+        // vòng 26 S2: tên rỗng/trắng chữ hiện "Chưa có tên" nên
+        // nhãn đọc cũng vậy, không ghép tên thô thành khoảng trống.
+        aria-label={`Chọn người dùng ${node.text?.trim() ? node.text : 'Chưa có tên'}${node.code ? ` (${node.code})` : ''}`}
       />
       <span className="min-w-0 break-words [overflow-wrap:anywhere]">
         {node.text || 'Chưa có tên'}

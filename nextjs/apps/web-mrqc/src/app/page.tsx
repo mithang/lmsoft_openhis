@@ -41,6 +41,22 @@ export const metadata: Metadata = {
   title: 'Tổng quan kiểm soát chất lượng — MRQC | Viet HIS',
 };
 
+/**
+ * vòng 26 S2: ô trống "—" trần bị trình đọc màn hình đọc thành
+ * dấu gạch — mắt thấy gạch, trình đọc nghe rõ là trống như
+ * ManageBrowse/Field chi tiết người dùng (vòng 23 S3).
+ */
+function dashAware(value: string) {
+  return value === '—' ? (
+    <>
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">Không có dữ liệu</span>
+    </>
+  ) : (
+    value
+  );
+}
+
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
@@ -350,9 +366,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 columns={[
                   { key: 'yfCode', header: 'Mã', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yfCode}</span> },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yfmc}</span> },
-                  { key: 'py', header: 'Mã tra nhanh', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.py ?? '—'}</span> },
-                  { key: 'yplx', header: 'Loại', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : r.yplx ? `Mã loại ${r.yplx}` : '—'}</span> },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.zt === '1' ? (<><span aria-hidden="true">✓ </span>Hiệu lực</>) : r.zt === '0' ? 'Ngừng dùng' : r.zt ? `Mã hiệu lực ${r.zt}` : '—'}</span> },
+                  { key: 'py', header: 'Mã tra nhanh', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(r.py ?? '—')}</span> },
+                  { key: 'yplx', header: 'Loại', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : r.yplx ? `Mã loại ${r.yplx}` : '—')}</span> },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => <span className="break-words [overflow-wrap:anywhere]">{r.zt === '1' ? (<><span aria-hidden="true">✓ </span>Hiệu lực</>) : dashAware(r.zt === '0' ? 'Ngừng dùng' : r.zt ? `Mã hiệu lực ${r.zt}` : '—')}</span> },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"
