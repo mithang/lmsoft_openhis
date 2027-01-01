@@ -537,6 +537,25 @@ function isExactCredentialName(key: string): boolean {
   if (joined.includes('storedkey') || joined.includes('serverkey')) {
     return true;
   }
+  // mrqc r53 s4: tên khóa tài nguyên Azure (AccountKey trong
+  // connection string Storage/Cosmos, primaryKey/secondaryKey
+  // của Cosmos/Search, subscriptionKey của API Management,
+  // SharedAccessSignature của Service Bus) là credential dù
+  // segment key trần lành tính (publicKey) và không chứa mảnh
+  // SECRET_KEY_PARTS nào (accesskey/masterkey không khớp
+  // accountkey/primarykey); metadata accountKeyLength/
+  // primaryKeyName/subscriptionKeyEnabled đã trả false ở hậu
+  // tố metadata trên, AccountName/EndpointSuffix không kèm
+  // khóa giữ nguyên.
+  if (
+    joined.includes('accountkey') ||
+    joined.includes('primarykey') ||
+    joined.includes('secondarykey') ||
+    joined.includes('subscriptionkey') ||
+    joined.includes('sharedaccesssignature')
+  ) {
+    return true;
+  }
   if (segments.length > 1 && segments.includes('auth')) {
     const others = segments.filter((segment) => segment !== 'auth');
     if (
@@ -2461,7 +2480,14 @@ const STRUCTURED_BENIGN_SUFFIXES = new Set<string>(BENIGN_NAME_SUFFIXES);
 const STRUCTURED_EXACT_CREDENTIALS = new Set<string>(EXACT_CREDENTIAL_NAMES);
 
 function structuredNameSegments(name: string): string[] {
+  // mrqc r53 s4: tên credential fullwidth (ＡｃｃｏｕｎｔＫｅｙ)
+  // bị tách segment rỗng vì [^A-Za-z0-9] xóa chữ fullwidth,
+  // dù khóa object cùng tên đã fold NFKD từ vòng 7; chỉ gấp
+  // dải ASCII fullwidth về ASCII, giữ nguyên dấu tiếng Việt.
   return decodeHtmlEntities(name)
+    .replace(/[\uFF01-\uFF5E]/g, (ch) =>
+      String.fromCharCode(ch.charCodeAt(0) - 0xfee0),
+    )
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .split(/[^A-Za-z0-9]+/)
@@ -2531,7 +2557,11 @@ function structuredValueNullish(raw: string, altState: AltTextState): boolean {
       // xuôi cấu trúc (session: không có) là vắng mặt, không phải
       // giá trị bí mật.
       'không có', 'khong co', 'không ghi', 'chưa có', '—', '–', '-',
-      'n/a'].includes(lower)
+      'n/a'].includes(lower) ||
+    // mrqc r53 s4: giá trị che sao/chấm tròn mọi độ dài
+    // (AccountKey=********) là placeholder vắng mặt như ***
+    // và P che sao của QR Wi-Fi vòng 52, không phải vật liệu.
+    /^[*•·]{3,}$/.test(value)
   ) {
     return true;
   }
@@ -10651,6 +10681,9 @@ const HIDDEN_CREDENTIAL_PROBE_BASE = [
   'pass', 'authCode', 'authValue', 'derivedKey',
   // mrqc r50 s4: PresharedKey/psk giấu ownKeys.
   'presharedKey', 'psk',
+  // mrqc r53 s4: tên khóa tài nguyên Azure giấu ownKeys.
+  'accountKey', 'primaryKey', 'secondaryKey', 'subscriptionKey',
+  'sharedAccessSignature',
   // mrqc r38 s4: tên code nhiều từ giấu ownKeys.
   'recoveryCode', 'backupCode', 'verificationCode', 'securityCode',
   'resetCode', 'activationCode', 'pairingCode', 'oneTimeCode',
