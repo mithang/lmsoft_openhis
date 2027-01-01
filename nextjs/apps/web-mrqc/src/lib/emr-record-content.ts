@@ -4,6 +4,7 @@ import { ApiClient } from '@his-next/api-client';
 import { emrApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { formatMrqcTimestamp } from './mrqc-api';
 import { rejectSecretFields } from './secret-guard';
+import { normalizedIdentityText } from './user-token';
 
 /**
  * Vòng 18 S5 — đọc TOÀN VĂN hồ sơ cho MedicalCenter/PreView (mục 5).
@@ -44,6 +45,43 @@ export interface RecordContentQuery {
 export interface RecordContentIdentity {
   userCode: string;
   rygh: string;
+}
+
+/**
+ * Vòng 21 S1 — identity toàn văn từ phiên theo đúng luật danh tính
+ * vòng 13/14 (normalizedIdentityText, như tổ chức vòng 19) + fallback
+ * hai chiều như backend UserCode()/Rygh(): userCode trắng/toàn ký tự
+ * vô hình (phiên vẫn hợp lệ khi userId thật) không chặn mất rygh
+ * thật, rygh trắng lùi userCode thay vì gửi '', ký tự vô hình kẹp
+ * hai đầu được gỡ, mã bẩn giữa chuỗi coi như không hợp lệ (lùi ứng
+ * viên sạch, không gửi mã lookalike xuống EMR.API). Cả hai không
+ * thật -> null để route fail-closed, không bịa người dùng.
+ */
+export function resolveRecordContentIdentity(operator: {
+  userCode?: unknown;
+  rygh?: unknown;
+}): RecordContentIdentity | null {
+  const userCode =
+    normalizedIdentityText(operator.userCode) || normalizedIdentityText(operator.rygh);
+  if (!userCode) return null;
+  return { userCode, rygh: normalizedIdentityText(operator.rygh) || userCode };
+}
+
+/**
+ * Vòng 21 S1 — tham số toàn văn chuẩn hóa cùng luật danh tính:
+ * blid/zyh kẹp khoảng trắng/ký tự vô hình hai đầu (dữ liệu cây, dán
+ * tay) được gỡ để so khớp exact ở backend RequireRelation không
+ * trả "Không tìm thấy bệnh án." giả; bẩn ký tự vô hình giữa chuỗi
+ * thành '' để route trả 400 (blid/zyh) thay vì gửi mã lookalike.
+ * bllx rỗng/bẩn thành '' — backend tự lùi rel.bllx thật của quan hệ
+ * hồ sơ, đúng hơn gửi loại mẫu lookalike; bllx rỗng thật giữ ''.
+ */
+export function normalizeRecordContentQuery(q: RecordContentQuery): RecordContentQuery {
+  return {
+    blid: normalizedIdentityText(q.blid),
+    bllx: normalizedIdentityText(q.bllx),
+    zyh: normalizedIdentityText(q.zyh),
+  };
 }
 
 /**
@@ -257,7 +295,9 @@ export function isEmrRecordTokenInvalidError(e: unknown): boolean {
  * có dấu rõ việc cần làm, không lộ message kỹ thuật ("HTTP 503",
  * "Internal Server Error", tên biến env, "Token..."). Lỗi nghiệp
  * vụ tiếng Việt của backend (vd "Không tìm thấy tệp bệnh án.")
- * giữ nguyên để người dùng biết đúng nguyên nhân.
+ * giữ nguyên để người dùng biết đúng nguyên nhân. Vòng 21 S1:
+ * sub_code lỗi xác thực/lỗi nội bộ map trước nhánh giữ message
+ * (lỗi tài khoản dịch vụ/lỗi kỹ thuật không lộ ra giao diện).
  */
 export function recordContentErrorMessage(e: unknown): string {
   const message = e instanceof Error ? e.message.trim() : '';
@@ -266,6 +306,35 @@ export function recordContentErrorMessage(e: unknown): string {
     e !== null && typeof e === 'object' && typeof (e as { code?: unknown }).code === 'string'
       ? ((e as { code: string }).code as string)
       : '';
+  // Vòng 21 S1: sub_code của envelope EMR.API (ApiError giữ ở
+  // subCode) chốt trước nhánh giữ message tiếng Việt — lỗi
+  // Auth/GetToken là của tài khoản dịch vụ BFF ("Tên đăng nhập hoặc
+  // mật khẩu không đúng, hoặc tài khoản đã bị khóa", tổ chức ngoài
+  // phạm vi, không lưu được token) không được lộ ra giao diện làm
+  // người dùng tưởng tài khoản của mình sai/khóa; INTERNAL_SERVER_
+  // ERROR mang inner.Message kỹ thuật (đường dẫn đĩa, tên hàm)
+  // cũng không hiện nguyên văn dù message có dấu tiếng Việt.
+  const subCode =
+    e !== null &&
+    typeof e === 'object' &&
+    typeof (e as { subCode?: unknown }).subCode === 'string'
+      ? ((e as { subCode: string }).subCode as string).trim().toUpperCase()
+      : '';
+  if (
+    subCode === 'AUTH_FAILED' ||
+    subCode === 'ORGANIZE_MISMATCH' ||
+    subCode === 'TOKEN_TYPE_IS_REQUIRED' ||
+    subCode === 'TOKEN_SAVE_FAILED' ||
+    subCode === 'TOKEN_IS_EXPIRED'
+  ) {
+    return 'Không xác thực được với hệ thống bệnh án điện tử để đọc toàn văn hồ sơ. Vui lòng thử lại sau.';
+  }
+  if (subCode === 'INTERNAL_SERVER_ERROR') {
+    return 'Hệ thống bệnh án điện tử đang không sẵn sàng để đọc toàn văn hồ sơ. Vui lòng thử lại sau.';
+  }
+  if (subCode === 'EMR_IDENTITY_REQUIRED') {
+    return 'Phiên đăng nhập thiếu mã người dùng';
+  }
   if (/^Thiếu cấu hình/.test(message)) {
     return 'Hệ thống chưa được cấu hình đầy đủ để đọc toàn văn hồ sơ. Vui lòng liên hệ quản trị hệ thống.';
   }
