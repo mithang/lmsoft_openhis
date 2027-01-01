@@ -244,7 +244,7 @@ export function BllxTree() {
                     aria-describedby={q !== '' ? 'mrqc-bllx-toggle-hint' : undefined}
                     aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
                     onClick={() => { if (q !== '') return; setExpanded((prev) => ({ ...prev, [id]: !prev[id] })); }}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                   >
                     <span aria-hidden="true">{isOpen ? '−' : '+'}</span>
                   </button>

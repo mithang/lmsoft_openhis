@@ -368,7 +368,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
                   onChange={(e) => { setQxs({ ...qxs, [String(r.__qxsKey)]: e.target.value }); if (invalidQxsKey === String(r.__qxsKey)) { setInvalidQxsKey(null); setError(null); } }}
                   aria-invalid={invalidQxsKey === String(r.__qxsKey) ? true : undefined}
                   aria-describedby={invalidQxsKey === String(r.__qxsKey) ? 'mrqc-cham-diem-error' : undefined}
-                  className="min-h-[44px] w-24 rounded-md border border-slate-300 px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+                  className="min-h-[44px] w-24 rounded-md border border-slate-300 px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full min-w-0"
                 />
               ),
             },

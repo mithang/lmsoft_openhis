@@ -91,6 +91,12 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
   return (
     <div className="mt-4 min-w-0 max-w-full">
       <h2 className="text-base font-semibold text-slate-900">Cơ sở tài khoản được chuyển tới</h2>
+      {/* MRQC r35 S2: danh sách rỗng hiện chữ rõ, không khung trống. */}
+      {orgs.length === 0 ? (
+        <p role="status" className="mt-2 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700">
+          Chưa có cơ sở nào tài khoản được chuyển tới.
+        </p>
+      ) : null}
       <ul className="mt-2 divide-y divide-slate-200 rounded-md border border-slate-300 bg-white" data-testid="org-switch-list">
         {orgs.map((org) => (
           <li
@@ -99,7 +105,13 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
           >
             <span className="min-w-0">
               <span className="block break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">{org.name}</span>
-              {org.code ? <span className="block break-words [overflow-wrap:anywhere] text-sm text-slate-600">Mã cơ sở: {org.code}</span> : null}
+              {/* MRQC r35 S2: tên rỗng/toàn khoảng trắng có nhãn thay thế. */}
+              {org.name.trim() ? null : (
+                <span className="block break-words [overflow-wrap:anywhere] text-sm font-semibold text-slate-900">Chưa có tên cơ sở</span>
+              )}
+              {org.code?.trim() ? (
+                <span className="block break-words [overflow-wrap:anywhere] text-sm text-slate-600">Mã cơ sở: {org.code}</span>
+              ) : null}
             </span>
             {org.isCurrent ? (
               <span className="max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] px-3 py-2 text-sm font-semibold text-[#003087]">

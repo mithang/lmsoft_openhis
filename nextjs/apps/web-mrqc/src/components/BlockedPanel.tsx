@@ -27,9 +27,9 @@ export function BlockedPanel({
         <dl className="mt-3 min-w-0 text-sm">
           <div className="flex flex-wrap gap-1">
             <dt className="font-semibold">Nguồn dữ liệu gốc:</dt>
-            <dd className="min-w-0 break-words [overflow-wrap:anywhere]">{endpoint}</dd>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere]">{endpoint.trim() ? endpoint : 'Chưa có nguồn dữ liệu gốc'}</dd>
           </div>
-          {unlock ? (
+          {unlock?.trim() ? (
             <div className="mt-1 flex flex-wrap gap-1">
               <dt className="font-semibold">Mở khóa bằng:</dt>
               <dd className="min-w-0 break-words [overflow-wrap:anywhere]">{unlock}</dd>
