@@ -146,6 +146,14 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false ngoài header giữ nguyên, schema
  * ở đây tự hưởng như trên.
+ *
+ * mrqc r34 s4: khóa riêng PGP/PEM thiếu END (cắt cụt, END lệch
+ * nhãn/thiếu gạch, PGP PRIVATE KEY BLOCK, OPENSSH/ENCRYPTED,
+ * header armor + thân base64/checksum) nay fail-closed trong
+ * strip-payload.ts; PUBLIC KEY/CERTIFICATE, marker trần, thân
+ * null/[]/0/false/placeholder, GetAppToken Token JWT, lưới
+ * người dùng limit=100, nhật ký lành tính và []/0/null/false
+ * ngoài armor giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
