@@ -72,9 +72,12 @@ describe('mrqc-r19-s4 cơ sở hiện tại khớp organizeId trước topOrgani
     expect(read('app/chon-co-so/page.tsx')).toContain(
       'currentOrgOf(orgListResult.orgs, currentOrgId)',
     );
-    expect(read('app/page.tsx')).toContain(
-      'normalizedUserOrganizeId(operator) || DEMO_ORGANIZE_ID',
-    );
+    // Vòng 63 S1: trang chủ bỏ fallback DEMO_ORGANIZE_ID —
+    // thiếu tổ chức thì chỉ số QC hiện lỗi, không đếm tổ chức
+    // demo; assertion cũ cập nhật vòng 64.
+    const home = read('app/page.tsx');
+    expect(home).toContain('const organizeId = normalizedUserOrganizeId(operator);');
+    expect(home).not.toContain('DEMO_ORGANIZE_ID');
   });
 });
 

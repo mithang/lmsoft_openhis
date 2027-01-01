@@ -14,11 +14,20 @@ import { GET } from '@/app/api/connection-status/route';
 // sẵn trên nền (31 FAIL/6 file) thay vì kiểm nghiệp vụ. Giữ nguyên
 // assertion cũ, khóa thêm số lần bọc gia hạn: 401 không bọc,
 // mỗi response sau guard bọc đúng 1 lần.
-vi.mock('@/lib/session', () => ({
-  SESSION_COOKIE: 'ohis_next_session_mrqc',
-  getSession: vi.fn(),
-  withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
-}));
+// Vòng 64 S1: route vòng 63 gọi normalizedUserOrganizeId
+// (user-token) import isBlankIdentityText từ session — mock
+// trần thiếu export đó làm 3 test success/fail đỏ sẵn. Mock
+// một phần qua importOriginal: giữ helper thật, chỉ thay
+// getSession/withSessionRefresh như cũ.
+vi.mock('@/lib/session', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/session')>();
+  return {
+    ...actual,
+    SESSION_COOKIE: 'ohis_next_session_mrqc',
+    getSession: vi.fn(),
+    withSessionRefresh: vi.fn((_req: unknown, res: unknown) => res),
+  };
+});
 vi.mock('@/lib/baseapi', () => ({
   getOrgList: vi.fn(),
   getDepartList: vi.fn(),

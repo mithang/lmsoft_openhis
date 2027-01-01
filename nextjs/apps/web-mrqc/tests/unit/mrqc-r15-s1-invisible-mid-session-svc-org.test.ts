@@ -13,7 +13,9 @@ import type { OperatorModel } from '@his-next/shared-types';
  *     mã đó thành '' — envelope lệch tổ chức với JWT, và mã
  *     cấp trên bẩn chặn mất organizeId sạch cấp dưới. Nay
  *     dùng chung normalizedIdentityText như đường user-token
- *     vòng 14: cấp trên sạch -> cấp dưới sạch -> demo.
+ *     vòng 14: cấp trên sạch -> cấp dưới sạch -> demo
+ *     (demo đã bỏ vòng 63, cả hai cấp bẩn nay ném
+ *     fail-closed vòng 64 — assertion cập nhật theo).
  * (2) Chốt mint phiên trong session.ts còn chỉ chặn trắng
  *     toàn bộ (vòng 7–8): operator userId/userCode chứa ký
  *     tự vô hình/điều khiển giữa chuỗi vẫn mint được phiên
@@ -55,8 +57,6 @@ vi.mock('@his-next/api-client', () => ({
 import { getOrgList } from '@/lib/baseapi';
 import { createSession, getSession, hasOperatorIdentity } from '@/lib/session';
 
-const DEMO_ORG = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
-
 function operator(partial: Partial<OperatorModel>): OperatorModel {
   return partial as OperatorModel;
 }
@@ -85,14 +85,17 @@ describe('mrqc-r15-s1 ký tự vô hình giữa chuỗi: svcOrganizeId + chốt 
     expect(calls.auth.at(-1)).toEqual({ account: 'svc-r15-a', org: 'org-r15-duoi' });
   });
 
-  it('svc: cả hai cấp bẩn giữa chuỗi thì lùi tổ chức demo ở cả envelope lẫn token, không strip-gộp', async () => {
-    vi.stubEnv('SVC_NEXTJS_ACCOUNT', 'svc-r15-b');
-    await getOrgList({
-      topOrganizeId: 'org\u202er15',
-      organizeId: 'org\u0007r15',
-    });
-    expect(calls.base.at(-1)?.organizeId).toBe(DEMO_ORG);
-    expect(calls.auth.at(-1)).toEqual({ account: 'svc-r15-b', org: DEMO_ORG });
+  it('svc: cả hai cấp bẩn giữa chuỗi thì ném fail-closed trước upstream, không demo/strip-gộp (vòng 63–64)', async () => {
+    const authBefore = calls.auth.length;
+    const baseBefore = calls.base.length;
+    await expect(
+      getOrgList({
+        topOrganizeId: 'org\u202er15',
+        organizeId: 'org\u0007r15',
+      }),
+    ).rejects.toThrow('Phiên đăng nhập thiếu mã tổ chức');
+    expect(calls.auth).toHaveLength(authBefore);
+    expect(calls.base).toHaveLength(baseBefore);
   });
 
   it('svc: mã sạch kẹp ký tự vô hình hai đầu được chuẩn hóa như đường token vòng 14', async () => {

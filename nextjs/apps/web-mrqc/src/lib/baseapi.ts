@@ -591,8 +591,8 @@ function svcOrganizeId(operator?: SvcOperatorContext | null): string {
   // khác ở trang chủ/connection-status/chon-co-so/thông tin cá
   // nhân. Dùng chung normalizedUserOrganizeId: top thật thắng,
   // trắng/vô hình/bẩn lùi organizeId sạch, cả hai thiếu -> ''
-  // ở cả envelope lẫn token dịch vụ, upstream từ chối tường
-  // minh thay vì trả dữ liệu demo.
+  // và chốt svcPostParsed vòng 64 ném fail-closed trước
+  // upstream (trừ getUserOrgList mục 44) thay vì dữ liệu demo.
   return normalizedUserOrganizeId({
     topOrganizeId: operator?.topOrganizeId,
     organizeId: operator?.organizeId,
@@ -618,14 +618,31 @@ function svcEnvelope<T>(data: T, operator?: SvcOperatorContext | null) {
  * nguyên không thử lại. OrganizeId khóa token tính một lần từ
  * cùng svcOrganizeId với envelope nên token/envelope không lệch
  * tổ chức ở cả hai lần thử.
+ *
+ * Vòng 64 S1 (residual vòng 63): envelope tổ chức rỗng vẫn lên
+ * upstream kèm JWT mint cho tổ chức '' ở caller chưa guard
+ * (probe trang chủ, getOrgList chon-co-so/thong-tin-ca-nhan,
+ * enrich BuildLoginStatusOpr) dù route menu/qc đã 401
+ * fail-closed vòng 61–63. Nay chốt trung tâm tại đây: tổ chức
+ * phiên chuẩn hóa rỗng thì ném trước khi mint token/gọi
+ * upstream, không fallback demo. Ngoại lệ duy nhất qua
+ * opts.allowMissingOrg là getUserOrgList (mục 44: tra cơ sở
+ * theo userId để phiên chưa có tổ chức chọn được cơ sở, như
+ * switch-org không guard tổ chức hiện tại vì envelope mang cơ
+ * sở đích đã kiểm).
  */
 async function svcPostParsed<S extends z.ZodTypeAny>(
   operator: SvcOperatorContext | null | undefined,
   path: string,
   body: unknown,
   schema: S,
+  opts?: { allowMissingOrg?: boolean },
 ): Promise<z.output<S>> {
-  return callWithServiceToken(svcOrganizeId(operator), (token) =>
+  const organizeId = svcOrganizeId(operator);
+  if (!organizeId && !opts?.allowMissingOrg) {
+    throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  }
+  return callWithServiceToken(organizeId, (token) =>
     postParsed(path, body, schema, { headers: { Authorization: `Bearer ${token}` } }),
   );
 }
@@ -648,6 +665,11 @@ export async function getOrgList(operator?: SvcOperatorContext | null) {
  * UserId lấy từ phiên server-side; phiên thiếu userId (chỉ có
  * userCode) thì không suy diễn được liên kết nhân viên nên
  * ném lỗi tường minh để trang hiện trạng thái lỗi thật.
+ * Vòng 64 S1: ngoại lệ allowMissingOrg duy nhất của chốt
+ * svcPostParsed — phiên chưa có tổ chức vẫn tra được danh
+ * sách theo userId để chọn cơ sở (envelope rỗng trung thực,
+ * không demo); getOrgList tra tên cơ sở hiện tại trên cùng
+ * trang thì fail-closed như mọi probe svc khác.
  */
 export async function getUserOrgList(operator: OperatorModel) {
   const userId = normalizedIdentityText(operator.userId);
@@ -660,6 +682,7 @@ export async function getUserOrgList(operator: OperatorModel) {
       '/api/organize/GetMedicalOrganizeListByUserId',
       svcEnvelope(userId, operator),
       SysOrgVoRowsSchema,
+      { allowMissingOrg: true },
     ),
     ['organizeId', 'topOrganizeId'],
   );

@@ -13,6 +13,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
  * chặn mất organizeId thật ở cấp dưới. Nay một luật chuẩn hóa
  * duy nhất (isBlankIdentityText + trim) cho cả hai đường:
  * top thật -> organize thật -> demo, envelope khớp token.
+ * Vòng 63–64 S1: fallback demo đã bỏ, cả hai cấp thiếu thì
+ * svcPostParsed ném fail-closed trước upstream — assertion
+ * demo cũ cập nhật theo sự thật mới ở vòng 64.
  */
 const calls = vi.hoisted(() => ({
   auth: [] as Array<{ account: string; org: string }>,
@@ -44,8 +47,6 @@ vi.mock('@his-next/api-client', () => ({
 }));
 
 import { getOrgList } from '@/lib/baseapi';
-
-const DEMO_ORG = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
 describe('mrqc-r11-s1 svcOrganizeId envelope khớp token dịch vụ', () => {
   beforeAll(() => {
@@ -81,15 +82,14 @@ describe('mrqc-r11-s1 svcOrganizeId envelope khớp token dịch vụ', () => {
     expect(calls.auth.at(-1)).toEqual({ account: 'svc-r11-b', org: 'org-r11-tren' });
   });
 
-  it('cả hai cấp trắng/vô hình/rỗng thì lùi về tổ chức demo ở cả envelope lẫn token, không gửi mã trắng', async () => {
-    vi.stubEnv('SVC_NEXTJS_ACCOUNT', 'svc-r11-c');
-    await getOrgList({ topOrganizeId: '   ', organizeId: '\u200b' });
-    expect(calls.base.at(-1)?.organizeId).toBe(DEMO_ORG);
-    expect(calls.auth.at(-1)).toEqual({ account: 'svc-r11-c', org: DEMO_ORG });
-
-    vi.stubEnv('SVC_NEXTJS_ACCOUNT', 'svc-r11-d');
-    await getOrgList(null);
-    expect(calls.base.at(-1)?.organizeId).toBe(DEMO_ORG);
-    expect(calls.auth.at(-1)).toEqual({ account: 'svc-r11-d', org: DEMO_ORG });
+  it('cả hai cấp trắng/vô hình/rỗng thì ném fail-closed trước upstream, không demo (vòng 63–64)', async () => {
+    const authBefore = calls.auth.length;
+    const baseBefore = calls.base.length;
+    await expect(
+      getOrgList({ topOrganizeId: '   ', organizeId: '\u200b' }),
+    ).rejects.toThrow('Phiên đăng nhập thiếu mã tổ chức');
+    await expect(getOrgList(null)).rejects.toThrow('Phiên đăng nhập thiếu mã tổ chức');
+    expect(calls.auth).toHaveLength(authBefore);
+    expect(calls.base).toHaveLength(baseBefore);
   });
 });
