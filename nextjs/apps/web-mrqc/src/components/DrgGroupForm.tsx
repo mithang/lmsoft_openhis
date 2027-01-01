@@ -86,7 +86,11 @@ function EngineMessages({ messages, label }: { messages: string[]; label?: strin
       ) : (
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700" data-testid="drg-messages">
           {messages.map((m, i) => (
-            <li key={i} className="break-words [overflow-wrap:anywhere]">{m}</li>
+            // MRQC r39 S2: thông điệp rỗng/toàn khoảng trắng (schema
+            // BFF z.array(z.string()) vẫn cho qua) trước đây thành
+            // bullet trống; hiện fallback tiếng Việt, thông điệp
+            // thật giữ nguyên văn.
+            <li key={i} className="break-words [overflow-wrap:anywhere]">{typeof m === 'string' && m.trim() !== '' ? m : '— (thông điệp trống)'}</li>
           ))}
         </ul>
       )}

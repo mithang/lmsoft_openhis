@@ -383,18 +383,21 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                     : 'Chưa có cách dùng thuốc nào trong dữ liệu trả về.'
                 }
               />
+              {/* MRQC r39 S2: link Trước/Sau thêm sàn ngang
+                  min-w-[44px] — chữ "Sau" ngắn, đích chạm hai
+                  chiều 44px như nút phân trang anh em. */}
               <nav aria-label="Phân trang cách dùng thuốc" className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
                 <span>
                   Trang {formatNumber(effectivePage)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
                 </span>
                 <span className="flex gap-2">
                   {effectivePage > 1 ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} aria-label="Trang trước cách dùng thuốc" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} aria-label="Trang trước cách dùng thuốc" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 px-3 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                       Trước
                     </Link>
                   ) : null}
                   {effectivePage < totalPages ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} aria-label="Trang sau cách dùng thuốc" className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} aria-label="Trang sau cách dùng thuốc" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 px-3 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                       Sau
                     </Link>
                   ) : null}

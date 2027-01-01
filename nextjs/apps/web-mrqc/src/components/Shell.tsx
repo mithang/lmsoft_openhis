@@ -312,7 +312,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               return (
                 <section key={s.workspace} aria-label={`Nhóm ${s.workspace}`} className="min-w-0">
                   {/* MRQC r9 S3: đoạn văn, không phải h2 — menu này nằm trước h1 của trang trong DOM. */}
-                  <p className="pb-1 pt-2 text-sm font-bold uppercase tracking-wide text-[#003087]">
+                  {/* MRQC r39 S2: tên workspace từ menu DB gốc là
+                      chuỗi liền dài thì bẻ như mục gốc/mục con dưới. */}
+                  <p className="min-w-0 break-words [overflow-wrap:anywhere] pb-1 pt-2 text-sm font-bold uppercase tracking-wide text-[#003087]">
                     {s.workspace} ({itemCount})
                   </p>
                   {s.groups.map((g) => (
