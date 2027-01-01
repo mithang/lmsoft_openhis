@@ -100,7 +100,13 @@ export function sanitizeRecordHtml(html: string): string {
     .replace(/<\s*(script|iframe|object|form|style)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '')
     .replace(/<\/?\s*(script|iframe|object|embed|form|link|meta|base|style)\b[^>]*\/?>/gi, '')
     .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/\s(href|src)\s*=\s*("javascript:[^"]*"|'javascript:[^']*')/gi, '');
+    // Vòng 19 S2: javascript: cả dạng không nháy và chèn khoảng
+    // trắng/tab/newline trong scheme (trình duyệt bỏ qua các ký tự
+    // đó khi phân giải URL nên vẫn chạy như javascript: thường).
+    .replace(
+      /\s(href|src)\s*=\s*("\s*j[\s]*a[\s]*v[\s]*a[\s]*s[\s]*c[\s]*r[\s]*i[\s]*p[\s]*t[\s]*:[^"]*"|'\s*j[\s]*a[\s]*v[\s]*a[\s]*s[\s]*c[\s]*r[\s]*i[\s]*p[\s]*t[\s]*:[^']*'|javascript:[^\s>]*)/gi,
+      '',
+    );
 }
 
 const GetTokenDataSchema = rejectSecretFields(
@@ -114,35 +120,87 @@ function client(): ApiClient {
   return _client;
 }
 
-let cachedToken: { token: string; expiresAtMs: number } | null = null;
+/**
+ * Vòng 19 S2 (mẫu web-emr dot-145): cache token + GetToken đang bay
+ * lưu trên globalThis — Next bundle mỗi route một instance module
+ * riêng nên biến module không dùng chung toàn process; đồng thời
+ * nhiều lần đọc lúc chưa có cache chỉ xin token 1 lần thay vì mỗi
+ * request một GetToken (mỗi lần là một lần CheckPwd ở BaseAPI).
+ */
+interface EmrRecordTokenStore {
+  cached: { token: string; expiresAtMs: number } | null;
+  inFlight: Promise<string> | null;
+}
+const tokenStore: EmrRecordTokenStore = (() => {
+  const g = globalThis as Record<symbol, EmrRecordTokenStore | undefined>;
+  const key = Symbol.for('his-next.mrqc-emr-record-token-store');
+  g[key] ??= { cached: null, inFlight: null };
+  return g[key];
+})();
 
-async function getEmrRecordToken(): Promise<string> {
-  if (cachedToken && cachedToken.expiresAtMs - Date.now() > 60_000) return cachedToken.token;
-  const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
-  const res = (await client().post(
-    '/api/Auth/GetToken',
-    {
-      Account: svcNextjsAccount(),
-      Password: passwordMd5,
-      TokenType: EMR_RECORD_TOKEN_TYPE,
-      Timestamp: formatMrqcTimestamp(),
-    },
-    GetTokenDataSchema,
-  )) as { token: string };
-  cachedToken = { token: res.token, expiresAtMs: Date.now() + EMR_RECORD_TOKEN_CACHE_MS };
-  return res.token;
+/** Lỗi backend báo token không hợp lệ/hết hạn (để xin token mới + retry 1 lần). */
+export function isEmrRecordTokenInvalidError(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
+  return /token/i.test(msg) && /(không hợp lệ|hết hạn|invalid|expired)/i.test(msg);
 }
 
-/** Đọc toàn văn một văn bản hồ sơ (chỉ đọc). Lỗi backend ném lên route. */
+async function getEmrRecordToken(): Promise<string> {
+  if (tokenStore.cached && tokenStore.cached.expiresAtMs - Date.now() > 60_000) {
+    return tokenStore.cached.token;
+  }
+  tokenStore.inFlight ??= (async () => {
+    const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+    const res = (await client().post(
+      '/api/Auth/GetToken',
+      {
+        AppId: EMR_RECORD_APP_ID,
+        Account: svcNextjsAccount(),
+        Password: passwordMd5,
+        TokenType: EMR_RECORD_TOKEN_TYPE,
+        Timestamp: formatMrqcTimestamp(),
+      },
+      GetTokenDataSchema,
+    )) as { token: string };
+    tokenStore.cached = { token: res.token, expiresAtMs: Date.now() + EMR_RECORD_TOKEN_CACHE_MS };
+    return res.token;
+  })().finally(() => {
+    tokenStore.inFlight = null;
+  });
+  return tokenStore.inFlight;
+}
+
+/** Bỏ cache token (chỉ khi vẫn là token vừa bị backend từ chối). */
+function invalidateEmrRecordToken(token: string): void {
+  if (tokenStore.cached?.token === token) tokenStore.cached = null;
+}
+
+/**
+ * Đọc toàn văn một văn bản hồ sơ (chỉ đọc). Lỗi backend ném lên route.
+ * Vòng 19 S2: token cache có thể chết trước mốc 100 phút (EMR.API
+ * bật lại, Redis bị xóa) — backend báo token không hợp lệ thì bỏ
+ * cache, xin token mới và retry đúng 1 lần (đọc thuần, request cũ
+ * chưa được backend thực thi nên an toàn); lỗi khác ném nguyên.
+ */
 export async function getRecordContent(
   q: RecordContentQuery,
   identity: RecordContentIdentity,
   organizeId: string,
 ): Promise<RecordContent> {
   const token = await getEmrRecordToken();
-  return client().post(
-    '/api/Emr/GetRecordContent',
-    buildRecordContentEnvelope(q, token, identity, organizeId),
-    RecordContentSchema,
-  );
+  try {
+    return await client().post(
+      '/api/Emr/GetRecordContent',
+      buildRecordContentEnvelope(q, token, identity, organizeId),
+      RecordContentSchema,
+    );
+  } catch (e) {
+    if (!isEmrRecordTokenInvalidError(e)) throw e;
+    invalidateEmrRecordToken(token);
+    const fresh = await getEmrRecordToken();
+    return client().post(
+      '/api/Emr/GetRecordContent',
+      buildRecordContentEnvelope(q, fresh, identity, organizeId),
+      RecordContentSchema,
+    );
+  }
 }

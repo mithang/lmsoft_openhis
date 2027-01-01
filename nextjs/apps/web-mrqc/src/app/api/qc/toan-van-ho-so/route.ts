@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { requireApiOperator } from '@/lib/require-operator';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
-import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
+import { normalizedIdentityText } from '@/lib/user-token';
 import { getRecordContent, sanitizeRecordHtml } from '@/lib/emr-record-content';
 
 /**
@@ -46,10 +46,17 @@ export async function GET(req: NextRequest) {
   }
   try {
     const userCode = (operator.userCode ?? operator.rygh ?? '').trim();
+    // Vòng 19 S2: tổ chức phải từ phiên (chuẩn hóa như clients-data
+    // vòng 18) — thiếu/trắng thì lỗi rõ, không fallback lặng sang
+    // tổ chức demo để đọc hồ sơ của tổ chức khác.
+    const organizeId =
+      normalizedIdentityText(operator.topOrganizeId) ||
+      normalizedIdentityText(operator.organizeId);
+    if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
     const data = await getRecordContent(
       parsed.data,
       { userCode, rygh: (operator.rygh ?? userCode).trim() },
-      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
+      organizeId,
     );
     const meta = data.meta as Record<string, unknown>;
     const str = (v: unknown) => (typeof v === 'string' ? v : null);
