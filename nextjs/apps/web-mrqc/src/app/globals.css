@@ -1363,6 +1363,28 @@ summary {
   button[aria-disabled='true']:hover:not(:focus-visible) {
     outline: none;
   }
+  /* Vòng 49 S5: viền hover Highlight vòng 10 vẽ vào trong phần
+     tử nên trên các phần tử vốn đã nền Highlight ở chế độ này —
+     nút chính AppButton (.bg-teal-700), mục điều hướng đang chọn
+     (aria-current), nút đang chọn (aria-pressed) và tab đang
+     chọn (aria-selected), hover còn giữ nguyên nền đó theo vòng
+     31/46 — viền nằm trọn trên nền cùng màu, tương phản 1:1 và
+     đúng các điều khiển quan trọng nhất không có dấu hiệu rê
+     chuột. Trả riêng màu viền hover của bốn họ này về
+     HighlightText, đúng cặp màu chữ/nền chọn của hệ thống như
+     viền focus nút đang chọn vòng 42; bề dày và offset giữ
+     nguyên của vòng 10. Loại trừ nút chính khóa (nền ButtonFace
+     vòng 47 nên viền Highlight vẫn thấy, nút khóa aria-disabled
+     đã tắt viền hover ở trên) và lúc focus bàn phím để viền
+     focus Highlight tách ra ngoài giữ nguyên. Máy chỉ chạm vẫn
+     không dính viền vì khối hover-none vòng 15 tắt outline-style,
+     quy tắc này chỉ khai màu viền. */
+  .bg-teal-700:not(:disabled):not([aria-disabled='true']):hover:not(:focus-visible),
+  [aria-current]:not([aria-current='false']):hover:not(:focus-visible),
+  [aria-pressed='true']:hover:not(:focus-visible),
+  [aria-selected='true']:hover:not(:focus-visible) {
+    outline-color: HighlightText;
+  }
   /* Vòng 23 S5: chữ ô autofill đăng nhập bị ghim
      -webkit-text-fill-color theo token chữ vòng 9, hệ thống
      không tự đổi thuộc tính này nên trên nền Field của chủ đề
