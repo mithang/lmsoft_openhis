@@ -65,7 +65,8 @@ describe('MRQC r38 S2 — DRG hàng loạt ô Thứ tự rỗng có fallback', (
   });
 
   it('nhãn thông điệp theo hồ sơ không cụt đuôi khi Index rỗng', () => {
-    expect(drg).toContain('label={`hồ sơ ${cellText(r.Index)}`}');
+    // MRQC r51 S2: Index rỗng có fallback tiếng Việt, không "hồ sơ —".
+    expect(drg).toContain("label={`hồ sơ ${r.Index.trim() ? r.Index.trim() : '(không rõ số hồ sơ)'}`}");
     expect(drg).not.toContain('label={`hồ sơ ${r.Index}`}');
   });
 

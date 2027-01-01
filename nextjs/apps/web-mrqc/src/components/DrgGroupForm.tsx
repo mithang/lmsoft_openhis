@@ -78,6 +78,13 @@ function GroupCodes({ result }: { result: GroupResult }) {
 // thích trên bảng) thay ô trống, như thẻ tra một hồ sơ ở GroupCodes.
 const cellText = (v: string) => (v && v.trim() !== '' ? v : '—');
 
+// MRQC r51 S2: ô số đầu vào (Tuổi/Số ngày nội trú) — guard client
+// chỉ kiểm zdList nên số thiếu/sai kiểu trước đây thành ô trống
+// hoặc "NaN"; số hữu hạn giữ nguyên, còn lại fallback tiếng Việt.
+function numText(v: unknown, fallback: string): string {
+  return typeof v === 'number' && Number.isFinite(v) ? String(v) : fallback;
+}
+
 function EngineMessages({ messages, label }: { messages: string[]; label?: string }) {
   return (
     <div className="mt-4">
@@ -238,6 +245,11 @@ export function DrgGroupForm() {
               name="zyh"
               enterKeyHint="search"
               autoComplete="off"
+              // MRQC r51 S2: số hồ sơ là mã định danh — tắt tự
+              // viết hoa/sửa chính tả như ô mã vòng 49–50.
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               className="mt-1 block min-h-[44px] w-48 max-w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               value={zyh}
               onChange={(e) => { setZyh(e.target.value); if (zyhInvalid) setZyhInvalid(false); }}
@@ -331,7 +343,7 @@ export function DrgGroupForm() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Tuổi</th>
-                      <td className="break-words [overflow-wrap:anywhere] py-1">{single.input.age}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{numText(single.input.age, '— (không rõ tuổi)')}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Khoa</th>
@@ -339,7 +351,7 @@ export function DrgGroupForm() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Số ngày nội trú</th>
-                      <td className="break-words [overflow-wrap:anywhere] py-1">{single.input.inHospitalTime}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{numText(single.input.inHospitalTime, '— (không rõ số ngày nội trú)')}</td>
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Chẩn đoán</th>
@@ -450,8 +462,10 @@ export function DrgGroupForm() {
         )}
         {batchPhase === 'success' && batch?.results && (
           <div className="mt-4">
+            {/* MRQC r51 S2: Index rỗng nhãn không còn "hồ sơ —"
+                trơ, cùng fallback ô Loại hồ sơ vòng 44. */}
             {batch.results.map((r, i) => (
-              <EngineMessages key={uniqueRowKey(r.Index, i)} messages={r.messages} label={`hồ sơ ${cellText(r.Index)}`} />
+              <EngineMessages key={uniqueRowKey(r.Index, i)} messages={r.messages} label={`hồ sơ ${r.Index.trim() ? r.Index.trim() : '(không rõ số hồ sơ)'}`} />
             ))}
           </div>
         )}
