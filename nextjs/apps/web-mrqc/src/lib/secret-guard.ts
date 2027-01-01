@@ -61,6 +61,13 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * còn bị quét chuỗi chặn oan như live GetAppToken vòng 23 —
  * phân biệt theo schema token qua allowTopKeys, không nới guard
  * toàn cục; bí mật kèm theo/lồng vẫn fail-closed.
+ *
+ * mrqc r24 s4: quét thuần nay xét cả mapping/header/env ngắt dòng
+ * CRLF/CR/LS/PS/NEL, danh sách cặp phẩy/khoảng trắng (logfmt/
+ * conninfo), connection string .NET (khóa có khoảng trắng, ; cuối,
+ * giá trị quote/brace) và mật khẩu URL userinfo trong
+ * strip-payload.ts; credential null/rỗng, URL không mật khẩu và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
