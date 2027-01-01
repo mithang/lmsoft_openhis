@@ -63,12 +63,13 @@ export function redisClient(): Redis {
 type RedisReader = Pick<Redis, 'get' | 'expire'>;
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     p,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Redis timeout')), ms),
-    ),
-  ]);
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Redis timeout')), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -146,7 +147,14 @@ export async function validateSsoToken(
   // hasOperatorIdentity với chốt mint phiên (session.ts).
   if (!operator || !hasOperatorIdentity(operator)) return null;
   try {
-    await redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS);
+    // Vòng 25 S1: refresh TTL phải chịu cùng timeout 5 giây
+    // như GET — trước đây await trần nên Redis treo ở EXPIRE
+    // (kết nối nửa sống sau khi GET đã xong) làm adopt treo
+    // vô hạn dù ghi là best-effort; quá hạn thì bỏ qua refresh.
+    await withTimeout(
+      redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS),
+      5000,
+    );
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }
