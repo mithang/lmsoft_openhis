@@ -49,9 +49,17 @@ const NAV: { href: string; label: string; group: string }[] = [
   { href: '/chon-co-so', label: 'Chọn cơ sở y tế', group: 'Hệ thống' },
 ];
 
-const NAV_GROUPS: { name: string; items: typeof NAV }[] = [...new Set(NAV.map((i) => i.group))].map(
-  (name) => ({ name, items: NAV.filter((i) => i.group === name) }),
-);
+// MRQC r15 S3: slug ASCII ổn định cho id danh mục thả xuống — tên
+// nhóm tiếng Việt có dấu cách nên id dựng từ tên nhóm không hợp lệ
+// và aria-controls bị tách token, trình đọc màn hình không lần
+// được nút nhóm tới danh mục của nó.
+const NAV_GROUPS: { name: string; slug: string; items: typeof NAV }[] = [
+  ...new Set(NAV.map((i) => i.group)),
+].map((name, index) => ({
+  name,
+  slug: `mrqc-nav-group-${index}`,
+  items: NAV.filter((i) => i.group === name),
+}));
 
 interface RealMenu {
   nodes: MenuNode[];
@@ -199,7 +207,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   ref={(el) => { groupButtonRefs.current[g.name] = el; }}
                   aria-haspopup="true"
                   aria-expanded={open}
-                  aria-controls={`mrqc-nav-group-${g.name}`}
+                  aria-controls={open ? g.slug : undefined}
                   onClick={() => setOpenGroup(open ? null : g.name)}
                   className={`flex min-h-[44px] items-center gap-1 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
                     groupActive
@@ -214,7 +222,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   </span>
                 </button>
                 {open ? (
-                  <ul id={`mrqc-nav-group-${g.name}`} className="absolute left-0 top-full z-50 w-64 max-w-[calc(100vw-1rem)] border border-slate-300 bg-white py-1 shadow-lg">
+                  <ul id={g.slug} className="absolute left-0 top-full z-50 w-64 max-w-[calc(100vw-1rem)] border border-slate-300 bg-white py-1 shadow-lg">
                     {g.items.map((item) => {
                       const active = pathname === item.href;
                       return (
