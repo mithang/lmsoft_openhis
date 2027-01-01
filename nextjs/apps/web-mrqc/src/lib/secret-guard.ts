@@ -137,6 +137,15 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * lành tính, giá trị null, GetAppToken Token JWT, lưới người
  * dùng limit=100, nhật ký lành tính và []/0/null/false ngoài
  * descriptor giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
+ * do (văn xuôi/log/curl/backtick, Bearer trần, tham số Digest/
+ * AWS4, cặp cookie kèm thuộc tính) nay fail-closed trong
+ * strip-payload.ts; mô tả scheme Bearer token/authentication,
+ * Authorization null/—, placeholder, Set-Cookie chỉ thuộc tính,
+ * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false ngoài header giữ nguyên, schema
+ * ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
