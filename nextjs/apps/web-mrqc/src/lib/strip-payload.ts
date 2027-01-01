@@ -892,6 +892,555 @@ function applyDescriptorStripDeep(
 }
 
 /**
+ * mrqc r61 s4: secret tách field/mảng mảnh (residual vòng
+ * 57/60) — từng mảnh dưới khóa lành tính đánh số (note1/note2,
+ * word1..word12, parts:[...], [{part,value}]) không khớp
+ * scanner nào, chỉ ghép theo chỉ số mới thành bí mật nguyên
+ * vẹn; mảnh share/shard/fragment/piece (Shamir/secret-sharing)
+ * là vật liệu bí mật dù bản ghép không thuộc định dạng hãng
+ * nào. Hai chứng minh chặt, tránh khóa nhầm dữ liệu lành
+ * tính: (1) bản ghép mảnh anh em/mảng (kể cả rot13/đảo ngược
+ * mảnh) khớp detector bí mật trần nghiêm ngặt sẵn có
+ * (checksum/định dạng từng hãng), (2) >=2 mảnh share/shard/
+ * fragment/piece — hoặc part/chunk/segment kèm scheme
+ * shamir/secret-sharing khai tường minh — đều là vật liệu mã
+ * hóa đủ dài, không placeholder. Địa chỉ/bodyPart part1/
+ * part2, chunk dữ liệu tệp, hash1/hash2 ghép hex 64 (mơ hồ
+ * hash/khóa hex, residual vòng 60), share đơn/null/
+ * placeholder/ngắn, CCCD/GUID tách field giữ nguyên.
+ */
+const SPLIT_SHARE_BASES = ['share', 'shard', 'fragment', 'piece'] as const;
+const SPLIT_PART_BASES = ['part', 'chunk', 'segment', 'phan', 'manh'] as const;
+const SPLIT_ARRAY_SHARE_KEYS = new Set([
+  'share', 'shares', 'shard', 'shards', 'fragment', 'fragments',
+  'piece', 'pieces',
+]);
+const SPLIT_ARRAY_PART_KEYS = new Set([
+  'part', 'parts', 'chunk', 'chunks', 'segment', 'segments',
+]);
+/** Tên mảnh probe trực tiếp khi ownKeys giấu một mảnh (r61). */
+const SPLIT_PROBE_KEYS: readonly string[] = [
+  ...['share', 'shard', 'fragment', 'piece', 'part', 'chunk', 'segment',
+    'note', 'data', 'field', 'value', 'item'].flatMap((base) =>
+    [1, 2, 3, 4].map((index) => `${base}${index}`),
+  ),
+  ...Array.from({ length: 12 }, (_, index) => `word${index + 1}`),
+  'shares', 'shards', 'fragments', 'pieces', 'parts', 'chunks',
+  'segments', 'scheme', 'algorithm',
+];
+
+interface SplitCandidate {
+  group: string;
+  index: number;
+  value: string;
+  share: boolean;
+  part: boolean;
+  key?: string;
+  arrayIndex?: number;
+  span?: { start: number; end: number };
+}
+
+interface SplitKeyInfo {
+  group: string;
+  index: number;
+  share: boolean;
+  part: boolean;
+}
+
+/** Khóa mảnh: tiền tố chung + chỉ số số/chữ cái (note1, pieceA, 0/1, a/b). */
+function splitKeyInfo(key: string): SplitKeyInfo | null {
+  const norm = normalizeSecretKey(key);
+  const baseFlags = (prefix: string): { share: boolean; part: boolean } => ({
+    share: SPLIT_SHARE_BASES.some((base) => prefix.endsWith(base)),
+    part: SPLIT_PART_BASES.some((base) => prefix.endsWith(base)),
+  });
+  const numeric = /^([a-z]*)(\d{1,3})$/.exec(norm);
+  if (numeric) {
+    const index = Number(numeric[2]);
+    if (index > 64) return null;
+    return { group: numeric[1], index, ...baseFlags(numeric[1]) };
+  }
+  const letter = /^([a-z]+)([a-p])$/.exec(norm);
+  if (letter && letter[1].length >= 2) {
+    const flags = baseFlags(letter[1]);
+    // Hậu tố chữ cái chỉ xét khi tiền tố là gốc mảnh hoặc đủ dài
+    // để là tên field đánh chữ (noteA/noteB), tránh nhóm khóa
+    // nghiệp vụ ngắn trùng tiền tố tình cờ.
+    if (flags.share || flags.part || letter[1].length >= 3) {
+      return {
+        group: letter[1],
+        index: letter[2].charCodeAt(0) - 97,
+        ...flags,
+      };
+    }
+  }
+  if (/^[a-p]$/.test(norm)) {
+    return {
+      group: '',
+      index: norm.charCodeAt(0) - 97,
+      share: false,
+      part: false,
+    };
+  }
+  return null;
+}
+
+/**
+ * Khóa hiện đủ dấu hiệu mảnh để probe mảnh giấu: gốc share/
+ * part, hậu tố số, hoặc khóa mảng mảnh. Hậu tố chữ cái generic
+ * (meta/data/value) không probe để không đọc thừa trap đếm lần
+ * đọc và không tốn chi phí trên mọi object nghiệp vụ.
+ */
+function splitProbeVisibleKey(key: string): boolean {
+  const norm = normalizeSecretKey(key);
+  if (SPLIT_ARRAY_SHARE_KEYS.has(norm) || SPLIT_ARRAY_PART_KEYS.has(norm)) {
+    return true;
+  }
+  const info = splitKeyInfo(key);
+  return info !== null && (info.share || info.part || /\d$/.test(norm));
+}
+
+/** Vật liệu mã hóa của một mảnh chia sẻ: đủ dài, không placeholder/lặp. */
+function splitMaterial(value: string): boolean {
+  const text = value.trim();
+  if (text.length < 8 || text.length > 1024) return false;
+  if (!/^[A-Za-z0-9+/=_-]+$/.test(text)) return false;
+  // Cần chữ kèm số/hoa/ký hiệu: số trần (CCCD/điện thoại) và
+  // từ thường một lớp ký tự không phải vật liệu chia sẻ.
+  if (!/[A-Za-z]/.test(text)) return false;
+  if (!/[0-9A-Z+/=_-]/.test(text)) return false;
+  const lower = text.toLowerCase();
+  if (
+    lower.includes('example') ||
+    lower.includes('placeholder') ||
+    lower.includes('changeme')
+  ) {
+    return false;
+  }
+  if (/^(.{1,8})\1+$/.test(text)) return false;
+  return new Set(text).size >= 6;
+}
+
+/** Bản ghép mảnh có là bí mật trần định dạng chặt đã biết không. */
+function splitJoinedSecret(joined: string): boolean {
+  if (joined.length < 12 || joined.length > 4096) return false;
+  const candidates = new Set([
+    joined,
+    rot13Text(joined),
+    [...joined].reverse().join(''),
+  ]);
+  for (const candidate of candidates) {
+    if (
+      vendorTokenSpans(candidate).length > 0 ||
+      stellarSecretSpans(candidate).length > 0 ||
+      bech32SecretSpans(candidate).length > 0 ||
+      fernetKeySecretSpans(candidate).length > 0 ||
+      pasetoSecretSpans(candidate).length > 0 ||
+      bip39MnemonicSecretSpans(candidate).length > 0 ||
+      ibanSecretSpans(candidate).length > 0 ||
+      paymentCardSecretSpans(candidate).length > 0 ||
+      recoveryKeySecretSpans(candidate).length > 0 ||
+      cryptoWalletSecretSpans(candidate).length > 0 ||
+      passwordHashSecretSpans(candidate).length > 0 ||
+      wifiQrSecretSpans(candidate).length > 0 ||
+      otpAuthSecretSpans(candidate).length > 0 ||
+      jwtAndPemSpans(candidate).length > 0
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Mảnh đã chứng minh thuộc secret tách: xét từng nhóm theo
+ * chỉ số, mỗi chỉ số có thể có nhiều ứng viên (khóa trùng che
+ * mảnh thật bằng giá trị lành tính phía sau).
+ */
+function analyzeSplitCandidates(
+  candidates: readonly SplitCandidate[],
+  scheme: boolean,
+): Set<SplitCandidate> {
+  const proven = new Set<SplitCandidate>();
+  const byGroup = new Map<string, SplitCandidate[]>();
+  for (const candidate of candidates) {
+    const group = byGroup.get(candidate.group);
+    if (group) group.push(candidate);
+    else byGroup.set(candidate.group, [candidate]);
+  }
+  for (const group of byGroup.values()) {
+    const byIndex = new Map<number, SplitCandidate[]>();
+    for (const candidate of group) {
+      const list = byIndex.get(candidate.index);
+      if (list) {
+        if (!list.some((item) => item.value === candidate.value)) {
+          list.push(candidate);
+        }
+      } else {
+        byIndex.set(candidate.index, [candidate]);
+      }
+    }
+    const indices = [...byIndex.keys()].sort((a, b) => a - b);
+    if (indices.length < 2) continue;
+    // Chứng minh generic: mảnh chia sẻ vật liệu mã hóa.
+    const materialByIndex = indices
+      .map((index) =>
+        (byIndex.get(index) ?? []).filter(
+          (candidate) =>
+            (candidate.share || (candidate.part && scheme)) &&
+            splitMaterial(candidate.value),
+        ),
+      )
+      .filter((list) => list.length > 0);
+    if (
+      materialByIndex.length >= 2 &&
+      materialByIndex.reduce(
+        (sum, list) =>
+          sum + Math.max(...list.map((candidate) => candidate.value.trim().length)),
+        0,
+      ) >= 32
+    ) {
+      materialByIndex.flat().forEach((candidate) => proven.add(candidate));
+      continue;
+    }
+    // Chứng minh ghép: mọi khoảng chỉ số liên tiếp, chọn một
+    // ứng viên mỗi chỉ số (trần tổ hợp tránh bùng nổ khóa trùng).
+    if (indices.length > 24) continue;
+    let attempts = 0;
+    for (let from = 0; from < indices.length && attempts <= 512; from += 1) {
+      for (let to = from + 1; to < indices.length && attempts <= 512; to += 1) {
+        const range = indices.slice(from, to + 1);
+        const choices = range.map((index) => byIndex.get(index) ?? []);
+        const combo: SplitCandidate[] = [];
+        const visit = (position: number): boolean => {
+          if (attempts > 512) return false;
+          if (position === choices.length) {
+            attempts += 1;
+            const values = combo.map((candidate) => candidate.value.trim());
+            return (
+              splitJoinedSecret(values.join('')) ||
+              splitJoinedSecret(values.join(' '))
+            );
+          }
+          for (const candidate of choices[position]) {
+            combo.push(candidate);
+            if (visit(position + 1)) return true;
+            combo.pop();
+          }
+          return false;
+        };
+        if (visit(0)) {
+          combo.forEach((candidate) => proven.add(candidate));
+        }
+      }
+    }
+  }
+  return proven;
+}
+
+function splitSchemeDeclared(
+  entries: readonly (readonly [string, unknown])[],
+): boolean {
+  return entries.some(([key, val]) => {
+    const norm = normalizeSecretKey(key);
+    if (
+      !['scheme', 'algorithm', 'alg', 'type', 'kind', 'method', 'mode'].includes(
+        norm,
+      ) ||
+      typeof val !== 'string'
+    ) {
+      return false;
+    }
+    const value = normalizeSecretKey(val);
+    return (
+      value.includes('shamir') ||
+      value.includes('secretshar') ||
+      value.includes('slip39') ||
+      value === 'sss'
+    );
+  });
+}
+
+/**
+ * Khóa mảnh đã chứng minh trong một object (strip gỡ đúng các
+ * khóa này). `includeArrayParents`: khóa mảng tên generic
+ * (items/entries) cũng tính — chỉ dùng cho cặp lỏng/trùng
+ * khóa, nơi mảng mảnh thật bị mảng lành tính phía sau che;
+ * object thường để strip mảng null đúng phần tử.
+ */
+function splitSecretKeys(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+  includeArrayParents = false,
+): Set<string> {
+  const candidates: SplitCandidate[] = [];
+  for (const [key, val] of entries) {
+    if (typeof val === 'string') {
+      if (isAltNullish(val) || val.trim().length < 3) continue;
+      const info = splitKeyInfo(key);
+      if (info) candidates.push({ ...info, value: val, key });
+      continue;
+    }
+    let isArray = false;
+    try {
+      isArray = Array.isArray(val);
+    } catch {
+      // Proxy revoked: nhánh đó fail-closed ở walk/guard riêng,
+      // không ném lỗi làm null cả object cha khi strip.
+      continue;
+    }
+    if (!isArray) continue;
+    const norm = normalizeSecretKey(key);
+    const share = SPLIT_ARRAY_SHARE_KEYS.has(norm);
+    const part = SPLIT_ARRAY_PART_KEYS.has(norm);
+    if (!share && !part && !includeArrayParents) continue;
+    if (
+      splitSecretArrayIndices(
+        val as readonly unknown[],
+        share,
+        part,
+        splitSchemeDeclared(entries),
+      )
+        .size > 0
+    ) {
+      candidates.push({
+        group: `array:${norm}`,
+        index: 0,
+        value: '',
+        share,
+        part,
+        key,
+      });
+      candidates.push({
+        group: `array:${norm}`,
+        index: 1,
+        value: '',
+        share,
+        part,
+        key,
+      });
+    }
+  }
+  const proven = analyzeSplitCandidates(
+    candidates.filter((candidate) => candidate.value !== ''),
+    splitSchemeDeclared(entries),
+  );
+  const keys = new Set<string>();
+  proven.forEach((candidate) => {
+    if (candidate.key) keys.add(candidate.key);
+  });
+  // Khóa mảng đã chứng minh ở bước trên (ứng viên rỗng đánh dấu).
+  for (const candidate of candidates) {
+    if (candidate.value === '' && candidate.key) keys.add(candidate.key);
+  }
+  return keys;
+}
+
+function splitSecret(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  return splitSecretKeys(entries, isAltNullish).size > 0;
+}
+
+function splitGroupedSecret(
+  groups: Iterable<readonly (readonly [string, unknown])[]>,
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  for (const group of groups) {
+    if (splitSecretKeys(group, isAltNullish, true).size > 0) return true;
+  }
+  return false;
+}
+
+/** Gỡ khóa mảnh cấp trên cùng của bản đã strip (mảnh thêm muộn). */
+function applySplitStrip(
+  out: unknown,
+  entries: readonly (readonly [string, unknown])[],
+): unknown {
+  if (isPlainObject(out)) {
+    for (const key of splitSecretKeys(entries)) delete out[key];
+  }
+  return out;
+}
+
+/**
+ * Khóa trùng che mảnh trên văn bản gốc: bản parse không còn
+ * thấy đủ mảnh nên gỡ sâu mọi khóa đã chứng minh trong bản đã
+ * strip — chỉ khi văn bản gốc chứng minh có secret tách.
+ */
+function applySplitStripDeep(
+  out: unknown,
+  pairs: readonly { key: string; value: unknown; oid?: number }[],
+): unknown {
+  const keys = new Set<string>();
+  for (const group of jwkPairGroups(pairs)) {
+    splitSecretKeys(group, () => false, true).forEach((key) => keys.add(key));
+  }
+  if (keys.size === 0) return out;
+  const seen = new Set<object>();
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!isPlainObject(value)) return;
+    for (const key of Object.keys(value)) {
+      if (keys.has(key)) delete value[key];
+      else visit(value[key]);
+    }
+  };
+  visit(out);
+  return out;
+}
+
+/**
+ * Chỉ số phần tử mảng là mảnh secret tách: mảng chuỗi ghép
+ * thành bí mật chặt, mảng object {part/share/index, value},
+ * hoặc mảng share/shard/fragment/piece vật liệu generic khi
+ * khóa cha khai đúng tên chia sẻ.
+ */
+function splitSecretArrayIndices(
+  value: readonly unknown[],
+  parentShare = false,
+  parentPart = false,
+  scheme = false,
+): Set<number> {
+  const candidates: SplitCandidate[] = [];
+  value.forEach((item, arrayIndex) => {
+    if (typeof item === 'string') {
+      if (item.trim().length >= 3) {
+        candidates.push({
+          group: 'array',
+          index: arrayIndex,
+          value: item,
+          share: parentShare,
+          part: parentPart,
+          arrayIndex,
+        });
+      }
+      return;
+    }
+    let itemEntries: Array<[string, unknown]>;
+    try {
+      if (!isPlainObject(item)) return;
+      itemEntries = Object.entries(item);
+    } catch {
+      // Proxy revoked/trap ném lỗi: walk null đúng phần tử đó.
+      return;
+    }
+    let order: number | null = null;
+    let share = parentShare;
+    let part = parentPart;
+    let text: string | null = null;
+    for (const [key, val] of itemEntries) {
+      const norm = normalizeSecretKey(key);
+      const isShareKey = (SPLIT_SHARE_BASES as readonly string[]).includes(norm);
+      const isPartKey = (SPLIT_PART_BASES as readonly string[]).includes(norm);
+      if (
+        isShareKey ||
+        isPartKey ||
+        ['index', 'idx', 'order', 'seq', 'sequence'].includes(norm)
+      ) {
+        const parsed =
+          typeof val === 'number'
+            ? val
+            : typeof val === 'string' && /^\d{1,3}$/.test(val.trim())
+              ? Number(val.trim())
+              : null;
+        if (parsed !== null && Number.isInteger(parsed) && parsed >= 0 && parsed <= 64) {
+          order = parsed;
+          share = share || isShareKey;
+          part = part || isPartKey;
+        }
+      }
+      if (
+        ['value', 'content', 'data', 'text', 'val'].includes(norm) &&
+        typeof val === 'string' &&
+        val.trim().length >= 3
+      ) {
+        text = val;
+      }
+    }
+    if (order !== null && text !== null) {
+      candidates.push({
+        group: 'array-object',
+        index: order,
+        value: text,
+        share,
+        part,
+        arrayIndex,
+      });
+    }
+  });
+  if (candidates.length < 2 || candidates.length > 48) return new Set();
+  const proven = analyzeSplitCandidates(candidates, scheme);
+  const indices = new Set<number>();
+  proven.forEach((candidate) => {
+    if (candidate.arrayIndex !== undefined) indices.add(candidate.arrayIndex);
+  });
+  return indices;
+}
+
+/**
+ * Mảnh tách trong container văn bản (YAML/query/form/XML/JSON
+ * văn bản): cặp khóa đánh số = giá trị và phần tử XML đánh số,
+ * xét cùng hai chứng minh như object; span đúng giá trị mảnh.
+ */
+function splitFieldTextSpans(text: string): StructuredSecretSpan[] {
+  if (
+    !/[A-Za-z][A-Za-z0-9_-]{1,47}["']?\s*(?:=|:|=>)/.test(text) &&
+    !/<[A-Za-z][\w-]*\d{1,3}>/.test(text)
+  ) {
+    return [];
+  }
+  const candidates: SplitCandidate[] = [];
+  const pairPattern =
+    /(?:^|[^A-Za-z0-9_-])([A-Za-z][A-Za-z0-9_-]{0,47})["']?\s*(?:=>|=|:)\s*(["']?)([A-Za-z0-9+/=_-]{3,1024}(?: [A-Za-z]{3,8}(?![0-9:])){0,23})\2/g;
+  let match: RegExpExecArray | null;
+  while ((match = pairPattern.exec(text)) !== null) {
+    if (candidates.length >= 256) break;
+    const info = splitKeyInfo(match[1]);
+    if (!info) continue;
+    const start = match.index + match[0].indexOf(match[3]);
+    candidates.push({
+      ...info,
+      value: match[3],
+      span: { start, end: start + match[3].length },
+    });
+  }
+  const xmlPattern =
+    /<([A-Za-z][A-Za-z0-9_-]{0,47}?\d{1,3})>([^<]{3,1024})<\/\1>/g;
+  while ((match = xmlPattern.exec(text)) !== null) {
+    if (candidates.length >= 256) break;
+    const info = splitKeyInfo(match[1]);
+    if (!info) continue;
+    const raw = match[2];
+    const value = raw.trim();
+    if (value.length < 3) continue;
+    const start =
+      match.index + match[0].indexOf(raw) + (raw.length - raw.trimStart().length);
+    candidates.push({
+      ...info,
+      value,
+      span: { start, end: start + value.length },
+    });
+  }
+  if (candidates.length < 2) return [];
+  const scheme = /(?:shamir|secret[-_ ]?sharing|slip[-_ ]?39)/i.test(text);
+  const proven = analyzeSplitCandidates(candidates, scheme);
+  const spans: StructuredSecretSpan[] = [];
+  proven.forEach((candidate) => {
+    if (candidate.span) {
+      spans.push({ ...candidate.span, replacement: 'null' });
+    }
+  });
+  return spans;
+}
+
+/**
  * mrqc r28 s4: họ JWK/JWKS/COSE_Key — thành viên khóa riêng
  * RFC 7518 là tên một ký tự (d/p/q/dp/dq/qi/k, oth, priv của
  * AKP) nên không khớp mảnh credential nào và {kty:'oct',k},
@@ -2434,7 +2983,9 @@ function loosePairsHaveSecret(pairs: LooseJsonParse['pairs']): boolean {
     // mrqc r31 s4: secret-manager trong JSON lỏng/trùng khóa.
     secretManagerGroupedSecret(jwkPairGroups(pairs)) ||
     // mrqc r32 s4: descriptor trong JSON lỏng/trùng khóa.
-    descriptorGroupedSecret(jwkPairGroups(pairs))
+    descriptorGroupedSecret(jwkPairGroups(pairs)) ||
+    // mrqc r61 s4: secret tách field trong JSON lỏng/trùng khóa.
+    splitGroupedSecret(jwkPairGroups(pairs))
   );
 }
 
@@ -10003,6 +10554,8 @@ function structuredSecretSpansUncached(
     ...bareAuthoritySecretSpans(text, altState),
     // mrqc r60 s4: khóa bí mật Stellar StrKey (secret seed) trần.
     ...stellarSecretSpans(text),
+    // mrqc r61 s4: secret tách field dạng cặp/XML văn bản.
+    ...splitFieldTextSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -12431,6 +12984,45 @@ function enumerationHidesSecret(
       if (descriptorSecret(probed, opts.isAltNullish)) return true;
     }
   }
+  // mrqc r61 s4: ownKeys giấu một mảnh secret tách (giấu note2/
+  // share2 khi mảnh đầu hiện) — probe trực tiếp tên mảnh còn
+  // thiếu như columnar vòng 29; object lành tính liệt kê trung
+  // thực không thấy mảnh giấu nên giữ nguyên.
+  {
+    const visible: Array<[string, unknown]> = [];
+    for (const key of enumerated) {
+      if (typeof key !== 'string') continue;
+      const norm = normalizeSecretKey(key);
+      if (
+        !splitProbeVisibleKey(key) &&
+        norm !== 'scheme' &&
+        norm !== 'algorithm'
+      ) {
+        continue;
+      }
+      try {
+        visible.push([key, record[key]]);
+      } catch {
+        return true;
+      }
+    }
+    if (visible.length > 0) {
+      const probed: Array<[string, unknown]> = [...visible];
+      for (const name of SPLIT_PROBE_KEYS) {
+        if (enumerated.has(name)) continue;
+        try {
+          const desc = Object.getOwnPropertyDescriptor(value, name);
+          const val = record[name];
+          if (desc || (val !== null && val !== undefined)) {
+            probed.push([name, val]);
+          }
+        } catch {
+          return true;
+        }
+      }
+      if (splitSecret(probed, opts.isAltNullish)) return true;
+    }
+  }
   const known = new Set<string | symbol>(enumerated);
   // mrqc r17/r20 s4: probe ba lượt (trap đếm lần đọc chỉ lộ bí
   // mật từ lượt get thứ hai/thứ ba) cho cả tên credential lẫn
@@ -12712,7 +13304,9 @@ export function hasNonNullSecretField(
       // mrqc r31 s4: secret-manager trong cặp lỏng/trùng khóa.
       secretManagerGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
       // mrqc r32 s4: descriptor trong cặp lỏng/trùng khóa.
-      descriptorGroupedSecret(jwkPairGroups(pairs), isAltNullish);
+      descriptorGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
+      // mrqc r61 s4: secret tách field trong cặp lỏng/trùng khóa.
+      splitGroupedSecret(jwkPairGroups(pairs), isAltNullish);
     if (typeof v === 'string') {
       // mrqc r13 s4: chuỗi đã là tổ tiên thì khung ngoài đang xét
       // chính nó — không đệ quy lại (tránh tăng lớp giả).
@@ -13026,6 +13620,8 @@ export function hasNonNullSecretField(
         if (secretManagerSecret(fnEntries, isAltNullish)) return true;
         // mrqc r32 s4: descriptor gắn trên function.
         if (descriptorSecret(fnEntries, isAltNullish)) return true;
+        // mrqc r61 s4: secret tách field gắn trên function.
+        if (splitSecret(fnEntries, isAltNullish)) return true;
         return enumerationHidesSecret(v, scanned.enumerated, { isAltNullish });
       } catch {
         return true;
@@ -13107,6 +13703,8 @@ export function hasNonNullSecretField(
     if (secretManagerSecret(ownEntries, isAltNullish)) return true;
     // mrqc r32 s4: descriptor tự khai báo + giá trị generic.
     if (descriptorSecret(ownEntries, isAltNullish)) return true;
+    // mrqc r61 s4: secret tách field/mảng mảnh trong object.
+    if (splitSecret(ownEntries, isAltNullish)) return true;
     if (
       Array.isArray(v) &&
       ownEntries.some(
@@ -13208,6 +13806,10 @@ export function hasNonNullSecretField(
     ) {
       return true;
     }
+    // mrqc r61 s4: mảnh secret tách kế thừa qua prototype.
+    if (splitSecret([...ownEntries, ...protoEntries], isAltNullish)) {
+      return true;
+    }
     // mrqc r13 s4: subclass built-in override hook liệt kê/serialize
     // (EvilMap.entries/EvilSet.values/EvilDate.toJSON/EvilString.
     // valueOf) che dữ liệu thật khỏi lần quét thường — fail-closed;
@@ -13248,6 +13850,10 @@ export function hasNonNullSecretField(
     if (Array.isArray(v) && arrayEncodedSecret(v)) return true;
     // mrqc r57 s4: mảng từ mnemonic BIP39 checksum hợp lệ.
     if (Array.isArray(v) && bip39MnemonicArrayWindows(v).length > 0) {
+      return true;
+    }
+    // mrqc r61 s4: mảng mảnh ghép thành bí mật chặt.
+    if (Array.isArray(v) && splitSecretArrayIndices(v).size > 0) {
       return true;
     }
     if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer || isSharedArrayBuffer(v)) {
@@ -13333,6 +13939,17 @@ export function hasNonNullSecretField(
       // mrqc r32 s4: Map sensitive/value cũng là descriptor.
       if (
         descriptorSecret(
+          mapEntries
+            .filter(([key]) => typeof key === 'string')
+            .map(([key, val]) => [key as string, val] as [string, unknown]),
+          isAltNullish,
+        )
+      ) {
+        return true;
+      }
+      // mrqc r61 s4: Map note1/note2 cũng là secret tách field.
+      if (
+        splitSecret(
           mapEntries
             .filter(([key]) => typeof key === 'string')
             .map(([key, val]) => [key as string, val] as [string, unknown]),
@@ -13481,6 +14098,10 @@ export function snapshotPayloadValue(value: unknown): unknown {
       }
       // mrqc r32 s4: descriptor gắn trên function như trên.
       if (descriptorSecret(fnEntries)) {
+        throw new Error('dữ liệu không snapshot được');
+      }
+      // mrqc r61 s4: secret tách field gắn trên function như trên.
+      if (splitSecret(fnEntries)) {
         throw new Error('dữ liệu không snapshot được');
       }
       // mrqc r16 s4: ownKeys giấu credential trên function —
@@ -13878,6 +14499,8 @@ function createStripper(preserve: readonly string[]) {
             // mrqc r28 s4: JWK trùng khóa che ngữ cảnh gỡ sâu.
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
             // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
+            // mrqc r61 s4: secret tách trùng khóa che mảnh gỡ sâu.
+            applySplitStripDeep(
             applyDescriptorStripDeep(
             applySecretManagerStripDeep(
             applyK8sStrip(
@@ -13892,6 +14515,8 @@ function createStripper(preserve: readonly string[]) {
                 loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            loosePairs,
             ),
             loosePairs,
             ),
@@ -13925,6 +14550,8 @@ function createStripper(preserve: readonly string[]) {
           return JSON.stringify(
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
             // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
+            // mrqc r61 s4: secret tách trùng khóa che mảnh gỡ sâu.
+            applySplitStripDeep(
             applyDescriptorStripDeep(
             applySecretManagerStripDeep(
             applyK8sStrip(
@@ -13939,6 +14566,8 @@ function createStripper(preserve: readonly string[]) {
                 loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            loose.pairs,
             ),
             loose.pairs,
             ),
@@ -14044,6 +14673,8 @@ function createStripper(preserve: readonly string[]) {
           out += JSON.stringify(
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
             // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
+            // mrqc r61 s4: secret tách trùng khóa che mảnh gỡ sâu.
+            applySplitStripDeep(
             applyDescriptorStripDeep(
             applySecretManagerStripDeep(
             applyK8sStrip(
@@ -14058,6 +14689,8 @@ function createStripper(preserve: readonly string[]) {
                 segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            segment.pairs,
             ),
             segment.pairs,
             ),
@@ -14141,10 +14774,14 @@ function createStripper(preserve: readonly string[]) {
           mnemonicIndices.add(index);
         }
       }
+      // mrqc r61 s4: phần tử mảnh secret tách null hóa, phần tử
+      // lành tính còn lại strip như thường.
+      const splitIndices = splitSecretArrayIndices(v);
       v.forEach((item, index) => {
         out.push(
           (tupleCredential && index === 1) ||
-            mnemonicIndices.has(index)
+            mnemonicIndices.has(index) ||
+            splitIndices.has(index)
             ? null
             : walk(item, jsonDepth, depth + 1, ancestors),
         );
@@ -14172,11 +14809,15 @@ function createStripper(preserve: readonly string[]) {
         // mrqc r28 s4: thành viên riêng JWK gỡ tuyệt đối như
         // credential (preserve không giữ được), phần công khai giữ.
         const jwkKeys = jwkPrivateKeys([...allEntries, ...entries]);
+        // mrqc r61 s4: khóa mảnh secret tách gỡ tuyệt đối như
+        // credential (preserve không giữ được), anh em lành tính giữ.
+        const splitKeys = splitSecretKeys([...allEntries, ...entries]);
         for (const [key, val] of entries) {
           processed.add(key);
           allEntries.push([key, val]);
           const norm = normalizeKey(key);
           if (jwkKeys.has(key)) continue;
+          if (splitKeys.has(key)) continue;
           if (key.trim().normalize('NFKD') === '__proto__' || isCredentialKey(key)) continue;
           if (TECHNICAL_FIELDS.has(norm) && !keep.has(norm)) continue;
           // mrqc r12 s4: toJSON hàm tự khai sẽ được JSON.stringify
@@ -14218,6 +14859,32 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r32 s4: marker descriptor xuất hiện ở đợt thêm muộn
       // sau khi giá trị generic đã strip — null hồi tố.
       applyDescriptorStrip(out, allEntries);
+      // mrqc r61 s4: mảnh còn lại/scheme xuất hiện ở đợt thêm
+      // muộn sau khi mảnh đầu đã strip — gỡ hồi tố.
+      applySplitStrip(out, allEntries);
+      // mrqc r61 s4: Proxy ownKeys giấu một mảnh trong khi mảnh
+      // đầu hiện và đã sao chép — probe tên mảnh còn thiếu như
+      // guard rồi gỡ hồi tố; object lành tính giữ nguyên.
+      {
+        const hasFragment = allEntries.some(
+          ([key, val]) =>
+            val !== null && val !== undefined && splitProbeVisibleKey(key),
+        );
+        if (hasFragment) {
+          const probed: Array<[string, unknown]> = [];
+          for (const name of SPLIT_PROBE_KEYS) {
+            if (processed.has(name)) continue;
+            const desc = Object.getOwnPropertyDescriptor(v, name);
+            const val = (v as Record<string, unknown>)[name];
+            if (desc || (val !== null && val !== undefined)) {
+              probed.push([name, val]);
+            }
+          }
+          if (probed.length > 0) {
+            applySplitStrip(out, [...allEntries, ...probed]);
+          }
+        }
+      }
       // mrqc r32 s4: Proxy ownKeys giấu phía ngữ cảnh (marker/
       // tên credential/Type SecureString) trong khi phía giá trị
       // generic hiện và đã được sao chép — probe trực tiếp phía
