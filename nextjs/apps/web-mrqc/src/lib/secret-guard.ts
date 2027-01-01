@@ -310,6 +310,15 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token JWT, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r49 s4: IBAN trần (mã quốc gia trong sổ đăng ký ISO
+ * 13616 + đúng độ dài theo quốc gia + số kiểm 02–98 + mod-97,
+ * dạng liền hoa/thường và dạng in nhóm 4) nay fail-closed
+ * trong strip-payload.ts; sai mod-97, quốc gia ngoài sổ đăng
+ * ký (VN), sai độ dài, placeholder ít ký tự phân biệt/XXXX,
+ * IBAN che một phần, BIC/SWIFT trần công khai, GetAppToken
+ * Token JWT, lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

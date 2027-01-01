@@ -3861,6 +3861,120 @@ function paymentCardSecretSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r49 s4: IBAN trần (ISO 13616) — mã quốc gia trong sổ
+ * đăng ký IBAN + đúng độ dài tổng theo quốc gia + số kiểm
+ * 02–98 + checksum mod-97 = 1, dạng điện tử liền (hoa/thường)
+ * và dạng in nhóm 4 ngăn khoảng trắng (kể cả NBSP)/tab/gạch
+ * ngang/en-dash/em-dash/xuống dòng thụt lề, nhóm thừa đứng
+ * sau — nằm dưới khóa lành tính/giữa văn xuôi từng lọt nguyên
+ * vẹn vì không kèm tên credential và không phải dãy số thuần
+ * như PAN vòng 48. Sai mod-97, quốc gia ngoài sổ đăng ký (VN
+ * không dùng IBAN nên mã VN... dài tùy ý không bị chặn oan),
+ * sai độ dài theo quốc gia, placeholder ít ký tự phân biệt/
+ * XXXX/EXAMPLE, IBAN che một phần và BIC/SWIFT trần (mã định
+ * danh ngân hàng công khai) giữ nguyên. Residual: IBAN nhóm
+ * không đều (không phải nhóm 4 dạng in), IBAN dính liền ký tự
+ * chữ-số thừa thành token dài hơn, cấu trúc BBAN chi tiết
+ * từng quốc gia, otpauth-migration data=.
+ */
+const IBAN_COUNTRY_LENGTHS: Record<string, number> = {
+  AD: 24, AE: 23, AL: 28, AO: 25, AT: 20, AZ: 28, BA: 20,
+  BE: 16, BF: 28, BG: 22, BH: 22, BI: 27, BJ: 28, BR: 29,
+  BY: 28, CF: 27, CG: 27, CH: 21, CI: 28, CM: 27, CR: 22,
+  CV: 25, CY: 28, CZ: 24, DE: 22, DJ: 27, DK: 18, DO: 28,
+  DZ: 24, EE: 20, EG: 29, ES: 24, FI: 18, FO: 18, FR: 27,
+  GA: 27, GB: 22, GE: 22, GI: 23, GL: 18, GQ: 27, GR: 27,
+  GT: 28, GW: 25, HN: 28, HR: 21, HU: 28, IE: 22, IL: 23,
+  IQ: 23, IR: 26, IS: 26, IT: 27, JO: 30, KM: 27, KW: 30,
+  KZ: 20, LB: 28, LC: 32, LI: 21, LT: 20, LU: 20, LV: 21,
+  LY: 25, MA: 28, MC: 27, MD: 24, ME: 22, MG: 27, MK: 19,
+  ML: 28, MN: 20, MR: 27, MT: 31, MU: 30, MZ: 25, NE: 28,
+  NI: 28, NL: 18, NO: 15, OM: 23, PK: 24, PL: 28, PS: 29,
+  PT: 25, QA: 29, RO: 24, RS: 22, RU: 33, SA: 24, SC: 31,
+  SD: 18, SE: 24, SI: 19, SK: 24, SM: 27, SN: 28, SO: 23,
+  ST: 25, SV: 28, TD: 27, TG: 28, TL: 23, TN: 24, TR: 26,
+  UA: 29, VA: 22, VG: 24, XK: 20,
+};
+
+function ibanMod97Valid(compact: string): boolean {
+  // Placeholder tài liệu: BBAN rất ít ký tự phân biệt, XXXX/EXAMPLE.
+  if (
+    new Set(compact.slice(4)).size < 3 ||
+    compact.includes('XXXX') ||
+    compact.includes('EXAMPLE')
+  ) {
+    return false;
+  }
+  const rearranged = compact.slice(4) + compact.slice(0, 4);
+  let remainder = 0;
+  for (const ch of rearranged) {
+    const digits =
+      ch >= '0' && ch <= '9' ? ch : String(ch.charCodeAt(0) - 55);
+    for (const digit of digits) {
+      remainder = (remainder * 10 + (digit.charCodeAt(0) - 48)) % 97;
+    }
+  }
+  return remainder === 1;
+}
+
+function ibanSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/[A-Za-z]{2}\d{2}/.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const startPattern = /(?<![A-Za-z0-9])[A-Za-z]{2}\d{2}/g;
+  const separator =
+    /^(?:[-–— \t\u00A0\u202F]|(?:\r\n|[\r\n\u2028\u2029\u0085])[ \t]*)/;
+  let startMatch: RegExpExecArray | null;
+  while ((startMatch = startPattern.exec(text)) !== null) {
+    const start = startMatch.index;
+    const country = text.slice(start, start + 2).toUpperCase();
+    const length = IBAN_COUNTRY_LENGTHS[country];
+    if (length === undefined) continue;
+    const checkDigits = Number(text.slice(start + 2, start + 4));
+    if (checkDigits < 2 || checkDigits > 98) continue;
+    // Đi theo token chữ-số nối bằng đúng một ngăn cách: hoặc một
+    // token liền đủ độ dài, hoặc mọi nhóm trừ nhóm cuối đúng 4
+    // ký tự (dạng in). Token dài hơn phần còn thiếu là token
+    // khác dài hơn, không cắt cửa sổ trong đó.
+    let pos = start;
+    let compact = '';
+    let validShape = true;
+    while (compact.length < length) {
+      const tokenMatch = /^[A-Za-z0-9]+/.exec(text.slice(pos));
+      if (tokenMatch === null) {
+        validShape = false;
+        break;
+      }
+      const token = tokenMatch[0];
+      const remaining = length - compact.length;
+      if (token.length > remaining) {
+        validShape = false;
+        break;
+      }
+      if (token.length < remaining && token.length !== 4) {
+        validShape = false;
+        break;
+      }
+      compact += token.toUpperCase();
+      pos += token.length;
+      if (compact.length === length) break;
+      // Ngăn cách một ký tự, hoặc xuống dòng + thụt lề.
+      const separatorMatch = separator.exec(text.slice(pos));
+      if (separatorMatch === null) {
+        validShape = false;
+        break;
+      }
+      pos += separatorMatch[0].length;
+    }
+    if (!validShape || compact.length !== length) continue;
+    if (!ibanMod97Valid(compact)) continue;
+    spans.push({ start, end: pos, replacement: 'null' });
+    // Không quét lại bên trong IBAN đã nhận diện.
+    startPattern.lastIndex = pos;
+  }
+  return spans;
+}
+
+/**
  * mrqc r33 s4: header Authorization/Cookie nhúng trong chuỗi tự
  * do — khối header nhiều dòng đã đóng vòng 21/24/25 nhưng cùng
  * header nằm giữa văn xuôi/log/curl/backtick ("gọi API với
@@ -8076,6 +8190,8 @@ function structuredSecretSpansUncached(
     ...recoveryKeySecretSpans(text),
     // mrqc r48 s4: số thẻ thanh toán (PAN) trần.
     ...paymentCardSecretSpans(text),
+    // mrqc r49 s4: IBAN trần.
+    ...ibanSecretSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -10864,6 +10980,8 @@ export function hasNonNullSecretField(
             recoveryKeySecretSpans(text).length > 0 ||
             // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
             paymentCardSecretSpans(text).length > 0 ||
+            // mrqc r49 s4: IBAN bị khóa trùng che.
+            ibanSecretSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -10913,6 +11031,8 @@ export function hasNonNullSecretField(
               recoveryKeySecretSpans(text).length > 0 ||
               // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
               paymentCardSecretSpans(text).length > 0 ||
+              // mrqc r49 s4: IBAN bị khóa trùng che.
+              ibanSecretSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
