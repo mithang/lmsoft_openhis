@@ -712,6 +712,20 @@ summary {
   }
 }
 
+/* Vòng 13 S5: màn thấp và prefers-contrast more cùng bật (kể cả
+   kèm forced-colors ở khối trên) thì viền focus dày 4px nhưng
+   offset vẽ vào trong ở hai khung cuộn dọc của Shell vẫn -3px
+   vòng 8, nên 1px viền bị mép khung cắt ở mục đầu/cuối; lùi đủ
+   -4px như khung cuộn ngang. Khối này đứng sau cả khối màn thấp
+   lẫn khối forced-colors/contrast nên thắng ở cùng độ ưu tiên,
+   khổ thường giữ offset tách ngoài như cũ. */
+@media (max-height: 500px) and (prefers-contrast: more) {
+  nav li > ul :focus-visible:focus-visible,
+  details > nav :focus-visible:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
 /* dot-320: in trang chỉ in nội dung chính — ẩn menu Shell, nút bấm, form;
    bảng hiện đủ cột, không cắt khung cuộn (cùng mẫu CIS/EMR/MRMS). */
 @media print {
