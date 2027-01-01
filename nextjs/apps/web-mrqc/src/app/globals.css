@@ -1648,6 +1648,19 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
   div:has(> label > select[name='manage-client-filter']) {
     display: none !important;
   }
+  /* Vòng 51 S5: thẻ tìm kiếm của BllxTree (trang cây loại mẫu
+     bệnh án) cũng là div viền + đệm p-4 chứa nhãn bọc ô tìm
+     kiếm và nút mở/thu gọn tất cả, không phải form role=search
+     như mọi thẻ tìm kiếm anh em nên không thuộc danh sách ẩn ở
+     trên; nhãn, ô nhập và nút bị ẩn nhưng khung div còn lại in
+     thành hộp viền rỗng phía trên dòng đếm và cây, dòng gợi ý
+     khi đang tìm chỉ nói về nút mở/thu gọn nên cũng không cần
+     trên giấy (dòng đếm đã nêu từ khóa). Ẩn hẳn thẻ theo tên
+     trường thật của ô tìm kiếm, trên màn hình thẻ tìm kiếm giữ
+     nguyên ở mọi chế độ. */
+  div:has(> label > input[name='bllx-query']) {
+    display: none !important;
+  }
   body {
     background: #fff;
     color: var(--his-mau3-text);
