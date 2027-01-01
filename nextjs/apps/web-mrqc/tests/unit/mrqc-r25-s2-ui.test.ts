@@ -88,12 +88,12 @@ describe('MRQC r25 S2 — đích chạm 44px + focus rõ ở chọn người dù
     );
   });
 
-  it('không còn đích chạm 40px/36px ngoài hai chỗ test vòng 23 ghim (residual)', () => {
+  it('không còn đích chạm 40px/36px (vòng 29 S2 đóng residual hàng lá)', () => {
     expect(count(selector, 'min-h-[40px]')).toBe(0);
-    // Chỉ còn hàng lá không checkbox (36px) bị ghim ở vòng 23.
-    expect(count(selector, 'min-h-[36px]')).toBe(1);
+    // Vòng 29 S2: hàng lá không checkbox đã lên 44px.
+    expect(count(selector, 'min-h-[36px]')).toBe(0);
     expect(selector).toContain(
-      '<span className="flex min-h-[36px] min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]">',
+      '<span className="flex min-h-[44px] min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]">',
     );
   });
 });

@@ -62,11 +62,11 @@ describe('mrqc vòng 21 S5 — khung cây màn thấp, mục tiêu chạm máy c
     expect(css.split('/*').length).toBe(css.split('*/').length);
   });
 
-  it('tiền đề thật trong src: khung cây 560px, mục tiêu 32/36/40px, viền ngữ nghĩa nhạt, liên kết nền xanh', () => {
+  it('tiền đề thật trong src: khung cây 560px, mục tiêu 40px (32/36px đã lên 44px vòng 29 S2), viền ngữ nghĩa nhạt, liên kết nền xanh', () => {
     expect(selector).toContain('max-h-[560px] overflow-auto');
     expect(selector.match(/min-h-\[40px\]/g)).toHaveLength(7);
-    expect(selector.match(/min-h-\[36px\]/g)).toHaveLength(3);
-    expect(selector.match(/min-h-\[32px\]/g)).toHaveLength(1);
+    expect(selector).not.toContain('min-h-[36px]');
+    expect(selector).not.toContain('min-h-[32px]');
     expect(bllx).toContain('border-amber-200');
     expect(chamDiem).toContain('border-red-300');
     expect(notFound).toContain('bg-[#003087]');
