@@ -671,6 +671,25 @@ summary {
     outline: 3px solid var(--his-mau3-blue);
     outline-offset: 1px;
   }
+  /* Vòng 23 S5: nút aria-pressed đang chọn (Xem chi tiết
+     ManageBrowse, tên loại/mẫu BllxTree, mã cấu hình
+     SysConfigClient) class không đổi theo trạng thái nên ở chế
+     độ này trông hệt nút chưa chọn, chỉ forced-colors vòng 3
+     mới phân biệt bằng Highlight; nền xanh mẫu 3 chữ trắng như
+     nút lọc trạng thái DonXin/TinNhan đã chọn. Hover của nút phụ
+     bg-white (utility 0,2,0) phải không đè nền chọn thành xám
+     nhạt dưới chữ trắng, bản :hover hòa độ ưu tiên và thắng nhờ
+     đứng sau utilities. */
+  [aria-pressed='true'] {
+    background-color: var(--his-mau3-blue);
+    color: var(--his-mau3-surface);
+    border-color: var(--his-mau3-blue);
+    text-decoration-color: currentColor;
+  }
+  [aria-pressed='true']:hover {
+    background-color: var(--his-mau3-blue);
+    color: var(--his-mau3-surface);
+  }
 }
 
 /* Giảm chuyển động theo cài đặt hệ điều hành: gần như tắt hẳn
@@ -935,6 +954,26 @@ summary {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+  /* Vòng 23 S5: chữ ô autofill đăng nhập bị ghim
+     -webkit-text-fill-color theo token chữ vòng 9, hệ thống
+     không tự đổi thuộc tính này nên trên nền Field của chủ đề
+     tương phản cao tối chữ gần như không đọc được; con trỏ nhập
+     cũng ghim xanh mẫu 3 ở quy tắc nền. Trả cả hai về màu chữ
+     hệ thống của vùng soạn thảo, ô khóa theo GrayText như chữ
+     khóa ở trên. */
+  input,
+  textarea {
+    caret-color: FieldText;
+  }
+  input:disabled,
+  textarea:disabled {
+    caret-color: GrayText;
+  }
+  input:-webkit-autofill {
+    -webkit-text-fill-color: FieldText;
+    caret-color: FieldText;
+    box-shadow: none;
+  }
 }
 
 /* Vòng 9 S5: forced-colors và prefers-contrast more cùng bật thì
@@ -1003,7 +1042,11 @@ summary {
   .hover\:bg-slate-50:hover {
     background-color: transparent;
   }
-  .bg-white.hover\:bg-slate-100:hover {
+  .bg-white.hover\:bg-slate-100:hover,
+  /* Vòng 23 S5: nút In hồ sơ của ToanVanHoSo gốc bg-white kèm
+     hover:bg-slate-50, vòng 15 mới giữ trắng cho cặp slate-100
+     nên nền nút dính trong suốt sau chạm, mất nền trắng gốc. */
+  .bg-white.hover\:bg-slate-50:hover {
     background-color: var(--his-mau3-surface);
   }
   [class*='hover:text-'][class*='00215C']:hover {
@@ -1044,6 +1087,19 @@ summary {
 @media (hover: none) and (prefers-contrast: no-preference) {
   .hover\:underline:hover {
     text-decoration-line: none;
+  }
+}
+
+/* Vòng 23 S5: máy chỉ chạm và prefers-contrast more cùng bật
+   thì quy tắc giữ trắng vòng 15 (.bg-white.hover:bg-slate-100,
+   độ ưu tiên 0,3,0, đứng sau khối contrast) trả nền trắng cho
+   nút aria-pressed đang chọn sau chạm, chữ trắng vòng 23 trên
+   nền trắng thành vô hình; selector ghép cùng độ ưu tiên và
+   khối này đứng sau khối hover-none nên nền chọn giữ nguyên. */
+@media (hover: none) and (prefers-contrast: more) {
+  .bg-white[aria-pressed='true']:hover {
+    background-color: var(--his-mau3-blue);
+    color: var(--his-mau3-surface);
   }
 }
 
@@ -1144,6 +1200,49 @@ summary {
   .overflow-y-auto {
     overflow: visible !important;
     max-height: none !important;
+  }
+  /* Vòng 23 S5: details đang đóng trong main (danh mục hạng mục
+     kiểm soát của DonXinClient đóng mặc định, nút cây chọn người
+     dùng chưa mở) bị trình duyệt ẩn nội dung nên bản in mất hẳn
+     phần đó; mở hết khi in bằng cả hai cơ chế ẩn (display none
+     trên con trực tiếp và ::details-content content-visibility
+     ở Chrome mới, quy tắc riêng để trình duyệt cũ chưa biết
+     pseudo-element không bỏ cả khối). Điều khiển trực tiếp
+     trong details vẫn ẩn như mọi form/nút khi in, menu hệ thống
+     details ngoài main vẫn ẩn hẳn ở trên. Dấu tam giác summary
+     bỏ đi vì trên giấy không bấm mở/đóng được. */
+  main details:not([open]) > *:not(summary, button, form, input, select, textarea, label) {
+    display: revert !important;
+  }
+  main details::details-content {
+    content-visibility: visible;
+  }
+  main summary {
+    list-style: none;
+  }
+  main summary::-webkit-details-marker {
+    display: none;
+  }
+  main summary.flex::before {
+    content: none;
+  }
+  /* Vòng 23 S5: nhãn tab đang chọn của NoticeTabs bị ẩn cùng
+     tablist vòng 6 nên in tab "Chờ xử lý" vẫn chỉ thấy h1
+     "Thông báo chưa đọc", không phân biệt được danh sách nào
+     đang in; chỉ nhãn đang chọn hiện như tiêu đề chữ thường,
+     tab chưa chọn vẫn ẩn theo quy tắc button ở trên. */
+  main [role='tablist'] {
+    display: block !important;
+    margin-bottom: 0.5rem;
+  }
+  [role='tab'][aria-selected='true'] {
+    display: inline-block !important;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+    color: var(--his-mau3-text);
+    font-weight: 700;
   }
   /* Vòng 19 S5b: nút In hồ sơ của toàn văn vòng 18 phải in đúng
      văn bản hồ sơ, không in kèm cây bệnh án và biểu mẫu phía trên
