@@ -205,3 +205,32 @@ export function validateRoleAssignment(
   }
   return { ok: true, roleIds: [...seen] };
 }
+
+/**
+ * Vòng 19 S3: chốt tập gốc (optimistic concurrency) cho ghi vai
+ * trò. UpdateUserRole thay TOÀN BỘ tập đang giữ, nên lưu từ danh
+ * sách đã tải cũ sẽ gỡ thầm vai trò vừa được gán thêm ở nơi khác
+ * trong lúc chờ (tóm tắt thêm/gỡ xác nhận cũng tính trên tập cũ).
+ * Client gửi kèm baseHeldIds = tập held lúc tải danh sách; BFF so
+ * với tập held hiện tại đọc ngay trước khi ghi: lệch -> 409 không
+ * ghi, tải lại rồi xác nhận lại (dọn về tập rỗng vẫn làm được sau
+ * khi tải lại, không bị khóa cứng). baseHeldIds vắng mặt giữ hợp
+ * đồng vòng 18 cho caller trực tiếp đã confirm:true; có mặt mà
+ * sai kiểu/trùng là 'invalid' (400), khác tập hiện tại — kể cả vai
+ * trò gốc vừa bị tắt/xóa nên không còn trong options — là
+ * 'mismatch' (409), không đòi base phải là tập con của options.
+ */
+export function checkBaseHeldSet(
+  baseHeldIds: unknown,
+  options: readonly RoleOption[],
+): 'match' | 'mismatch' | 'invalid' {
+  if (!Array.isArray(baseHeldIds)) return 'invalid';
+  const base = new Set<string>();
+  for (const v of baseHeldIds) {
+    if (typeof v !== 'string' || !v || v !== v.trim() || base.has(v)) return 'invalid';
+    base.add(v);
+  }
+  const held = options.filter((o) => o.held);
+  if (held.length !== base.size) return 'mismatch';
+  return held.every((o) => base.has(o.id)) ? 'match' : 'mismatch';
+}

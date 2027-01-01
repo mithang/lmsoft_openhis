@@ -70,6 +70,22 @@ export async function POST(req: NextRequest) {
   if (action === 'GetRoleList' && !targetUserId) {
     return withRefresh(NextResponse.json({ ok: false, error: 'Thiếu mã người dùng đích' }, { status: 400 }));
   }
+  // Vòng 19 S3: tham số của action khác trước đây bị bỏ qua im
+  // lặng (vd keyValue đánh dấu vai trò gửi kèm lưới nhật ký, hay
+  // keyword/page/rows gửi kèm cây chọn người dùng tưởng đã lọc/
+  // phân trang) — trả dữ liệu không lọc như đã lọc đúng ý người
+  // gọi. Client thật chỉ gửi đúng tham số của action của mình;
+  // giá trị mặc định keyword=''/page=1/rows=20 vẫn qua.
+  const selectorOnly = keyValue !== undefined || isShowEmpty !== undefined ||
+    isExpand !== undefined || isContansChildOrg !== undefined;
+  const gridOnly = keyword !== '' || page !== 1 || rows !== 20;
+  if (
+    (action !== 'GetSysUserSelectorTree' && selectorOnly) ||
+    (action !== 'GetRoleList' && targetUserId !== undefined) ||
+    ((action === 'GetRoleList' || action === 'GetSysUserSelectorTree') && gridOnly)
+  ) {
+    return withRefresh(NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 }));
+  }
   try {
     const raw = await callSsoAdmin(operator, action, {
       keyword, page, rows, targetUserId,

@@ -52,7 +52,9 @@ describe('mrqc r18 s1 cây chọn người dùng (mục 32+34)', () => {
     expect(tree[0].children[0].text).toBe('Khoa Nội');
     expect(tree[0].children[0].children.map((n) => n.text)).toEqual(['Nguyễn Văn An', 'Trần Thị Bình']);
     const orphan = buildSelectorTree(normalizeSelectorTree([
-      { id: 'x', parentId: 'missing', text: 'Mồ côi', showcheck: true },
+      // Vòng 19 S3: nút người dùng phải có value=UserId (fail-closed
+      // danh tính) nên fixture bổ sung value, ý nghĩa test giữ nguyên.
+      { id: 'x', parentId: 'missing', text: 'Mồ côi', value: 'user-x', showcheck: true },
     ]));
     expect(orphan).toHaveLength(1);
   });

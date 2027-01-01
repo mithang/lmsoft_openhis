@@ -293,6 +293,10 @@ function RoleAssignSection({
   const dirty = added.length > 0 || removed.length > 0;
 
   async function save() {
+    // Vòng 19 S3: chặn gửi trùng khi bấm xác nhận hai lần nhanh;
+    // kèm baseHeldIds (tập held lúc tải) để BFF 409 không ghi nếu
+    // vai trò đã đổi trong lúc chờ xác nhận.
+    if (saving || !options) return;
     setSaving(true);
     setError(null);
     setMsg(null);
@@ -301,7 +305,11 @@ function RoleAssignSection({
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ roleIds: [...checked], confirm: true }),
+        body: JSON.stringify({
+          roleIds: [...checked],
+          confirm: true,
+          baseHeldIds: options.filter((o) => o.held).map((o) => o.id),
+        }),
       });
       const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; count?: unknown; message?: string; error?: string } | null;
       if (!r.ok || body?.ok !== true) {
@@ -315,6 +323,10 @@ function RoleAssignSection({
     } catch (e: unknown) {
       setError(friendlyErrorMessage(e, 'Không cập nhật được vai trò'));
       setConfirming(false);
+      // Vòng 19 S3: tải lại danh sách sau lỗi lưu (gồm 409 tập gốc
+      // đã đổi, hoặc ghi đã ăn nhưng phản hồi lỗi) để tập gốc và
+      // lựa chọn khớp dữ liệu thật, không xác nhận lại trên tập cũ.
+      await load();
     } finally {
       setSaving(false);
     }
