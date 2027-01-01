@@ -8,6 +8,8 @@ import {
   destroySession,
   SESSION_COOKIE,
 } from '@/lib/session';
+import { SSO_COOKIE } from '@/lib/cookies';
+import { revokeSsoToken } from '@/lib/sso-adopt';
 
 export async function POST(req: NextRequest) {
   // dot-1703: query/body lạ (vd ?dryRun=1 hoặc {dryRun:true}) trước
@@ -34,6 +36,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
   }
   destroySession(req.cookies.get(SESSION_COOKIE)?.value);
+  // Vòng 41 S1: hủy luôn token SSO phía máy chủ (DEL khóa Redis
+  // `OHIS:<token>`, đúng RemoveCurrent gốc .NET) — chỉ xóa cookie
+  // ở trình duyệt này thì bản sao token nơi khác vẫn adopt lại
+  // được người vừa đăng xuất tới hết hạn trượt. Await trước khi
+  // trả 200 để token chết thật trước request kế tiếp; best-effort
+  // trong revokeSsoToken (Redis lỗi vẫn đăng xuất cục bộ như cũ).
+  // Guard 400/415 phía trên không chạm tới đây nên request sai
+  // dạng giữ nguyên cả token SSO.
+  await revokeSsoToken(req.cookies.get(SSO_COOKIE)?.value);
   const res = NextResponse.json({ ok: true });
   res.headers.set('Set-Cookie', clearSessionCookieHeader());
   // Vòng 39 S1: xóa thêm cookie SSO .NET (append, không ghi đè
