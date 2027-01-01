@@ -1441,6 +1441,304 @@ function splitFieldTextSpans(text: string): StructuredSecretSpan[] {
 }
 
 /**
+ * mrqc r62 s4: seed/khóa riêng hex trần có ngữ cảnh khóa
+ * (residual vòng 60/61) — hex 64 trần mơ hồ SHA-256 hash nên
+ * giữ nguyên, nhưng khi ngữ cảnh khai rõ là seed/khóa riêng
+ * thì là vật liệu bí mật nguyên vẹn (32 byte seed ed25519/
+ * secp256k1, 64 byte seed BIP39, 16 byte entropy): tên field
+ * seed/walletSeed/masterSeed/signingSeed/seedHex/entropy/
+ * privkey/xpriv/priv/hạt giống chứa hex 32/64/128 (kể cả 0x,
+ * nhóm khoảng trắng/gạch, mảng byte), hoặc field anh em khai
+ * curve/algorithm/type/format khóa riêng (secp256k1/ed25519/
+ * x25519/private-key...) kèm hex 64/128 dưới khóa generic
+ * từng qua guard/strip/schema nguyên vẹn. Hex trần không ngữ
+ * cảnh, hash/sha256/checksum/txHash, khóa công khai/địa chỉ/
+ * chữ ký kèm curve, thuật toán sha256, seed null/rỗng/văn
+ * bản/ngắn/placeholder/toàn 0/lặp, metadata seedLength/
+ * seedType và []/0/null/false giữ nguyên.
+ */
+const HEX_SEED_NAMES = new Set([
+  'seed', 'seedhex', 'hexseed', 'seedvalue', 'seeddata',
+  'seedbytes', 'seedraw', 'seedmaterial', 'seedkey',
+  'walletseed', 'masterseed', 'signingseed', 'rootseed',
+  'accountseed', 'chainseed', 'mnemonicseed', 'keyseed',
+  'entropy', 'entropyhex', 'hexentropy', 'privkey', 'xpriv',
+  'priv', 'privhex', 'hatgiong',
+]);
+const HEX_SEED_CONTEXT_KEYS = new Set([
+  'curve', 'algorithm', 'alg', 'type', 'kind', 'format',
+  'keytype', 'scheme',
+]);
+const HEX_SEED_CONTEXT_VALUES = new Set([
+  'ed25519', 'eddsa', 'secp256k1', 'secp256r1', 'p256',
+  'p384', 'p521', 'x25519', 'x448', 'ecdsa', 'ecdh',
+  'sr25519', 'schnorr', 'privatekey', 'rawprivatekey',
+  'privkey', 'seed', 'walletseed', 'rawseed', 'hexseed',
+  'bip39', 'slip10',
+]);
+const HEX_SEED_EXCLUDED_KEYS = new Set([
+  'hash', 'sha256', 'sha512', 'checksum', 'fingerprint',
+  'publickey', 'pubkey', 'pub', 'x', 'y', 'address',
+  'txhash', 'transactionhash', 'blockhash', 'digest',
+  'signature', 'sig', 'id', 'guid', 'uuid', 'name', 'title',
+  'label',
+]);
+/** Tên seed/ngữ cảnh/vật liệu probe khi ownKeys giấu một phía (r62). */
+const HEX_SEED_PROBE_KEYS: readonly string[] = [
+  'seed', 'walletSeed', 'masterSeed', 'signingSeed', 'seedHex',
+  'hexSeed', 'entropy', 'privkey', 'xpriv', 'priv', 'hatGiong',
+  'Seed', 'WalletSeed', 'Entropy',
+];
+const HEX_SEED_CONTEXT_PROBE_KEYS: readonly string[] = [
+  'curve', 'algorithm', 'alg', 'type', 'kind', 'format',
+  'keyType', 'scheme', 'Curve', 'Algorithm', 'Type', 'Format',
+];
+const HEX_SEED_MATERIAL_PROBE_KEYS: readonly string[] = [
+  'data', 'note', 'value', 'material', 'raw', 'bytes', 'key',
+  'Data', 'Note', 'Value', 'Material', 'Raw', 'Bytes', 'Key',
+];
+
+function hexSeedName(key: string): boolean {
+  const norm = foldSecretKey(key);
+  if (norm === '') return false;
+  // Metadata seedLength/seedType/seedEnabled... không phải vật liệu.
+  if (
+    (BENIGN_NAME_SUFFIXES as readonly string[]).some(
+      (suffix) => norm.length > suffix.length && norm.endsWith(suffix),
+    ) &&
+    !HEX_SEED_NAMES.has(norm)
+  ) {
+    return false;
+  }
+  if (HEX_SEED_NAMES.has(norm)) return true;
+  if (norm.endsWith('seed')) return true;
+  if (norm.startsWith('seed')) {
+    return ['value', 'hex', 'data', 'bytes', 'raw', 'material', 'key']
+      .includes(norm.slice(4));
+  }
+  return norm.endsWith('entropy');
+}
+
+/** Vật liệu hex seed: 64/128 ký tự (32 khi tên seed/entropy). */
+function hexSeedMaterial(value: unknown, allowShort = false): boolean {
+  const lengths = allowShort ? [32, 64, 128] : [64, 128];
+  let isArray = false;
+  try {
+    isArray = Array.isArray(value);
+  } catch {
+    // Proxy revoked: nhánh đó fail-closed ở walk/guard riêng,
+    // không ném lỗi làm null cả object cha khi strip.
+    return false;
+  }
+  if (isArray) {
+    const byteLengths = allowShort ? [16, 32, 64] : [32, 64];
+    if (!byteLengths.includes(value.length)) return false;
+    if (
+      !value.every(
+        (item) =>
+          typeof item === 'number' &&
+          Number.isInteger(item) &&
+          item >= 0 &&
+          item <= 255,
+      )
+    ) {
+      return false;
+    }
+    if (new Set(value).size < 8) return false;
+    const joined = (value as number[]).join(',');
+    return !/^(.{1,12})(,\1)+$/.test(joined);
+  }
+  if (typeof value !== 'string') return false;
+  const text = value
+    .normalize('NFKD')
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .trim()
+    .replace(/^["']|["']$/g, '');
+  let compact: string;
+  if (/^(?:0[xX])?[0-9A-Fa-f]+$/.test(text)) {
+    compact = text.replace(/^0[xX]/, '');
+  } else if (
+    /^(?:[0-9A-Fa-f]{2,8}[ \t:_-])+[0-9A-Fa-f]{2,8}$/.test(text)
+  ) {
+    compact = text.replace(/[ \t:_-]/g, '');
+  } else {
+    return false;
+  }
+  if (!lengths.includes(compact.length)) return false;
+  // Placeholder toàn 0/lặp ít ký tự phân biệt không phải vật liệu.
+  if (new Set(compact.toLowerCase()).size < 6) return false;
+  return !/^(.{1,8})\1+$/i.test(compact);
+}
+
+function hexSeedContextDeclared(
+  entries: readonly (readonly [string, unknown])[],
+): boolean {
+  return entries.some(([key, val]) => {
+    const norm = normalizeSecretKey(key);
+    if (typeof val === 'string' && val.trim() !== '') {
+      if (
+        HEX_SEED_CONTEXT_KEYS.has(norm) &&
+        HEX_SEED_CONTEXT_VALUES.has(normalizeSecretKey(val))
+      ) {
+        return true;
+      }
+      // Khóa mang tên thuật toán (ed25519: <hex>) tự khai ngữ cảnh.
+      if (HEX_SEED_CONTEXT_VALUES.has(norm)) return true;
+    }
+    // Field định dạng khóa riêng/seed anh em khai ngữ cảnh dù
+    // chính nó là metadata (privateKeyFormat/seedFormat).
+    return (
+      val !== null &&
+      val !== undefined &&
+      (norm.includes('privatekey') ||
+        /^seed(?:format|type|encoding|algorithm)$/.test(norm))
+    );
+  });
+}
+
+/** Khóa chứa vật liệu seed hex đã chứng minh trong một object. */
+function hexSeedKeys(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+): Set<string> {
+  const keys = new Set<string>();
+  const context = hexSeedContextDeclared(entries);
+  // Cặp gián tiếp {name:'seed', value:<hex>}.
+  const indirectSeed = entries.some(
+    ([key, val]) =>
+      indirectKeyKind(key) === 'name' &&
+      typeof val === 'string' &&
+      hexSeedName(val.trim().split(/[/.[\]]+/).filter(Boolean).pop() ?? ''),
+  );
+  for (const [key, val] of entries) {
+    if (val === null || val === undefined || isAltNullish(val)) continue;
+    if (hexSeedName(key) && hexSeedMaterial(val, true)) {
+      keys.add(key);
+      continue;
+    }
+    if (
+      indirectSeed &&
+      indirectKeyKind(key) === 'value' &&
+      hexSeedMaterial(val, true)
+    ) {
+      keys.add(key);
+      continue;
+    }
+    if (
+      context &&
+      !HEX_SEED_EXCLUDED_KEYS.has(normalizeSecretKey(key)) &&
+      !HEX_SEED_CONTEXT_KEYS.has(normalizeSecretKey(key)) &&
+      hexSeedMaterial(val)
+    ) {
+      keys.add(key);
+    }
+  }
+  return keys;
+}
+
+function hexSeedSecret(
+  entries: readonly (readonly [string, unknown])[],
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  return hexSeedKeys(entries, isAltNullish).size > 0;
+}
+
+function hexSeedGroupedSecret(
+  groups: Iterable<readonly (readonly [string, unknown])[]>,
+  isAltNullish: (val: unknown) => boolean = () => false,
+): boolean {
+  for (const group of groups) {
+    if (hexSeedKeys(group, isAltNullish).size > 0) return true;
+  }
+  return false;
+}
+
+/** Gỡ khóa vật liệu seed cấp trên cùng của bản đã strip. */
+function applyHexSeedStrip(
+  out: unknown,
+  entries: readonly (readonly [string, unknown])[],
+): unknown {
+  if (isPlainObject(out)) {
+    for (const key of hexSeedKeys(entries)) delete out[key];
+  }
+  return out;
+}
+
+/** Khóa trùng che seed trên văn bản gốc: gỡ sâu khóa đã chứng minh. */
+function applyHexSeedStripDeep(
+  out: unknown,
+  pairs: readonly { key: string; value: unknown; oid?: number }[],
+): unknown {
+  const keys = new Set<string>();
+  for (const group of jwkPairGroups(pairs)) {
+    hexSeedKeys(group).forEach((key) => keys.add(key));
+  }
+  if (keys.size === 0) return out;
+  const seen = new Set<object>();
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!isPlainObject(value)) return;
+    for (const key of Object.keys(value)) {
+      if (keys.has(key)) delete value[key];
+      else visit(value[key]);
+    }
+  };
+  visit(out);
+  return out;
+}
+
+/**
+ * Seed hex trong văn bản: nhãn seed/entropy/privkey ngay trước
+ * token hex 32/64/128, hoặc khai curve/algorithm/type khóa
+ * riêng trong cửa sổ quanh token hex 64/128 dưới nhãn không
+ * phải hash/khóa công khai. Hex trần/hash: giữ nguyên.
+ */
+function hexSeedTextSpans(text: string): StructuredSecretSpan[] {
+  if (!/[0-9A-Fa-f]{32}/.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const tokenPattern =
+    /(?<![0-9A-Za-z])(?:0[xX])?(?:[0-9A-Fa-f]{128}|[0-9A-Fa-f]{64}|[0-9A-Fa-f]{32})(?![0-9A-Za-z])|(?<![0-9A-Za-z])(?:[0-9A-Fa-f]{8}[ -]){7}[0-9A-Fa-f]{8}(?![0-9A-Za-z])/g;
+  const seedLabel =
+    /(?:^|[^A-Za-z0-9_-])(?:wallet[ _-]?seed|master[ _-]?seed|signing[ _-]?seed|seed(?:[ _-]?(?:hex|value|data|bytes))?|entropy|privkey|xpriv|hạt[ _-]?giống|hat[ _-]?giong)["']?\s*(?:[:=]|=>|là|is)?\s*["']?\s*$/i;
+  const xmlLabel =
+    /<(?:seed|walletSeed|masterSeed|signingSeed|seedHex|entropy|privkey|xpriv)>\s*$/i;
+  const contextDecl =
+    /(?:curve|algorithm|alg|type|kind|format|key[ _-]?type|scheme)["']?\s*[:=]\s*["']?(?:ed25519|eddsa|secp256k1|secp256r1|p-?256|p-?384|p-?521|x25519|x448|ecdsa|ecdh|sr25519|private[ _-]?key|raw[ _-]?private[ _-]?key)\b/i;
+  let match: RegExpExecArray | null;
+  while ((match = tokenPattern.exec(text)) !== null) {
+    if (spans.length >= 256) break;
+    const raw = match[0];
+    const compact = raw.replace(/^0[xX]/, '').replace(/[ -]/g, '');
+    if (!hexSeedMaterial(raw, true)) continue;
+    const start = match.index;
+    const before = text.slice(Math.max(0, start - 192), start);
+    const after = text.slice(start + raw.length, start + raw.length + 96);
+    const bySeedLabel = seedLabel.test(before) || xmlLabel.test(before);
+    let byContext = false;
+    if (!bySeedLabel && compact.length >= 64) {
+      const label = /([A-Za-z][A-Za-z0-9_-]*)["']?\s*[:=]\s*["']?\s*$/.exec(
+        before,
+      );
+      const labelExcluded =
+        label !== null &&
+        HEX_SEED_EXCLUDED_KEYS.has(normalizeSecretKey(label[1]));
+      byContext =
+        !labelExcluded &&
+        (contextDecl.test(before) || contextDecl.test(after));
+    }
+    if (bySeedLabel || byContext) {
+      spans.push({ start, end: start + raw.length, replacement: 'null' });
+    }
+  }
+  return spans;
+}
+
+/**
  * mrqc r28 s4: họ JWK/JWKS/COSE_Key — thành viên khóa riêng
  * RFC 7518 là tên một ký tự (d/p/q/dp/dq/qi/k, oth, priv của
  * AKP) nên không khớp mảnh credential nào và {kty:'oct',k},
@@ -10556,6 +10854,8 @@ function structuredSecretSpansUncached(
     ...stellarSecretSpans(text),
     // mrqc r61 s4: secret tách field dạng cặp/XML văn bản.
     ...splitFieldTextSpans(text),
+    // mrqc r62 s4: seed/khóa riêng hex có ngữ cảnh khóa.
+    ...hexSeedTextSpans(text),
     // mrqc r33 s4: Authorization/Cookie nhúng trong chuỗi tự do.
     ...embeddedAuthHeaderSpans(text, altState),
     // mrqc r35 s4: cặp tên=giá trị trần/URL query giữa văn xuôi
@@ -12984,6 +13284,48 @@ function enumerationHidesSecret(
       if (descriptorSecret(probed, opts.isAltNullish)) return true;
     }
   }
+  // mrqc r62 s4: ownKeys giấu seed hex (probe tên seed trực
+  // tiếp, chỉ chặn khi giá trị đúng vật liệu hex), giấu ngữ
+  // cảnh curve/algorithm khi vật liệu hiện, hoặc giấu vật liệu
+  // generic khi ngữ cảnh hiện — như columnar vòng 29; object
+  // lành tính liệt kê trung thực không thấy phía giấu.
+  {
+    const relevant = new Set([
+      ...HEX_SEED_CONTEXT_KEYS,
+      'data', 'note', 'value', 'material', 'raw', 'bytes', 'key',
+    ]);
+    const visible: Array<[string, unknown]> = [];
+    for (const key of enumerated) {
+      if (typeof key !== 'string') continue;
+      if (!relevant.has(normalizeSecretKey(key)) && !hexSeedName(key)) {
+        continue;
+      }
+      try {
+        visible.push([key, record[key]]);
+      } catch {
+        return true;
+      }
+    }
+    const probed: Array<[string, unknown]> = [...visible];
+    const probeNames = [
+      ...HEX_SEED_PROBE_KEYS,
+      ...HEX_SEED_CONTEXT_PROBE_KEYS,
+      ...HEX_SEED_MATERIAL_PROBE_KEYS,
+    ];
+    for (const name of probeNames) {
+      if (enumerated.has(name)) continue;
+      try {
+        const desc = Object.getOwnPropertyDescriptor(value, name);
+        const val = record[name];
+        if (desc || (val !== null && val !== undefined)) {
+          probed.push([name, val]);
+        }
+      } catch {
+        return true;
+      }
+    }
+    if (hexSeedSecret(probed, opts.isAltNullish)) return true;
+  }
   // mrqc r61 s4: ownKeys giấu một mảnh secret tách (giấu note2/
   // share2 khi mảnh đầu hiện) — probe trực tiếp tên mảnh còn
   // thiếu như columnar vòng 29; object lành tính liệt kê trung
@@ -13306,7 +13648,9 @@ export function hasNonNullSecretField(
       // mrqc r32 s4: descriptor trong cặp lỏng/trùng khóa.
       descriptorGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
       // mrqc r61 s4: secret tách field trong cặp lỏng/trùng khóa.
-      splitGroupedSecret(jwkPairGroups(pairs), isAltNullish);
+      splitGroupedSecret(jwkPairGroups(pairs), isAltNullish) ||
+      // mrqc r62 s4: seed hex trong cặp lỏng/trùng khóa.
+      hexSeedGroupedSecret(jwkPairGroups(pairs), isAltNullish);
     if (typeof v === 'string') {
       // mrqc r13 s4: chuỗi đã là tổ tiên thì khung ngoài đang xét
       // chính nó — không đệ quy lại (tránh tăng lớp giả).
@@ -13430,6 +13774,8 @@ export function hasNonNullSecretField(
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
             stellarSecretSpans(text).length > 0 ||
+            // mrqc r62 s4: seed hex bị khóa trùng che.
+            hexSeedTextSpans(text).length > 0 ||
             // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
             webhookUrlSecretSpans(text).length > 0 ||
             // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -13499,6 +13845,8 @@ export function hasNonNullSecretField(
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
             stellarSecretSpans(text).length > 0 ||
+            // mrqc r62 s4: seed hex bị khóa trùng che.
+            hexSeedTextSpans(text).length > 0 ||
               // mrqc r39 s4: URL webhook/bot bị khóa trùng che.
               webhookUrlSecretSpans(text).length > 0 ||
               // mrqc r40 s4: hash mật khẩu bị khóa trùng che.
@@ -13622,6 +13970,8 @@ export function hasNonNullSecretField(
         if (descriptorSecret(fnEntries, isAltNullish)) return true;
         // mrqc r61 s4: secret tách field gắn trên function.
         if (splitSecret(fnEntries, isAltNullish)) return true;
+        // mrqc r62 s4: seed hex gắn trên function.
+        if (hexSeedSecret(fnEntries, isAltNullish)) return true;
         return enumerationHidesSecret(v, scanned.enumerated, { isAltNullish });
       } catch {
         return true;
@@ -13705,10 +14055,15 @@ export function hasNonNullSecretField(
     if (descriptorSecret(ownEntries, isAltNullish)) return true;
     // mrqc r61 s4: secret tách field/mảng mảnh trong object.
     if (splitSecret(ownEntries, isAltNullish)) return true;
+    // mrqc r62 s4: seed/khóa riêng hex có ngữ cảnh trong object.
+    if (hexSeedSecret(ownEntries, isAltNullish)) return true;
     if (
       Array.isArray(v) &&
       ownEntries.some(
-        ([key, val]) => key === '0' && isCredentialNameValue(val),
+        ([key, val]) =>
+          key === '0' &&
+          (isCredentialNameValue(val) ||
+            (typeof val === 'string' && hexSeedName(val))),
       ) &&
       ownEntries.some(
         ([key, val]) =>
@@ -13808,6 +14163,10 @@ export function hasNonNullSecretField(
     }
     // mrqc r61 s4: mảnh secret tách kế thừa qua prototype.
     if (splitSecret([...ownEntries, ...protoEntries], isAltNullish)) {
+      return true;
+    }
+    // mrqc r62 s4: seed hex kế thừa qua prototype.
+    if (hexSeedSecret([...ownEntries, ...protoEntries], isAltNullish)) {
       return true;
     }
     // mrqc r13 s4: subclass built-in override hook liệt kê/serialize
@@ -13939,6 +14298,17 @@ export function hasNonNullSecretField(
       // mrqc r32 s4: Map sensitive/value cũng là descriptor.
       if (
         descriptorSecret(
+          mapEntries
+            .filter(([key]) => typeof key === 'string')
+            .map(([key, val]) => [key as string, val] as [string, unknown]),
+          isAltNullish,
+        )
+      ) {
+        return true;
+      }
+      // mrqc r62 s4: Map seed/curve cũng là seed hex có ngữ cảnh.
+      if (
+        hexSeedSecret(
           mapEntries
             .filter(([key]) => typeof key === 'string')
             .map(([key, val]) => [key as string, val] as [string, unknown]),
@@ -14500,6 +14870,7 @@ function createStripper(preserve: readonly string[]) {
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
             // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
             // mrqc r61 s4: secret tách trùng khóa che mảnh gỡ sâu.
+            applyHexSeedStripDeep(
             applySplitStripDeep(
             applyDescriptorStripDeep(
             applySecretManagerStripDeep(
@@ -14515,6 +14886,8 @@ function createStripper(preserve: readonly string[]) {
                 loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               loosePairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            loosePairs,
             ),
             loosePairs,
             ),
@@ -14551,6 +14924,7 @@ function createStripper(preserve: readonly string[]) {
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
             // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
             // mrqc r61 s4: secret tách trùng khóa che mảnh gỡ sâu.
+            applyHexSeedStripDeep(
             applySplitStripDeep(
             applyDescriptorStripDeep(
             applySecretManagerStripDeep(
@@ -14566,6 +14940,8 @@ function createStripper(preserve: readonly string[]) {
                 loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               loose.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            loose.pairs,
             ),
             loose.pairs,
             ),
@@ -14674,6 +15050,7 @@ function createStripper(preserve: readonly string[]) {
             // mrqc r29 s4: columnar trùng khóa che tiêu đề null ô.
             // mrqc r31 s4: secret-manager trùng khóa che ngữ cảnh null sâu.
             // mrqc r61 s4: secret tách trùng khóa che mảnh gỡ sâu.
+            applyHexSeedStripDeep(
             applySplitStripDeep(
             applyDescriptorStripDeep(
             applySecretManagerStripDeep(
@@ -14689,6 +15066,8 @@ function createStripper(preserve: readonly string[]) {
                 segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
               ),
               segment.pairs.map((p) => [p.key, p.value] as [string, unknown]),
+            ),
+            segment.pairs,
             ),
             segment.pairs,
             ),
@@ -14765,7 +15144,11 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r26 s4: tuple [tên credential, bí mật] null phía giá
       // trị, phần tử còn lại strip như thường.
       const tupleCredential =
-        v.length >= 2 && isCredentialNameValue(v[0]);
+        v.length >= 2 &&
+        (isCredentialNameValue(v[0]) ||
+          (typeof v[0] === 'string' &&
+            hexSeedName(v[0]) &&
+            hexSeedMaterial(v[1], true)));
       // mrqc r57 s4: phần tử thuộc cửa sổ mnemonic BIP39 null
       // hóa, phần tử lành tính còn lại strip như thường.
       const mnemonicIndices = new Set<number>();
@@ -14812,12 +15195,15 @@ function createStripper(preserve: readonly string[]) {
         // mrqc r61 s4: khóa mảnh secret tách gỡ tuyệt đối như
         // credential (preserve không giữ được), anh em lành tính giữ.
         const splitKeys = splitSecretKeys([...allEntries, ...entries]);
+        // mrqc r62 s4: khóa seed hex gỡ tuyệt đối như credential.
+        const hexSeedKeySet = hexSeedKeys([...allEntries, ...entries]);
         for (const [key, val] of entries) {
           processed.add(key);
           allEntries.push([key, val]);
           const norm = normalizeKey(key);
           if (jwkKeys.has(key)) continue;
           if (splitKeys.has(key)) continue;
+          if (hexSeedKeySet.has(key)) continue;
           if (key.trim().normalize('NFKD') === '__proto__' || isCredentialKey(key)) continue;
           if (TECHNICAL_FIELDS.has(norm) && !keep.has(norm)) continue;
           // mrqc r12 s4: toJSON hàm tự khai sẽ được JSON.stringify
@@ -14862,6 +15248,39 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r61 s4: mảnh còn lại/scheme xuất hiện ở đợt thêm
       // muộn sau khi mảnh đầu đã strip — gỡ hồi tố.
       applySplitStrip(out, allEntries);
+      // mrqc r62 s4: ngữ cảnh/seed xuất hiện ở đợt thêm muộn
+      // sau khi vật liệu đã strip — gỡ hồi tố; Proxy giấu ngữ
+      // cảnh khi vật liệu hiện (hoặc ngược lại) probe trực tiếp
+      // phía còn thiếu như guard.
+      applyHexSeedStrip(out, allEntries);
+      {
+        const hasClue = allEntries.some(
+          ([key, val]) =>
+            val !== null &&
+            val !== undefined &&
+            (hexSeedName(key) ||
+              HEX_SEED_CONTEXT_KEYS.has(normalizeSecretKey(key)) ||
+              hexSeedMaterial(val)),
+        );
+        if (hasClue) {
+          const probed: Array<[string, unknown]> = [];
+          for (const name of [
+            ...HEX_SEED_PROBE_KEYS,
+            ...HEX_SEED_CONTEXT_PROBE_KEYS,
+            ...HEX_SEED_MATERIAL_PROBE_KEYS,
+          ]) {
+            if (processed.has(name)) continue;
+            const desc = Object.getOwnPropertyDescriptor(v, name);
+            const val = (v as Record<string, unknown>)[name];
+            if (desc || (val !== null && val !== undefined)) {
+              probed.push([name, val]);
+            }
+          }
+          if (probed.length > 0) {
+            applyHexSeedStrip(out, [...allEntries, ...probed]);
+          }
+        }
+      }
       // mrqc r61 s4: Proxy ownKeys giấu một mảnh trong khi mảnh
       // đầu hiện và đã sao chép — probe tên mảnh còn thiếu như
       // guard rồi gỡ hồi tố; object lành tính giữ nguyên.
