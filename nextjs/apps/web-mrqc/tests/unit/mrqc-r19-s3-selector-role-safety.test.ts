@@ -16,11 +16,17 @@ import { NextRequest } from 'next/server';
  *    quét) 409 không ghi; baseHeldIds lệch tập hiện tại 409 không
  *    ghi; dọn ZZFAKE về 0 vai trò với tập gốc khớp vẫn qua.
  */
-vi.mock('@/lib/session', () => ({
-  SESSION_COOKIE: 'ohis_next_session_mrqc',
-  getSession: vi.fn(),
-  withSessionRefresh: (_req: unknown, res: unknown) => res,
-}));
+// Vòng 57 S1 (residual vòng 56): importOriginal giữ helper thật
+// (isBlankIdentityText mà user-token/route vai-tro dùng cho guard
+// operator/tổ chức), chỉ thay getSession/withSessionRefresh.
+vi.mock('@/lib/session', async (importOriginal) => {
+  const orig = await importOriginal<typeof import('@/lib/session')>();
+  return {
+    ...orig,
+    getSession: vi.fn(),
+    withSessionRefresh: (_req: unknown, res: unknown) => res,
+  };
+});
 vi.mock('@/lib/users', async (importOriginal) => {
   const orig = await importOriginal<typeof import('@/lib/users')>();
   return { ...orig, fetchSysUserPage: vi.fn() };
@@ -88,7 +94,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockedSession.mockReturnValue(OPERATOR);
   mockedPage.mockResolvedValue({
-    rows: [{ account: 'zzfake01', id: 'user-zzfake', name: 'ZZFAKE' }],
+    rows: [{ account: 'zzfake01', id: 'user-zzfake', name: 'ZZFAKE', organizeId: 'org-1', topOrganizeId: 'org-1' }],
     total: 1, departmentFiltered: false,
   } as never);
   mockedRead.mockResolvedValue(TREE as never);
@@ -186,8 +192,8 @@ describe('ghi vai trò an toàn trên ZZFAKE, dọn về 0', () => {
   it('trùng tài khoản khác mã người dùng -> 409, không ghi', async () => {
     mockedPage.mockResolvedValue({
       rows: [
-        { account: 'zzfake01', id: 'user-zzfake', name: 'ZZFAKE' },
-        { account: ' ZZFAKE01 ', id: 'user-khac', name: 'Người khác' },
+        { account: 'zzfake01', id: 'user-zzfake', name: 'ZZFAKE', organizeId: 'org-1', topOrganizeId: 'org-1' },
+        { account: ' ZZFAKE01 ', id: 'user-khac', name: 'Người khác', organizeId: 'org-1', topOrganizeId: 'org-1' },
       ],
       total: 2, departmentFiltered: false,
     } as never);
@@ -224,8 +230,8 @@ describe('ghi vai trò an toàn trên ZZFAKE, dọn về 0', () => {
   it('dòng trùng do join cùng mã + tập gốc khớp: dọn về 0 vai trò', async () => {
     mockedPage.mockResolvedValue({
       rows: [
-        { account: 'zzfake01', id: 'user-zzfake', name: 'ZZFAKE' },
-        { account: 'zzfake01', id: 'user-zzfake', name: 'ZZFAKE' },
+        { account: 'zzfake01', id: 'user-zzfake', name: 'ZZFAKE', organizeId: 'org-1', topOrganizeId: 'org-1' },
+        { account: 'zzfake01', id: 'user-zzfake', name: 'ZZFAKE', organizeId: 'org-1', topOrganizeId: 'org-1' },
       ],
       total: 2, departmentFiltered: false,
     } as never);

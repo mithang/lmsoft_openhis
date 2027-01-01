@@ -763,21 +763,53 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
   );
 }
 
+/**
+ * Vòng 57 S1: enrich operator qua BuildLoginStatusOpr bằng JWT
+ * dịch vụ phải đối chiếu userId trả về với phiên trước khi dùng
+ * vai trò/isRoot/khoa của nó — cùng chốt SwithOrg vòng 18/19
+ * (chuẩn hóa hai đầu bằng normalizedIdentityText, so không phân
+ * biệt hoa/thường). Trước đây getMenuList/
+ * resolveOperatorDepartmentCode tin thẳng operator upstream:
+ * trả về operator người khác (lệch/trắng userId) thì menu xin
+ * theo vai trò/isRoot người khác và khoa phê duyệt đường ghi là
+ * khoa người khác. Lệch/thiếu -> null để caller fail-closed
+ * theo hợp đồng của mình (ném lỗi / trả khoa null), không dùng
+ * một phần dữ liệu của operator không chứng minh được là phiên.
+ */
+async function enrichOperatorByUserId(
+  operator: SvcOperatorContext,
+  userId: string,
+): Promise<OperatorModel | null> {
+  const full = await svcPostParsed(
+    operator,
+    '/api/login/BuildLoginStatusOpr',
+    svcEnvelope(userId, operator),
+    OperatorModelSchema,
+  );
+  const returnedUserId = normalizedIdentityText(full.userId);
+  return returnedUserId && returnedUserId.toLowerCase() === userId.toLowerCase()
+    ? full
+    : null;
+}
+
 export async function getMenuList(operator: SvcOperatorContext) {
   // Session BFF chỉ có danh tính CheckPwd (không roleIdList): enrich vai trò
   // thật của người dùng đã đăng nhập qua BuildLoginStatusOpr bằng JWT dịch vụ
   // (mẫu web-sso dot-63), rồi mới xin menu theo vai trò — không menu giả.
-  const full: SvcOperatorContext =
-    operator.roleIdList && operator.roleIdList.length > 0
-      ? operator
-      : operator.userId
-        ? await svcPostParsed(operator, '/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema)
-        : operator;
+  const sessionUserId = normalizedIdentityText(operator.userId);
+  let full: SvcOperatorContext = operator;
+  if (!(operator.roleIdList && operator.roleIdList.length > 0) && sessionUserId) {
+    const enriched = await enrichOperatorByUserId(operator, sessionUserId);
+    if (!enriched) {
+      throw new Error('Không tải được menu: thông tin người dùng trả về không khớp phiên đăng nhập');
+    }
+    full = enriched;
+  }
   const req = MenuAuthRequestSchema.parse({
     RoleIdList: full.roleIdList ?? [],
     IsRoot: full.isRoot ?? false,
     IsAdministrator: full.isAdministrator ?? false,
-    UserId: full.userId ?? operator.userId ?? undefined,
+    UserId: normalizedIdentityText(full.userId) || sessionUserId || undefined,
     ValidLimit: true,
   });
   return stripPayload(await svcPostParsed(operator, '/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema));
@@ -792,16 +824,17 @@ export async function getMenuList(operator: SvcOperatorContext) {
  * Không bịa khoa: không lấy được thì trả null để caller chặn trước khi ghi.
  */
 export async function resolveOperatorDepartmentCode(operator: OperatorModel): Promise<string | null> {
-  const existing = operator.departmentCode?.trim();
+  // Vòng 57 S1: mã khoa chuẩn hóa bằng normalizedIdentityText
+  // như mã danh tính — mã bẩn ký tự vô hình giữa chuỗi trong
+  // phiên không được trả thẳng làm ApproveDept đường ghi, enrich
+  // lại và chỉ nhận khoa của operator khớp danh tính phiên
+  // (lệch -> null, caller chặn ghi như không lấy được khoa).
+  const existing = normalizedIdentityText(operator.departmentCode);
   if (existing) return existing;
-  if (!operator.userId) return null;
-  const full = await svcPostParsed(
-    operator,
-    '/api/login/BuildLoginStatusOpr',
-    svcEnvelope(operator.userId, operator),
-    OperatorModelSchema,
-  );
-  return full.departmentCode?.trim() || null;
+  const userId = normalizedIdentityText(operator.userId);
+  if (!userId) return null;
+  const full = await enrichOperatorByUserId(operator, userId);
+  return full ? normalizedIdentityText(full.departmentCode) || null : null;
 }
 
 /* ---- ĐÃ MỞ KHÓA dot-54 (#59, phần admin) ---- */

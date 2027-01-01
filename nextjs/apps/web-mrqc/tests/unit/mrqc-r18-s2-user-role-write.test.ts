@@ -10,11 +10,17 @@ import { NextRequest } from 'next/server';
  * roleId lạ/trùng, payload upstream lệch spec, ghi xong đọc lại lệch
  * tập đều lỗi tường minh, không success giả.
  */
-vi.mock('@/lib/session', () => ({
-  SESSION_COOKIE: 'ohis_next_session_mrqc',
-  getSession: vi.fn(),
-  withSessionRefresh: (_req: unknown, res: unknown) => res,
-}));
+// Vòng 57 S1 (residual vòng 56): importOriginal giữ helper thật
+// (isBlankIdentityText mà user-token/route vai-tro dùng cho guard
+// operator/tổ chức), chỉ thay getSession/withSessionRefresh.
+vi.mock('@/lib/session', async (importOriginal) => {
+  const orig = await importOriginal<typeof import('@/lib/session')>();
+  return {
+    ...orig,
+    getSession: vi.fn(),
+    withSessionRefresh: (_req: unknown, res: unknown) => res,
+  };
+});
 vi.mock('@/lib/users', async (importOriginal) => {
   const orig = await importOriginal<typeof import('@/lib/users')>();
   return { ...orig, fetchSysUserPage: vi.fn() };
@@ -59,7 +65,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockedSession.mockReturnValue(OPERATOR);
   mockedPage.mockResolvedValue({
-    rows: [{ account: 'zzfake01', id: 'user-zzfake', name: 'ZZFAKE' }],
+    rows: [{ account: 'zzfake01', id: 'user-zzfake', name: 'ZZFAKE', organizeId: 'org-1', topOrganizeId: 'org-1' }],
     total: 1, departmentFiltered: false,
   } as never);
   mockedRead.mockResolvedValue(TREE as never);
