@@ -1119,6 +1119,21 @@ summary {
   [aria-disabled='true'][aria-disabled='true'] {
     opacity: 1;
   }
+  /* Vòng 47 S5: nút chính AppButton bị khóa (Phê duyệt khi chưa
+     chọn đơn, Đăng nhập/Tìm kiếm/Gửi khi đang tải bằng
+     aria-disabled, khóa thật khi disabled/loading) vẫn mang nền
+     Highlight của quy tắc .bg-teal-700 ở trên trong khi chữ đã
+     về GrayText theo danh sách nút khóa — cặp màu hệ thống bị
+     tách, chữ xám trên nền chọn tương phản thấp và nút khóa
+     trông hệt nút đang chọn; vòng 46 mới loại trừ nút khóa khỏi
+     quy tắc hover. Trả nền về ButtonFace cùng chữ GrayText cho
+     cả hai họ khóa, độ ưu tiên 0,2,0 thắng .bg-teal-700, nút
+     chính dùng được giữ Highlight/HighlightText. */
+  .bg-teal-700:disabled,
+  .bg-teal-700[aria-disabled='true'] {
+    background: ButtonFace;
+    color: GrayText;
+  }
   ::placeholder {
     color: GrayText;
   }
