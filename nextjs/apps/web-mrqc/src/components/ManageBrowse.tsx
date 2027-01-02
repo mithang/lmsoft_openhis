@@ -256,7 +256,8 @@ export function ManageBrowse({
           | null;
         const dataRows = objectRows<Row>(json?.data); // dot-2145: mọi apiPath đều typedRows BFF
         if (!res.ok || json?.ok !== true || dataRows === null)
-          throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);
+          // MRQC r75 S2: error gạch trần qua nameLabel như BllxTree vòng 74.
+          throw new Error(nameLabel(json?.error, `Tải dữ liệu thất bại (HTTP ${res.status})`));
         if (seq !== seqRef.current) return;
         setRows(dataRows);
         setError(null);

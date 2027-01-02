@@ -115,7 +115,8 @@ function useSsoGrid<T>(action: string) {
       // kiểm rows là mảng rồi setGrid trần, count âm-lẻ hiện thô.
       const gridState = r.ok && json?.ok === true ? ssoAdminGridState<T>(json.data, page) : null;
       if (!gridState) {
-        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được dữ liệu (HTTP ${r.status})`);
+        // MRQC r75 S2: error gạch trần qua nameLabel như BllxTree vòng 74.
+        throw new Error(nameLabel(json?.error, `Không tải được dữ liệu (HTTP ${r.status})`));
       }
       if (seq !== seqRef.current) return;
       // MRQC r27 S3: thử lại thành công thì khối lỗi biến mất —

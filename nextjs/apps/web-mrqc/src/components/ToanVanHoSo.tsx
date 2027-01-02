@@ -30,8 +30,10 @@ interface FullRecord {
 // dữ liệu, không phải tên/mã thật: trim đệm, rỗng/gạch trần
 // thành fallback tiếng Việt có dấu, chữ/mã lạ thật giữ nguyên
 // đã trim.
-function nameLabel(v: string | null | undefined, fallback: string): string {
-  const text = v?.trim() ?? '';
+function nameLabel(v: unknown, fallback: string): string {
+  // MRQC r75 S2: sai kiểu thành fallback; error máy chủ gạch
+  // trần/đệm qua đây thay toán tử hoặc cũ hiện nguyên gạch.
+  const text = typeof v === 'string' ? v.trim() : '';
   return text === '' || text === '—' || text === '-' ? fallback : text;
 }
 
@@ -100,7 +102,7 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
         | null;
       if (seq !== seqRef.current) return;
       if (!res.ok || !body?.ok || !body.data) {
-        throw new Error(body?.error || 'Không tải được toàn văn hồ sơ');
+        throw new Error(nameLabel(body?.error, 'Không tải được toàn văn hồ sơ'));
       }
       setData(body.data);
       setError(null);

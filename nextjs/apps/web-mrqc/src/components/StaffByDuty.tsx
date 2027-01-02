@@ -96,7 +96,8 @@ export function StaffByDuty() {
       if (seq !== seqRef.current) return;
       const dataRows = objectRows<Row>(json?.data); // dot-2145
       if (!res.ok || json?.ok !== true || dataRows === null)
-        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách nhân viên (HTTP ${res.status})`);
+        // MRQC r75 S2: error gạch trần qua nameLabel như ChamDiem vòng 74.
+        throw new Error(nameLabel(json?.error, `Không tải được danh sách nhân viên (HTTP ${res.status})`));
       setRows(dataRows);
       setError(null);
       setLoadedFor(requested);

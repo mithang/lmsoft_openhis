@@ -68,6 +68,15 @@ function orgDisplayCode(org: SwitchableOrg): string {
   return code === '—' || code === '-' ? '' : code;
 }
 
+// MRQC r75 S2: thông điệp máy chủ/tên cơ sở cũ gạch trần là
+// placeholder như rỗng — lùi fallback/bỏ thông báo thay alert
+// hay "Đã chuyển sang cơ sở: -." (họ nameLabel vòng 74); chữ
+// thật giữ nguyên đã trim, sai kiểu thành fallback.
+function nameLabel(v: unknown, fallback: string): string {
+  const text = typeof v === 'string' ? v.trim() : '';
+  return text === '' || text === '—' || text === '-' ? fallback : text;
+}
+
 export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +89,8 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
       // MRQC r49 S2: tên toàn khoảng trắng (dữ liệu cũ/hỏng)
       // không hiện thông báo cụt đuôi "Đã chuyển sang cơ sở:  .".
       if (name !== null) window.sessionStorage.removeItem(SWITCHED_ORG_KEY);
-      if (name?.trim()) setDoneName(name.trim());
+      const done = nameLabel(name, '');
+      if (done) setDoneName(done);
     } catch {
       // sessionStorage bị chặn: trang đã tải lại đúng cơ sở mới,
       // chỉ mất dòng thông báo, không chặn thao tác.
@@ -105,7 +115,7 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
         data?: { organizeId?: string };
       } | null;
       if (!res.ok || json?.ok !== true || (json.data?.organizeId ?? '').toLowerCase() !== org.organizeId.toLowerCase()) {
-        throw new Error(json?.error?.trim() ? json.error.trim() : 'Không chuyển được cơ sở y tế');
+        throw new Error(nameLabel(json?.error, 'Không chuyển được cơ sở y tế'));
       }
       try {
         window.sessionStorage.setItem(SWITCHED_ORG_KEY, orgDisplayName(org));

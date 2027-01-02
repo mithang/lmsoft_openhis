@@ -143,7 +143,8 @@ export function DonXinClient() {
       if (seq !== seqRef.current) return;
       const dataRows = objectRows<Row>(json?.data); // dot-2145: objectRows phòng thủ FE (BFF applyRows fail-closed dot-2248)
       if (!res.ok || json?.ok !== true || dataRows === null)
-        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách đơn xin (HTTP ${res.status})`);
+        // MRQC r75 S2: error/message gạch trần qua nameLabel như ChamDiem vòng 74.
+        throw new Error(nameLabel(json?.error, `Không tải được danh sách đơn xin (HTTP ${res.status})`));
       setRows(dataRows);
       setLoadError(null);
       setLoadedStatus(st);
@@ -181,11 +182,7 @@ export function DonXinClient() {
       if (seq !== itemDetailsSeqRef.current) return;
       const parsed = ClientsDataPayloadSchema.safeParse(json?.data);
       if (!res.ok || json?.ok !== true || !parsed.success)
-        throw new Error(
-          typeof json?.error === 'string' && json.error.trim()
-            ? json.error.trim()
-            : `Không tải được chi tiết hạng mục kiểm soát (HTTP ${res.status})`,
-        );
+        throw new Error(nameLabel(json?.error, `Không tải được chi tiết hạng mục kiểm soát (HTTP ${res.status})`));
       setItemDetails(parsed.data.itemDetails);
       setItemDetailsError(null);
       // MRQC r26 S3: thử lại thành công thì nút Thử lại biến mất
@@ -224,8 +221,8 @@ export function DonXinClient() {
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
       // dot-460: HTTP lỗi (vd 409) luôn là thất bại kể cả khi body mâu thuẫn.
-      if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Phê duyệt thất bại');
-      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Phê duyệt thành công'} (số đơn đã duyệt: ${shbhlist})`);
+      if (!res.ok || json?.ok !== true) throw new Error(nameLabel(json?.error, 'Phê duyệt thất bại'));
+      setMessage(`${nameLabel(json.message, 'Phê duyệt thành công')} (số đơn đã duyệt: ${shbhlist})`);
       await load(loadedStatus ?? status);
       messageRef.current?.focus();
     } catch (e) {
@@ -354,10 +351,10 @@ export function DonXinClient() {
                     {/* MRQC r50 S2: loại/tên/mã rỗng hiện nhãn tiếng
                         Việt có dấu thay "—: — (—)" gạch trần; giá trị
                         thật cắt đệm khoảng trắng cột char. */}
-                    <span className="font-semibold">{group.Type.trim() ? group.Type.trim() : '(không rõ loại hạng mục)'}</span>
+                    <span className="font-semibold">{nameLabel(group.Type, '(không rõ loại hạng mục)')}</span>
                     {group.Items.length === 0
                       ? ': chưa có mục nào'
-                      : `: ${group.Items.map((item) => `${item.Name.trim() ? item.Name.trim() : '(không rõ tên mục)'} (${item.Code.trim() ? item.Code.trim() : '(không rõ mã mục)'})`).join(' · ')}`}
+                      : `: ${group.Items.map((item) => `${nameLabel(item.Name, '(không rõ tên mục)')} (${nameLabel(item.Code, '(không rõ mã mục)')})`).join(' · ')}`}
                   </li>
                 ))}
               </ul>

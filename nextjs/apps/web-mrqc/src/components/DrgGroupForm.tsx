@@ -51,8 +51,10 @@ type Phase = 'idle' | 'loading' | 'error' | 'not-found' | 'success';
 // placeholder chưa có dữ liệu như rỗng — trước đây nameLabel/show
 // chỉ chặn rỗng nên gạch trần hiện nguyên ở ô trạng thái/mã/giới
 // tính/khoa/chẩn đoán thay fallback có dấu.
-function nameLabel(v: string | null | undefined, fallback: string): string {
-  const text = v?.trim() ?? '';
+function nameLabel(v: unknown, fallback: string): string {
+  // MRQC r75 S2: sai kiểu thành fallback như kiểm typeof cũ ở
+  // thông điệp máy chủ; gạch trần cũng lùi fallback (vòng 73).
+  const text = typeof v === 'string' ? v.trim() : '';
   return text === '' || text === '—' || text === '-' ? fallback : text;
 }
 
@@ -173,7 +175,7 @@ export function DrgGroupForm() {
       if (seq !== singleSeqRef.current) return;
       if (res.status === 404) {
         setPhase('not-found');
-        setError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tìm thấy hồ sơ ${target}`);
+        setError(nameLabel(json?.error, `Không tìm thấy hồ sơ ${target}`));
         return;
       }
       // dot-1642: ok:true nhưng thiếu result/messages (hoặc zdList sai
@@ -188,7 +190,7 @@ export function DrgGroupForm() {
         (json.input !== undefined && !Array.isArray(json.input?.zdList))
       ) {
         setPhase('error');
-        setError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không nhóm được DRG (HTTP ${res.status})`);
+        setError(nameLabel(json?.error, `Không nhóm được DRG (HTTP ${res.status})`));
         return;
       }
       setSingle(json);
@@ -224,7 +226,7 @@ export function DrgGroupForm() {
         json.results.some((r) => !r || typeof r !== 'object' || !Array.isArray(r.messages))
       ) {
         setBatchPhase('error');
-        setBatchError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không chạy được nhóm hàng loạt (HTTP ${res.status})`);
+        setBatchError(nameLabel(json?.error, `Không chạy được nhóm hàng loạt (HTTP ${res.status})`));
         return;
       }
       setBatch(json);
