@@ -293,11 +293,16 @@ export function DrgGroupForm() {
               aria-describedby={zyhInvalid ? 'mrqc-drg-zyh-hint mrqc-drg-zyh-error' : 'mrqc-drg-zyh-hint'}
             />
           </label>
+          {/* MRQC r80 S3: nút khóa khi đang gọi bộ xử lý trỏ
+              aria-describedby tới vùng status luôn mounted bên
+              dưới (div bọc id, thẻ p vòng 36 nguyên văn) để
+              nghe được lý do khóa, mẫu HangMucClient vòng 79. */}
           <button
             type="submit"
             aria-disabled={phase === 'loading' || undefined}
             aria-busy={phase === 'loading' || undefined}
             aria-label={phase === 'loading' ? 'Đang nhóm… DRG một hồ sơ' : undefined}
+            aria-describedby={phase === 'loading' ? 'mrqc-drg-single-status' : undefined}
             className={`min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${phase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
           >
             {phase === 'loading' ? 'Đang nhóm…' : 'Nhóm DRG'}
@@ -324,6 +329,10 @@ export function DrgGroupForm() {
             ? `Số hồ sơ trên biểu mẫu đã thay đổi nhưng chưa được tra; kết quả/lỗi bên dưới vẫn thuộc số hồ sơ đã gửi “${submittedZyh}”.`
             : ''}
         </p>
+        {/* MRQC r80 S3: div bọc mang id lý do khóa cho nút
+            Nhóm DRG aria-describedby — thẻ p status cũ giữ
+            nguyên văn, không thêm vùng sống mới. */}
+        <div id="mrqc-drg-single-status">
         <p className={phase === 'loading' ? 'mt-4 text-sm text-slate-600' : 'sr-only'} role="status">
           {phase === 'loading'
             ? 'Đang gọi bộ xử lý DRG…'
@@ -331,6 +340,7 @@ export function DrgGroupForm() {
               ? `Đã nhóm DRG xong cho số hồ sơ ${nameLabel(single.zyh, '') || trimmedCode(submittedZyh) || '(không rõ số hồ sơ)'}.`
               : ''}
         </p>
+        </div>
         {phase === 'idle' && (
           <p className="mt-4 min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-slate-600" data-testid="drg-empty">
             Chưa tra cứu — nhập số hồ sơ rồi bấm &ldquo;Nhóm DRG&rdquo;.
@@ -410,19 +420,26 @@ export function DrgGroupForm() {
           Chạy bộ xử lý cho 2 hồ sơ kiểm chứng cố định: hồ sơ thật 01000 dựng từ hệ thống gốc và ví dụ mẫu của nhà cung cấp gốc 22058878
           (dữ liệu mẫu của nhà cung cấp gốc, không phải hồ sơ thật).
         </p>
+        {/* MRQC r80 S3: nút khóa hàng loạt trỏ aria-describedby
+            tới vùng status luôn mounted bên dưới (div bọc id,
+            thẻ p vòng 36/64 nguyên văn) như nút một hồ sơ. */}
         <button
           type="button"
           onClick={() => void runBatch()}
           aria-disabled={batchPhase === 'loading' || undefined}
           aria-busy={batchPhase === 'loading' || undefined}
           aria-label={batchPhase === 'loading' ? 'Đang nhóm… DRG hàng loạt (2 hồ sơ mẫu kiểm chứng)' : undefined}
+          aria-describedby={batchPhase === 'loading' ? 'mrqc-drg-batch-status' : undefined}
           className={`mt-3 min-h-[44px] rounded-md bg-[#003087] px-4 py-2 text-sm font-medium text-white min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${batchPhase === 'loading' ? ' cursor-not-allowed opacity-50' : ''}`}
         >
           {batchPhase === 'loading' ? 'Đang nhóm…' : 'Chạy nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)'}
         </button>
         {/* MRQC r36 S3: vùng sống hàng loạt luôn mounted như
             phần một hồ sơ ở trên; chữ đếm dòng/rỗng chuyển vào
-            vùng status này thay vì mount kèm bảng kết quả. */}
+            vùng status này thay vì mount kèm bảng kết quả.
+            MRQC r80 S3: div bọc mang id lý do khóa cho nút
+            hàng loạt aria-describedby, thẻ p cũ nguyên văn. */}
+        <div id="mrqc-drg-batch-status">
         <p
           ref={batchStatusRef}
           tabIndex={-1}
@@ -441,6 +458,7 @@ export function DrgGroupForm() {
                 : `Bộ xử lý trả ${batch.results.length} dòng kết quả cho lần chạy này. Ô ghi “(không rõ …)” nghĩa là bộ xử lý không trả trạng thái/mã cho hồ sơ đó.`
               : ''}
         </p>
+        </div>
         <p
           className={
             batchPhase === 'error'
