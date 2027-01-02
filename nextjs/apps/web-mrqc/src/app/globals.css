@@ -648,6 +648,40 @@ nav li > ul a[aria-current='page']:hover {
   text-underline-offset: 3px;
 }
 
+/* Vòng 84 S5: ba họ nút đang chọn còn thiếu dấu hiệu rê
+   chuột ở chế độ thường — nút lọc viên đang chọn nền xanh
+   mẫu 3 chữ trắng của DonXinClient/TinNhanClient (vòng 75
+   chỉ cho nhánh chưa chọn nền hover), tab đang chọn nền
+   xanh chữ trắng của NoticeTabs (nhánh chưa chọn đã có
+   hover:bg-slate-100) và nút Đang chọn viền xanh chữ xanh
+   nền trong suốt của PatientSearch (vòng 81 chỉ cho nhánh
+   chưa chọn nền hover); cả ba không mang utility hover: nào
+   và bị vòng 79/81 loại trừ tường minh theo
+   aria-pressed/aria-selected đang chọn nên rê chuột thật
+   vào không đổi gì cả, khác nút Xem chi tiết đang chọn của
+   ManageBrowse đã có nền hover nút phụ và nút dữ liệu gạch
+   chân đang chọn đã dày gạch chân vòng 76. Mẫu 3 chỉ một
+   xanh nên không thêm màu nền đậm hơn; gạch chân dày 2px
+   lệch 3px như nút chính vòng 79/mục thả xuống ở trên làm
+   dấu hiệu, màu gạch chân theo chữ sẵn có của từng nút
+   (trắng trên nền xanh, xanh mẫu 3 trên nền trong suốt)
+   nên không thêm màu mới; loại trừ nút khóa disabled/
+   aria-disabled như họ vòng 71/76–83. Máy chỉ chạm gỡ gạch
+   chân dính sau chạm trong khối hover-none, bản in gỡ gạch
+   chân vì nút đang chọn hiện như tiêu đề chữ đậm vòng
+   23–25, forced-colors cặp Highlight của trạng thái đang
+   chọn vòng 3 và viền hover HighlightText vòng 49 giữ dấu
+   hiệu còn gạch chân theo currentColor áp cùng lúc,
+   prefers-contrast nền chọn xanh vòng 23 giữ nguyên khi
+   hover còn gạch chân này áp cùng lúc. */
+button.rounded-full[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):hover,
+[role='tab'][aria-selected='true']:not(:disabled):not([aria-disabled='true']):hover,
+button[class*='border-[#003087]'][aria-pressed='true']:not([class*='bg-[#003087]']):not(:disabled):not([aria-disabled='true']):hover {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
 /* Vòng 71 S5: nút/liên kết/hàng bảng/summary/nhãn ô kiểm đều
    đổi nền, chữ hoặc viền khi rê chuột thật, nhưng ô nhập chữ,
    ô chọn select (11 chỗ) và textarea soạn thảo không chỗ nào
@@ -2296,6 +2330,17 @@ tr.cursor-pointer {
   nav li > ul a[aria-current='page']:hover {
     text-decoration-line: none;
   }
+  /* Vòng 84 S5: gạch chân hover nút đang chọn ở chế độ
+     thường cũng không dính sau chạm như gạch chân mục thả
+     xuống ở trên — chạm lại nút đang chọn không đổi trạng
+     thái nên gạch chân sẽ dính nguyên; gỡ về gốc, viền
+     :active vòng 55 ngay dưới vẫn là dấu hiệu lúc ngón tay
+     đang giữ, máy có chuột thật giữ gạch chân 2px. */
+  button.rounded-full[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):hover,
+  [role='tab'][aria-selected='true']:not(:disabled):not([aria-disabled='true']):hover,
+  button[class*='border-[#003087]'][aria-pressed='true']:not([class*='bg-[#003087]']):not(:disabled):not([aria-disabled='true']):hover {
+    text-decoration-line: none;
+  }
   /* Vòng 71 S5: viền hover ô soạn thảo ở chế độ thường cũng
      không dính sau chạm như nền summary ở trên; trả về token
      viền điều khiển (đậm mức chữ chính ở prefers-contrast),
@@ -3069,6 +3114,16 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
      từ vòng 3 nên không cần bản ngoài main. */
   main summary:hover {
     background-color: transparent !important;
+  }
+  /* Vòng 84 S5: gạch chân hover nút đang chọn ở chế độ
+     thường cũng vậy — nút lọc viên/tab/nút Đang chọn trong
+     bảng hiện lại như tiêu đề chữ đậm vòng 23–25 nên chuột
+     đang đậu trên nút lúc bấm in không mang gạch chân lên
+     giấy; trên màn hình gạch chân hover giữ nguyên. */
+  button.rounded-full[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):hover,
+  [role='tab'][aria-selected='true']:not(:disabled):not([aria-disabled='true']):hover,
+  button[class*='border-[#003087]'][aria-pressed='true']:not([class*='bg-[#003087]']):not(:disabled):not([aria-disabled='true']):hover {
+    text-decoration-line: none;
   }
   a:active,
   button:active,
