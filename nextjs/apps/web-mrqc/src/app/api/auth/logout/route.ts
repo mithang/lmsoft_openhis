@@ -7,6 +7,7 @@ import {
   clearSsoCookieHeader,
   destroySession,
   SESSION_COOKIE,
+  withNoStore,
 } from '@/lib/session';
 import { SSO_COOKIE } from '@/lib/cookies';
 import { revokeSsoToken } from '@/lib/sso-adopt';
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
     hasInvalidQueryParams(req.nextUrl.searchParams, []) ||
     (await hasUnexpectedBody(req))
   ) {
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
+    return withNoStore(NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 }));
   }
   // dot-1723: POST không body không header là simple request — form/
   // fetch no-cors từ origin khác cùng site (cookie SameSite=Lax vẫn
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
   // form không đặt được; client thật LogoutButton gửi kèm header,
   // vẫn không body. Sai dạng 415 trước destroySession, phiên giữ.
   if (!hasJsonContentType(req)) {
-    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+    return withNoStore(NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 }));
   }
   destroySession(req.cookies.get(SESSION_COOKIE)?.value);
   // Vòng 41 S1: hủy luôn token SSO phía máy chủ (DEL khóa Redis
@@ -54,5 +55,6 @@ export async function POST(req: NextRequest) {
   // xuất thành công mới xóa; guard 400/415 phía trên giữ nguyên
   // cả hai phiên.
   res.headers.append('Set-Cookie', clearSsoCookieHeader());
-  return res;
+  // Vòng 74 S1: response xóa cookie phiên/SSO luôn no-store.
+  return withNoStore(res);
 }

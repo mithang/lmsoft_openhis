@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
+import { getSession, SESSION_COOKIE, withNoStore, withSessionRefresh } from '@/lib/session';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
 
@@ -10,7 +10,9 @@ export async function GET(req: NextRequest) {
   // Các nhánh sau guard (200, 400 tham số lạ) thì bọc: getSession
   // đã trượt mốc phía server nên cookie trình duyệt phải đồng bộ
   // theo (throttle 60 giây, kẹp trần tuyệt đối 12 giờ ở helper).
-  if (!operator) return NextResponse.json({ ok: false, user: null }, { status: 401 });
+  // Vòng 74 S1: nhánh 401 cũng no-store như mọi response auth
+  // (các nhánh sau guard đã no-store qua withSessionRefresh).
+  if (!operator) return withNoStore(NextResponse.json({ ok: false, user: null }, { status: 401 }));
   // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
   // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
   // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn

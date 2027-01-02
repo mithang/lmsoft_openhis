@@ -4,6 +4,7 @@ import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
 import {
   refreshSessionCookieHeader,
   sessionCookieHeader,
+  withNoStore,
 } from '@/lib/session';
 import { adoptTargetFromRequest, resolveSsoAdoptSession } from '@/lib/sso-adopt';
 
@@ -39,7 +40,10 @@ import { adoptTargetFromRequest, resolveSsoAdoptSession } from '@/lib/sso-adopt'
 function redirectTo(location: string, setCookie?: string): NextResponse {
   const headers: Record<string, string> = { Location: location };
   if (setCookie) headers['Set-Cookie'] = setCookie;
-  return new NextResponse(null, { status: 302, headers });
+  // Vòng 74 S1: redirect nhận phiên mang Set-Cookie mint/gia hạn
+  // nên luôn no-store, kể cả nhánh về form đăng nhập — cache
+  // không giữ/phát lại id phiên cho người kế tiếp trên máy chung.
+  return withNoStore(new NextResponse(null, { status: 302, headers }));
 }
 
 export async function GET(req: NextRequest) {

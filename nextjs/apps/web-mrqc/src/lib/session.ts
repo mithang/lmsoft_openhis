@@ -877,8 +877,27 @@ export function withSessionRefresh<T extends { headers: Headers }>(
   // append thay vì set — không ghi đè Set-Cookie route đã đặt trước.
   if (header) res.headers.append('Set-Cookie', header);
   if (header || resolvePresentedSessionId(presented)) {
-    res.headers.set('Cache-Control', 'no-store');
+    withNoStore(res);
   }
+  return res;
+}
+
+/**
+ * Vòng 74 S1 (residual vòng 29): chốt no-store cho chính các
+ * response xác thực — vòng 29 mới chốt response nghiệp vụ sau
+ * guard qua withSessionRefresh, còn đăng nhập thành công (Set-
+ * Cookie phiên + danh tính), sso-adopt 302 mint/gia hạn phiên,
+ * đăng xuất xóa cookie phiên/SSO và nhánh 401 của session/
+ * switch-org đều không có Cache-Control nên cache trình duyệt/
+ * trung gian trên máy trạm dùng chung được phép giữ và phát lại
+ * id phiên vừa mint hay kết quả xác thực của người trước sau
+ * đăng xuất/đổi tài khoản (web-base-web/web-base-hosp đã chốt
+ * mọi response auth từ vòng 27 S5). Mọi nhánh của /api/auth/**
+ * bọc helper này, kể cả lỗi/guard 400/401/415; chỉ đặt header,
+ * không đổi trạng thái/thân phản hồi/Set-Cookie của route.
+ */
+export function withNoStore<T extends { headers: Headers }>(res: T): T {
+  res.headers.set('Cache-Control', 'no-store');
   return res;
 }
 
