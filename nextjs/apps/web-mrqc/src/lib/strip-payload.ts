@@ -9873,10 +9873,27 @@ function xrplSecretNumberArrayWindows(
  * tố byte dù checksum khớp và vẫn giữ hình chữ, cắt cụt/dính
  * ký tự và placeholder giữ nguyên. Residual: SLsk/SLesk
  * SLH-DSA (tz6), passphrase tự do.
+ *
+ * mrqc r74 s4: đóng residual vòng 73 — khóa bí mật
+ * SLH-DSA-SHA2-128s (FIPS 205) SLsk 98 ký tự (vật liệu 64
+ * byte) và dạng mã hóa SLesk 132 ký tự (vật liệu mã hóa 88
+ * byte = 64 + 24 như mọi dạng esk Tezos). Tài liệu Octez
+ * công bố tiền tố chữ SLpk/SLsk/SLesk/tz6 + kích thước khóa
+ * 32/64 byte nhưng không công bố byte tiền tố, nên hai dạng
+ * này cổng theo tiền tố chữ + đúng độ dài token/payload +
+ * checksum SHA-256 kép + vật liệu không placeholder thay vì
+ * byte tiền tố; khóa công khai SLpk, địa chỉ tz6, sai
+ * checksum, cắt cụt/dính ký tự và placeholder giữ nguyên.
+ * Residual: B8sk BLS48-581 (tz7), passphrase tự do.
  */
 const TEZOS_SECRET_FORMS: ReadonlyArray<{
   textPrefix: string;
-  prefix: readonly number[];
+  // null khi đặc tả công khai không công bố byte tiền tố
+  // (SLsk/SLesk vòng 74): cổng theo tiền tố chữ + độ dài +
+  // checksum, prefixLength là độ dài byte tiền tố theo quy
+  // ước Tezos (4 cho tiền tố chữ 4 ký tự, 5 cho 5 ký tự).
+  prefix: readonly number[] | null;
+  prefixLength?: number;
   materialLength: number;
   tokenLength: number;
 }> = [
@@ -9971,12 +9988,26 @@ const TEZOS_SECRET_FORMS: ReadonlyArray<{
     materialLength: 32,
     tokenLength: 53,
   },
+  {
+    textPrefix: 'SLsk',
+    prefix: null,
+    prefixLength: 4,
+    materialLength: 64,
+    tokenLength: 98,
+  },
+  {
+    textPrefix: 'SLesk',
+    prefix: null,
+    prefixLength: 5,
+    materialLength: 88,
+    tokenLength: 132,
+  },
 ];
 
 function tezosSecretSpans(text: string): StructuredSecretSpan[] {
   if (text.length < 53) return [];
   if (
-    !/edsk|spsk|p2sk|BLsk|edesk|spesk|p2esk|BLesk|sask|MMXj|mdsk|mdesk|seesk|SSp/.test(
+    !/edsk|spsk|p2sk|BLsk|edesk|spesk|p2esk|BLesk|sask|MMXj|mdsk|mdesk|seesk|SSp|SLsk|SLesk/.test(
       text,
     )
   ) {
@@ -9987,7 +10018,7 @@ function tezosSecretSpans(text: string): StructuredSecretSpan[] {
   // trước edsk 54); ranh giới token chặt hai đầu nên cắt cụt/
   // dính thêm ký tự base58 không khớp cửa sổ con.
   const pattern =
-    /(?<![1-9A-HJ-NP-Za-km-z])(?:mdesk[1-9A-HJ-NP-Za-km-z]{5327}|mdsk[1-9A-HJ-NP-Za-km-z]{5294}|MMXj[1-9A-HJ-NP-Za-km-z]{270}|sask[1-9A-HJ-NP-Za-km-z]{237}|(?:edesk|spesk|p2esk|BLesk)[1-9A-HJ-NP-Za-km-z]{83}|edsk[1-9A-HJ-NP-Za-km-z]{94}|seesk[1-9A-HJ-NP-Za-km-z]{88}|(?:edsk|spsk|p2sk|BLsk|SSp)[1-9A-HJ-NP-Za-km-z]{50})(?![1-9A-HJ-NP-Za-km-z])/g;
+    /(?<![1-9A-HJ-NP-Za-km-z])(?:mdesk[1-9A-HJ-NP-Za-km-z]{5327}|mdsk[1-9A-HJ-NP-Za-km-z]{5294}|MMXj[1-9A-HJ-NP-Za-km-z]{270}|sask[1-9A-HJ-NP-Za-km-z]{237}|SLesk[1-9A-HJ-NP-Za-km-z]{127}|SLsk[1-9A-HJ-NP-Za-km-z]{94}|(?:edesk|spesk|p2esk|BLesk)[1-9A-HJ-NP-Za-km-z]{83}|edsk[1-9A-HJ-NP-Za-km-z]{94}|seesk[1-9A-HJ-NP-Za-km-z]{88}|(?:edsk|spsk|p2sk|BLsk|SSp)[1-9A-HJ-NP-Za-km-z]{50})(?![1-9A-HJ-NP-Za-km-z])/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text)) !== null) {
     const token = match[0];
@@ -9999,9 +10030,15 @@ function tezosSecretSpans(text: string): StructuredSecretSpan[] {
     if (form === undefined) continue;
     const payload = base58CheckPayload(token);
     if (payload === null) continue;
-    if (payload.length !== form.prefix.length + form.materialLength) continue;
-    if (!form.prefix.every((byte, i) => payload[i] === byte)) continue;
-    const material = payload.subarray(form.prefix.length);
+    const prefixLength = form.prefix?.length ?? form.prefixLength ?? 0;
+    if (payload.length !== prefixLength + form.materialLength) continue;
+    if (
+      form.prefix !== null &&
+      !form.prefix.every((byte, i) => payload[i] === byte)
+    ) {
+      continue;
+    }
+    const material = payload.subarray(prefixLength);
     // Vật liệu một byte lặp (toàn 0...) là placeholder.
     if (material.every((byte) => byte === material[0])) continue;
     spans.push({
@@ -12980,7 +13017,7 @@ function structuredSecretSpansUncached(
     ...cryptoWalletSecretSpans(text),
     // mrqc r70 s4: seed XRPL (family/Ed25519/secret numbers) trần.
     ...xrplSeedSecretSpans(text),
-    // mrqc r71-r73 s4: khóa bí mật Tezos (edsk/spsk/p2sk/BLsk/esk/BLesk/sask/_sask/mdsk/mdesk/seesk) trần.
+    // mrqc r71-r74 s4: khóa bí mật Tezos (edsk/spsk/p2sk/BLsk/esk/BLesk/sask/_sask/mdsk/mdesk/seesk/SLsk/SLesk) trần.
     ...tezosSecretSpans(text),
     // mrqc r43/r44/r45/r54 s4: container khóa riêng/keystore/
     // blob mã hóa đối xứng/Fernet trần.
