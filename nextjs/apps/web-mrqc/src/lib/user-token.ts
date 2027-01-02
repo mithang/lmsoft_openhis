@@ -234,6 +234,30 @@ export function normalizedIdentityText(value: unknown): string {
 }
 
 /**
+ * Vòng 68 S1 (residual họ enrich/menu/sso-admin): roleIdList
+ * là trường danh tính duy nhất còn lấy thô — getMenuList dựa
+ * `length > 0` để bỏ qua enrich nên danh sách toàn trắng/vô
+ * hình/bẩn giữa chuỗi (sso-adopt chỉ lọc kiểu chuỗi) chặn mất
+ * vai trò thật và xin menu bằng mã trắng/lookalike, mã thật
+ * kẹp đệm hai đầu gửi nguyên văn lệch mã upstream;
+ * ssoAdminIdentity cũng gửi danh sách thô vào Data mọi action
+ * ssoadmin. Nay một luật dùng chung: từng mã qua
+ * normalizedIdentityText (trắng/bẩn giữa chuỗi bị loại, không
+ * strip giữa chuỗi để gộp lookalike thành mã thật), khử trùng
+ * giữ thứ tự; không phải mảng -> [] để caller fail-closed
+ * hoặc enrich như chưa có vai trò.
+ */
+export function normalizedRoleIdList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const entry of value) {
+    const normalized = normalizedIdentityText(entry);
+    if (normalized && !out.includes(normalized)) out.push(normalized);
+  }
+  return out;
+}
+
+/**
  * Đầu vào cấp JWT user đã chuẩn hóa + khóa cache/inflight của
  * nó — một luật duy nhất cho getUserToken và
  * invalidateUserToken (vòng 53) để đường hủy cache không lệch

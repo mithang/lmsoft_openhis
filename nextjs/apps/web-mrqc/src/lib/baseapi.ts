@@ -21,6 +21,7 @@ import {
   callWithServiceToken,
   callWithUserToken,
   normalizedIdentityText,
+  normalizedRoleIdList,
   normalizedUserOrganizeId,
 } from './user-token';
 import { SysItemExtendRowsSchema, type SysItemExtendRow } from './clients-data';
@@ -878,15 +879,22 @@ export async function getMenuList(operator: SvcOperatorContext) {
   // (mẫu web-sso dot-63), rồi mới xin menu theo vai trò — không menu giả.
   const sessionUserId = normalizedIdentityText(operator.userId);
   let full: SvcOperatorContext = operator;
-  if (!(operator.roleIdList && operator.roleIdList.length > 0) && sessionUserId) {
+  // Vòng 68 S1: quyết định enrich theo danh sách vai trò ĐÃ
+  // chuẩn hóa — roleIdList toàn trắng/vô hình/bẩn giữa chuỗi
+  // không còn tính là "đã có vai trò" chặn enrich vai trò
+  // thật; mã enrich trả về cũng chuẩn hóa/khử trùng trước khi
+  // xin menu, không userId thì RoleIdList rỗng fail-closed.
+  let roleIdList = normalizedRoleIdList(operator.roleIdList);
+  if (roleIdList.length === 0 && sessionUserId) {
     const enriched = await enrichOperatorByUserId(operator, sessionUserId);
     if (!enriched) {
       throw new Error('Không tải được menu: thông tin người dùng trả về không khớp phiên đăng nhập');
     }
     full = enriched;
+    roleIdList = normalizedRoleIdList(enriched.roleIdList);
   }
   const req = MenuAuthRequestSchema.parse({
-    RoleIdList: full.roleIdList ?? [],
+    RoleIdList: roleIdList,
     IsRoot: full.isRoot ?? false,
     IsAdministrator: full.isAdministrator ?? false,
     UserId: normalizedIdentityText(full.userId) || sessionUserId || undefined,
