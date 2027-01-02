@@ -688,6 +688,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký lành
  * tính và []/0/null/false giữ nguyên, schema ở đây tự hưởng
  * như trên.
+ *
+ * mrqc r84 s4: token Pulumi trần (tiền tố pul- + thân hex
+ * 40 ký tự, mọi loại token cá nhân/tổ chức/nhóm cùng định
+ * dạng; HashiCorp Vault hvs./hvb. đã có ở bảng vendor vòng
+ * 37) nay fail-closed trong strip-payload.ts; nhắc tên tiền
+ * tố, thân ngắn/ngoài hex, placeholder chu kỳ, mã công
+ * khai, CCCD/GUID, GetAppToken Token JWT +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
