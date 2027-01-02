@@ -803,6 +803,25 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
  * khoa người khác. Lệch/thiếu -> null để caller fail-closed
  * theo hợp đồng của mình (ném lỗi / trả khoa null), không dùng
  * một phần dữ liệu của operator không chứng minh được là phiên.
+ *
+ * Vòng 66 S1 (residual vòng 57): đối chiếu thêm tổ chức.
+ * Endpoint BuildLoginStatusOpr không truyền staffOrganizeId
+ * nên backend bỏ qua envelope tổ chức của phiên và dựng
+ * operator theo staff duy nhất của user ở bất kỳ cơ sở nào
+ * (vai trò/khoa theo cơ sở đó) — phiên mang tổ chức cũ sau
+ * khi user chuyển cơ sở công tác thì vai trò/isRoot/khoa cơ
+ * sở khác bị dùng dưới envelope tổ chức phiên, operator
+ * thiếu cả hai mã tổ chức (backend thật luôn đặt
+ * TopOrganizeId từ cấu hình) cũng được tin. Nay tập mã
+ * {organizeId, topOrganizeId} đã chuẩn hóa của operator
+ * enrich phải giao với tập mã của phiên (không phân biệt
+ * hoa/thường như userId): phiên chỉ có cấp trên + staff cơ
+ * sở con, phiên đã chuyển cơ sở (enrich top là cấp trên),
+ * admin không staff (organizeId null, top khớp) giữ nguyên;
+ * lệch hẳn/thiếu cả hai -> null như lệch userId. Residual:
+ * staff cơ sở anh em cùng cấp trên không phân biệt được ở
+ * BFF (enrich top vẫn khớp) — cần backend nhận
+ * staffOrganizeId từ envelope mới đóng triệt để.
  */
 async function enrichOperatorByUserId(
   operator: SvcOperatorContext,
@@ -815,9 +834,18 @@ async function enrichOperatorByUserId(
     OperatorModelSchema,
   );
   const returnedUserId = normalizedIdentityText(full.userId);
-  return returnedUserId && returnedUserId.toLowerCase() === userId.toLowerCase()
-    ? full
-    : null;
+  if (!returnedUserId || returnedUserId.toLowerCase() !== userId.toLowerCase()) {
+    return null;
+  }
+  const sessionOrgs = new Set(
+    [operator.organizeId, operator.topOrganizeId]
+      .map((v) => normalizedIdentityText(v).toLowerCase())
+      .filter(Boolean),
+  );
+  const enrichedOrgs = [full.organizeId, full.topOrganizeId]
+    .map((v) => normalizedIdentityText(v).toLowerCase())
+    .filter(Boolean);
+  return enrichedOrgs.some((org) => sessionOrgs.has(org)) ? full : null;
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
