@@ -969,6 +969,26 @@ tr.cursor-pointer {
   textarea[class]:not([aria-invalid='true']) {
     border-width: 2px;
   }
+  /* Vòng 73 S5: ô nhập ở trên và hộp role vòng 5 đã viền 2px ở
+     chế độ này, nhưng nút/liên kết mang class border thật trong
+     src — nút phân trang UsersClient/SsoAdminGrids và AppButton
+     secondary của ManageBrowse, liên kết Trước/Sau phân trang
+     trang chủ, nút lọc viên, nút thử lại/xóa, nút mở/thu cây
+     BllxTree — vẫn chỉ viền 1px của utility border, dù viền đó
+     là ranh giới duy nhất của điều khiển nền trắng/trong suốt
+     trên nền trắng/xám mẫu 3 và token viền đã đậm mức chữ chính
+     ở đầu khối. Selector ghép type + class (0,1,1) thắng utility
+     border (0,1,0) như bản [class] của ô nhập vòng 17; nút chính
+     nền xanh không mang class border và nút menu Shell chỉ mang
+     border-b-2 nên không khớp. Không khai màu nên màu viền vẫn
+     theo token/class sẵn có, không thêm màu mới; forced-colors
+     một mình giữ viền 1px màu hệ thống như ô nhập, bật kèm chế
+     độ này thì bề dày 2px vẫn áp, bản in ẩn nút và trả liên kết
+     về chữ thường không khung nên không cần bản riêng. */
+  button.border,
+  a.border {
+    border-width: 2px;
+  }
   main a,
   summary {
     text-decoration: underline;
