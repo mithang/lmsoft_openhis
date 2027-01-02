@@ -1,0 +1,82 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const doc = readFileSync(join(root, 'docs/round77-research.md'), 'utf8');
+const CJK = /[㐀-䶿一-鿿豈-﫿]/;
+
+describe('vòng 77 nghiên cứu chất lượng hồ sơ bỏng web-mrqc', () => {
+  it('ghi đúng nền, nhánh, phạm vi và tính mới của chủ đề', () => {
+    expect(doc).toContain('`d26d66ee8`');
+    expect(doc).toContain('`dot-mrqc-r77-research`');
+    expect(doc).toContain('ma trận 47/47 mục hiệu dụng, review 77/100');
+    expect(doc).toContain('DCWriter loại trừ, không tính là đạt');
+    expect(doc).toContain('Không sửa mã nguồn');
+    expect(doc).toContain('không merge, không push');
+    expect(doc).toContain('không chạm HO71');
+    expect(doc).toContain('không dùng bí mật thật');
+    expect(doc).toContain('Bỏng chưa từng là chủ đề của một vòng nào');
+    expect(doc).toContain('diện tích bỏng ước lượng ban đầu không phải sự thật cố định');
+    expect(doc).toContain('công thức hồi sức dịch là điểm khởi đầu, không phải y lệnh cứng');
+    expect(doc).toContain('đóng vết bỏng không phải kết thúc hồ sơ');
+  });
+
+  it('neo hiện trạng bảy mắt xích hồ sơ bỏng', () => {
+    for (const s of [
+      'chưa có màn hình kiểm tra chất lượng hồ sơ bỏng đối soát chéo bảy nguồn',
+      'chưa có kiểm tra cơ chế, thời điểm bị bỏng và sơ cứu',
+      'chưa có kiểm tra diện tích và độ sâu gồm phương pháp ước lượng, sơ đồ cơ thể',
+      'chưa có kiểm tra bỏng hô hấp và hồi sức dịch gồm cân nặng tính dịch',
+      'chưa có kiểm tra vết bỏng và nhiễm khuẩn gồm diễn biến theo vùng',
+      'chưa có kiểm tra cắt hoại tử và ghép da gồm diện tích cắt, vùng lấy da',
+      'chưa có kiểm tra đau, dinh dưỡng, phục hồi chức năng và tâm lý',
+      'chưa có kiểm tra sẹo, kết cục và bàn giao',
+      'chưa đăng nhập, chưa chạm dữ liệu thật',
+    ]) expect(doc).toContain(s);
+  });
+
+  it('quyết định senior, hãng quốc tế và pháp lý chưa xác minh gốc từng điều', () => {
+    for (const s of [
+      'MRQC chỉ kiểm tra và đối soát hồ sơ bỏng, không ra y lệnh dịch',
+      'cấm ghi đè im lặng',
+      'Hồi sức dịch chấm theo đáp ứng và lý do điều chỉnh',
+      'Đóng vết bỏng không đóng hồ sơ',
+      'chưa xác minh gốc từng điều',
+      'số hiệu chưa thống nhất',
+      'tuyên bố của hãng chưa xác minh triển khai thật',
+      'Epic',
+      'Oracle Health',
+      'MEDITECH',
+      'TrakCare',
+      'NHS',
+      'VNPT HIS',
+      'Viettel HIS',
+      'FPT.eHospital',
+    ]) expect(doc).toContain(s);
+    const decisions = doc.match(/^\d+\. /gm) ?? [];
+    expect(decisions.length).toBeGreaterThanOrEqual(9);
+  });
+
+  it('đề xuất P0-P2, mẫu 3, nguồn A/B/C, không CJK, Residual', () => {
+    for (const s of [
+      'Bảng đối soát chuỗi bỏng theo đợt điều trị',
+      'Tiếp nhận và sơ cứu',
+      'Diện tích và độ sâu',
+      'Bỏng hô hấp và hồi sức dịch',
+      'Vết bỏng và nhiễm khuẩn',
+      'Cắt hoại tử và ghép da',
+      'Đau và dinh dưỡng và phục hồi chức năng',
+      'Sẹo và bàn giao',
+    ]) expect(doc).toContain(s);
+    expect(doc).toContain('P0'); expect(doc).toContain('P1'); expect(doc).toContain('P2');
+    expect(doc).toContain('#003087'); expect(doc).toContain('mẫu 3');
+    expect(doc).toContain('menu ngang, không thanh bên');
+    expect(doc).toContain('full màn hình'); expect(doc).toContain('nền trắng nghiêm túc');
+    for (const s of ['[A1]','[A2]','[A3]','[A4]','[A5]','[A6]','[A7]','[A8]','[B1]','[B2]','[B3]','[B4]','[B5]','[C1]','[C2]','[C3]','[C4]','[C5]','Residual']) expect(doc).toContain(s);
+    expect(CJK.test(doc)).toBe(false);
+    expect(doc).toContain('kiểm soát chất lượng hồ sơ bỏng');
+    expect(doc.length).toBeGreaterThan(12000);
+  });
+});
