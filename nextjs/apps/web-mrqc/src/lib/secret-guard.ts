@@ -477,6 +477,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r65 s4: residual vòng 57/63/64 — mnemonic Polyseed
+ * trần 16 từ thuộc wordlist BIP39, checksum đa thức
+ * GF(2048) x^11+x^2+1 với coin flag 0..3 XOR vào từ thứ
+ * hai, kể cả dạng viết tắt 4 ký tự đầu mỗi từ, nay
+ * fail-closed trong strip-payload.ts (kể cả mảng từ và
+ * tách field word1..word16); sai checksum, 15 từ, abandon
+ * lặp 16, nhắc tên Polyseed/Monero, metadata
+ * polyseedEnabled, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
