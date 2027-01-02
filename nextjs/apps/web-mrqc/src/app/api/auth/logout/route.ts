@@ -6,6 +6,8 @@ import {
   clearSessionCookieHeader,
   clearSsoCookieHeader,
   destroySession,
+  destroySessionsByOperatorIdentity,
+  getSession,
   SESSION_COOKIE,
   withNoStore,
 } from '@/lib/session';
@@ -36,7 +38,24 @@ export async function POST(req: NextRequest) {
   if (!hasJsonContentType(req)) {
     return withNoStore(NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 }));
   }
-  destroySession(req.cookies.get(SESSION_COOKIE)?.value);
+  // Vòng 78 S1 (residual vòng 49/50): quét phiên anh em cùng
+  // người mới đi qua danh tính đọc từ token SSO trong
+  // revokeSsoToken — đăng nhập trực tiếp không có cookie SSO
+  // (hoặc cookie SSO đã mất/không chứng minh được danh tính)
+  // thì phiên trực tiếp anh em của cùng người sống tiếp theo
+  // trượt tới trần tuyệt đối 12 giờ sau đăng xuất. Phiên trình
+  // kèm còn sống tự nó đã chứng minh danh tính (getSession
+  // kiểm chữ ký/hạn như mọi guard) nên quét mọi phiên của
+  // đúng người đó bằng cùng luật cùng-người vòng 32/49, đồng
+  // bộ trước khi await thu hồi token SSO. Cookie phiên chết/
+  // rác hay id trần khi signed-only không chứng minh được
+  // danh tính thì không quét phiên nào khác (fail-closed, id
+  // trần vẫn chỉ hủy đúng phiên trình kèm như vòng 1); guard
+  // 400/415 phía trên không chạm tới đây.
+  const presentedSessionId = req.cookies.get(SESSION_COOKIE)?.value;
+  const operator = getSession(presentedSessionId);
+  if (operator) destroySessionsByOperatorIdentity(operator);
+  destroySession(presentedSessionId);
   // Vòng 41 S1: hủy luôn token SSO phía máy chủ (DEL khóa Redis
   // `OHIS:<token>`, đúng RemoveCurrent gốc .NET) — chỉ xóa cookie
   // ở trình duyệt này thì bản sao token nơi khác vẫn adopt lại
