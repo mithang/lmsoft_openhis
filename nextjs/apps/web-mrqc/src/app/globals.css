@@ -445,6 +445,30 @@ input[type='search']:not(:disabled)::-webkit-search-cancel-button {
   cursor: pointer;
 }
 
+/* Vòng 65 S5: residual của quy tắc trên — ô chọn select (11
+   chỗ trong src: loại mẫu ChamDiemClient/HangMucClient, bác sĩ
+   TinNhanClient, khoa/cỡ trang UsersClient, bộ lọc
+   ManageBrowse/PatientSearch) không chỗ nào mang
+   cursor-pointer nên con trỏ vẫn mặc định như chữ thường, dù
+   bấm vào là mở danh mục chọn, khác nút bấm/liên kết/summary/
+   nhãn ô kiểm của portal. Nút tăng/giảm gốc của ô số (số lỗi
+   ChamDiemClient, điểm trừ/thứ tự HangMucClient) cũng là nút
+   bấm được của trình duyệt còn con trỏ mặc định như hai nút
+   gốc vòng 61. Trả con trỏ pointer cho select chưa khóa và
+   nút tăng/giảm của ô số chưa khóa; select đang aria-busy
+   (chọn bác sĩ TinNhanClient lúc tải danh sách) loại trừ để
+   giữ con trỏ progress vòng 54, vì selector này có độ ưu tiên
+   cao hơn [aria-busy='true']. Select/ô số khóa disabled giữ
+   not-allowed ở trên, bản in vẫn ẩn nút tăng/giảm trong ô
+   bảng như vòng 22/33. Không thêm màu mới; con trỏ không hiện
+   trên giấy và không bị forced-colors/prefers-contrast/
+   hover-none đổi nên các khối đó không cần bản riêng. */
+select:not(:disabled):not([aria-busy='true']),
+input[type='number']:not(:disabled)::-webkit-inner-spin-button,
+input[type='number']:not(:disabled)::-webkit-outer-spin-button {
+  cursor: pointer;
+}
+
 /* Vòng 40 S5: chỉ nhãn ô kiểm trong ô bảng DonXinClient mang
    cursor-pointer; nhãn vai trò UserDetailClient và nhãn tùy
    chọn/cây UserSelectorClient bấm được cả dòng 44px nhưng con
