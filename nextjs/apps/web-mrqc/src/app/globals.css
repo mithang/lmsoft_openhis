@@ -617,6 +617,37 @@ a.underline:not([class*='hover:text-']):not([aria-disabled='true']):hover {
   text-decoration-thickness: 2px;
 }
 
+/* Vòng 83 S5: ba nhánh menu Shell đang chọn (mục đơn
+   aria-current='page', nút nhóm chứa trang hiện tại mang
+   aria-expanded + class viền xanh, mục thả xuống
+   aria-current='page' nền bg-slate-100) đều không mang
+   utility hover: nào, trong khi cả ba nhánh chưa chọn anh
+   em đều mang hover:bg-slate-100 nên rê chuột thật vào mục
+   đang chọn không đổi gì cả ở chế độ thường; nút nhóm bị
+   vòng 81 loại trừ tường minh theo aria-expanded, mục đơn
+   là thẻ a nên selector button vòng 81 cũng không khớp.
+   Cấp trên nền trong suốt: nền hover theo đúng token
+   header-grey mà hover:bg-slate-100 của mục chưa chọn đã
+   nhuộm về, giữ nguyên viền dưới xanh + chữ đậm/xanh là
+   dấu đang chọn, không thêm màu mới. Mục thả xuống nền đã
+   là bg-slate-100 nhuộm đúng token header-grey nên nền
+   hover cùng sắc không thấy đổi; gạch chân 2px lệch 3px
+   như nút chính vòng 79 làm dấu hiệu, giữ nguyên nền/chữ
+   đang chọn. Máy chỉ chạm trả gốc trong khối hover-none,
+   forced-colors giữ cặp Highlight của aria-current ở khối
+   riêng, prefers-contrast mục thả xuống đã gạch chân
+   thường trực vòng 27 còn nền hover cấp trên áp cùng lúc,
+   bản in ẩn nav nên không cần bản riêng. */
+nav > ul > li > a[aria-current='page']:hover,
+nav > ul > li > button[aria-expanded][class*='border-[#003087]']:hover {
+  background-color: var(--his-mau3-header-grey);
+}
+nav li > ul a[aria-current='page']:hover {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
 /* Vòng 71 S5: nút/liên kết/hàng bảng/summary/nhãn ô kiểm đều
    đổi nền, chữ hoặc viền khi rê chuột thật, nhưng ô nhập chữ,
    ô chọn select (11 chỗ) và textarea soạn thảo không chỗ nào
@@ -2013,6 +2044,20 @@ tr.cursor-pointer {
   .overflow-auto a[class*='bg-[#003087]']:focus-visible:focus-visible {
     outline-color: HighlightText;
   }
+  /* Vòng 83 S5: nền hover xám mục menu cấp trên đang chọn ở
+     chế độ thường có độ ưu tiên cao hơn quy tắc Highlight
+     của aria-current vòng 2/3 nên ở chế độ này nền token bị
+     hệ thống ép về màu nút, mục đang chọn mất cặp Highlight
+     đúng lúc rê chuột như cảnh vòng 31; trả cặp Highlight
+     cho riêng liên kết cấp trên khi hover. Nút nhóm không
+     mang aria-current nên nền nút hệ thống giữ nguyên, gạch
+     chân Highlight vòng 52 và viền hover vòng 10 giữ dấu
+     hiệu; mục thả xuống không khai nền hover nên Highlight
+     giữ nguyên. */
+  nav > ul > li > a[aria-current='page']:hover {
+    background: Highlight;
+    color: HighlightText;
+  }
   /* Vòng 23 S5: chữ ô autofill đăng nhập bị ghim
      -webkit-text-fill-color theo token chữ vòng 9, hệ thống
      không tự đổi thuộc tính này nên trên nền Field của chủ đề
@@ -2237,6 +2282,19 @@ tr.cursor-pointer {
      máy có chuột thật giữ gạch chân dày. */
   a.underline:not([class*='hover:text-']):not([aria-disabled='true']):hover {
     text-decoration-thickness: auto;
+  }
+  /* Vòng 83 S5: nền hover mục menu cấp trên đang chọn và
+     gạch chân mục thả xuống đang chọn ở chế độ thường cũng
+     không dính sau chạm như gạch chân liên kết ở trên; trả
+     nền về trong suốt gốc và gỡ gạch chân, viền :active
+     vòng 55 ngay dưới vẫn là dấu hiệu lúc ngón tay đang
+     giữ, máy có chuột thật giữ dấu hiệu hover. */
+  nav > ul > li > a[aria-current='page']:hover,
+  nav > ul > li > button[aria-expanded][class*='border-[#003087]']:hover {
+    background-color: transparent;
+  }
+  nav li > ul a[aria-current='page']:hover {
+    text-decoration-line: none;
   }
   /* Vòng 71 S5: viền hover ô soạn thảo ở chế độ thường cũng
      không dính sau chạm như nền summary ở trên; trả về token
