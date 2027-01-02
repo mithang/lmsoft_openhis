@@ -517,6 +517,35 @@ a.border-slate-300:not(.hover\:bg-slate-100):not([aria-disabled='true']):hover {
   background-color: var(--his-mau3-header-grey);
 }
 
+/* Vòng 79 S5: nút chính xanh mẫu 3 còn thiếu dấu hiệu rê
+   chuột ở chế độ thường — nút chính AppButton mang
+   hover:bg-teal-800 nhưng quy tắc nhuộm vòng 1 trả cả nền gốc
+   bg-teal-700 lẫn nền hover về cùng token xanh nên rê chuột
+   thật vào không đổi gì cả, bốn chuỗi nút chính viết trực
+   tiếp bg-[#003087] (hai nút của DrgGroupForm, btnCls của
+   SsoAdminGrids và SysConfigClient) không mang utility hover:
+   nào cũng vậy, khác sáu chuỗi nút chính/liên kết cùng họ đã
+   có hover:bg-[#00215C] và nút chuyển cơ sở của OrgSwitchList
+   gắn hover có điều kiện. Mẫu 3 chỉ một xanh nên không thêm
+   màu nền đậm hơn; gạch chân chữ trắng dày 2px lệch 3px làm
+   dấu hiệu hover, cùng bề dày gạch chân nút dữ liệu vòng 76.
+   Loại trừ nút khóa disabled/aria-disabled đang gửi/tải như
+   họ vòng 71/77/78, nút đang chọn aria-pressed/aria-selected
+   cùng nền xanh (nút lọc viên DonXinClient/TinNhanClient,
+   tab NoticeTabs) và chuỗi đã có utility hover:bg- để không
+   nhân đôi dấu hiệu sẵn có. Máy chỉ chạm gỡ gạch chân dính
+   sau chạm trong khối hover-none, viền :active vòng 55 vẫn
+   là dấu hiệu lúc ngón tay đang giữ; forced-colors viền
+   hover Highlight vòng 10 giữ dấu hiệu còn gạch chân theo
+   currentColor áp cùng lúc, prefers-contrast gạch chân này
+   áp cùng lúc, bản in ẩn mọi nút nên không cần bản riêng. */
+button.bg-teal-700:not(:disabled):not([aria-disabled='true']):not([aria-pressed='true']):not([aria-selected='true']):hover,
+button[class*='bg-[#003087]']:not([class*='hover:bg-']):not(:disabled):not([aria-disabled='true']):not([aria-pressed='true']):not([aria-selected='true']):hover {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
 /* Vòng 71 S5: nút/liên kết/hàng bảng/summary/nhãn ô kiểm đều
    đổi nền, chữ hoặc viền khi rê chuột thật, nhưng ô nhập chữ,
    ô chọn select (11 chỗ) và textarea soạn thảo không chỗ nào
@@ -2104,6 +2133,15 @@ tr.cursor-pointer {
   }
   button.border-slate-300.bg-white:not(.hover\:bg-slate-100):not(.hover\:bg-slate-50):not(:disabled):not([aria-disabled='true']):hover {
     background-color: var(--his-mau3-surface);
+  }
+  /* Vòng 79 S5: gạch chân hover nút chính xanh ở chế độ
+     thường cũng không dính sau chạm như nền nút phụ ở trên;
+     gỡ gạch chân về gốc, viền :active vòng 55 ngay dưới vẫn
+     là dấu hiệu lúc ngón tay đang giữ, máy có chuột thật giữ
+     gạch chân 2px. */
+  button.bg-teal-700:not(:disabled):not([aria-disabled='true']):not([aria-pressed='true']):not([aria-selected='true']):hover,
+  button[class*='bg-[#003087]']:not([class*='hover:bg-']):not(:disabled):not([aria-disabled='true']):not([aria-pressed='true']):not([aria-selected='true']):hover {
+    text-decoration-line: none;
   }
   /* Vòng 71 S5: viền hover ô soạn thảo ở chế độ thường cũng
      không dính sau chạm như nền summary ở trên; trả về token
