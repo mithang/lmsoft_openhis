@@ -7,6 +7,15 @@ import { resolveAdoptTarget } from '@/lib/redirect-target';
 
 const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
 
+// MRQC r75 S2: thông điệp máy chủ gạch trần "-"/" — " (cột char
+// đệm) là placeholder như rỗng — lùi fallback tiếng Việt có dấu
+// thay alert gạch trần (họ nameLabel vòng 74); thông điệp thật
+// giữ nguyên đã trim, sai kiểu thành fallback như kiểm typeof cũ.
+function nameLabel(v: unknown, fallback: string): string {
+  const text = typeof v === 'string' ? v.trim() : '';
+  return text === '' || text === '—' || text === '-' ? fallback : text;
+}
+
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -48,7 +57,7 @@ export function LoginForm() {
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || json?.ok !== true) {
-        setError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Đăng nhập thất bại');
+        setError(nameLabel(json?.error, 'Đăng nhập thất bại'));
         return;
       }
       // (dot-1608) ?next= chỉ nhận path cùng origin như route adopt.
