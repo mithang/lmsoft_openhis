@@ -5,7 +5,7 @@ import { ApiError } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
-import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
+import { getSession, SESSION_COOKIE, withNoStore, withSessionRefresh } from './session';
 import { BFF_APP_ID, callWithUserToken, normalizedUserOrganizeId } from './user-token';
 import { rejectSecretFields } from './secret-guard';
 
@@ -451,20 +451,33 @@ export function getUsersOperator(req: NextRequest): OperatorModel | null {
   return getSession(req.cookies.get(SESSION_COOKIE)?.value);
 }
 
-/** Response 401 chuẩn khi chưa login. */
+/**
+ * Response 401 chuẩn khi chưa login.
+ * Vòng 76 S1 (residual vòng 29/74/75): cả ba helper response
+ * trong file này luôn no-store tại chính tầng lib — trước đây
+ * usersOk/usersError không truyền req và nhánh 401 của
+ * usersError/usersUnauthorized không có Cache-Control, chỉ
+ * trông vào middleware vòng 75 nên caller quên req hay route
+ * đổi matcher là cache trên máy trạm dùng chung giữ được danh
+ * sách người dùng/kết quả xác thực của người trước. Gia hạn
+ * cookie giữ nguyên vòng 5: có req mới gắn, 401 không bao giờ.
+ */
 export function usersUnauthorized(): NextResponse {
-  return NextResponse.json(
-    { ok: false, error: 'Phiên đăng nhập không hợp lệ', kind: 'AUTH' },
-    { status: 401 },
+  return withNoStore(
+    NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập không hợp lệ', kind: 'AUTH' },
+      { status: 401 },
+    ),
   );
 }
 
 /**
  * Vòng 5 S1: req tùy chọn để gắn Set-Cookie gia hạn cookie phiên
  * trượt vào response sau guard (getUsersOperator đã trượt phía máy
- * chủ) — không truyền req thì giữ nguyên hành vi cũ, không
- * Set-Cookie. Route /api/nguoi-dung(+/[account]) truyền req là
- * việc của slice route; throttle/trần/secret do session.ts chốt.
+ * chủ) — không truyền req thì không Set-Cookie (vòng 76 S1: vẫn
+ * no-store vô điều kiện). Route /api/nguoi-dung(+/[account])
+ * truyền req là việc của slice route; throttle/trần/secret do
+ * session.ts chốt.
  */
 export function usersOk(
   data: SysUserRow[],
@@ -480,7 +493,7 @@ export function usersOk(
     orgFiltered: true,
     ...extra,
   });
-  return req ? withSessionRefresh(req, res) : res;
+  return withNoStore(req ? withSessionRefresh(req, res) : res);
 }
 
 /** Map lỗi upstream/auth thành `{ok:false, error, kind, detail?}`. */
@@ -488,9 +501,12 @@ export function usersError(e: unknown, label: string, req?: NextRequest): NextRe
   if (e instanceof ApiError && (e.status === 401 || e.code === 40000 || e.code === 40001 || e.code === 'NO_ORGANIZE')) {
     // 401 không bao giờ gia hạn cookie (vòng 4/5): phiên bị coi là
     // không hợp lệ thì không phát lại Set-Cookie kéo dài nó.
-    return NextResponse.json(
-      { ok: false, error: 'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại', kind: 'AUTH' },
-      { status: 401 },
+    // Vòng 76 S1: vẫn no-store như mọi response xác thực.
+    return withNoStore(
+      NextResponse.json(
+        { ok: false, error: 'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại', kind: 'AUTH' },
+        { status: 401 },
+      ),
     );
   }
   const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
@@ -500,5 +516,5 @@ export function usersError(e: unknown, label: string, req?: NextRequest): NextRe
   );
   // Lỗi upstream sau guard: phiên BFF vẫn sống và đã trượt phía
   // máy chủ, cookie trình duyệt đồng bộ theo như usersOk.
-  return req ? withSessionRefresh(req, res) : res;
+  return withNoStore(req ? withSessionRefresh(req, res) : res);
 }
