@@ -6,7 +6,7 @@ import { hasJsonContentType } from '@/lib/content-type';
 import { parseJsonBody } from '@/lib/json-body';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { requireApiOperator } from '@/lib/require-operator';
-import { SESSION_COOKIE, updateSessionOperator } from '@/lib/session';
+import { SESSION_COOKIE, updateSessionOperator, withNoStore } from '@/lib/session';
 
 /**
  * POST /api/auth/switch-org — chuyển cơ sở y tế (Home/SwithOrg
@@ -33,7 +33,9 @@ const BodySchema = z
 export async function POST(req: NextRequest) {
   const guard = requireApiOperator(req);
   if (!guard) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    // Vòng 74 S1: nhánh 401 guard cũng no-store như mọi response
+    // auth (các nhánh sau guard đã no-store qua withRefresh).
+    return withNoStore(NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 }));
   }
   const { operator, withRefresh } = guard;
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {

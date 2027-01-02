@@ -12,6 +12,7 @@ import {
   isBlankIdentityText,
   SESSION_COOKIE,
   sessionCookieHeader,
+  withNoStore,
 } from '@/lib/session';
 import {
   edgeTrimmedIdentityFieldOrNull,
@@ -38,22 +39,22 @@ export async function POST(req: NextRequest) {
   // fetch '/api/auth/login' không query. Chặn 400 trước CheckPwd để
   // request sai dạng không tính là lần đăng nhập.
   if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return withNoStore(NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
   // (simple request, không preflight) vẫn parse+ghi thật; client thật
   // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
   if (!hasJsonContentType(req)) {
-    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+    return withNoStore(NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 }));
   }
   const parsed = BodySchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400 });
+    return withNoStore(NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400 }));
   }
   try {
     const user = await checkPwd(parsed.data.username, parsed.data.password);
     if (!user?.id) {
-      return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 });
+      return withNoStore(NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 }));
     }
     // Vòng 8 S1: id/account toàn khoảng trắng/ký tự vô hình là
     // danh tính hỏng, không phải phiên hợp lệ — trước đây id
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
       hasInvisibleIdentityCharMidString(user.id) ||
       hasInvisibleIdentityCharMidString(user.account)
     ) {
-      return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 });
+      return withNoStore(NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 }));
     }
     // Vòng 73 S1 (residual vòng 72): cửa đăng nhập trực tiếp
     // còn nạp thô id/account/topOrganizeId của CheckPwd vào
@@ -110,10 +111,11 @@ export async function POST(req: NextRequest) {
     // không trả id/account thô kẹp đệm hai đầu.
     const res = NextResponse.json({ ok: true, user: { userCode, userId } });
     res.headers.set('Set-Cookie', sessionCookieHeader(session.id, session.expiresAt));
-    return res;
+    // Vòng 74 S1: response mint phiên + danh tính luôn no-store.
+    return withNoStore(res);
   } catch (e) {
     const message = friendlyErrorMessage(e, 'Đăng nhập thất bại');
     const status = message.includes('không đúng') ? 401 : 502;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    return withNoStore(NextResponse.json({ ok: false, error: message }, { status }));
   }
 }
