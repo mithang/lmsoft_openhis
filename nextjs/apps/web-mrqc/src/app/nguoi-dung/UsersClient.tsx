@@ -74,7 +74,9 @@ function dashAware(value: string) {
  */
 function userDisplayName(row: UserRow): string {
   const name = text(row.name);
-  return name === '—' ? 'Chưa có tên' : name;
+  // MRQC r68 S2: text() giữ đệm cột char — tên ghép vào aria-label
+  // phải trim, không để trình đọc nghe đệm hai đầu tên.
+  return name === '—' ? 'Chưa có tên' : name.trim();
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
@@ -301,7 +303,7 @@ export function UsersClient() {
     const loadedDept = loaded?.dept ?? '';
     if (!loadedDept) return '';
     const found = deptOptions.find((d) => d.code === loadedDept);
-    return found ? `${found.name} (${found.code})` : loadedDept;
+    return found ? `${found.name.trim()} (${found.code})` : loadedDept;
   }, [loaded, deptOptions]);
 
   const keywordChanged = keyword.trim() !== appliedKeyword.trim();
@@ -365,7 +367,7 @@ export function UsersClient() {
             <option value="">Tất cả khoa</option>
             {deptOptions.map((d) => (
               <option key={d.code} value={d.code}>
-                {d.name} ({d.code})
+                {d.name.trim()} ({d.code})
               </option>
             ))}
           </select>
