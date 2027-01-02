@@ -670,6 +670,10 @@ function indirectPairSecret(
 ): boolean {
   let nameCredential = false;
   let valuePresent = false;
+  // mrqc r77 s4: cặp gián tiếp name=extraWord chỉ là bí mật
+  // khi phía giá trị đúng hình vật liệu passphrase.
+  let nameExtraWord = false;
+  let valueMaterial = false;
   // Cách đọc rot13/đảo ngược của JSON lành tính {"name":"token",
   // "value":null} có khóa anzr/inyhr và giá trị ahyy/llun — đó
   // là null biến đổi, không phải bí mật; chỉ xét khi khóa phía
@@ -689,6 +693,12 @@ function indirectPairSecret(
       altForm = true;
     }
     if (kind === 'name' && isCredentialNameValue(val)) nameCredential = true;
+    if (kind === 'name' && typeof val === 'string' && extraWordKey(val)) {
+      nameExtraWord = true;
+    }
+    if (kind === 'value' && passphraseMaterialValue(val)) {
+      valueMaterial = true;
+    }
     if (
       kind === 'value' &&
       val !== null &&
@@ -699,6 +709,7 @@ function indirectPairSecret(
       valuePresent = true;
     }
   }
+  if (nameExtraWord && valueMaterial) return true;
   if (!valuePresent && altForm) return false;
   if (valuePresent) return nameCredential;
   // Giá trị duy nhất là literal biến đổi mà khóa thường: vẫn là
@@ -835,6 +846,105 @@ function passphraseLabelMarker(keyNorm: string, val: unknown): boolean {
   return norm.includes('passphrase');
 }
 
+/**
+ * mrqc r77 s4: hình vật liệu passphrase (residual vòng 76) —
+ * ngữ cảnh yếu (extraWord trần, thuật toán KDF đơn độc không
+ * tham số, cờ passphrase* không KDF, mô tả dài nhắc
+ * passphrase, văn xuôi không dấu phân cách) chỉ fail-closed
+ * khi giá trị đúng hình passphrase: cụm >=4 từ thường không
+ * từ chức năng/mô tả/chính sách, nhóm >=3 đoạn nối
+ * gạch/underscore/chấm có >=2 đoạn chữ, hoặc token trộn
+ * hoa-thường-số dài. Mô tả tiếng Việt/tiếng Anh có từ chức
+ * năng, slug thuật toán, GUID/CCCD, extraWord một từ ngắn
+ * giữ nguyên; passphrase chứa từ chức năng/viết hoa đầu từ/
+ * có dấu vẫn residual.
+ */
+const PASSPHRASE_MATERIAL_STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'this', 'that', 'should',
+  'must', 'will', 'would', 'can', 'not', 'are', 'was', 'were',
+  'has', 'have', 'been', 'into', 'your', 'you', 'our', 'their',
+  'policy', 'length', 'required', 'minimum', 'maximum',
+  'characters', 'character', 'algorithm', 'derivation',
+  'function', 'output', 'value', 'password', 'passphrase',
+  'secret', 'user', 'users', 'example', 'sample', 'placeholder',
+  'redacted', 'null', 'undefined', 'status', 'enabled',
+  'disabled', 'count', 'shown', 'form', 'field', 'label',
+  'pbkdf2', 'scrypt', 'argon2', 'bcrypt', 'hkdf', 'sha256',
+  'sha512', 'sau', 'vao', 'trong', 'khong', 'duoc', 'truoc',
+]);
+
+function passphraseMaterialValue(val: unknown): boolean {
+  let text: string;
+  if (Array.isArray(val)) {
+    if (!val.every((item) => typeof item === 'string')) return false;
+    text = val.join(' ');
+  } else if (typeof val === 'string') {
+    text = val;
+  } else {
+    return false;
+  }
+  text = text.trim().replace(/^["']|["']$/g, '');
+  if (text.length < 12 || text.length > 1024) return false;
+  // GUID là định danh lành tính dù hình đoạn nối giống vật liệu.
+  if (
+    /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(
+      text,
+    )
+  ) {
+    return false;
+  }
+  if (/\s/.test(text)) {
+    const words = text.split(/\s+/);
+    const alpha = words.filter((word) => /^[a-z]{3,12}$/.test(word));
+    if (
+      words.length < 4 ||
+      words.length > 13 ||
+      alpha.length < 4 ||
+      text.length < 19
+    ) {
+      return false;
+    }
+    const last = words[words.length - 1];
+    return (
+      (alpha.length === words.length || /^[0-9]{2,6}$/.test(last)) &&
+      !alpha.some((word) => PASSPHRASE_MATERIAL_STOPWORDS.has(word)) &&
+      new Set(alpha).size >= 3
+    );
+  }
+  if (/^[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+){2,}$/.test(text)) {
+    if (text.length < 16) return false;
+    const segments = text.split(/[-_.]/);
+    const alphaSegments = segments.filter((segment) =>
+      /^[A-Za-z]{3,}$/.test(segment),
+    );
+    return (
+      alphaSegments.length >= 2 &&
+      !segments.some((segment) =>
+        PASSPHRASE_MATERIAL_STOPWORDS.has(segment.toLowerCase()),
+      ) &&
+      new Set(segments.map((segment) => segment.toLowerCase())).size >= 3
+    );
+  }
+  return (
+    text.length >= 12 &&
+    /[0-9]/.test(text) &&
+    /[a-z]/.test(text) &&
+    (/[A-Z]/.test(text) || /[^A-Za-z0-9]/.test(text)) &&
+    !PASSPHRASE_MATERIAL_STOPWORDS.has(text.toLowerCase())
+  );
+}
+
+/** Alias BIP39 extraWord (metadata extraWordLength... loại trừ). */
+function extraWordKey(key: string): boolean {
+  const norm = normalizeSecretKey(key);
+  return (
+    norm.includes('extraword') &&
+    !/extraword(?:length|count|policy|enabled|required|type|format|hint|status|name|label|placeholder)$/.test(
+      norm,
+    )
+  );
+}
+
 function descriptorMarkerTruthy(value: unknown): boolean {
   if (value === true || value === 1) return true;
   if (typeof value !== 'string') return false;
@@ -866,6 +976,12 @@ function descriptorKinds(
   let labelMarker = false;
   let kdfAlgo = false;
   let passphraseNamed = false;
+  // mrqc r77 s4: ngữ cảnh yếu + hình vật liệu passphrase
+  // (extraWord trần, KDF đơn độc, cờ passphrase* không KDF,
+  // nhãn/mô tả dài nhắc passphrase kèm giá trị vật liệu).
+  let materialValue = false;
+  let extraWordMaterial = false;
+  let contextMention = false;
   const kdfParams = new Set<string>();
   const shortParams = new Set<string>();
   for (const [key, val] of entries) {
@@ -894,6 +1010,20 @@ function descriptorKinds(
       ) {
         stringValue = true;
       }
+      if (passphraseMaterialValue(val)) materialValue = true;
+    }
+    if (extraWordKey(key) && passphraseMaterialValue(val)) {
+      extraWordMaterial = true;
+      presentValues.push({ keyNorm: norm, value: val });
+      stringValue = true;
+    }
+    if (
+      (PASSPHRASE_LABEL_KEYS.has(norm) || norm === 'description') &&
+      typeof val === 'string' &&
+      (normalizeSecretKey(val).includes('passphrase') ||
+        normalizeSecretKey(val).includes('cumtubimat'))
+    ) {
+      contextMention = true;
     }
     if (passphraseLabelMarker(norm, val)) labelMarker = true;
     if (
@@ -932,6 +1062,12 @@ function descriptorKinds(
       (passphraseNamed && (kdfAlgo || kdfParams.size > 0))
     ) {
       kinds.add('kdf');
+    }
+    // mrqc r77 s4: ngữ cảnh yếu chỉ khóa khi giá trị đúng
+    // hình vật liệu passphrase (mô tả/chính sách giữ nguyên).
+    if (extraWordMaterial) kinds.add('label');
+    if (materialValue && (contextMention || kdfAlgo || passphraseNamed)) {
+      kinds.add(contextMention ? 'label' : 'kdf');
     }
   }
   // Kubernetes Secret {kind:'Secret', data:{...}} là họ vòng 30:
@@ -981,7 +1117,8 @@ function applyDescriptorStrip(
 ): unknown {
   if (isPlainObject(out) && descriptorSecret(entries)) {
     for (const key of Object.keys(out)) {
-      if (descriptorValueKey(key)) out[key] = null;
+      // mrqc r77 s4: extraWord vật liệu cũng null như value.
+      if (descriptorValueKey(key) || extraWordKey(key)) out[key] = null;
     }
   }
   return out;
@@ -1024,7 +1161,10 @@ function applyDescriptorStripDeep(
       (kinds.has('label') &&
         norms.some(
           (norm) =>
-            PASSPHRASE_LABEL_KEYS.has(norm) || norm === 'description',
+            PASSPHRASE_LABEL_KEYS.has(norm) ||
+            norm === 'description' ||
+            // mrqc r77 s4: khóa trùng che extraWord vật liệu.
+            norm.includes('extraword'),
         )) ||
       (kinds.has('kdf') &&
         norms.some(
@@ -1035,7 +1175,7 @@ function applyDescriptorStripDeep(
         ));
     if (shaped) {
       for (const key of Object.keys(value)) {
-        if (descriptorValueKey(key)) value[key] = null;
+        if (descriptorValueKey(key) || extraWordKey(key)) value[key] = null;
       }
     }
     Object.values(value).forEach(visit);
@@ -8479,7 +8619,7 @@ function embeddedPairNameCredentialUncached(name: string): boolean {
  * vẫn ở embeddedPairNameCredential.
  */
 const EMBEDDED_PAIR_HINT =
-  /token|pass|secret|session|cookie|bearer|basic|digest|ntlm|negotiate|credential|authorization|private|api|access|signing|encryption|master|auth|csrf|xsrf|otp|totp|mfa|pin|salt|nonce|khau|mật|khẩu|khóa|signature|sig|jwt|hmac|derived|pwd|key|ken|ssw|oken|ecret|ession|ookie|okie|earer|cret|ssion|p[4@]ss|t[o0]k[e3]n|s[e3]cr[e3]t|c[o0]{2}k|s[e3]ss|b[e3][a4]r|hm[a4]c|[o0]tp|p[i1]n|s[a4]lt|n[o0]nc[e3]|%[0-9a-f]{2}|[\u0250-\u02af\u0370-\u058f\u13a0-\u13ff\u1d00-\u1d7f\u2070-\u209c\u2c80-\u2cff\uff01-\uff5e]|密码|密碼|口令|令牌|密钥|秘钥|密鑰|私钥|私鑰|凭证|憑證|会话|會話|验证码|驗證碼|认证码|認證碼|授权码|授權碼|秘密|パスワード|トークン|秘密鍵|暗号鍵|認証コード|セッション|クッキー|資格情報|비밀번호|토큰|비밀키|개인키|인증코드|세션|쿠키|자격증명|รหัสผ่าน|รหัสลับ|โทเค็น|เซสชัน|คุกกี้|كلمة|رمزالتحقق|مفتاح|סיסמה|אסימון|מפתח|पासवर्ड|टोकन|गुप्त|συνθηματικό|κωδικός|maxacthuc|khoabimat|chuoibimat|mabaomat|recovery|backup|verification|security|reset|activation|pairing|confirmation|passcode|mnemonic|seed|khôi|dự phòng|xác minh|kích hoạt|makhoiphuc|maduphong|maxacminh|makichhoat|mysql|mariadb|docker|psk|preshared/i;
+  /token|pass|secret|session|cookie|bearer|basic|digest|ntlm|negotiate|credential|authorization|private|api|access|signing|encryption|master|auth|csrf|xsrf|otp|totp|mfa|pin|salt|nonce|khau|mật|khẩu|khóa|signature|sig|jwt|hmac|derived|pwd|key|ken|ssw|oken|ecret|ession|ookie|okie|earer|cret|ssion|p[4@]ss|t[o0]k[e3]n|s[e3]cr[e3]t|c[o0]{2}k|s[e3]ss|b[e3][a4]r|hm[a4]c|[o0]tp|p[i1]n|s[a4]lt|n[o0]nc[e3]|%[0-9a-f]{2}|[\u0250-\u02af\u0370-\u058f\u13a0-\u13ff\u1d00-\u1d7f\u2070-\u209c\u2c80-\u2cff\uff01-\uff5e]|密码|密碼|口令|令牌|密钥|秘钥|密鑰|私钥|私鑰|凭证|憑證|会话|會話|验证码|驗證碼|认证码|認證碼|授权码|授權碼|秘密|パスワード|トークン|秘密鍵|暗号鍵|認証コード|セッション|クッキー|資格情報|비밀번호|토큰|비밀키|개인키|인증코드|세션|쿠키|자격증명|รหัสผ่าน|รหัสลับ|โทเค็น|เซสชัน|คุกกี้|كلمة|رمزالتحقق|مفتاح|סיסמה|אסימון|מפתח|पासवर्ड|टोकन|गुप्त|συνθηματικό|κωδικός|maxacthuc|khoabimat|chuoibimat|mabaomat|recovery|backup|verification|security|reset|activation|pairing|confirmation|passcode|mnemonic|seed|khôi|dự phòng|xác minh|kích hoạt|makhoiphuc|maduphong|maxacminh|makichhoat|mysql|mariadb|docker|psk|preshared|extra/i;
 
 function embeddedPairSpans(
   text: string,
@@ -8567,6 +8707,9 @@ function embeddedPairSpans(
   ): StructuredSecretSpan | 'rescan' | null => {
     const credential =
       embeddedPairNameCredential(name) ||
+      // mrqc r77 s4: extraWord=... chỉ là bí mật khi giá trị
+      // đúng hình vật liệu passphrase (extraWord=hello giữ).
+      (extraWordKey(name) && passphraseMaterialValue(rawValue)) ||
       (kind !== 'equals' &&
         EMBEDDED_PAIR_SCHEME_NAMES.has(name.toLowerCase()));
     // Cặp credential lồng trong giá trị (note="token=...",
@@ -8803,6 +8946,47 @@ function embeddedPairSpans(
       freePattern.lastIndex = Math.max(0, valueStart - 1);
     } else {
       spans.push(result);
+    }
+  }
+
+  // mrqc r77 s4: văn xuôi passphrase/pass phrase/cụm từ bí
+  // mật/extra word + cụm >=4 từ thường không dấu phân cách
+  // (residual vòng 76) — cặp tự do ở trên chỉ thấy từ đầu
+  // tiên, không phải vật liệu nên cả cụm từng lọt. Cụm dừng
+  // trước từ chức năng/mô tả đầu tiên (was/sau/should...);
+  // lời khuyên chứa từ chức năng ngay đầu cụm giữ nguyên.
+  const prosePattern =
+    /(?:^|[^A-Za-z0-9_.\-%+\u0080-\uffff])(?:passphrase|pass[ \t]+phrase|cụm[ \t]+từ[ \t]+bí[ \t]+mật|extra[ \t]+word|extraWord)(?:[ \t]+(?:is|là|[-–—]))?[ \t]+/giu;
+  while ((match = prosePattern.exec(text)) !== null) {
+    let cursor = match.index + match[0].length;
+    const words: string[] = [];
+    let end = cursor;
+    for (;;) {
+      const wordMatch = /^[a-z]{3,12}(?![A-Za-z0-9])/.exec(
+        text.slice(cursor),
+      );
+      if (!wordMatch) break;
+      const word = wordMatch[0];
+      if (PASSPHRASE_MATERIAL_STOPWORDS.has(word)) break;
+      words.push(word);
+      end = cursor + word.length;
+      const gap = /^[ \t]+/.exec(text.slice(end));
+      if (!gap) break;
+      cursor = end + gap[0].length;
+      if (words.length >= 12) break;
+    }
+    if (words.length >= 4 && new Set(words).size >= 3) {
+      // Số đuôi 2-6 chữ số thuộc passphrase (staple 42).
+      const tail = /^[ \t]+[0-9]{2,6}(?![0-9])/.exec(text.slice(end));
+      const spanEnd = tail ? end + tail[0].length : end;
+      if (spanEnd - (match.index + match[0].length) >= 19) {
+        spans.push({
+          start: match.index + match[0].length,
+          end: spanEnd,
+          replacement: 'null',
+        });
+        prosePattern.lastIndex = spanEnd;
+      }
     }
   }
 
@@ -12843,7 +13027,7 @@ function descriptorTextSpans(
   altState: AltTextState,
 ): StructuredSecretSpan[] {
   if (
-    !/sensitive|masked|password|secret|concealed|confidential|credential|passphrase|pass\s+phrase|pbkdf2|scrypt|argon2|bcrypt|hkdf|yescrypt|balloon/i.test(
+    !/sensitive|masked|password|secret|concealed|confidential|credential|passphrase|pass\s+phrase|pbkdf2|scrypt|argon2|bcrypt|hkdf|yescrypt|balloon|extra[\s_-]?word/i.test(
       text,
     )
   ) {
@@ -13076,7 +13260,12 @@ function descriptorTextSpans(
       if (!attrsSecret && !contextAttr) continue;
       if (attrsSecret) {
         for (const attr of attrs) {
-          if (!DESCRIPTOR_VALUE_KEYS.has(attr.norm)) continue;
+          if (
+            !DESCRIPTOR_VALUE_KEYS.has(attr.norm) &&
+            !attr.norm.includes('extraword')
+          ) {
+            continue;
+          }
           if (
             attr.value === '' ||
             structuredValueNullish(attr.value, altState)
@@ -13144,7 +13333,9 @@ function descriptorTextSpans(
         norm === 'description' ||
         KDF_ALGO_KEYS.has(norm) ||
         KDF_PARAM_KEYS.has(norm) ||
-        norm.includes('passphrase');
+        norm.includes('passphrase') ||
+        // mrqc r77 s4: phần tử extraWord vật liệu.
+        norm.includes('extraword');
       if (!relevant) continue;
       const raw = elementMatch[2];
       const rawOffset =
@@ -13160,7 +13351,12 @@ function descriptorTextSpans(
       });
     }
     for (const valueElement of elements) {
-      if (!DESCRIPTOR_VALUE_KEYS.has(valueElement.norm)) continue;
+      if (
+        !DESCRIPTOR_VALUE_KEYS.has(valueElement.norm) &&
+        !valueElement.norm.includes('extraword')
+      ) {
+        continue;
+      }
       if (
         valueElement.value === '' ||
         structuredValueNullish(valueElement.value, altState)
