@@ -551,14 +551,23 @@ input[type='number'] {
 }
 
 /* Chạm trên iOS/Android không chờ nhận diện double-tap để phóng to:
-   thao tác bấm phản hồi ngay, phóng to bằng hai ngón vẫn giữ. */
+   thao tác bấm phản hồi ngay, phóng to bằng hai ngón vẫn giữ.
+   Vòng 67 S5: hàng bảng bấm được của SysConfigClient là đích
+   bấm thật duy nhất không phải điều khiển gốc, vòng 64 đã bổ
+   sung nó vào danh sách tắt vệt chạm ngay phía dưới nhưng danh
+   sách này vẫn bỏ sót; chạm hai lần liên tiếp để chọn hai dòng
+   kề nhau có thể bị hiểu là double-tap phóng to thay vì hai
+   lần chọn. Thêm đúng tr.cursor-pointer như vòng 64; thuộc
+   tính chỉ tác động lúc chạm tay nên bản in, forced-colors,
+   prefers-contrast và hover-none không cần bản riêng. */
 a,
 button,
 input,
 select,
 textarea,
 label,
-summary {
+summary,
+tr.cursor-pointer {
   touch-action: manipulation;
 }
 
