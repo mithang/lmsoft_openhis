@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiOperator } from '@/lib/require-operator';
-import { normalizedUserOrganizeId } from '@/lib/user-token';
+import { normalizedUserOrganizeId, resolveWriteActorCode } from '@/lib/user-token';
 import { isCanonicalPositiveId } from '@/lib/int-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
   try {
     await submitQcItem(
       parsed.data.item,
-      operator.userCode ?? operator.rygh ?? '',
+      resolveWriteActorCode(operator),
       organizeId,
     );
     return withRefresh(NextResponse.json({ ok: true, message: 'Đã lưu hạng mục kiểm soát chất lượng' }));

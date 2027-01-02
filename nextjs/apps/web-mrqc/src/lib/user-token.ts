@@ -292,6 +292,29 @@ export function requireWriteActorCode(value: unknown): string {
 }
 
 /**
+ * Vòng 71 S1 (residual vòng 70): chốt vòng 70 nằm trong lib
+ * nên route chọn ứng viên bằng `userCode ?? rygh ?? ''` vẫn
+ * để userCode trắng/toàn vô hình (phiên hợp lệ khi userId
+ * thật) chặn mất rygh thật rồi bị chặn, thay vì lùi rygh
+ * sạch như hành vi gốc. Route ghi phải chọn ứng viên bằng
+ * hàm này: userCode chuẩn hóa được thì thắng, trắng/bẩn giữa
+ * chuỗi/sai kiểu lùi rygh sạch (cùng luật
+ * normalizedIdentityText, đệm hai đầu bị bỏ, không strip
+ * giữa chuỗi gộp lookalike), cả hai không dùng được thì
+ * fail-closed ném lỗi phiên thiếu mã người thao tác trước
+ * mọi upstream. requireWriteActorCode trong lib giữ nguyên
+ * làm chốt thứ hai cho caller truyền thẳng một mã.
+ */
+export function resolveWriteActorCode(
+  operator: Pick<OperatorModel, 'userCode' | 'rygh'>,
+): string {
+  return requireWriteActorCode(
+    normalizedIdentityText(operator.userCode) ||
+      normalizedIdentityText(operator.rygh),
+  );
+}
+
+/**
  * Đầu vào cấp JWT user đã chuẩn hóa + khóa cache/inflight của
  * nó — một luật duy nhất cho getUserToken và
  * invalidateUserToken (vòng 53) để đường hủy cache không lệch

@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiOperator } from '@/lib/require-operator';
-import { normalizedUserOrganizeId } from '@/lib/user-token';
+import { normalizedUserOrganizeId, resolveWriteActorCode } from '@/lib/user-token';
 import { modifyApplyApprove } from '@/lib/manage-api';
 import { updateApplyStatus } from '@/lib/mrqc-api';
 import { resolveOperatorDepartmentCode } from '@/lib/baseapi';
@@ -73,14 +73,19 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return withRefresh(NextResponse.json({ ok: false, error: 'Thiếu danh sách đơn cần phê duyệt' }, { status: 400 }));
   }
-  const userCode = (operator.userCode ?? operator.rygh ?? '').trim();
+  // Vòng 71 S1: userCode trắng/bẩn lùi rygh sạch
+  // (resolveWriteActorCode), cả hai không dùng được thì 409 rõ
+  // như dot-1402 trước mọi upstream kể cả tra khoa.
   // dot-1402: ApprovePerson/ApproveDept đều [Required] trên
   // MedicalApplyApproveVo (Manage) và userCode [Required] trên
   // UpdateApplyStatusRequest (MRQC.API) — session login trực tiếp không có
   // departmentCode nên trước đây ApproveDept='' luôn bị backend từ chối.
   // Lấy khoa thật qua BuildLoginStatusOpr (lib/baseapi); thiếu hẳn thì chặn
   // rõ TRƯỚC mọi ghi, không gửi param rỗng xuống backend, không bịa khoa.
-  if (!userCode) {
+  let userCode: string;
+  try {
+    userCode = resolveWriteActorCode(operator);
+  } catch {
     return withRefresh(NextResponse.json(
       { ok: false, error: 'Phê duyệt thất bại, phiên đăng nhập thiếu mã người phê duyệt, vui lòng đăng nhập lại' },
       { status: 409 },
