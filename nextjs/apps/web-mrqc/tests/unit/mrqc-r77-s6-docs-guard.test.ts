@@ -1,0 +1,224 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Guard tài liệu web-mrqc vòng review 77/100 (lát S6).
+ * Khóa ma trận 48 mục gốc trong docs/kiem-ke-vong-77.md tại nền
+ * d26d66ee8: giữ nguyên 47/47 mục hiệu dụng PASS
+ * (47 PASS + 0 PARTIAL + 0 MISSING + 1 LOẠI TRỪ, mẫu số hiệu dụng 47;
+ * số vòng review 77 khác 48 mục gốc và mẫu số hiệu dụng 47),
+ * không mục nào chuyển trạng thái so với vòng 76 — cả 48 dòng khớp
+ * từng mục với docs/kiem-ke-vong-76.md (so hai tài liệu khác nhau).
+ * Mục 9 DCWriter LOẠI TRỪ (loại trừ không phải PASS), năng lực BLOCKED;
+ * screen-reader thật BLOCKED; nhãn menu DB gốc không dấu;
+ * ZZFAKE phải về zero trước production; phiên BFF liên cổng chưa hủy chéo.
+ * Nợ live các lát vòng 75 và vòng 76 chưa trả tại nền, chờ web-check
+ * vòng 77 đang chạy song song trên nền (residual 49–50); lát S6 không tự
+ * nhận đóng nợ live vòng 77.
+ * Nợ vòng 73–74 thuộc phạm vi web-check vòng 74–75, chưa có tài liệu kết
+ * quả trong docs/ tại nền nên không tự chốt thay parent (residual 47–48).
+ * Số đếm thật tại nền: 26 trang, 39 route API, 686 unit, 153 docs
+ * trước lát này.
+ */
+
+const here = dirname(fileURLToPath(import.meta.url));
+const appRoot = resolve(here, '../..');
+const doc77 = readFileSync(join(appRoot, 'docs/kiem-ke-vong-77.md'), 'utf8');
+const doc76 = readFileSync(join(appRoot, 'docs/kiem-ke-vong-76.md'), 'utf8');
+
+function matrixRows(doc: string): Map<string, string> {
+  const rows = new Map<string, string>();
+  for (const line of doc.split('\n')) {
+    if (!/^\| \d+ \|/.test(line)) continue;
+    const cells = line.split('|').map((c) => c.trim());
+    const action = cells[2].replace(/`/g, '');
+    expect(rows.has(action), `trùng mục ${action}`).toBe(false);
+    rows.set(action, cells[4]);
+  }
+  return rows;
+}
+
+function countFiles(dir: string, name: string): number {
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) total += countFiles(join(dir, entry.name), name);
+    else if (entry.name === name) total += 1;
+  }
+  return total;
+}
+
+describe('tài liệu web-mrqc vòng 77 — guard S6', () => {
+  it('ma trận gốc 48 mục, mẫu số hiệu dụng 47: giữ nguyên 47 PASS + 0 PARTIAL + 0 MISSING + 1 LOẠI TRỪ', () => {
+    const rows = matrixRows(doc77);
+    expect(rows.size).toBe(48);
+    const tally: Record<string, number> = {};
+    for (const status of rows.values()) tally[status] = (tally[status] ?? 0) + 1;
+    expect(tally).toEqual({ PASS: 47, 'LOẠI TRỪ': 1 });
+    expect(doc77).toContain('mẫu số hiệu dụng 47');
+    expect(doc77).toContain('giữ nguyên 47/47 mục hiệu dụng PASS');
+    expect(doc77).toContain('47/47');
+  });
+
+  it('từng mục khớp vòng 76, không mục nào chuyển trạng thái (48/48 dòng)', () => {
+    const rows77 = matrixRows(doc77);
+    const rows76 = matrixRows(doc76);
+    expect(rows77.size).toBe(48);
+    expect(rows77.size).toBe(rows76.size);
+    const changed: string[] = [];
+    for (const [action, status] of rows77) {
+      if (status !== rows76.get(action)) changed.push(action);
+    }
+    expect(changed).toEqual([]);
+    expect(doc77).toContain('không mục nào chuyển trạng thái');
+    expect(doc77).toContain('khớp từng mục với `docs/kiem-ke-vong-76.md`');
+    expect(doc77).toContain('Đối chiếu vòng 76 sang vòng 77: không chuyển trạng thái');
+    expect(matrixRows(doc77).get('MedicalCenter/PreView')).toBe('PASS');
+  });
+
+  it('mục 9 DCWriter LOẠI TRỪ + BLOCKED không PASS; screen-reader BLOCKED; nhãn menu DB không dấu', () => {
+    const rows = matrixRows(doc77);
+    expect(rows.get('MedicalCenter/MoreHandleDCWriterServicePage')).toBe('LOẠI TRỪ');
+    expect(rows.get('SysUser/Selector')).toBe('PASS');
+    expect(rows.get('SysUser/UpdateUserRole')).toBe('PASS');
+    expect(rows.get('Home/SwithOrg')).toBe('PASS');
+    for (const key of [
+      'DCWriter BLOCKED',
+      'Screen-reader BLOCKED',
+      'không có NVDA/VoiceOver/Orca',
+      'không ghi PASS',
+      'Loại trừ không phải PASS',
+      'không hồi sinh ActiveX/Internet Explorer',
+      'cổng EMR',
+      'Nhãn menu DB gốc không dấu',
+      'nhãn menu DB không dấu',
+      'ZZFAKE phải về zero trước production',
+      'tuyệt đối không seed ZZFAKE lên production',
+      'EMR.API 5335',
+      'Phiên BFF liên cổng chưa hủy chéo',
+      'Sổ thiếu sót khép kín theo nghiên cứu vòng 1–76',
+      'truy vết đơn vị máu theo lô',
+      'quản lý kháng sinh trong bệnh viện',
+      'kiểm soát chất lượng hồ sơ xạ trị ung thư',
+    ]) {
+      expect(doc77, key).toContain(key);
+    }
+  });
+
+  it('số thứ tự tuần tự 1–48, tách bạch 48 mục / 47 hiệu dụng / vòng 77/100', () => {
+    const numbers = doc77
+      .split('\n')
+      .filter((line) => /^\| \d+ \|/.test(line))
+      .map((line) => Number(line.split('|')[1].trim()));
+    expect(numbers).toEqual(Array.from({ length: 48 }, (_, i) => i + 1));
+    expect(doc77).toContain('vòng review 77/100');
+    expect(doc77).toContain('**48** là số **mục**');
+    expect(doc77).toContain('ma trận mục không phải vòng review');
+    expect(doc77).toContain('Chưa đạt điều kiện xóa Web MVC');
+    expect(doc77).toContain('d26d66ee8');
+  });
+
+  it('số đếm thật tại nền khớp cây mã hiện tại (không tụt dưới nền)', () => {
+    for (const stated of ['| 26 |', '| 39 |', '| 686 |', '| 153 |']) {
+      expect(doc77, stated).toContain(stated);
+    }
+    expect(doc77).toContain('find src/app -name page.tsx');
+    expect(doc77).toContain('find src/app/api -name route.ts');
+    expect(doc77).toContain('ls tests/unit/*.test.ts tests/unit/*.test.tsx');
+    expect(doc77).toContain('ls docs/');
+    expect(countFiles(join(appRoot, 'src/app'), 'page.tsx')).toBeGreaterThanOrEqual(26);
+    expect(countFiles(join(appRoot, 'src/app/api'), 'route.ts')).toBeGreaterThanOrEqual(39);
+    const unitFiles = readdirSync(join(appRoot, 'tests/unit')).filter((f) =>
+      /\.test\.tsx?$/.test(f),
+    );
+    expect(unitFiles.length).toBeGreaterThanOrEqual(687); // 686 tại nền + guard này
+    expect(readdirSync(join(appRoot, 'docs')).length).toBeGreaterThanOrEqual(154);
+  });
+
+  it('đủ workflow sáu bước và residual trung thực vòng 77', () => {
+    for (const step of ['Planning', 'Review', 'Development', 'Testing', 'Publishing']) {
+      expect(doc77, step).toContain(step);
+    }
+    expect(doc77).toContain('Tồn đọng chuyển vòng sau (residual)');
+    for (const key of [
+      'Giới hạn bằng chứng mục 5 toàn văn hồ sơ',
+      'zero-ZZFAKE',
+      'ZZFAKE137',
+      'Selector (mục 32/34) hồi quy live thường trực',
+      '`/nguoi-dung/chon`',
+      '`/nguoi-dung limit=100`',
+      '`/nhat-ky`',
+      'BFF 502',
+      'trên tài khoản ZZFAKE',
+      '≥32 ký tự',
+      'giám định BHYT',
+      'Shell mẫu 3',
+      'làm sạch HTML toàn văn',
+      'CSP hai nhịp',
+      'nghiên cứu vòng 75 về quản lý kháng sinh trong bệnh viện',
+      'nghiên cứu vòng 76 về kiểm soát chất lượng hồ sơ xạ trị ung thư',
+    ]) {
+      expect(doc77, key).toContain(key);
+    }
+  });
+
+  it('nợ vòng 73–74 thuộc phạm vi web-check vòng 74–75, không tự chốt thay parent (residual 47–48)', () => {
+    for (const key of [
+      'Nợ live các lát vòng 73–74 thuộc phạm vi web-check vòng 74–75',
+      'Nợ live vòng 73, thuộc phạm vi web-check vòng 74',
+      'Nợ live vòng 74, thuộc phạm vi web-check vòng 75',
+      'không có tài liệu kết quả web-check vòng 74 hay vòng 75',
+      'không tự nhận',
+      'nợ live vòng 73 đã đóng',
+      'nợ live vòng 74 đã đóng',
+      'Console Hồ sơ QC đã đóng live ở vòng 73',
+      'TypeError: Error in input stream',
+      'residual 36',
+      'residual 42–46',
+      'không bịa chi tiết lượt chạy',
+    ]) {
+      expect(doc77, key).toContain(key);
+    }
+  });
+
+  it('các lát vòng 75 và 76 chưa trả tại nền, chờ web-check vòng 77 song song trên nền, không tự nhận đóng nợ live vòng 77 (residual 49–50)', () => {
+    for (const key of [
+      'Nợ live các lát vòng 75 và vòng 76 chưa trả tại nền, chờ web-check',
+      'Nợ live vòng 75 vẫn chưa trả tại nền, chờ web-check vòng 77 đang',
+      'Nợ live vòng 76 chưa trả tại nền, chờ web-check vòng 77 đang chạy',
+      'Cache-Control: no-store',
+      'tầng trang RSC/HTML sau đăng nhập',
+      'helper response người dùng trong lib luôn',
+      'usersOk/usersError/usersUnauthorized',
+      'SysConfig ba nút khóa',
+      'ChamDiem bốn nút khóa',
+      'aria-describedby',
+      'chặn khóa bí mật BLS48-581 B8sk/B8esk Tezos trần',
+      'chặn passphrase ngữ cảnh khóa chặt',
+      'label/KDF',
+      'nút lọc viện chưa chọn có nền',
+      'hover xám mẫu 3',
+      'nút dữ liệu gạch chân',
+      'dày gạch chân 2px khi hover',
+      'nghiên cứu vòng 75 về quản lý kháng sinh trong bệnh viện',
+      'nghiên cứu vòng 76 về kiểm soát chất lượng hồ sơ xạ trị ung thư',
+      '(residual 5, 6, 12, 13, 36,',
+      '49, 50)',
+      'không tự nhận đóng nợ live vòng 77',
+      'không tự nhận nợ live vòng 75 đã đóng',
+      'không tự nhận nợ live vòng 76 đã đóng',
+    ]) {
+      expect(doc77, key).toContain(key);
+    }
+    expect(doc77).not.toContain('nợ live vòng 75 đã trả ở web-check vòng 77');
+    expect(doc77).not.toContain('nợ live vòng 76 đã trả ở web-check vòng 77');
+    expect(doc77).not.toContain('đã đóng nợ live vòng 77');
+  });
+
+  it('tiếng Việt có dấu và không có chữ Hán trong tài liệu', () => {
+    expect(doc77).toContain('kiểm soát chất lượng');
+    expect(doc77).toContain('bệnh án');
+    expect(doc77).not.toMatch(/[一-鿿]/);
+  });
+});
