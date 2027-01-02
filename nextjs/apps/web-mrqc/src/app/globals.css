@@ -583,6 +583,33 @@ tr.cursor-pointer {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Vòng 66 S5: menu thả xuống và menu hệ thống của Shell đã chặn
+   cuộn chuỗi từ vòng 4/6 nhưng chỉ trong khối màn thấp; bảy
+   khung cuộn nội dung ở khổ thường chưa có: cây người dùng
+   overflow-auto chặn cao 560px (UserSelectorClient), danh mục
+   hạng mục overflow-y-auto max-h-64 (DonXinClient) và năm
+   khung bảng overflow-x-auto (ChamDiemClient, DonXinClient,
+   DrgGroupForm, SysConfigClient, ToanVanHoSo). Cuộn hết
+   cây/danh mục thì trang sau cuộn tiếp mất vị trí đang xem;
+   vuốt ngang hết bảng trên máy cảm ứng/trackpad kích hoạt cử
+   chỉ lùi/tiến trang của trình duyệt. Chặn đúng trục cuộn của
+   từng khung: khung hai chiều chặn cả hai, khung dọc chỉ trục
+   y, khung ngang chỉ trục x — chặn cả hai trục ở khung bảng
+   ngang sẽ bẫy cuộn dọc của trang khi con trỏ nằm trên bảng,
+   vì overflow-x auto khiến trục y cũng thành khung cuộn.
+   Không thêm màu mới; thuộc tính chỉ tác động lúc cuộn nên
+   bản in, forced-colors, prefers-contrast và hover-none
+   không cần bản riêng. */
+.overflow-auto {
+  overscroll-behavior: contain;
+}
+.overflow-y-auto {
+  overscroll-behavior-y: contain;
+}
+.overflow-x-auto {
+  overscroll-behavior-x: contain;
+}
+
 /* Vòng 5 S5: Shell và LoginForm bọc trang bằng min-h-screen
    (100vh); trên iOS 100vh gồm cả vùng dưới thanh địa chỉ nên
    trang luôn cao hơn khung nhìn thật, dvh trừ đúng phần đó. */
