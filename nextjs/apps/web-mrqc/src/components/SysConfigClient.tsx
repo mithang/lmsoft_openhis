@@ -125,7 +125,10 @@ export function SysConfigClient() {
         {/* MRQC r42 S2: nhãn chiếm 2/3 cột — lưới 3 cột chỉ có
             nhãn + nút nên trống 1/3, ô từ khóa bị bóp còn 1/3. */}
         <label className="min-w-0 text-sm text-slate-700 sm:col-span-2">Từ khóa (Mã/Tên cấu hình)
-          <input type="search" name="keyword" enterKeyHint="search" autoComplete="off" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+          {/* MRQC r82 S2: ô từ khóa hỗn hợp mã/tên tắt viết hoa/
+              tự sửa/kiểm chính tả như ô mã/giá trị cấu hình —
+              bàn phím mobile không đổi mã gõ vào trước khi tìm. */}
+          <input type="search" name="keyword" enterKeyHint="search" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
         <div className="flex min-w-0 max-w-full items-end">
           {/* MRQC r75 S3: nút Truy vấn bị khóa khi đang tải trỏ

@@ -192,11 +192,17 @@ export function PatientSearch() {
             {/* MRQC r66 S3: placeholder đang hiện đưa vào tên truy
                 cập sau nhãn (Label-in-Name, mẫu vòng 48/63/64) —
                 giọng nói theo chữ đang hiện khớp tên truy cập. */}
+            {/* MRQC r82 S2: ô srz hỗn hợp tên/số nhập viện/số
+                giường tắt viết hoa/tự sửa/kiểm chính tả như các
+                ô mã đã làm — mobile không tự sửa mã/tên gõ vào. */}
             <input
               type="search"
               name="srz"
               enterKeyHint="search"
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               aria-label="Từ khóa tìm kiếm (Tên / số nhập viện / số giường…)"
               value={filters.srz}
               onChange={(e) => setFilters({ ...filters, srz: e.target.value })}
