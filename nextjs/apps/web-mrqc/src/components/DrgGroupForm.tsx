@@ -149,7 +149,10 @@ export function DrgGroupForm() {
     // MRQC r11 S3: nút giữ focus bằng aria-disabled nên chặn gửi
     // trùng tại đây thay cho disabled.
     if (phase === 'loading') return;
-    const target = zyh.trim();
+    // MRQC r77 S2: số hồ sơ gạch trần "-"/" — " như chưa nhập —
+    // qua nameLabel như số hồ sơ máy chủ trả vòng 73, trước đây
+    // trim() cho gửi tra hồ sơ gạch trần.
+    const target = nameLabel(zyh, '');
     if (target === '') {
       setPhase('error');
       setSubmittedZyh('');

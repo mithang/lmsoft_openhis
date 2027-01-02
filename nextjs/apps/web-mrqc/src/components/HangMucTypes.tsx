@@ -23,8 +23,17 @@ interface TreeResponse {
 // MRQC r64 S2: họ nameLabel vòng 57–62 — gạch trần "—"/"-" là
 // placeholder chưa có tên/mã, lùi về fallback có dấu như rỗng;
 // chữ thật hiện đã trim (r47 mới trim + fallback khi rỗng).
-function nameLabel(v: string, fallback: string): string {
-  const text = v.trim();
+// MRQC r77 S2: nhận unknown như BllxTree cùng endpoint —
+// error/tên/mã sai kiểu trước đây TypeError (nuốt mất HTTP ở
+// error, crash lúc render ở tên/mã); số hữu hạn hiện nguyên
+// như fmt() BllxTree, sai kiểu còn lại lùi fallback có dấu.
+function nameLabel(v: unknown, fallback: string): string {
+  const text =
+    typeof v === 'string'
+      ? v.trim()
+      : typeof v === 'number' && Number.isFinite(v)
+        ? String(v)
+        : '';
   return text === '' || text === '—' || text === '-' ? fallback : text;
 }
 
@@ -46,7 +55,7 @@ export function HangMucTypes() {
       const types = objectRows<BllxRecord>(data?.types); // dot-2145
       const templates = objectRows<BlmbRecord>(data?.templates);
       if (!res.ok || json?.ok !== true || types === null || templates === null)
-        throw new Error(nameLabel(json?.error ?? '', `Tải dữ liệu thất bại (HTTP ${res.status})`));
+        throw new Error(nameLabel(json?.error, `Tải dữ liệu thất bại (HTTP ${res.status})`));
       if (seq !== seqRef.current) return;
       setData({ types, templates });
     } catch (e) {

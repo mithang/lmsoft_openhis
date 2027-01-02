@@ -413,7 +413,11 @@ export function DonXinClient() {
               // văn vào shbhlist bị BFF phe-duyet từ chối (đoạn đệm/
               // trùng sau trim); Id trắng/vắng không chọn được.
               render: (r: Row) => {
-                const id = trimmedCode(r.Id);
+                // MRQC r77 S2: Id gạch trần "-"/" — " cũng là
+                // placeholder như trắng — qua nameLabel như nhãn
+                // truy cập, trước đây trimmedCode cho chọn và gửi
+                // shbhlist gạch trần dù nhãn nói không rõ số đơn.
+                const id = nameLabel(r.Id, '');
                 return trimmedCode(r.ApplyStatus) === '0' && id !== '' ? (
                   // MRQC r1 S3: vùng chạm 44px quanh ô kiểm 20px.
                   <label className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center cursor-pointer">

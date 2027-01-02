@@ -182,6 +182,18 @@ export function HangMucClient() {
   }, [loadTypes]);
 
   const load = useCallback(async (id: string) => {
+    // MRQC r77 S2: mã loại mẫu trống/gạch trần "-"/" — " nhập
+    // trực tiếp chặn tại client như ChamDiemClient — trước đây
+    // vẫn bắn fetch và loadedFor gạch trần thành đích lưu/xóa
+    // BlmbId gạch trần; mã thật giữ nguyên đã trim ở BFF.
+    if (nameLabel(id, '') === '') {
+      setFieldError('blmbId');
+      setLoadError('Vui lòng chọn loại mẫu bệnh án trước khi tải hạng mục');
+      setLoadedFor(null);
+      setRows([]);
+      requestAnimationFrame(() => typesSelectRef.current?.focus());
+      return;
+    }
     const seq = ++seqRef.current;
     // MRQC r68 S3: tải lại thay bảng bằng LoadingState — focus
     // đang ở nút Sửa/Xóa trong bảng chuyển sang dòng đếm status
@@ -258,7 +270,9 @@ export function HangMucClient() {
     // dot-1659: chưa chọn/tải loại mẫu mà lưu thì BlmbId rỗng tạo hạng
     // mục mồ côi không hiện ở danh sách nào (gốc chỉ thêm từ dòng loại
     // mẫu đã chọn); chặn tại client kèm hướng dẫn, BFF cũng chặn 400.
-    if (!(loadedFor ?? blmbId).trim()) { setFieldError('blmbId'); setError('Vui lòng chọn loại mẫu bệnh án trước khi lưu hạng mục'); setMessage(null); focusField('blmbId'); return; }
+    // MRQC r77 S2: mã gạch trần cũng như chưa chọn — kiểm
+    // nameLabel thay trim() để không lưu BlmbId "-".
+    if (nameLabel(loadedFor ?? blmbId, '') === '') { setFieldError('blmbId'); setError('Vui lòng chọn loại mẫu bệnh án trước khi lưu hạng mục'); setMessage(null); focusField('blmbId'); return; }
     savingRef.current = true;
     setSaving(true);
     setFieldError(null);
