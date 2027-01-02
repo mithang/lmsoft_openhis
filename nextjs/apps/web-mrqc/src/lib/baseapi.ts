@@ -20,7 +20,9 @@ import { baseApiAppId, baseApiUrl } from './env';
 import {
   callWithServiceToken,
   callWithUserToken,
+  edgeTrimmedIdentityFieldOrNull,
   normalizedIdentityCodeList,
+  normalizedIdentityFieldOrNull,
   normalizedIdentityText,
   normalizedRoleIdList,
   normalizedUserOrganizeId,
@@ -759,8 +761,35 @@ export async function switchOrgOperator(
   // trong snapshot. Null/thiếu giữ nguyên semantics vắng mặt.
   const cleanCodeList = (v: string[] | null | undefined) =>
     Array.isArray(v) ? normalizedIdentityCodeList(v) : v;
+  // Vòng 72 S1 (residual vòng 69): trường danh tính vô hướng
+  // của cơ sở đích chuẩn hóa trước khi nạp vào phiên như cửa
+  // adopt SSO — spread thô cũ để staffId/userName/
+  // departmentCode/appId kẹp đệm/trắng/bẩn giữa chuỗi nằm
+  // trong snapshot. Trường chính userId/userCode/rygh chỉ bỏ
+  // đệm hai đầu (bẩn giữa chuỗi giữ nguyên để chốt phiên vòng
+  // 15/17 từ chối), trường phụ trắng/bẩn thành null
+  // fail-closed; null/thiếu giữ nguyên semantics vắng mặt.
+  const cleanPrimaryField = (v: string | null | undefined) =>
+    v === undefined ? v : edgeTrimmedIdentityFieldOrNull(v);
+  const cleanScalarField = (v: string | null | undefined) =>
+    v === undefined ? v : normalizedIdentityFieldOrNull(v);
   return {
     ...(clean as OperatorModel),
+    userId: cleanPrimaryField(next.userId),
+    staffId: cleanScalarField(next.staffId),
+    userCode: cleanPrimaryField(next.userCode),
+    rygh: cleanPrimaryField(next.rygh),
+    userName: cleanScalarField(next.userName),
+    departmentCode: cleanScalarField(next.departmentCode),
+    departmentName: cleanScalarField(
+      (next as Record<string, unknown>).departmentName as
+        | string
+        | null
+        | undefined,
+    ),
+    loginIPAddress: cleanScalarField(next.loginIPAddress),
+    loginIPAddressName: cleanScalarField(next.loginIPAddressName),
+    appId: cleanScalarField(next.appId),
     roleIdList: cleanCodeList(next.roleIdList),
     roleCodeList: cleanCodeList(next.roleCodeList),
     yfbmCodeList: cleanCodeList(next.yfbmCodeList),

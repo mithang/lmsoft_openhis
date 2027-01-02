@@ -224,12 +224,16 @@ export function normalizedUserOrganizeId(
 const INVISIBLE_IDENTITY_CHAR_RE =
   /[\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/u;
 
-export function normalizedIdentityText(value: unknown): string {
-  if (isBlankIdentityText(value)) return '';
-  const trimmed = (value as string).replace(
+function trimIdentityEdges(value: string): string {
+  return value.replace(
     /^[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+|[\s\p{Cc}\p{Cf}\p{Cs}\uFE00-\uFE0F\u{E0100}-\u{E01EF}]+$/gu,
     '',
   );
+}
+
+export function normalizedIdentityText(value: unknown): string {
+  if (isBlankIdentityText(value)) return '';
+  const trimmed = trimIdentityEdges(value as string);
   return INVISIBLE_IDENTITY_CHAR_RE.test(trimmed) ? '' : trimmed;
 }
 
@@ -267,6 +271,37 @@ export function normalizedIdentityCodeList(value: unknown): string[] {
  */
 export function normalizedRoleIdList(value: unknown): string[] {
   return normalizedIdentityCodeList(value);
+}
+
+/**
+ * Vòng 72 S1 (residual vòng 68–71): trường danh tính vô
+ * hướng của operator còn vào snapshot phiên dạng thô ở hai
+ * cửa nạp (normalizeOperator adopt SSO, switchOrgOperator)
+ * dù danh sách mã đã chuẩn hóa vòng 69 — staffId/userName/
+ * departmentCode/organizeId/topOrganizeId/appId kẹp đệm hai
+ * đầu làm consumer chỉ trim() khớp trượt hồ sơ/cơ sở thật,
+ * trắng toàn bộ và bẩn ký tự vô hình giữa chuỗi nằm trong
+ * snapshot như mã lookalike. Trường phụ qua hàm này: đệm hai
+ * đầu bị bỏ, trắng/bẩn giữa chuỗi/sai kiểu thành null
+ * fail-closed như vắng mặt, không strip giữa chuỗi gộp
+ * lookalike thành mã thật; khoảng trắng giữa tên và dấu
+ * tiếng Việt dạng kết hợp giữ nguyên.
+ */
+export function normalizedIdentityFieldOrNull(value: unknown): string | null {
+  return normalizedIdentityText(value) || null;
+}
+
+/**
+ * Vòng 72 S1: ba trường danh tính chính userId/userCode/
+ * rygh ở cửa nạp chỉ bỏ đệm hai đầu, trắng toàn bộ thành
+ * null như vắng mặt — bẩn ký tự vô hình GIỮA chuỗi giữ
+ * nguyên văn để chốt hasOperatorIdentity vòng 15/17 vẫn từ
+ * chối cả phiên, thay vì lặng lẽ bỏ trường bẩn rồi mint
+ * phiên bằng trường còn lại sạch.
+ */
+export function edgeTrimmedIdentityFieldOrNull(value: unknown): string | null {
+  if (isBlankIdentityText(value)) return null;
+  return trimIdentityEdges(value as string);
 }
 
 /**
