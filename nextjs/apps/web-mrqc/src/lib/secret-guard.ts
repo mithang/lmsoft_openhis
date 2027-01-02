@@ -640,6 +640,15 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * + MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r79 s4: khóa bí mật NEAR trần (ed25519: + base58 64
+ * byte seed+khóa công khai, secp256k1: + base58 32 byte; khóa
+ * công khai cùng tiền tố là 32/64 byte tương ứng) nay
+ * fail-closed trong strip-payload.ts; khóa công khai cùng
+ * tiền tố, sai độ dài/placeholder, CCCD/GUID, GetAppToken
+ * Token + MustChangePassword, lưới người dùng limit=100, nhật
+ * ký lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

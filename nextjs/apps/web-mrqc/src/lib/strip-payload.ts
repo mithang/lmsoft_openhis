@@ -1333,6 +1333,7 @@ function splitJoinedSecret(joined: string): boolean {
       stellarSecretSpans(candidate).length > 0 ||
       bech32SecretSpans(candidate).length > 0 ||
       aptosPrivateKeySpans(candidate).length > 0 ||
+      nearSecretSpans(candidate).length > 0 ||
       fernetKeySecretSpans(candidate).length > 0 ||
       pasetoSecretSpans(candidate).length > 0 ||
       bip39MnemonicSecretSpans(candidate).length > 0 ||
@@ -4807,6 +4808,75 @@ function aptosPrivateKeySpans(text: string): StructuredSecretSpan[] {
       end: match.index + match[0].length,
       replacement: 'null',
     });
+  }
+  return spans;
+}
+
+/**
+ * mrqc r79 s4: khóa bí mật NEAR trần — định dạng keypair NEAR
+ * dùng chung tiền tố đường cong cho khóa công khai lẫn bí mật,
+ * phân biệt bằng độ dài payload base58: ed25519: + 64 byte
+ * (32 byte seed + 32 byte khóa công khai) là bí mật, 32 byte
+ * là công khai; secp256k1: + 32 byte là bí mật, 64 byte là
+ * công khai. Dạng bí mật dưới khóa lành tính/giữa văn xuôi
+ * từng lọt nguyên vẹn. Nhận diện theo tiền tố (kể cả viết hoa)
+ * + giải base58 đúng độ dài bí mật từng họ + vật liệu thật
+ * (không toàn 0/một byte lặp), kể cả xuống dòng thụt lề/nhóm
+ * khoảng trắng (thử ứng viên dài nhất xuống ngắn nhất như
+ * bech32 vòng 46 nên từ văn xuôi sau khóa không nuốt span
+ * đúng). Khóa công khai cùng tiền tố, nhắc tên định dạng, sai
+ * độ dài payload, ký tự ngoài bảng base58 và placeholder giữ
+ * nguyên. Residual: base58 trần không tiền tố đường cong (mơ
+ * hồ chữ ký 64 byte cùng hình), khóa NEAR hex/JSON keystore
+ * có mật khẩu, passphrase tự do.
+ */
+function nearSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/(?:ed25519|secp256k1):/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const prefixPattern = /(?<![A-Za-z0-9_-])(ed25519|secp256k1):/gi;
+  const isBase58 = (ch: string) =>
+    /[1-9A-HJ-NP-Za-km-z]/.test(ch);
+  let match: RegExpExecArray | null;
+  while ((match = prefixPattern.exec(text)) !== null) {
+    const start = match.index;
+    const secretLength =
+      match[1].toLowerCase() === 'ed25519' ? 64 : 32;
+    let pos = start + match[0].length;
+    // Thu các đoạn base58 liên tục cách nhau xuống dòng thụt
+    // lề hoặc một khoảng trắng/tab (nhóm hiển thị).
+    const chunkEnds: number[] = [];
+    let bodyLength = 0;
+    while (chunkEnds.length < 64 && bodyLength <= 96) {
+      const chunkStart = pos;
+      while (pos < text.length && isBase58(text[pos])) pos += 1;
+      if (pos === chunkStart) break;
+      bodyLength += pos - chunkStart;
+      chunkEnds.push(pos);
+      const separator =
+        /^(?:\r\n|\r|\n|\u2028|\u2029|\u0085)[ \t]*|^[ \t]/.exec(
+          text.slice(pos, pos + 64),
+        );
+      if (separator === null) break;
+      const next = pos + separator[0].length;
+      if (next >= text.length || !isBase58(text[next])) break;
+      pos = next;
+    }
+    for (let i = chunkEnds.length - 1; i >= 0; i -= 1) {
+      const end = chunkEnds[i];
+      const body = text
+        .slice(start + match[0].length, end)
+        .replace(/[ \t\r\n\u2028\u2029\u0085]/g, '');
+      const decoded = base58Decode(body);
+      if (
+        decoded !== null &&
+        decoded.length === secretLength &&
+        !decoded.every((byte) => byte === decoded[0])
+      ) {
+        spans.push({ start, end, replacement: 'null' });
+        prefixPattern.lastIndex = Math.max(prefixPattern.lastIndex, end);
+        break;
+      }
+    }
   }
   return spans;
 }
@@ -13488,6 +13558,8 @@ function structuredSecretSpansUncached(
     ...bech32SecretSpans(text),
     // mrqc r78 s4: khóa riêng Aptos AIP-80 trần.
     ...aptosPrivateKeySpans(text),
+    // mrqc r79 s4: khóa bí mật NEAR trần.
+    ...nearSecretSpans(text),
     // mrqc r47 s4: khóa khôi phục BitLocker/1Password trần.
     ...recoveryKeySecretSpans(text),
     // mrqc r48 s4: số thẻ thanh toán (PAN) trần.
@@ -16428,6 +16500,8 @@ export function hasNonNullSecretField(
             bech32SecretSpans(text).length > 0 ||
             // mrqc r78 s4: khóa Aptos AIP-80 bị khóa trùng che.
             aptosPrivateKeySpans(text).length > 0 ||
+            // mrqc r79 s4: khóa bí mật NEAR bị khóa trùng che.
+            nearSecretSpans(text).length > 0 ||
             // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
             recoveryKeySecretSpans(text).length > 0 ||
             // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
@@ -16519,6 +16593,8 @@ export function hasNonNullSecretField(
               bech32SecretSpans(text).length > 0 ||
             // mrqc r78 s4: khóa Aptos AIP-80 bị khóa trùng che.
             aptosPrivateKeySpans(text).length > 0 ||
+            // mrqc r79 s4: khóa bí mật NEAR bị khóa trùng che.
+            nearSecretSpans(text).length > 0 ||
               // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
               recoveryKeySecretSpans(text).length > 0 ||
               // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
