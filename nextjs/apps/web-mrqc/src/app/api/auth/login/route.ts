@@ -13,6 +13,10 @@ import {
   SESSION_COOKIE,
   sessionCookieHeader,
 } from '@/lib/session';
+import {
+  edgeTrimmedIdentityFieldOrNull,
+  normalizedIdentityFieldOrNull,
+} from '@/lib/user-token';
 
 /**
  * POST /api/auth/login — BFF login.
@@ -70,11 +74,24 @@ export async function POST(req: NextRequest) {
     ) {
       return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 });
     }
+    // Vòng 73 S1 (residual vòng 72): cửa đăng nhập trực tiếp
+    // còn nạp thô id/account/topOrganizeId của CheckPwd vào
+    // snapshot phiên trong khi adopt SSO + switch-org đã chuẩn
+    // hóa vòng 72 — đệm hai đầu làm consumer chỉ trim() khớp
+    // trượt hồ sơ/cơ sở thật, topOrganizeId trắng/bẩn giữa
+    // chuỗi nằm trong snapshot như mã tổ chức lookalike. Cùng
+    // luật vòng 72 bằng helper dùng chung: trường chính
+    // userId/userCode chỉ bỏ đệm hai đầu (bẩn giữa chuỗi giữ
+    // nguyên nên chốt 401 ở trên + hasOperatorIdentity vẫn từ
+    // chối cả phiên, không làm yếu fail-closed), trường phụ
+    // userName/topOrganizeId trắng/bẩn giữa chuỗi thành null.
+    const userId = edgeTrimmedIdentityFieldOrNull(user.id);
+    const userCode = edgeTrimmedIdentityFieldOrNull(user.account);
     const session = createSession({
-      userId: user.id,
-      userCode: user.account,
-      userName: user.account,
-      topOrganizeId: user.topOrganizeId,
+      userId,
+      userCode,
+      userName: normalizedIdentityFieldOrNull(user.account),
+      topOrganizeId: normalizedIdentityFieldOrNull(user.topOrganizeId),
     });
     // Vòng 44 S1: đăng nhập thành công là đổi danh tính — hủy
     // phiên BFF cũ trình kèm trong cookie, kể cả khi đăng nhập
@@ -89,7 +106,9 @@ export async function POST(req: NextRequest) {
     // destroySession nhận cả id trần dạng UUID cũ (chỉ hủy
     // được, không giả danh được) như đường đăng xuất.
     destroySession(req.cookies.get(SESSION_COOKIE)?.value);
-    const res = NextResponse.json({ ok: true, user: { userCode: user.account, userId: user.id } });
+    // Thân phản hồi trả danh tính đã chuẩn hóa khớp snapshot,
+    // không trả id/account thô kẹp đệm hai đầu.
+    const res = NextResponse.json({ ok: true, user: { userCode, userId } });
     res.headers.set('Set-Cookie', sessionCookieHeader(session.id, session.expiresAt));
     return res;
   } catch (e) {
