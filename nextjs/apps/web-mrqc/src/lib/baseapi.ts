@@ -20,6 +20,7 @@ import { baseApiAppId, baseApiUrl } from './env';
 import {
   callWithServiceToken,
   callWithUserToken,
+  normalizedIdentityCodeList,
   normalizedIdentityText,
   normalizedRoleIdList,
   normalizedUserOrganizeId,
@@ -751,8 +752,18 @@ export async function switchOrgOperator(
   delete clean.access_token;
   delete clean.Token;
   delete clean.AccessToken;
+  // Vòng 69 S1 (residual vòng 68): danh sách mã danh tính của
+  // cơ sở đích chuẩn hóa trước khi nạp vào phiên như cửa adopt
+  // SSO — spread thô cũ để mã trắng/bẩn giữa chuỗi/kẹp đệm/
+  // trùng lặp của roleIdList/roleCodeList/yfbmCodeList nằm
+  // trong snapshot. Null/thiếu giữ nguyên semantics vắng mặt.
+  const cleanCodeList = (v: string[] | null | undefined) =>
+    Array.isArray(v) ? normalizedIdentityCodeList(v) : v;
   return {
     ...(clean as OperatorModel),
+    roleIdList: cleanCodeList(next.roleIdList),
+    roleCodeList: cleanCodeList(next.roleCodeList),
+    yfbmCodeList: cleanCodeList(next.yfbmCodeList),
     organizeId: nextOrgId,
     topOrganizeId: nextOrgId,
     needChooseOrgFlag: false,

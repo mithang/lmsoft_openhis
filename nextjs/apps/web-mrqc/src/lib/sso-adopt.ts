@@ -3,6 +3,7 @@ import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
 import { resolveAdoptTarget } from './redirect-target';
+import { normalizedIdentityCodeList } from './user-token';
 import {
   createSession,
   destroySession,
@@ -132,8 +133,15 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
   const asStr = (v: unknown): string | null => (typeof v === 'string' ? v : null);
-  const asStrArr = (v: unknown): string[] | null =>
-    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null;
+  // Vòng 69 S1 (residual vòng 68): danh sách mã danh tính
+  // chuẩn hóa ngay tại cửa nạp phiên — asStrArr cũ chỉ lọc
+  // kiểu chuỗi nên mã trắng/vô hình/bẩn giữa chuỗi, mã kẹp
+  // đệm và trùng lặp nằm nguyên trong snapshot; consumer
+  // đầu tiên đọc roleCodeList/yfbmCodeList sẽ tin mã
+  // trắng/lookalike như mã thật. Null/không phải mảng giữ
+  // null như cũ, mảng toàn bẩn thành [] fail-closed.
+  const asCodeList = (v: unknown): string[] | null =>
+    Array.isArray(v) ? normalizedIdentityCodeList(v) : null;
   const asBool = (v: unknown): boolean | undefined =>
     typeof v === 'boolean' ? v : undefined;
   const candidate = {
@@ -143,9 +151,9 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     rygh: asStr(o['rygh']),
     userName: asStr(o['UserName']),
     departmentCode: asStr(o['DepartmentCode']),
-    yfbmCodeList: asStrArr(o['yfbmCodeList']),
-    roleIdList: asStrArr(o['RoleIdList']),
-    roleCodeList: asStrArr(o['RoleCodeList']),
+    yfbmCodeList: asCodeList(o['yfbmCodeList']),
+    roleIdList: asCodeList(o['RoleIdList']),
+    roleCodeList: asCodeList(o['RoleCodeList']),
     isHospAdministrator: asBool(o['IsHospAdministrator']),
     isAdministrator: asBool(o['IsAdministrator']),
     isRoot: asBool(o['IsRoot']),

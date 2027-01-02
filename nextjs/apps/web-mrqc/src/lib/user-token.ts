@@ -247,7 +247,7 @@ export function normalizedIdentityText(value: unknown): string {
  * giữ thứ tự; không phải mảng -> [] để caller fail-closed
  * hoặc enrich như chưa có vai trò.
  */
-export function normalizedRoleIdList(value: unknown): string[] {
+export function normalizedIdentityCodeList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const out: string[] = [];
   for (const entry of value) {
@@ -255,6 +255,18 @@ export function normalizedRoleIdList(value: unknown): string[] {
     if (normalized && !out.includes(normalized)) out.push(normalized);
   }
   return out;
+}
+
+/**
+ * Vòng 69 S1 (residual vòng 68): cùng luật trên cho mọi danh
+ * sách mã danh tính của operator (roleIdList/roleCodeList/
+ * yfbmCodeList) — vòng 68 mới chuẩn hóa roleIdList ở phía đọc
+ * (menu/sso-admin), hai danh sách còn lại vẫn vào snapshot
+ * phiên dạng thô qua adopt SSO và switch-org. Tên
+ * normalizedRoleIdList giữ cho consumer vòng 68.
+ */
+export function normalizedRoleIdList(value: unknown): string[] {
+  return normalizedIdentityCodeList(value);
 }
 
 /**
