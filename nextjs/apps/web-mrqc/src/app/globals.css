@@ -425,6 +425,27 @@ summary:hover {
   background-color: var(--his-mau3-header-grey);
 }
 
+/* Vòng 71 S5: nút/liên kết/hàng bảng/summary/nhãn ô kiểm đều
+   đổi nền, chữ hoặc viền khi rê chuột thật, nhưng ô nhập chữ,
+   ô chọn select (11 chỗ) và textarea soạn thảo không chỗ nào
+   mang utility hover: — các inputCls dùng chung chỉ có viền
+   border-slate-300 và focus-visible — nên rê chuột vào ô
+   không đổi gì cả, dù con trỏ pointer của select/nút gốc vòng
+   61/65 đã báo ô bấm được. Viền hover về token xanh mẫu 3 cho
+   đúng họ ô soạn thảo chưa khóa; loại trừ ô kiểm/chọn đơn đã
+   có viền nhãn vòng 69/70, ô disabled/aria-disabled không
+   sáng như ô dùng được, textarea readonly là dữ liệu kết quả
+   không soạn được, và ô aria-invalid giữ nguyên viền đứt nét
+   lỗi vòng 22 không nhuộm xanh như ô đúng. Prefers-contrast,
+   forced-colors và máy chỉ chạm bổ sung ở các khối dưới; bản
+   in ẩn mọi ô soạn thảo và textarea readonly in lại bị loại
+   trừ ở đây nên không cần bản in riêng. Không thêm màu mới. */
+input:not([type='checkbox']):not([type='radio']):not(:disabled):not([aria-disabled='true']):not([readonly]):not([aria-invalid='true']):hover,
+select:not(:disabled):not([aria-disabled='true']):not([aria-invalid='true']):hover,
+textarea:not(:disabled):not([aria-disabled='true']):not([readonly]):not([aria-invalid='true']):hover {
+  border-color: var(--his-mau3-blue);
+}
+
 /* Chữ gợi ý trong ô nhập đọc được như chữ phụ (mặc định trình duyệt
    nhạt hơn, Firefox còn giảm opacity); phần tử bị khóa hiện rõ
    trạng thái không bấm được. */
@@ -1235,6 +1256,19 @@ tr.cursor-pointer {
     outline: 4px solid var(--his-mau3-blue);
     outline-offset: -4px;
   }
+  /* Vòng 71 S5: viền hover ô soạn thảo ở chế độ này không về
+     xanh mẫu 3 như chế độ thường vì token viền điều khiển đã
+     đậm mức chữ chính, xanh sẽ yếu hơn viền thường đúng lúc
+     người dùng xin tương phản cao hơn; trả về đúng token đó,
+     cùng selector loại trừ ô khóa/readonly/lỗi như quy tắc nền.
+     Khối forced-colors đứng sau nên Highlight vẫn thắng khi cả
+     hai cùng bật, khối hover-none đứng sau cả hai nên máy chỉ
+     chạm không dính viền hover. */
+  input:not([type='checkbox']):not([type='radio']):not(:disabled):not([aria-disabled='true']):not([readonly]):not([aria-invalid='true']):hover,
+  select:not(:disabled):not([aria-disabled='true']):not([aria-invalid='true']):hover,
+  textarea:not(:disabled):not([aria-disabled='true']):not([readonly]):not([aria-invalid='true']):hover {
+    border-color: var(--his-mau3-control-border);
+  }
 }
 
 /* Giảm chuyển động theo cài đặt hệ điều hành: gần như tắt hẳn
@@ -1689,6 +1723,17 @@ tr.cursor-pointer {
     outline: 3px solid Highlight;
     outline-offset: -3px;
   }
+  /* Vòng 71 S5: viền hover ô soạn thảo vòng này ở chế độ này
+     theo Highlight như viền hover nhãn ở trên, thay viền
+     FieldText/ButtonText thường của ô nhập/select; cùng
+     selector loại trừ ô khóa/readonly/lỗi như quy tắc nền nên
+     ô khóa giữ GrayText, ô lỗi giữ viền đứt nét. Khối
+     hover-none đứng sau nên máy chỉ chạm không dính viền này. */
+  input:not([type='checkbox']):not([type='radio']):not(:disabled):not([aria-disabled='true']):not([readonly]):not([aria-invalid='true']):hover,
+  select:not(:disabled):not([aria-disabled='true']):not([aria-invalid='true']):hover,
+  textarea:not(:disabled):not([aria-disabled='true']):not([readonly]):not([aria-invalid='true']):hover {
+    border-color: Highlight;
+  }
   /* Vòng 34 S5: viền hover Highlight vòng 10 áp cho mọi
      button:hover kể cả nút khóa aria-disabled (phân trang ở
      trang biên, nút đang tải/đang đăng xuất) nên nút khóa sáng
@@ -1888,6 +1933,17 @@ tr.cursor-pointer {
      đang giữ, máy có chuột thật giữ nền xám mẫu 3. */
   summary:hover {
     background-color: transparent;
+  }
+  /* Vòng 71 S5: viền hover ô soạn thảo ở chế độ thường cũng
+     không dính sau chạm như nền summary ở trên; trả về token
+     viền điều khiển (đậm mức chữ chính ở prefers-contrast),
+     cùng selector loại trừ ô khóa/readonly/lỗi như quy tắc nền.
+     Viền focus bàn phím 3px/4px/Highlight không bị đụng, máy
+     có chuột thật giữ viền hover xanh mẫu 3. */
+  input:not([type='checkbox']):not([type='radio']):not(:disabled):not([aria-disabled='true']):not([readonly]):not([aria-invalid='true']):hover,
+  select:not(:disabled):not([aria-disabled='true']):not([aria-invalid='true']):hover,
+  textarea:not(:disabled):not([aria-disabled='true']):not([readonly]):not([aria-invalid='true']):hover {
+    border-color: var(--his-mau3-control-border);
   }
   /* Vòng 55 S5: khối này đã trung hòa mọi hover dính sau chạm
      và tắt viền hover ở trên, nhưng src không có utility
