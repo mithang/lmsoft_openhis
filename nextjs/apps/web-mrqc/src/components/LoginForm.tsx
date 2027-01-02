@@ -43,7 +43,11 @@ export function LoginForm() {
     e.preventDefault();
     if (loadingRef.current) return;
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
-    if (!username.trim()) { setFieldError('username'); setError('Vui lòng nhập tên đăng nhập'); usernameRef.current?.focus(); return; }
+    // MRQC r79 S2: tên đăng nhập gạch trần "-"/" — " qua nameLabel
+    // như giá trị bắt buộc vòng 78 — kiểm trim() cũ gửi đăng nhập
+    // thật cho tên placeholder; mật khẩu giữ kiểm cũ vì "-" có
+    // thể là mật khẩu thật.
+    if (!nameLabel(username, '')) { setFieldError('username'); setError('Vui lòng nhập tên đăng nhập'); usernameRef.current?.focus(); return; }
     if (!password) { setFieldError('password'); setError('Vui lòng nhập mật khẩu'); passwordRef.current?.focus(); return; }
     setFieldError(null);
     setError(null);
