@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { ContentLink } from '@/components/ContentLink';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { objectRows, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -99,9 +99,16 @@ export function PatientSearch() {
     // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
     // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
     setLoading(true);
-    setRequestedFilters(f);
+    // MRQC r85 S2: srz gạch trần "-"/" — " chuẩn hóa thành rỗng
+    // (không lọc) một lần tại biên tải qua nameLabel như Zyh
+    // vòng 80 — trước đây đi nguyên văn vào query string và bộ
+    // lọc đã tải/đã yêu cầu, so sánh coi gạch trần khác rỗng nên
+    // cảnh báo bộ lọc đã đổi hiện sai; giá trị thật chỉ trim hai
+    // đầu, nội dung bên trong giữ nguyên.
+    const effectiveFilters = { ...f, srz: nameLabel(f.srz, '') };
+    setRequestedFilters(effectiveFilters);
     try {
-      const qs = new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')));
+      const qs = new URLSearchParams(Object.fromEntries(Object.entries(effectiveFilters).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/qc/patients?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
@@ -111,7 +118,7 @@ export function PatientSearch() {
         throw new Error(nameLabel(json?.error, `Không tải được danh sách hồ sơ (HTTP ${res.status})`));
       setRows(dataRows);
       setError(null);
-      setLoadedFilters(f);
+      setLoadedFilters(effectiveFilters);
       setSelected(dataRows[0] ?? null);
       // MRQC r26 S3: thử lại thành công thì nút Thử lại biến mất
       // theo khối lỗi — focus vẫn ở nút đó thì chuyển tới dòng
@@ -147,7 +154,7 @@ export function PatientSearch() {
     (loadedFilters.brbz !== filters.brbz ||
       loadedFilters.ksrq !== filters.ksrq ||
       loadedFilters.jsrq !== filters.jsrq ||
-      trimmedCode(loadedFilters.srz) !== trimmedCode(filters.srz));
+      loadedFilters.srz !== nameLabel(filters.srz, ''));
   const loadedCurrent = loadedFilters !== null && !filtersChanged;
   // MRQC r11 S3: khoảng ngày ngược máy chủ trả 400 — đánh dấu cả hai
   // ô ngày aria-invalid/describedby ngay khi nhập. MRQC r41 S3: bấm
