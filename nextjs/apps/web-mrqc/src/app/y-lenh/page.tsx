@@ -39,6 +39,7 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
           {
             name: 'zyh',
             label: 'Số nhập viện',
+            code: true,
             placeholder: 'Ví dụ: 01000',
           },
           {

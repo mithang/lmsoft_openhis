@@ -33,6 +33,7 @@ export default async function CenterDiagPage({ searchParams }: { searchParams: P
           {
             name: 'zyh',
             label: 'Số nhập viện',
+            code: true,
             placeholder: 'Ví dụ: 01000',
           },
         ]}

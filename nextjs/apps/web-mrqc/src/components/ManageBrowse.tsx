@@ -30,6 +30,9 @@ export interface BrowseField {
   label: string;
   placeholder?: string;
   type?: 'text' | 'date';
+  /** MRQC r68 S2: ô mã định danh (số nhập viện/mã khám) — tắt tự
+   * viết hoa/tự sửa/chấm chính tả mobile như ô mã trực tiếp. */
+  code?: boolean;
   options?: { value: string; label: string }[];
 }
 
@@ -412,6 +415,9 @@ export function ManageBrowse({
                   <input
                     name={f.name}
                     autoComplete="off"
+                    autoCapitalize={f.code ? 'none' : undefined}
+                    autoCorrect={f.code ? 'off' : undefined}
+                    spellCheck={f.code ? false : undefined}
                     type={f.type === 'date' ? 'date' : 'text'}
                     // MRQC r51 S2: ô ngày không gắn gợi ý phím Tìm
                     // (không bàn phím chữ), như TinNhanClient r50.

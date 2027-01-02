@@ -279,11 +279,11 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
   // kèm min-w-0 để flex item không tràn theo.
   const inputCls =
     'min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]';
-  const fields: { name: keyof typeof form; label: string; type?: string; required?: boolean; options?: { value: string; label: string }[] }[] = [
+  const fields: { name: keyof typeof form; label: string; type?: string; required?: boolean; code?: boolean; options?: { value: string; label: string }[] }[] = [
     { name: 'xm', label: 'Họ tên bệnh nhân' },
-    { name: 'jzh', label: 'Số nhập viện' },
+    { name: 'jzh', label: 'Số nhập viện', code: true },
     { name: 'ks', label: 'Khoa' },
-    { name: 'ch', label: 'Số giường' },
+    { name: 'ch', label: 'Số giường', code: true },
     { name: 'zyys', label: 'Bác sĩ điều trị', required: true },
     { name: 'zklx', label: 'Loại kiểm soát' },
     { name: 'hzwd', label: 'Văn bản hồ sơ' },
@@ -398,6 +398,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
                   id={`mrqc-tin-nhan-${f.name}`}
                   name={f.name}
                   autoComplete="off"
+                  autoCapitalize={f.code ? 'none' : undefined}
+                  autoCorrect={f.code ? 'off' : undefined}
+                  spellCheck={f.code ? false : undefined}
                   // MRQC r50 S2: gợi ý phím Enter "Tiếp" cho ô chữ
                   // trong lưới trường; ô ngày không gắn gợi ý.
                   enterKeyHint={f.type === 'date' ? undefined : 'next'}

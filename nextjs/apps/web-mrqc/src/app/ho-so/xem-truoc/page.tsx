@@ -55,6 +55,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
           {
             name: 'zyh',
             label: 'Số nhập viện',
+            code: true,
             placeholder: 'Ví dụ: 01000',
           },
         ]}
