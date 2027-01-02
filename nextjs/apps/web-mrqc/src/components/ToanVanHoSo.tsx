@@ -25,13 +25,26 @@ interface FullRecord {
   };
 }
 
+// MRQC r66 S2: họ nameLabel vòng 64/65 — gạch trần "—"/"-" (kể
+// cả đệm khoảng trắng, cột char hệ gốc) là placeholder chưa có
+// dữ liệu, không phải tên/mã thật: trim đệm, rỗng/gạch trần
+// thành fallback tiếng Việt có dấu, chữ/mã lạ thật giữ nguyên
+// đã trim.
+function nameLabel(v: string | null | undefined, fallback: string): string {
+  const text = v?.trim() ?? '';
+  return text === '' || text === '—' || text === '-' ? fallback : text;
+}
+
 // MRQC r21 S3: meta trống hiện gạch cho mắt, chữ cho trình đọc
 // màn hình (cùng mẫu ManageBrowse/BllxTree), không đọc "gạch ngang".
 // MRQC r63 S2: meta thật đệm khoảng trắng (cột char) hiện nguyên
 // đệm — trim trước khi hiện, rỗng giữ nguyên gạch + chữ sr-only.
+// MRQC r66 S2: meta gạch trần "-"/"—" cũng là trống — giữ gạch
+// cho mắt + chữ sr-only như ô rỗng, không hiện gạch trần trơ.
 function metaValue(v: string) {
-  return v.trim() ? (
-    v.trim()
+  const text = nameLabel(v, '');
+  return text ? (
+    text
   ) : (
     <>
       <span aria-hidden="true">—</span>
@@ -136,7 +149,9 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
   // MRQC r63 S2: blmc toàn khoảng trắng vẫn truthy nên tiêu đề +
   // aria-label nút In từng dính hậu tố trắng, blmc đệm hiện nguyên
   // đệm — trim một lần, rỗng thì bỏ hậu tố như chưa có tên văn bản.
-  const recordName = data?.meta.blmc?.trim() ? data.meta.blmc.trim() : '';
+  // MRQC r66 S2: blmc gạch trần "-"/"—" cũng là chưa có tên, bỏ
+  // hậu tố gạch ở tiêu đề + aria-label nút In.
+  const recordName = nameLabel(data?.meta.blmc, '');
 
   return (
     <section
@@ -188,15 +203,17 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
       {/* Vòng 21 S2: ô meta min-w-0 + dd bẻ chuỗi liền, giá trị dài
           không khoảng trắng không tràn ngang mobile.
           MRQC r41 S2: meta toàn khoảng trắng lùi về tham số
-          zyh/bllx của URL thay vì hiện gạch. */}
+          zyh/bllx của URL thay vì hiện gạch.
+          MRQC r66 S2: meta gạch trần cũng là placeholder, không
+          chặn tham số zyh/bllx thật của URL. */}
       {data ? (
         <dl className="grid gap-2 border-b border-slate-100 px-4 py-3 text-sm md:grid-cols-4">
           <div className="min-w-0">
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Số nhập viện</dt>
-            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{metaValue(data.meta.zyh?.trim() ? data.meta.zyh : zyh)}</dd>          </div>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{metaValue(nameLabel(data.meta.zyh, '') || zyh)}</dd>          </div>
           <div className="min-w-0">
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Mã loại mẫu</dt>
-            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{metaValue(data.meta.bllx?.trim() ? data.meta.bllx : bllx)}</dd>          </div>
+            <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{metaValue(nameLabel(data.meta.bllx, '') || bllx)}</dd>          </div>
           <div className="min-w-0">
             <dt className="font-semibold uppercase tracking-wide text-slate-500">Người lập</dt>
             <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-slate-800">{metaValue(data.meta.ysxm || '')}</dd>          </div>

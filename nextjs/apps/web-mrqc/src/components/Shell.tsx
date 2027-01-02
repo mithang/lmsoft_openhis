@@ -70,6 +70,16 @@ interface RealMenu {
   organizeName: string | null;
 }
 
+// MRQC r66 S2: họ nameLabel vòng 64/65 — gạch trần "—"/"-" (kể
+// cả đệm khoảng trắng, cột char hệ gốc) là placeholder chưa có
+// dữ liệu, không phải mã/tên thật: trim đệm, rỗng/gạch trần
+// thành fallback tiếng Việt có dấu, chữ/mã lạ thật giữ nguyên
+// đã trim.
+function nameLabel(v: string | null | undefined, fallback: string): string {
+  const text = v?.trim() ?? '';
+  return text === '' || text === '—' || text === '-' ? fallback : text;
+}
+
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
   const pathname = usePathname();
   const [realMenu, setRealMenu] = useState<RealMenu | null>(null);
@@ -144,7 +154,9 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
   // toàn khoảng trắng từng hiện liên kết trống bề ngang 0 ở header.
   // MRQC r63 S2: mã thật đệm khoảng trắng (cột char) hiện nguyên
   // đệm ở header + aria-label — trim trước khi hiện.
-  const displayUserCode = userCode.trim() ? userCode.trim() : 'Chưa có mã tài khoản';
+  // MRQC r66 S2: mã gạch trần "-"/"—" cũng là chưa có mã, hiện
+  // fallback có dấu thay gạch trần ở header + aria-label.
+  const displayUserCode = nameLabel(userCode, 'Chưa có mã tài khoản');
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
@@ -321,8 +333,10 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           >
             <p className="font-semibold">Tổ chức hiện tại</p>
             {/* MRQC r63 S2: tên/mã tổ chức trim đệm cột char, rỗng
-                thành fallback tiếng Việt có dấu thay "—" trần. */}
-            <p className="min-w-0 break-words [overflow-wrap:anywhere]">{realMenu.organizeName?.trim() ? realMenu.organizeName.trim() : realMenu.organizeId?.trim() ? realMenu.organizeId.trim() : '(không rõ tổ chức hiện tại)'}</p>
+                thành fallback tiếng Việt có dấu thay "—" trần.
+                MRQC r66 S2: tên tổ chức gạch trần là placeholder,
+                không chặn mã tổ chức thật ở organizeId. */}
+            <p className="min-w-0 break-words [overflow-wrap:anywhere]">{nameLabel(realMenu.organizeName, '') || nameLabel(realMenu.organizeId, '(không rõ tổ chức hiện tại)')}</p>
             <p>Chuyển cơ sở tại trang Chọn cơ sở y tế (menu Hệ thống).</p>
           </div>
           <nav
@@ -344,7 +358,10 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                   {s.groups.map((g) => (
                     <div key={g.rootId ?? 'orphan'} className="min-w-0">
                       <p className="min-w-0 break-words [overflow-wrap:anywhere] py-1 text-sm font-semibold text-slate-900">
-                        {g.rootName.trim() ? g.rootName : 'Chưa có tên mục gốc'}
+                        {/* MRQC r66 S2: tên mục gốc trim đệm cột
+                            char, gạch trần thành fallback có dấu
+                            thay hiện nguyên văn đệm/gạch. */}
+                        {nameLabel(g.rootName, 'Chưa có tên mục gốc')}
                       </p>
                       {g.items.length === 0 ? (
                         <p className="pb-1 text-sm text-slate-500">(chưa có mục con)</p>
@@ -355,7 +372,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                               key={n.id}
                               className="min-h-[44px] min-w-0 max-w-full break-words [overflow-wrap:anywhere] rounded-md px-2 py-2 text-sm text-slate-800"
                             >
-                              {n.name.trim() ? n.name : 'Chưa có tên mục'}
+                              {nameLabel(n.name, 'Chưa có tên mục')}
                             </li>
                           ))}
                         </ul>
