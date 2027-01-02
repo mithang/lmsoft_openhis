@@ -1042,6 +1042,7 @@ function splitJoinedSecret(joined: string): boolean {
       polyseedMnemonicSecretSpans(candidate).length > 0 ||
       moneroLegacyMnemonicSecretSpans(candidate).length > 0 ||
       algorandMnemonicSecretSpans(candidate).length > 0 ||
+      tonMnemonicSecretSpans(candidate).length > 0 ||
       ibanSecretSpans(candidate).length > 0 ||
       paymentCardSecretSpans(candidate).length > 0 ||
       recoveryKeySecretSpans(candidate).length > 0 ||
@@ -7390,6 +7391,214 @@ function algorandMnemonicArrayWindows(
 }
 
 /**
+ * mrqc r68 s4: mnemonic TON trần (residual vòng
+ * 57/63/64/65/66/67) — cụm 24 từ trên wordlist BIP39 tiếng
+ * Anh nhưng không checksum BIP39: entropy là
+ * HMAC-SHA512(key=cụm chuẩn hóa, msg=mật khẩu TON hoặc
+ * rỗng), tính hợp lệ nằm ở byte đầu của
+ * PBKDF2-HMAC-SHA512(entropy, "TON seed version", 390
+ * vòng) bằng 0 với cụm không mật khẩu, hoặc byte đầu của
+ * PBKDF2(entropy, "TON fast seed version", 1 vòng) bằng 1
+ * là dấu cụm có mật khẩu. Scanner BIP39 vòng 57 chỉ nhận
+ * checksum SHA-256 và Electrum vòng 64 chỉ nhận tiền tố
+ * HMAC riêng nên cụm TON thật gần như luôn lọt cả hai, nằm
+ * dưới khóa lành tính/giữa văn xuôi từng lọt nguyên vẹn;
+ * lộ cụm là khôi phục được khóa Ed25519 của ví TON. Chặn
+ * theo đúng đặc tả TON (mọi từ thuộc wordlist, một trong
+ * hai byte kiểm chứng khớp), ngăn cách khoảng trắng/tab/
+ * xuống dòng/dấu phẩy/chấm phẩy/gạch nối/quote mảng JSON,
+ * không phân biệt hoa thường, kể cả cụm trong dãy từ dài
+ * hơn và dạng mảng từ (tonMnemonicArrayWindows). Sai cả
+ * hai byte kiểm chứng, 23 từ thiếu một từ, abandon lặp 24
+ * (cụm một từ lặp là placeholder), dãy đầu wordlist, văn
+ * xuôi Anh/Việt và nhắc tên TON giữ nguyên như checksum
+ * BIP39 vòng 57. Residual: Electrum cũ pre-2.0 12/24 từ
+ * wordlist 1626 riêng không checksum (mọi dãy 12 từ thuộc
+ * list đều hợp lệ nên chặn trần sẽ chặn oan văn xuôi tiếng
+ * Anh phổ thông), TON khác 24 từ, wordlist phi-Anh, dạng
+ * đánh số và cột mnemonic mỗi từ một ô.
+ */
+const tonValidCache = new Map<string, boolean>();
+
+/** HMAC-SHA512 thuần trên byte (strip chạy cả phía client). */
+function hmacSha512Bytes(
+  key: Uint8Array,
+  msg: Uint8Array,
+): Uint8Array {
+  const block = new Uint8Array(128);
+  block.set(key.length > 128 ? sha512Bytes(key) : key);
+  const inner = new Uint8Array(128 + msg.length);
+  const outer = new Uint8Array(128 + 64);
+  for (let i = 0; i < 128; i += 1) {
+    inner[i] = block[i] ^ 0x36;
+    outer[i] = block[i] ^ 0x5c;
+  }
+  inner.set(msg, 128);
+  outer.set(sha512Bytes(inner), 128);
+  return sha512Bytes(outer);
+}
+
+/** Byte ASCII của chuỗi (cụm/salt TON thuần ASCII). */
+function tonAsciiBytes(text: string): Uint8Array {
+  const bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i += 1) {
+    bytes[i] = text.charCodeAt(i) & 0x7f;
+  }
+  return bytes;
+}
+
+/**
+ * Byte đầu PBKDF2-HMAC-SHA512(password=entropy, salt, số
+ * vòng) — chỉ cần byte đầu nên không dựng đủ 64 byte ra.
+ */
+function tonPbkdf2FirstByte(
+  entropy: Uint8Array,
+  salt: string,
+  iterations: number,
+): number {
+  const saltBlock = new Uint8Array(salt.length + 4);
+  saltBlock.set(tonAsciiBytes(salt));
+  saltBlock[salt.length + 3] = 1;
+  let u = hmacSha512Bytes(entropy, saltBlock);
+  let first = u[0];
+  for (let i = 1; i < iterations; i += 1) {
+    u = hmacSha512Bytes(entropy, u);
+    first ^= u[0];
+  }
+  return first;
+}
+
+function tonMnemonicValid(words: readonly string[]): boolean {
+  if (words.length !== 24) return false;
+  // Cụm một từ lặp là placeholder, không phải vật liệu.
+  if (words.every((word) => word === words[0])) return false;
+  const phrase = words.join(' ');
+  const cached = tonValidCache.get(phrase);
+  if (cached !== undefined) return cached;
+  const entropy = hmacSha512Bytes(
+    tonAsciiBytes(phrase),
+    new Uint8Array(0),
+  );
+  // Dấu cụm có mật khẩu rẻ (1 vòng) xét trước; cụm thường
+  // phải khớp byte kiểm chứng 390 vòng.
+  const valid =
+    tonPbkdf2FirstByte(entropy, 'TON fast seed version', 1) === 1 ||
+    tonPbkdf2FirstByte(entropy, 'TON seed version', 390) === 0;
+  if (tonValidCache.size >= 1024) tonValidCache.clear();
+  tonValidCache.set(phrase, valid);
+  return valid;
+}
+
+/**
+ * Cửa sổ cụm TON hợp lệ trong dãy từ (null = từ ngoài
+ * wordlist/dấu ngắt dãy), cùng nguyên tắc cửa sổ Algorand
+ * vòng 67: chỉ một độ dài 24 từ, trượt từng từ để cụm sau
+ * từ wordlist lạ/hai cụm nối nhau đều bắt được.
+ */
+function tonMnemonicWindows(
+  words: readonly (string | null)[],
+): Array<[number, number]> {
+  const windows: Array<[number, number]> = [];
+  let at = 0;
+  while (at + 24 <= words.length) {
+    const window = words.slice(at, at + 24);
+    if (
+      window.every((word) => word !== null) &&
+      tonMnemonicValid(window as string[])
+    ) {
+      windows.push([at, at + 24]);
+      at += 24;
+    } else {
+      at += 1;
+    }
+  }
+  return windows;
+}
+
+function tonMnemonicSecretSpans(
+  text: string,
+): StructuredSecretSpan[] {
+  // Cụm 24 từ 3 chữ + 23 dấu ngăn cách.
+  if (text.length < 95 || !/[\s,]/.test(text)) return [];
+  const tokens: Array<{
+    start: number;
+    end: number;
+    word: string | null;
+  }> = [];
+  const pattern = /[A-Za-z]{3,8}/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = start > 0 ? text[start - 1] : '';
+    const after = end < text.length ? text[end] : '';
+    // Mảnh của từ dài hơn/số dính liền không phải từ đứng riêng.
+    const standalone =
+      !/[A-Za-z0-9]/.test(before) && !/[A-Za-z0-9]/.test(after);
+    const lower = match[0].toLowerCase();
+    tokens.push({
+      start,
+      end,
+      word:
+        standalone && BIP39_WORD_INDEX.has(lower) ? lower : null,
+    });
+  }
+  if (tokens.filter((token) => token.word !== null).length < 24) {
+    return [];
+  }
+  // Dấu ngăn cách giữa hai từ kề nhau phải thuần khoảng trắng
+  // (kể cả NBSP/ideographic space), phẩy/chấm phẩy/gạch nối/
+  // pipe/quote mảng JSON hoặc dạng mã hóa của khoảng trắng;
+  // văn xuôi/chữ số/thẻ HTML ở giữa làm đứt dãy như BIP39.
+  const separator =
+    /^(?:[\s\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000,;|'"-]|%20|%09|%0a|%0d|\+|&#32;|&nbsp;)+$/i;
+  const words: Array<string | null> = [];
+  tokens.forEach((token, position) => {
+    if (position > 0) {
+      const gap = text.slice(tokens[position - 1].end, token.start);
+      if (gap.length > 16 || !separator.test(gap)) words.push(null);
+    }
+    words.push(token.word);
+  });
+  // Chỉ số trong words lệch token do null ngắt dãy chèn vào;
+  // ánh xạ cửa sổ về token thật qua danh sách vị trí token.
+  const spans: StructuredSecretSpan[] = [];
+  let tokenCursor = 0;
+  const indexToToken = new Map<number, number>();
+  tokens.forEach((token, position) => {
+    if (position > 0) {
+      const gap = text.slice(tokens[position - 1].end, token.start);
+      if (gap.length > 16 || !separator.test(gap)) tokenCursor += 1;
+    }
+    indexToToken.set(tokenCursor, position);
+    tokenCursor += 1;
+  });
+  for (const [from, to] of tonMnemonicWindows(words)) {
+    const first = tokens[indexToToken.get(from)!];
+    const last = tokens[indexToToken.get(to - 1)!];
+    spans.push({
+      start: first.start,
+      end: last.end,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/** Mảng từ TON (["abandon", ...]) dưới khóa lành tính. */
+function tonMnemonicArrayWindows(
+  value: readonly unknown[],
+): Array<[number, number]> {
+  if (value.length < 24) return [];
+  const words = value.map((item) => {
+    if (typeof item !== 'string') return null;
+    const lower = item.trim().toLowerCase();
+    return BIP39_WORD_INDEX.has(lower) ? lower : null;
+  });
+  return tonMnemonicWindows(words);
+}
+
+/**
  * mrqc r60 s4: khóa bí mật Stellar StrKey trần (secret seed)
  * — 56 ký tự base32 RFC 4648 của byte phiên bản 0x90 +
  * payload 32 byte + CRC16-XModem little-endian, nên luôn bắt
@@ -12212,6 +12421,8 @@ function structuredSecretSpansUncached(
     ...moneroLegacyMnemonicSecretSpans(text),
     // mrqc r67 s4: mnemonic Algorand (Algo25) trần.
     ...algorandMnemonicSecretSpans(text),
+    // mrqc r68 s4: mnemonic TON trần.
+    ...tonMnemonicSecretSpans(text),
     // mrqc r58 s4: authority user:password@host thiếu scheme trần.
     ...bareAuthoritySecretSpans(text, altState),
     // mrqc r60 s4: khóa bí mật Stellar StrKey (secret seed) trần.
@@ -15144,6 +15355,8 @@ export function hasNonNullSecretField(
             moneroLegacyMnemonicSecretSpans(text).length > 0 ||
             // mrqc r67 s4: mnemonic Algorand bị khóa trùng che.
             algorandMnemonicSecretSpans(text).length > 0 ||
+            // mrqc r68 s4: mnemonic TON bị khóa trùng che.
+            tonMnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -15225,6 +15438,8 @@ export function hasNonNullSecretField(
             moneroLegacyMnemonicSecretSpans(text).length > 0 ||
             // mrqc r67 s4: mnemonic Algorand bị khóa trùng che.
             algorandMnemonicSecretSpans(text).length > 0 ||
+            // mrqc r68 s4: mnemonic TON bị khóa trùng che.
+            tonMnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -15619,6 +15834,10 @@ export function hasNonNullSecretField(
       Array.isArray(v) &&
       algorandMnemonicArrayWindows(v).length > 0
     ) {
+      return true;
+    }
+    // mrqc r68 s4: mảng từ mnemonic TON byte kiểm chứng hợp lệ.
+    if (Array.isArray(v) && tonMnemonicArrayWindows(v).length > 0) {
       return true;
     }
     // mrqc r61 s4: mảng mảnh ghép thành bí mật chặt.
@@ -16598,6 +16817,13 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r67 s4: phần tử thuộc cửa sổ mnemonic Algorand
       // null hóa như mnemonic BIP39 trên.
       for (const [from, to] of algorandMnemonicArrayWindows(v)) {
+        for (let index = from; index < to; index += 1) {
+          mnemonicIndices.add(index);
+        }
+      }
+      // mrqc r68 s4: phần tử thuộc cửa sổ mnemonic TON
+      // null hóa như mnemonic BIP39 trên.
+      for (const [from, to] of tonMnemonicArrayWindows(v)) {
         for (let index = from; index < to; index += 1) {
           mnemonicIndices.add(index);
         }
