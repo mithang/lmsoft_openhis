@@ -9842,9 +9842,18 @@ function xrplSecretNumberArrayWindows(
  * BLpk, địa chỉ tz1/tz2/tz3, chữ ký edsig cùng bảng chữ, sai
  * checksum, sai tiền tố byte dù checksum khớp và vẫn bắt đầu
  * edsk, cắt cụt/dính ký tự, vật liệu toàn 0/một byte lặp và
- * nhắc tên định dạng giữ nguyên. Residual: BLesk (BLS mã
- * hóa, chưa xác minh tiền tố byte), mdsk/mdesk ML-DSA-44
- * (tz5), khóa Sapling sask, passphrase tự do.
+ * nhắc tên định dạng giữ nguyên.
+ *
+ * mrqc r72 s4: đóng residual vòng 71 — khóa BLS12-381 mã hóa
+ * BLesk 88 ký tự (tiền tố 2 5 30 53 25 + payload mã hóa 56
+ * byte) và khóa chi tiêu Sapling sask 241 ký tự (tiền tố
+ * 11 237 20 92 + vật liệu 169 byte), cùng cổng tiền tố byte +
+ * độ dài + checksum như trên nên địa chỉ zet1/tz4, BLpk,
+ * BLsig, sai checksum/sai tiền tố byte dù checksum khớp và
+ * vẫn bắt đầu BLesk/sask, cắt cụt/dính ký tự và placeholder
+ * giữ nguyên. Residual: _sask (Sapling mã hóa, chưa xác minh
+ * tiền tố byte/độ dài), mdsk/mdesk ML-DSA-44 (tz5), seesk
+ * (scalar secp256k1 mã hóa), passphrase tự do.
  */
 const TEZOS_SECRET_FORMS: ReadonlyArray<{
   textPrefix: string;
@@ -9900,17 +9909,29 @@ const TEZOS_SECRET_FORMS: ReadonlyArray<{
     materialLength: 56,
     tokenLength: 88,
   },
+  {
+    textPrefix: 'BLesk',
+    prefix: [2, 5, 30, 53, 25],
+    materialLength: 56,
+    tokenLength: 88,
+  },
+  {
+    textPrefix: 'sask',
+    prefix: [11, 237, 20, 92],
+    materialLength: 169,
+    tokenLength: 241,
+  },
 ];
 
 function tezosSecretSpans(text: string): StructuredSecretSpan[] {
   if (text.length < 54) return [];
-  if (!/edsk|spsk|p2sk|BLsk|edesk|spesk|p2esk/.test(text)) return [];
+  if (!/edsk|spsk|p2sk|BLsk|edesk|spesk|p2esk|BLesk|sask/.test(text)) return [];
   const spans: StructuredSecretSpan[] = [];
   // Dạng dài xét trước dạng ngắn cùng tiền tố chữ (edsk 98
   // trước edsk 54); ranh giới token chặt hai đầu nên cắt cụt/
   // dính thêm ký tự base58 không khớp cửa sổ con.
   const pattern =
-    /(?<![1-9A-HJ-NP-Za-km-z])(?:(?:edesk|spesk|p2esk)[1-9A-HJ-NP-Za-km-z]{83}|edsk[1-9A-HJ-NP-Za-km-z]{94}|(?:edsk|spsk|p2sk|BLsk)[1-9A-HJ-NP-Za-km-z]{50})(?![1-9A-HJ-NP-Za-km-z])/g;
+    /(?<![1-9A-HJ-NP-Za-km-z])(?:sask[1-9A-HJ-NP-Za-km-z]{237}|(?:edesk|spesk|p2esk|BLesk)[1-9A-HJ-NP-Za-km-z]{83}|edsk[1-9A-HJ-NP-Za-km-z]{94}|(?:edsk|spsk|p2sk|BLsk)[1-9A-HJ-NP-Za-km-z]{50})(?![1-9A-HJ-NP-Za-km-z])/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text)) !== null) {
     const token = match[0];
@@ -12903,7 +12924,7 @@ function structuredSecretSpansUncached(
     ...cryptoWalletSecretSpans(text),
     // mrqc r70 s4: seed XRPL (family/Ed25519/secret numbers) trần.
     ...xrplSeedSecretSpans(text),
-    // mrqc r71 s4: khóa bí mật Tezos (edsk/spsk/p2sk/BLsk/esk) trần.
+    // mrqc r71/r72 s4: khóa bí mật Tezos (edsk/spsk/p2sk/BLsk/esk/BLesk/sask) trần.
     ...tezosSecretSpans(text),
     // mrqc r43/r44/r45/r54 s4: container khóa riêng/keystore/
     // blob mã hóa đối xứng/Fernet trần.
@@ -15834,7 +15855,7 @@ export function hasNonNullSecretField(
             cryptoWalletSecretSpans(text).length > 0 ||
             // mrqc r70 s4: seed XRPL bị khóa trùng che.
             xrplSeedSecretSpans(text).length > 0 ||
-            // mrqc r71 s4: khóa bí mật Tezos bị khóa trùng che.
+            // mrqc r71/r72 s4: khóa bí mật Tezos bị khóa trùng che.
             tezosSecretSpans(text).length > 0 ||
             // mrqc r43/r44 s4: container/keystore blob bị khóa trùng che.
             privateKeyContainerSecretSpans(text).length > 0 ||
@@ -15923,7 +15944,7 @@ export function hasNonNullSecretField(
               cryptoWalletSecretSpans(text).length > 0 ||
               // mrqc r70 s4: seed XRPL bị khóa trùng che.
               xrplSeedSecretSpans(text).length > 0 ||
-              // mrqc r71 s4: khóa bí mật Tezos bị khóa trùng che.
+              // mrqc r71/r72 s4: khóa bí mật Tezos bị khóa trùng che.
               tezosSecretSpans(text).length > 0 ||
               // mrqc r43/r44 s4: container/keystore blob bị khóa trùng che.
               privateKeyContainerSecretSpans(text).length > 0 ||

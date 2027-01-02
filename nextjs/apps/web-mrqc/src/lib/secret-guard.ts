@@ -563,6 +563,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * CCCD/GUID, GetAppToken Token + MustChangePassword, lưới
  * người dùng limit=100, nhật ký lành tính và []/0/null/false
  * giữ nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r72 s4: đóng residual vòng 71 — khóa BLS mã hóa BLesk
+ * 88 ký tự và khóa chi tiêu Sapling sask 241 ký tự
+ * (base58check tiền tố byte từng dạng) nay fail-closed trong
+ * strip-payload.ts; địa chỉ zet1/tz4, BLpk, BLsig, sai
+ * checksum/sai tiền tố byte, placeholder, nhắc tên định
+ * dạng, metadata, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
