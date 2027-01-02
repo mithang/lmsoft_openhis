@@ -526,6 +526,34 @@ label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true
   outline-offset: -3px;
 }
 
+/* Vòng 70 S5: residual của vòng 69 — nhãn chọn đơn trong ô
+   bảng DonXinClient là nhãn bọc ô kiểm duy nhất mang class
+   cursor-pointer nên bị selector vòng 57–59/69 loại trừ: ở chế
+   độ thường rê chuột vào ô chọn 44x44px chỉ có nền hover của
+   hàng bảng và focus bàn phím chỉ sáng viền trên ô kiểm con
+   20px, khác năm nhãn còn lại đã có viền cả dòng. Ô kiểm này
+   chỉ render khi đơn chọn được, không bao giờ disabled/
+   aria-disabled nên không cần loại trừ ô khóa như họ nhãn kia.
+   Thêm cùng cặp viền vẽ vào trong nhãn theo token xanh mẫu 3,
+   hover 2px và focus ô kiểm con 3px, focus đứng sau hover để
+   lúc vừa focus vừa rê chuột viền focus thắng. Selector hover
+   giữ đúng dạng đã có ở forced-colors vòng 11, khối hover-none
+   vòng 15 và viền :active vòng 55 nên cùng độ ưu tiên và thứ
+   tự khối quyết định: Highlight thắng xanh ở forced-colors,
+   máy chỉ chạm không dính viền hover và viền :active vẫn thắng
+   lúc ngón tay đang giữ; prefers-contrast và focus
+   forced-colors bổ sung ở hai khối dưới, bản in đã tắt outline
+   label:hover và nhãn theo ô kiểm con focus-visible vòng 60.
+   Không thêm màu mới. */
+label.cursor-pointer:hover {
+  outline: 2px solid var(--his-mau3-blue);
+  outline-offset: -2px;
+}
+label.cursor-pointer:has(> input[type='checkbox']:focus-visible) {
+  outline: 3px solid var(--his-mau3-blue);
+  outline-offset: -3px;
+}
+
 /* Vòng 54 S5: trạng thái đang xử lý aria-busy (52 chỗ trong
    src) chưa có dấu hiệu thị giác nào trong tệp này: nút đang
    gửi chỉ mờ opacity-50 như nút khóa thường, vùng kết quả/
@@ -1191,6 +1219,22 @@ tr.cursor-pointer {
     outline: 4px solid var(--his-mau3-blue);
     outline-offset: -4px;
   }
+  /* Vòng 70 S5: cùng residual ở chế độ này — nhãn chọn đơn
+     cursor-pointer của DonXinClient chưa có viền hover/focus
+     cả nhãn như năm nhãn vòng 59; hover 2px và focus 4px vẽ
+     vào trong theo token xanh mẫu 3, focus đứng sau hover.
+     Khối forced-colors đứng sau nên Highlight vẫn thắng khi cả
+     hai cùng bật, khối hover-none đứng sau cả hai nên máy chỉ
+     chạm không dính viền hover, viền :active vòng 55 vẫn thắng
+     lúc ngón tay đang giữ. */
+  label.cursor-pointer:hover {
+    outline: 2px solid var(--his-mau3-blue);
+    outline-offset: -2px;
+  }
+  label.cursor-pointer:has(> input[type='checkbox']:focus-visible) {
+    outline: 4px solid var(--his-mau3-blue);
+    outline-offset: -4px;
+  }
 }
 
 /* Giảm chuyển động theo cài đặt hệ điều hành: gần như tắt hẳn
@@ -1635,6 +1679,16 @@ tr.cursor-pointer {
     outline: 3px solid Highlight;
     outline-offset: -3px;
   }
+  /* Vòng 70 S5: nhãn chọn đơn cursor-pointer của DonXinClient
+     ở chế độ này mới có viền hover Highlight vòng 11, focus bàn
+     phím vẫn chỉ sáng viền trên ô kiểm con 20px trong khi cả ô
+     44x44px là đích bấm; viền focus 3px Highlight vẽ vào trong
+     nhãn khi ô kiểm con focus-visible, đứng sau quy tắc hover
+     nên lúc vừa focus vừa rê chuột viền focus thắng. */
+  label.cursor-pointer:has(> input[type='checkbox']:focus-visible) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
   /* Vòng 34 S5: viền hover Highlight vòng 10 áp cho mọi
      button:hover kể cả nút khóa aria-disabled (phân trang ở
      trang biên, nút đang tải/đang đăng xuất) nên nút khóa sáng
@@ -1726,6 +1780,13 @@ tr.cursor-pointer {
      khi cả hai chế độ cùng bật như viền focus ở trên, lùi vào
      trong đủ 4px để không bị mép khung cuộn cắt. */
   label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled):focus-visible) {
+    outline-width: 4px;
+    outline-offset: -4px;
+  }
+  /* Vòng 70 S5: viền focus nhãn chọn đơn cursor-pointer vòng
+     này cũng dày 4px khi cả hai chế độ cùng bật như họ nhãn
+     vòng 58, lùi vào trong đủ 4px. */
+  label.cursor-pointer:has(> input[type='checkbox']:focus-visible) {
     outline-width: 4px;
     outline-offset: -4px;
   }
