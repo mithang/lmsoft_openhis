@@ -350,14 +350,17 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         {/* MRQC r29 S3: vùng status luôn mounted — chữ đổi
             đang tải (hiện rõ) sang đã tải (sr-only) được thông
             báo; lỗi tải đã có role="alert" riêng nên để trống. */}
-        <p role="status" className={doctorsLoading ? 'text-sm text-slate-600' : 'sr-only'}>
+        {/* MRQC r77 S3: div bọc mang id lý do khóa cho nút Thử
+            lại bác sĩ aria-describedby — thẻ p status cũ giữ
+            nguyên văn. */}
+        <div id="mrqc-tin-nhan-doctors-status"><p role="status" className={doctorsLoading ? 'text-sm text-slate-600' : 'sr-only'}>
           {/* MRQC r45 S3: đã tải thì ghi số bác sĩ chọn được —
               danh sách rỗng và có bác sĩ trước đây nghe như nhau,
               ô chọn trống không rõ vì sao; rỗng thì chỉ rõ đường
               nhập mã trực tiếp vẫn dùng được. */}
           {doctorsLoading ? 'Đang tải danh sách bác sĩ…' : doctorsLoaded ? 'Đã tải danh sách bác sĩ' : ''}
           {doctorsLoaded && !doctorsLoading ? (doctorOptions.length > 0 ? `: ${doctorOptions.length} bác sĩ để chọn` : ': chưa có bác sĩ nào để chọn — vẫn nhập mã người nhận trực tiếp được') : ''}
-        </p>
+        </p></div>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã người nhận trực tiếp<span className="sr-only"> (bắt buộc nếu chưa chọn bác sĩ ở trên)</span>
           {/* MRQC r30 S3: ô nhập trực tiếp cùng describedby gộp
@@ -382,7 +385,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <div className={doctorsError ? 'flex min-w-0 flex-wrap items-center gap-2 break-words [overflow-wrap:anywhere] rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
           <span id="mrqc-tin-nhan-doctors-error" role="alert">{doctorsError ? `${doctorsError} Danh sách bác sĩ trống ở đây không có nghĩa là chưa có bác sĩ nào — vẫn nhập mã người nhận trực tiếp được.` : ''}</span>
           {doctorsError ? (
-            <button type="button" aria-label={doctorsLoading ? 'Đang xử lý… thử lại tải danh sách bác sĩ' : 'Thử lại tải danh sách bác sĩ'} aria-disabled={doctorsLoading || undefined} aria-busy={doctorsLoading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${doctorsLoading ? ' cursor-not-allowed opacity-50' : ''}`}
+            <button type="button" aria-label={doctorsLoading ? 'Đang xử lý… thử lại tải danh sách bác sĩ' : 'Thử lại tải danh sách bác sĩ'} aria-disabled={doctorsLoading || undefined} aria-busy={doctorsLoading || undefined} aria-describedby={doctorsLoading ? 'mrqc-tin-nhan-doctors-status' : undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${doctorsLoading ? ' cursor-not-allowed opacity-50' : ''}`}
               onClick={() => { if (!doctorsLoading) void loadDoctors(true); }}>{doctorsLoading ? 'Đang xử lý…' : 'Thử lại'}</button>
           ) : null}
         </div>
@@ -423,9 +426,14 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           {/* MRQC r45 S3: đang gửi hiện "Đang xử lý…" trơ — tên
               truy cập bắt đầu bằng đúng chữ đang hiện kèm ngữ
               cảnh gửi tin (Label in Name), như các màn khác. */}
-          <AppButton type="submit" aria-disabled={sending || undefined} aria-busy={sending || undefined} className={sending ? 'cursor-not-allowed opacity-50' : ''} aria-label={sending ? 'Đang xử lý… gửi tin kiểm soát chất lượng' : 'Gửi tin kiểm soát chất lượng'}>
+          <AppButton type="submit" aria-disabled={sending || undefined} aria-busy={sending || undefined} className={sending ? 'cursor-not-allowed opacity-50' : ''} aria-describedby={sending ? 'mrqc-tin-nhan-send-status' : undefined} aria-label={sending ? 'Đang xử lý… gửi tin kiểm soát chất lượng' : 'Gửi tin kiểm soát chất lượng'}>
             {sending ? 'Đang xử lý…' : 'Gửi tin kiểm soát chất lượng'}
           </AppButton>
+          {/* MRQC r77 S3: vùng status sr-only luôn mounted nói
+              lý do khóa nút Gửi khi đang gửi (thông báo đã gửi
+              bị xóa lúc bắt đầu gửi nên không vùng nào khác nói
+              được), nút Gửi aria-describedby trỏ tới khi bận. */}
+          <span id="mrqc-tin-nhan-send-status" role="status" className="sr-only">{sending ? 'Đang gửi tin kiểm soát chất lượng, vui lòng chờ…' : ''}</span>
         </div>
       </form>
 
@@ -448,9 +456,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         {/* MRQC r29 S3: đang thử lại được báo kèm ngữ cảnh phía
             này — aria-busy trên nút đang focus không thành lời,
             LoadingState của bảng chỉ nói chung "Đang tải…". */}
-        <span role="status" className="sr-only">{dclError && loadingLists ? 'Đang thử lại tải tin chờ xử lý…' : ''}</span>
+        <span id="mrqc-tin-nhan-dcl-retry-status" role="status" className="sr-only">{dclError && loadingLists ? 'Đang thử lại tải tin chờ xử lý…' : ''}</span>
         {dclError ? (
-          <button type="button" ref={dclRetryRef} aria-label={loadingLists ? 'Đang xử lý… thử lại tải tin chờ xử lý' : 'Thử lại tải tin chờ xử lý'} aria-disabled={loadingLists || undefined} aria-busy={loadingLists || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={dclRetryRef} aria-label={loadingLists ? 'Đang xử lý… thử lại tải tin chờ xử lý' : 'Thử lại tải tin chờ xử lý'} aria-disabled={loadingLists || undefined} aria-busy={loadingLists || undefined} aria-describedby={loadingLists ? 'mrqc-tin-nhan-dcl-retry-status' : undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loadingLists) void loadSent(requestedStatus); }}>{loadingLists ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
@@ -555,9 +563,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <span className="min-w-0 break-words [overflow-wrap:anywhere]" role="alert">{sentError ? `${sentError} Danh sách trống ở đây không có nghĩa là chưa có tin đã gửi nào.` : ''}</span>
         {/* MRQC r29 S3: như phía tin chờ xử lý — status sr-only
             báo đang thử lại phía tin đã gửi. */}
-        <span role="status" className="sr-only">{sentError && loadingLists ? 'Đang thử lại tải tin đã gửi…' : ''}</span>
+        <span id="mrqc-tin-nhan-sent-retry-status" role="status" className="sr-only">{sentError && loadingLists ? 'Đang thử lại tải tin đã gửi…' : ''}</span>
         {sentError ? (
-          <button type="button" ref={sentRetryRef} aria-label={loadingLists ? 'Đang xử lý… thử lại tải tin đã gửi' : 'Thử lại tải tin đã gửi'} aria-disabled={loadingLists || undefined} aria-busy={loadingLists || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={sentRetryRef} aria-label={loadingLists ? 'Đang xử lý… thử lại tải tin đã gửi' : 'Thử lại tải tin đã gửi'} aria-disabled={loadingLists || undefined} aria-busy={loadingLists || undefined} aria-describedby={loadingLists ? 'mrqc-tin-nhan-sent-retry-status' : undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loadingLists ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loadingLists) void loadSent(requestedStatus); }}>{loadingLists ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
