@@ -740,7 +740,11 @@ function normalizedIdentityForMatch(value: unknown): string {
  * tới trần tuyệt đối 12 giờ. Chỉ sso-adopt gọi, với danh
  * tính đọc từ chính token sắp bị DEL trong Redis (đã chứng
  * minh bằng token còn sống), không nhận danh tính từ
- * request. Cùng người theo đúng luật sameSsoIdentity vòng
+ * request. Vòng 78 S1: route logout gọi thêm với danh tính
+ * của chính phiên trình kèm còn sống (getSession đã kiểm
+ * chữ ký/hạn) để đăng xuất trực tiếp không cookie SSO cũng
+ * quét phiên anh em như đường token SSO. Cùng người theo
+ * đúng luật sameSsoIdentity vòng
  * 32: cả hai phía có userId thật thì userId quyết định
  * (khác userId là người khác dù trùng userCode), thiếu
  * userId một phía mới đối chiếu userCode; không đủ cặp
