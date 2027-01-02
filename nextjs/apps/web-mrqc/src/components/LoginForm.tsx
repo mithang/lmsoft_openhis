@@ -69,7 +69,7 @@ export function LoginForm() {
         <p className="mt-1 min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-sm text-slate-600">
           Đăng nhập hệ thống — xác thực qua hệ thống gốc thật.
         </p>
-        <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+        <form noValidate onSubmit={onSubmit} aria-busy={loading || undefined} className="mt-6 flex flex-col gap-4">
           {/* MRQC r49 S3: khối lỗi tự vẽ LUÔN mounted (trống
               sr-only) thay AppAlert dùng chung chỉ mount kèm nội
               dung — vùng role="alert" chèn kèm chữ không được
@@ -134,8 +134,16 @@ export function LoginForm() {
             />
           </label>
           {/* MRQC r49 S3: Label-in-Name khi bận — aria-label bắt
-              đầu bằng đúng chữ đang hiện + ngữ cảnh đăng nhập. */}
-          <AppButton type="submit" aria-label={loading ? 'Đang xử lý… đăng nhập' : undefined} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+              đầu bằng đúng chữ đang hiện + ngữ cảnh đăng nhập.
+              MRQC r70 S3: vùng status sr-only luôn mounted
+              thông báo tiến trình đăng nhập (đổi tên nút đang
+              giữ focus không được thông báo tin cậy, mẫu
+              OrgSwitchList vòng 56) và là đích aria-describedby
+              lý do khóa của nút gửi khi đang xử lý. */}
+          <p id="mrqc-login-status" role="status" className="sr-only">
+            {loading ? 'Đang đăng nhập, vui lòng chờ…' : ''}
+          </p>
+          <AppButton type="submit" aria-label={loading ? 'Đang xử lý… đăng nhập' : undefined} aria-describedby={loading ? 'mrqc-login-status' : undefined} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
             {loading ? 'Đang xử lý…' : 'Đăng nhập'}
           </AppButton>
         </form>

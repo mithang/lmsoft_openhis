@@ -170,6 +170,7 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
                     : `Chuyển đến cơ sở này: ${orgDisplayName(org)}${orgDisplayCode(org) ? `, mã cơ sở ${orgDisplayCode(org)}` : ''}`
                 }
                 aria-disabled={busyId !== null || undefined}
+                aria-describedby={busyId !== null ? 'mrqc-org-switch-status' : undefined}
                 aria-busy={busyId === org.organizeId || undefined}
                 className={`min-h-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md bg-[#003087] px-4 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
                   busyId !== null ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#00205c]'
@@ -188,8 +189,13 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
           MRQC r56 S3: lúc đang chuyển vùng này thông báo tiến
           trình kèm cơ sở đích (sr-only vì nút đã hiện "Đang
           chuyển…"); không aria-busy trên vùng sống để không
-          hoãn thông báo. Lỗi đi qua role="alert" ở dưới. */}
-      <p role="status" className={doneName ? 'mt-3 border-l-4 border-l-[#003087] min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-slate-800' : 'sr-only'}>
+          hoãn thông báo. Lỗi đi qua role="alert" ở dưới.
+          MRQC r70 S3: vùng này có id làm đích
+          aria-describedby lý do khóa cho mọi nút chuyển khi
+          một cơ sở đang chuyển — trước đây các nút còn lại
+          cùng aria-disabled mà không nghe được đang khóa vì
+          đang chuyển tới cơ sở đích nào. */}
+      <p role="status" className={doneName ? 'mt-3 border-l-4 border-l-[#003087] min-w-0 break-words [overflow-wrap:anywhere] bg-white px-4 py-2 text-sm font-medium text-slate-800' : 'sr-only'} id="mrqc-org-switch-status">
         {doneName
           ? `Đã chuyển sang cơ sở: ${doneName}. Dữ liệu các trang từ nay theo cơ sở này.`
           : busyOrg
