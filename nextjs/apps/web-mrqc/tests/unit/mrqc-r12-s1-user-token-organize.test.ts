@@ -15,8 +15,10 @@ import type { OperatorModel } from '@his-next/shared-types';
  * JWT user — token không được mang tổ chức không phải của
  * user), envelope và JWT luôn cùng một mã, cache gộp các dạng
  * trắng/padded của cùng tổ chức. Hành vi thật giữ nguyên:
- * menu rỗng vẫn [], thiếu tổ chức vẫn xin token org '' và
- * envelope menu bỏ field như khi topOrganizeId null trước đây.
+ * menu rỗng vẫn []; thiếu tổ chức ở getUserToken trần vẫn
+ * org '' (đường cứu chọn cơ sở), riêng getMenuListbyAppId
+ * từ vòng 65 S1 ném fail-closed trước upstream như guard
+ * route vòng 61/chốt dịch vụ vòng 64.
  */
 const calls = vi.hoisted(() => ({
   auth: [] as Array<{ envelopeOrg: unknown; dataOrg: unknown; account: string }>,
@@ -129,18 +131,24 @@ describe('mrqc-r12-s1 mã tổ chức đường user-token chuẩn hóa khớp e
     expect(calls.auth.at(-1)?.dataOrg).toBe('org-r12-menu');
   });
 
-  it('getMenuListbyAppId: cả hai cấp trắng thì envelope bỏ mã như null trước đây, JWT org rỗng', async () => {
-    const menu = await getMenuListbyAppId(
-      operator({
-        userId: 'u-r12-menu-trang',
-        userCode: 'acc-r12-menu-trang',
-        topOrganizeId: '   ',
-        organizeId: null,
-      }),
-    );
-    expect(menu).toEqual([]);
-    expect(calls.base.at(-1)?.organizeId).toBeUndefined();
-    expect(calls.auth.at(-1)?.dataOrg).toBe('');
+  // Vòng 65 S1: cả hai cấp trắng không còn envelope bỏ mã +
+  // JWT org rỗng nữa — ném fail-closed trước mint token/
+  // upstream (chi tiết mrqc-r65-s1-menu-by-app-org-identity).
+  it('getMenuListbyAppId: cả hai cấp trắng thì ném thiếu mã tổ chức trước upstream (vòng 65)', async () => {
+    const authBefore = calls.auth.length;
+    const baseBefore = calls.base.length;
+    await expect(
+      getMenuListbyAppId(
+        operator({
+          userId: 'u-r12-menu-trang',
+          userCode: 'acc-r12-menu-trang',
+          topOrganizeId: '   ',
+          organizeId: null,
+        }),
+      ),
+    ).rejects.toThrow('Phiên đăng nhập thiếu mã tổ chức');
+    expect(calls.auth).toHaveLength(authBefore);
+    expect(calls.base).toHaveLength(baseBefore);
   });
 
   it('envelope hai caller user-token còn lại (sso-admin, users) cùng một luật', () => {
