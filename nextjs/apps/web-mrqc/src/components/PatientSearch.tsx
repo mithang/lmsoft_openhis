@@ -236,7 +236,13 @@ export function PatientSearch() {
           {dateRangeInvalid ? 'Từ ngày phải trước hoặc bằng Đến ngày — sửa khoảng ngày rồi bấm Tìm hồ sơ.' : ''}
         </p>
         <div>
-          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-label={loading ? 'Đang xử lý… tìm hồ sơ' : 'Tìm hồ sơ'}>
+          {/* MRQC r73 S3: nút khóa aria-disabled khi đang tải kèm
+              aria-describedby tới gợi ý sr-only luôn mounted nói
+              lý do khóa (đang tải/thử lại/tải lại) như LoginForm/
+              LogoutButton vòng 70 — trước đây aria-disabled trơ,
+              trình đọc màn hình chỉ nghe tên nút đổi mà không
+              biết vì sao bấm không phản hồi. */}
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-describedby={loading ? 'mrqc-patient-search-lock-hint' : undefined} aria-label={loading ? 'Đang xử lý… tìm hồ sơ' : 'Tìm hồ sơ'}>
             {loading ? 'Đang xử lý…' : 'Tìm hồ sơ'}
           </AppButton>
         </div>
@@ -249,7 +255,7 @@ export function PatientSearch() {
         <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{error ? `${error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.` : ''}</span>
         {error ? (
           <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tìm hồ sơ' : 'Thử lại tìm hồ sơ'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
-            onClick={() => { if (!loading) void load(requestedFilters ?? filters); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
+            aria-describedby={loading ? 'mrqc-patient-search-lock-hint' : undefined} onClick={() => { if (!loading) void load(requestedFilters ?? filters); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
 
@@ -263,6 +269,18 @@ export function PatientSearch() {
           mounted (sr-only, mẫu StaffByDuty vòng 55) — trước đây
           trống suốt lúc tải, LoadingState mount kèm chữ chung
           không thông báo tin cậy. */}
+      {/* MRQC r73 S3: gợi ý sr-only luôn mounted nói lý do khóa
+          theo đúng trạng thái tải để nút Tìm/Thử lại đang khóa
+          aria-describedby tới đây; trống khi không bận. */}
+      <span id="mrqc-patient-search-lock-hint" className="sr-only">
+        {loading
+          ? error
+            ? 'Chưa bấm được vì đang thử lại tải danh sách hồ sơ.'
+            : loadedFilters === null
+              ? 'Chưa bấm được vì đang tải danh sách hồ sơ.'
+              : 'Chưa bấm được vì đang tải lại danh sách hồ sơ; danh sách bên dưới là của lần tìm trước.'
+          : ''}
+      </span>
       <p ref={resultCountRef} tabIndex={-1} className={loadedFilters !== null && !error ? 'mt-4 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
         {loading && error
           ? 'Đang thử lại tìm hồ sơ…'
