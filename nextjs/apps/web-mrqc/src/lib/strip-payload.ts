@@ -1332,6 +1332,7 @@ function splitJoinedSecret(joined: string): boolean {
       vendorTokenSpans(candidate).length > 0 ||
       stellarSecretSpans(candidate).length > 0 ||
       bech32SecretSpans(candidate).length > 0 ||
+      aptosPrivateKeySpans(candidate).length > 0 ||
       fernetKeySecretSpans(candidate).length > 0 ||
       pasetoSecretSpans(candidate).length > 0 ||
       bip39MnemonicSecretSpans(candidate).length > 0 ||
@@ -4697,6 +4698,11 @@ function bech32SecretPayload(hrp: string, data: string): boolean {
       material(2)
     );
   }
+  // mrqc r78 s4: Sui suiprivkey — byte cờ scheme (0x00
+  // Ed25519/0x01 secp256k1/0x02 secp256r1) + 32 byte khóa.
+  if (hrp === 'suiprivkey') {
+    return bytes.length === 33 && bytes[0] <= 2 && material(1);
+  }
   if (hrp.endsWith('_xsk')) {
     return [64, 96, 128].includes(bytes.length) && material(0);
   }
@@ -4707,12 +4713,14 @@ function bech32SecretPayload(hrp: string, data: string): boolean {
 }
 
 function bech32SecretSpans(text: string): StructuredSecretSpan[] {
-  if (!/nsec1|ncryptsec1|age-secret-key-pq-1|_(?:xsk|sk)1/i.test(text)) {
+  if (
+    !/nsec1|ncryptsec1|age-secret-key-pq-1|suiprivkey1|_(?:xsk|sk)1/i.test(text)
+  ) {
     return [];
   }
   const spans: StructuredSecretSpan[] = [];
   const hrpPattern =
-    /(?<![A-Za-z0-9_-])(ncryptsec|nsec|age-secret-key-pq-|[A-Za-z][A-Za-z0-9_]*_(?:xsk|sk))1/gi;
+    /(?<![A-Za-z0-9_-])(ncryptsec|nsec|age-secret-key-pq-|suiprivkey|[A-Za-z][A-Za-z0-9_]*_(?:xsk|sk))1/gi;
   let match: RegExpExecArray | null;
   while ((match = hrpPattern.exec(text)) !== null) {
     const start = match.index;
@@ -4761,6 +4769,44 @@ function bech32SecretSpans(text: string): StructuredSecretSpan[] {
         break;
       }
     }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r78 s4: khóa riêng Aptos AIP-80 trần
+ * (ed25519-priv-/secp256k1-priv-/secp256r1-priv- + 0x tùy
+ * chọn + đúng 64 hex) cùng họ Move-chain với Sui suiprivkey
+ * ở bech32SecretPayload trên — nằm dưới khóa lành tính/giữa
+ * văn xuôi từng lọt nguyên vẹn. Địa chỉ công khai 0x<64 hex>,
+ * khóa công khai -pub-, nhắc tên định dạng, sai độ dài hex và
+ * placeholder một byte lặp/toàn 0 giữ nguyên. Residual: Sui
+ * legacy base64 44 ký tự không đệm và Aptos multi-key/hex
+ * trần không tiền tố (mơ hồ hash cùng hình).
+ */
+function aptosPrivateKeySpans(text: string): StructuredSecretSpan[] {
+  if (!/-priv-/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const pattern =
+    /(?<![A-Za-z0-9_-])(?:ed25519|secp256k1|secp256r1)-priv-(?:0x)?([0-9a-fA-F]{64})(?![0-9a-fA-F])/gi;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const hex = match[1].toLowerCase();
+    const firstByte = hex.slice(0, 2);
+    // Placeholder một byte lặp (kể cả toàn 0) không phải vật liệu.
+    let repeated = true;
+    for (let i = 2; i < hex.length; i += 2) {
+      if (hex.slice(i, i + 2) !== firstByte) {
+        repeated = false;
+        break;
+      }
+    }
+    if (repeated) continue;
+    spans.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      replacement: 'null',
+    });
   }
   return spans;
 }
@@ -13440,6 +13486,8 @@ function structuredSecretSpansUncached(
     ...vendorTokenSpans(text),
     // mrqc r46 s4: khóa riêng bech32 trần.
     ...bech32SecretSpans(text),
+    // mrqc r78 s4: khóa riêng Aptos AIP-80 trần.
+    ...aptosPrivateKeySpans(text),
     // mrqc r47 s4: khóa khôi phục BitLocker/1Password trần.
     ...recoveryKeySecretSpans(text),
     // mrqc r48 s4: số thẻ thanh toán (PAN) trần.
@@ -16378,6 +16426,8 @@ export function hasNonNullSecretField(
             vendorTokenSpans(text).length > 0 ||
             // mrqc r46 s4: khóa riêng bech32 bị khóa trùng che.
             bech32SecretSpans(text).length > 0 ||
+            // mrqc r78 s4: khóa Aptos AIP-80 bị khóa trùng che.
+            aptosPrivateKeySpans(text).length > 0 ||
             // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
             recoveryKeySecretSpans(text).length > 0 ||
             // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
@@ -16467,6 +16517,8 @@ export function hasNonNullSecretField(
               vendorTokenSpans(text).length > 0 ||
               // mrqc r46 s4: khóa riêng bech32 bị khóa trùng che.
               bech32SecretSpans(text).length > 0 ||
+            // mrqc r78 s4: khóa Aptos AIP-80 bị khóa trùng che.
+            aptosPrivateKeySpans(text).length > 0 ||
               // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
               recoveryKeySecretSpans(text).length > 0 ||
               // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.

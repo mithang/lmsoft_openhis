@@ -631,6 +631,15 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token + MustChangePassword, lưới người dùng
  * limit=100, nhật ký lành tính và []/0/null/false giữ
  * nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r78 s4: khóa riêng Move-chain trần (Sui suiprivkey1
+ * bech32 cờ scheme 0x00/0x01/0x02 + 32 byte, Aptos AIP-80
+ * ed25519/secp256k1/secp256r1-priv- + 64 hex) nay fail-closed
+ * trong strip-payload.ts; địa chỉ/khóa công khai 0x/-pub-,
+ * checksum/cờ sai, placeholder, CCCD/GUID, GetAppToken Token
+ * + MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
