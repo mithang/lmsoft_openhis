@@ -185,12 +185,15 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     // dot-1676: chưa chọn loại mẫu (mặc định '')/xóa trống số nhập
     // viện mà Tải thì trước đây bảng rỗng giả + loadedFor rỗng; chặn
     // tại client kèm hướng dẫn, BFF GET cũng chặn 400.
-    if (!requested.bllx.trim() || !requested.zyh.trim()) {
-      setLoadFieldError(!requested.bllx.trim() ? 'bllx' : 'zyh');
+    // MRQC r77 S2: mã gạch trần "-"/" — " nhập trực tiếp cũng như
+    // trống — qua nameLabel như nhãn dropdown vòng 67, trước đây
+    // trim() cho tải và thành đích lưu BlmbId/Zyh gạch trần.
+    if (!nameLabel(requested.bllx, '') || !nameLabel(requested.zyh, '')) {
+      setLoadFieldError(!nameLabel(requested.bllx, '') ? 'bllx' : 'zyh');
       setLoadError('Vui lòng chọn loại mẫu bệnh án và nhập số nhập viện trước khi tải bảng chấm điểm');
       setLoadedFor(null);
       setRows([]);
-      requestAnimationFrame(() => (!requested.bllx.trim() ? typesSelectRef.current : zyhRef.current)?.focus());
+      requestAnimationFrame(() => (!nameLabel(requested.bllx, '') ? typesSelectRef.current : zyhRef.current)?.focus());
       return;
     }
     const seq = ++seqRef.current;
@@ -285,7 +288,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     setMessage(null);
     try {
       const entity = rows.map((r) => ({
-        Code: trimmedCode(r.Code),
+        // MRQC r77 S2: mã hạng mục gạch trần echo thành trống như
+        // mã trắng/vắng, không gửi mã placeholder "-".
+        Code: nameLabel(r.Code, ''),
         Name: scalarFormText(r.Name),
         Remark: scalarFormText(r.Remark),
         Score: scalarNumber(r.Score ?? 0) ?? 0,
