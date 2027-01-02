@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { isEmptyRecordHtml, XEM_TRUOC_FULL_BFF } from '@/lib/ho-so-xem-truoc';
 import { containsSampleDataMarker, SAMPLE_DATA_LABEL } from './toan-van-sample-data';
@@ -46,10 +45,11 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
-  // MRQC r28 S3: khóa tải trùng theo khóa tham số (nút Thử lại của
-  // ErrorState không có aria-disabled; đổi hồ sơ giữa lúc tải vẫn
-  // tải được vì khóa khác) + đích focus khi khối lỗi/vùng nội dung
-  // tháo khỏi DOM.
+  // MRQC r28 S3: khóa tải trùng theo khóa tham số (đổi hồ sơ giữa
+  // lúc tải vẫn tải được vì khóa khác) + đích focus khi khối lỗi/
+  // vùng nội dung tháo khỏi DOM. MRQC r65 S3: nút Thử lại tự dựng
+  // tại đây (không còn ErrorState dùng chung) nên có aria-disabled/
+  // aria-busy khi bận như họ nút Thử lại vòng 53–62.
   const loadingRef = useRef<string | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
   const errorRef = useRef<HTMLDivElement | null>(null);
@@ -215,26 +215,67 @@ export function ToanVanHoSo({ blid, bllx, zyh }: { blid: string; bllx: string; z
         <p className={!error && !loading && data && isEmptyRecordHtml(data.html) ? 'text-sm text-slate-600' : 'sr-only'} role="status">
           {!error && !loading && data && isEmptyRecordHtml(data.html) ? 'Văn bản hồ sơ này không có nội dung hiển thị được. Nếu cần kiểm tra bản gốc, vui lòng liên hệ quản trị hệ thống.' : ''}
         </p>
-        {error ? (
-          // MRQC r28 S3: khối lỗi render trước nhánh loading để còn
-          // mounted suốt lúc thử lại (nút Thử lại đang focus không
-          // tháo khỏi DOM); dòng status báo đang tải lại.
-          <div ref={errorRef} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
-            <ErrorState
-              title="Không tải được toàn văn hồ sơ"
-              description={error}
-              onRetry={() => void load()}
-            />
-            {/* MRQC r47 S3: vùng status luôn mounted trong khối
-                lỗi, trống sr-only — trước đây chỉ mount kèm chữ
-                khi bắt đầu thử lại. */}
-            <p role="status" className={loading ? 'pb-4 text-center text-sm text-slate-600' : 'sr-only'}>
-              {loading ? 'Đang tải lại toàn văn hồ sơ…' : ''}
-            </p>
-          </div>
-        ) : loading ? (
-          <LoadingState label="Đang tải toàn văn hồ sơ…" />
-        ) : data && !isEmptyRecordHtml(data.html) ? (
+        {/* MRQC r65 S3: một cây render duy nhất như BllxTree vòng
+            61 — vùng alert + status đang tải LUÔN mounted trống
+            sr-only, chữ điền vào vùng đã hiện diện nên được thông
+            báo tin cậy; trước đây ErrorState/LoadingState dùng
+            chung mount role="alert"/"status" kèm chữ và nút Thử
+            lại tên chung trơ, không trạng thái bận. Nút Thử lại
+            nằm ngoài vùng alert, chỉ hiện khi có lỗi và còn
+            mounted suốt lúc thử lại (vòng 28: không xóa lỗi lúc
+            bắt đầu tải); khi bận đổi chữ hiện + tên truy cập sang
+            "Đang xử lý…" (Label-in-Name) kèm aria-disabled/
+            aria-busy, aria-describedby trỏ vùng alert luôn
+            mounted. Kiểu dáng giữ nguyên lớp ErrorState/
+            LoadingState cũ. */}
+        <div ref={errorRef} tabIndex={-1}
+          className={
+            error
+              ? 'flex min-h-[160px] min-w-0 max-w-full flex-col items-center justify-center gap-2 py-8 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'
+              : 'sr-only'
+          }
+        >
+          {error ? (
+            <span aria-hidden="true" className="text-2xl">⚠️</span>
+          ) : null}
+          <span id="mrqc-toan-van-error" role="alert" className="min-w-0 max-w-full">
+            <span className="block min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-red-800">
+              {error ? 'Không tải được toàn văn hồ sơ' : ''}
+            </span>
+            <span className="block max-w-md min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
+              {error ?? ''}
+            </span>
+          </span>
+          {error ? (
+            <button
+              type="button"
+              aria-label={loading ? 'Đang xử lý… thử lại tải toàn văn hồ sơ' : 'Thử lại tải toàn văn hồ sơ'}
+              aria-disabled={loading || undefined}
+              aria-busy={loading || undefined}
+              aria-describedby="mrqc-toan-van-error"
+              className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+              onClick={() => { if (!loading) void load(); }}
+            >
+              {loading ? 'Đang xử lý…' : 'Thử lại'}
+            </button>
+          ) : null}
+        </div>
+        <p
+          role="status"
+          className={
+            loading && !error
+              ? 'flex min-h-[160px] min-w-0 max-w-full flex-col items-center justify-center gap-2 py-8 text-center text-sm text-slate-600'
+              : loading
+                ? 'pb-4 text-center text-sm text-slate-600'
+                : 'sr-only'
+          }
+        >
+          {loading && !error ? (
+            <span aria-hidden="true" className="text-2xl">⏳</span>
+          ) : null}
+          {loading ? (error ? 'Đang tải lại toàn văn hồ sơ…' : 'Đang tải toàn văn hồ sơ…') : ''}
+        </p>
+        {!error && !loading && data && !isEmptyRecordHtml(data.html) ? (
           <div
             ref={contentRef}
             // MRQC r21 S3: vùng cuộn ngang (bảng văn bản rộng) phải
