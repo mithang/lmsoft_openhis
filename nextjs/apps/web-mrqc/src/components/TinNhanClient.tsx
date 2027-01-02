@@ -256,8 +256,16 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     // gạch trần qua và gửi đi như giá trị thật; bác sĩ mã gạch
     // trần cũng không tính là chọn được khi quyết định focus.
     if (!zyysghCode) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); if (!doctors.some((d) => nameLabel(d.RYDM, ''))) document.getElementById('mrqc-tin-nhan-zyysgh-direct')?.focus(); else document.getElementById('mrqc-tin-nhan-zyysgh')?.focus(); return; }
-    if (!nameLabel(form.zyys, '')) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); document.getElementById('mrqc-tin-nhan-zyys')?.focus(); return; }
-    if (!nameLabel(form.fknr, '')) { setFieldError('fknr'); setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); document.getElementById('mrqc-tin-nhan-fknr')?.focus(); return; }
+    // MRQC r83 S2: zyys/fknr chuẩn hóa một lần qua nameLabel
+    // (trim, gạch trần thành rỗng) dùng chung cho kiểm bắt
+    // buộc và gửi đi như mã người nhận vòng 82 — trước đây
+    // kiểm đã trim nhưng body gửi form nguyên văn đệm khoảng
+    // trắng; nội dung thật bên trong giữ nguyên, ô nhập vẫn
+    // giữ nguyên văn người dùng đang gõ.
+    const zyys = nameLabel(form.zyys, '');
+    const fknr = nameLabel(form.fknr, '');
+    if (!zyys) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); document.getElementById('mrqc-tin-nhan-zyys')?.focus(); return; }
+    if (!fknr) { setFieldError('fknr'); setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); document.getElementById('mrqc-tin-nhan-fknr')?.focus(); return; }
     // dot-1668: ngày kiểm soát/thời hạn xử lý bắt buộc (DateTime gốc).
     if (!form.zkrq) { setFieldError('zkrq'); setError('Vui lòng chọn Ngày kiểm soát'); setMessage(null); document.getElementById('mrqc-tin-nhan-zkrq')?.focus(); return; }
     if (!form.qxclsj) { setFieldError('qxclsj'); setError('Vui lòng chọn Thời hạn xử lý'); setMessage(null); document.getElementById('mrqc-tin-nhan-qxclsj')?.focus(); return; }
@@ -266,11 +274,30 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     setFieldError(null);
     setError(null);
     setMessage(null);
+    // MRQC r83 S2: payload gửi chuẩn hóa mọi trường chữ tự do
+    // qua nameLabel — xm/jzh/ks/ch/zklx/hzwd gõ tay gạch
+    // trần/toàn khoảng trắng/đệm khoảng trắng trước đây gửi
+    // nguyên văn như giá trị thật (xm/jzh chỉ chuẩn hóa ở tham
+    // số URL lúc khởi tạo); nay gạch trần/toàn khoảng trắng
+    // thành rỗng, giá trị thật trim hai đầu giữ nguyên nội
+    // dung. wtdj (ô chọn) và zkrq/qxclsj (ô ngày) ràng buộc
+    // sẵn nên đi qua ...form nguyên đường cũ.
+    const sendvo = {
+      ...form,
+      xm: nameLabel(form.xm, ''),
+      jzh: nameLabel(form.jzh, ''),
+      ks: nameLabel(form.ks, ''),
+      ch: nameLabel(form.ch, ''),
+      zyys,
+      zklx: nameLabel(form.zklx, ''),
+      hzwd: nameLabel(form.hzwd, ''),
+      fknr,
+    };
     try {
       const res = await fetch('/api/qc/tin-nhan/gui', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sendvo: form, zyysgh: zyysghCode }),
+        body: JSON.stringify({ sendvo, zyysgh: zyysghCode }),
       });
       const json = (await res.json().catch(() => null)) as
         | { ok?: boolean; message?: string; error?: string }
