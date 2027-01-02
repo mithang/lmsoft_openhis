@@ -174,6 +174,13 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     isRoot: asBool(o['IsRoot']),
     loginIPAddress: asScalarField(o['LoginIPAddress']),
     loginIPAddressName: asScalarField(o['LoginIPAddressName']),
+    // Vòng 81 S1b: LoginTime gốc (BuildLoginStatusOpr đặt
+    // DateTime.Now lúc đăng nhập SSO) đi theo operator như
+    // trường vô hướng khác — mốc cấp token này là căn cứ
+    // phân biệt token cấp trước/sau đăng xuất ở chốt dưới.
+    // OperatorModelSchema chưa khai trường này, passthrough
+    // giữ nguyên; sai kiểu/trắng/bẩn giữa chuỗi thành null.
+    loginTime: asScalarField(o['LoginTime']),
     topOrganizeId: asScalarField(o['TopOrganizeId']),
     organizeId: asScalarField(o['OrganizeId']),
     appId: asScalarField(o['AppId']),
@@ -231,6 +238,13 @@ export async function validateSsoToken(
   // refresh TTL Redis giữ bản ghi trắng sống; dùng chung luật
   // hasOperatorIdentity với chốt mint phiên (session.ts).
   if (!operator || !hasOperatorIdentity(operator)) return null;
+  // Vòng 81 S1b (residual vòng 80): token của người vừa đăng
+  // xuất ở cổng này mà chưa từng validate tại đây không có
+  // vân tay để ghi dấu thu hồi, nhưng LoginTime của operator
+  // không sau mốc đăng xuất đã chứng minh thì token cấp
+  // trước đăng xuất — từ chối trước khi gia hạn TTL Redis,
+  // không giữ khóa token cũ sống thêm vì lần trình này.
+  if (isSsoOperatorBlockedByLogout(operator)) return null;
   try {
     // Vòng 25 S1: refresh TTL phải chịu cùng timeout 5 giây
     // như GET — trước đây await trần nên Redis treo ở EXPIRE
@@ -507,17 +521,85 @@ function destroySessionsLinkedToSsoToken(token: string): void {
  * minh bị tiêu thụ để trình lại không giết phiên đăng nhập
  * lại hợp lệ. Không giữ token thô nên không DEL được khóa
  * Redis của token khác: dấu thu hồi chỉ chặn adopt trong
- * chính cổng này. Residual: token chưa từng validate ở cổng
- * này (hay sau khởi động lại) và token/phiên ở cổng khác vẫn
- * adopt được như residual liên cổng vòng 41/49. Cùng người
- * theo đúng luật sameSsoIdentity vòng 32 — khác userId kể cả
- * trùng userCode là người khác, không bị chạm. Trả số token
- * đã chặn.
+ * chính cổng này. Cùng người theo đúng luật
+ * sameSsoIdentity vòng 32 — khác userId kể cả trùng
+ * userCode là người khác, không bị chạm. Trả số token đã
+ * chặn.
+ *
+ * Vòng 81 S1b (residual vòng 80): token của cùng người chưa
+ * từng validate ở cổng này không có vân tay trong bảng trên
+ * nên vẫn adopt hồi sinh được sau đăng xuất. Nay mỗi lần
+ * danh tính đã chứng minh đăng xuất còn ghi mốc đăng xuất
+ * theo danh tính đó; validateSsoToken từ chối token của
+ * đúng người mà LoginTime của operator (BuildLoginStatusOpr
+ * luôn đặt DateTime.Now khi cấp) không sau mốc này, kể cả
+ * thiếu/không đọc được LoginTime vì không chứng minh được
+ * token cấp sau đăng xuất — và không gia hạn TTL Redis cho
+ * token bị chặn. Đăng nhập lại sau đăng xuất cấp token
+ * LoginTime mới hơn mốc nên adopt bình thường; chưa từng
+ * đăng xuất ở cổng này thì không có mốc, hành vi cũ giữ
+ * nguyên. Trần 10.000 danh tính như các bảng trên, mốc mới
+ * nhất thắng và tính là mới hoạt động; mục bị loại theo
+ * trần hay tiến trình khởi động lại thì token chưa từng
+ * validate quay về residual vòng 80, phiên/token ở cổng
+ * khác vẫn là residual liên cổng vòng 41/49.
  */
+const logoutCutoffByIdentity = new Map<
+  string,
+  { userId: string | null; userCode: string | null; cutoffMs: number }
+>();
+
+function recordLogoutCutoff(identity: {
+  userId?: string | null;
+  userCode?: string | null;
+}): void {
+  const userId = normalizedSsoIdentityText(identity.userId) || null;
+  const userCode = normalizedSsoIdentityText(identity.userCode) || null;
+  if (!userId && !userCode) return;
+  const key = JSON.stringify([userId, userCode]);
+  const previous = logoutCutoffByIdentity.get(key);
+  logoutCutoffByIdentity.delete(key);
+  logoutCutoffByIdentity.set(key, {
+    userId,
+    userCode,
+    cutoffMs: Math.max(previous?.cutoffMs ?? 0, Date.now()),
+  });
+  while (logoutCutoffByIdentity.size > SSO_TOKEN_LINK_MAX) {
+    const oldest = logoutCutoffByIdentity.keys().next().value;
+    if (oldest === undefined) break;
+    logoutCutoffByIdentity.delete(oldest);
+  }
+}
+
+/**
+ * Vòng 81 S1b: operator SSO có bị mốc đăng xuất đã chứng
+ * minh của đúng người đó chặn không — LoginTime phải đọc
+ * được và sau mốc đăng xuất mới chứng minh được token cấp
+ * sau đăng xuất; còn lại fail-closed. Không có mốc của
+ * người này thì không chặn (hành vi cũ).
+ */
+function isSsoOperatorBlockedByLogout(operator: OperatorModel): boolean {
+  let cutoffMs: number | null = null;
+  for (const entry of logoutCutoffByIdentity.values()) {
+    if (sameSsoIdentity(entry, operator)) {
+      cutoffMs = Math.max(cutoffMs ?? 0, entry.cutoffMs);
+    }
+  }
+  if (cutoffMs === null) return false;
+  const loginTime = (operator as Record<string, unknown>)['loginTime'];
+  const loginMs =
+    typeof loginTime === 'string' ? Date.parse(loginTime) : Number.NaN;
+  return !Number.isFinite(loginMs) || loginMs <= cutoffMs;
+}
+
 export function blockKnownSsoTokensByIdentity(identity: {
   userId?: string | null;
   userCode?: string | null;
 }): number {
+  // Vòng 81 S1b: ghi mốc đăng xuất đồng bộ cùng dấu thu hồi
+  // để token chưa từng validate ở cổng này cũng bị chặn
+  // theo LoginTime, không chỉ token đã biết vân tay.
+  recordLogoutCutoff(identity);
   let blocked = 0;
   for (const [fingerprint, proven] of provenSsoIdentityByToken) {
     if (!sameSsoIdentity(proven, identity)) continue;
@@ -584,8 +666,12 @@ export function blockKnownSsoTokensByIdentity(identity: {
  *   SSO đã biết khác của cùng người trong cổng này
  *   (blockKnownSsoTokensByIdentity) để adopt không hồi sinh
  *   phiên vừa quét; khóa Redis của token khác không DEL
- *   được vì chỉ giữ vân tay, token chưa từng validate ở cổng
- *   này và cổng khác vẫn là residual.
+ *   được vì chỉ giữ vân tay.
+ * - Vòng 81 S1b: cùng đường đó ghi mốc đăng xuất theo danh
+ *   tính nên token chưa từng validate ở cổng này, cấp trước
+ *   đăng xuất (LoginTime không sau mốc), cũng không adopt
+ *   hồi sinh được; cổng khác và sau khởi động lại vẫn là
+ *   residual.
  * `client` chỉ để test chích fake Redis như validateSsoToken.
  */
 export async function revokeSsoToken(
@@ -745,7 +831,15 @@ export async function resolveSsoAdoptSession(input: {
   // thì không mint phiên mới từ nó nữa; xử như SSO chết ở dưới
   // — phiên liên kết đã bị revoke hủy nên alive rỗng -> login,
   // phiên trực tiếp chưa từng gắn token này vẫn keep như cũ.
-  if (!ssoOperator || isSsoTokenRevoked(input.ssoToken)) {
+  // Vòng 81 S1b: kiểm lại mốc đăng xuất tại điểm quyết định
+  // như dấu thu hồi — đăng xuất ghi mốc trong lúc validate
+  // đang chờ Redis thì token cấp trước đăng xuất, kể cả chưa
+  // từng validate ở cổng này, cũng không mint/keep theo nó.
+  if (
+    !ssoOperator ||
+    isSsoTokenRevoked(input.ssoToken) ||
+    isSsoOperatorBlockedByLogout(ssoOperator)
+  ) {
     // SSO chết/bị đá/lỗi: chỉ keep khi record còn sống tại
     // thời điểm trả quyết định (bị hủy song song trong lúc
     // validate thì về login, không keep cookie chết).
