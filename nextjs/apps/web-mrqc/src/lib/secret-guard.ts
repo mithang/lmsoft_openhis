@@ -668,6 +668,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token + MustChangePassword, lưới người dùng
  * limit=100, nhật ký lành tính và []/0/null/false giữ nguyên,
  * schema ở đây tự hưởng như trên.
+ *
+ * mrqc r82 s4: token dịch vụ 1Password trần (tiền tố ops_ +
+ * thân base64/base64url bắt đầu eyJ, thân sau eyJ từ 250 ký
+ * tự, trộn hoa/thường/số) nay fail-closed trong
+ * strip-payload.ts; nhắc tên tiền tố, thân ngắn/không bắt
+ * đầu eyJ, placeholder/lặp một ký tự, tham chiếu op:// công
+ * khai, CCCD/GUID, GetAppToken Token + MustChangePassword,
+ * lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như
+ * trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
