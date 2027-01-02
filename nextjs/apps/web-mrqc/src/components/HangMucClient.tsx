@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { isActionableRowId, isScorePrecisionLost, objectRows, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { isActionableRowId, isScorePrecisionLost, objectRows, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -146,7 +146,7 @@ export function HangMucClient() {
       const typeRows = objectRows<Row>(data?.types); // dot-2145
       const templateRows = objectRows<Row>(data?.templates);
       if (!res.ok || json?.ok !== true || typeRows === null || templateRows === null)
-        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
+        throw new Error(nameLabel(json?.error, `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`));
       const opts: TypeOption[] = [];
       for (const t of typeRows) {
         const id = nameLabel(t.Id, ''); // dot-2053
@@ -200,7 +200,7 @@ export function HangMucClient() {
       if (seq !== seqRef.current) return;
       const dataRows = objectRows<Row>(json?.data); // dot-2145
       if (!res.ok || json?.ok !== true || dataRows === null)
-        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được hạng mục QC (HTTP ${res.status})`);
+        throw new Error(nameLabel(json?.error, `Không tải được hạng mục QC (HTTP ${res.status})`));
       setRows(dataRows);
       setLoadError(null);
       setLoadedFor(id);
@@ -289,8 +289,8 @@ export function HangMucClient() {
         body: JSON.stringify({ item }),
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
-      if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Lưu hạng mục thất bại');
-      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu hạng mục'} (loại mẫu ${trimmedCode(saveBlmbId)})`);
+      if (!res.ok || json?.ok !== true) throw new Error(nameLabel(json?.error, 'Lưu hạng mục thất bại'));
+      setMessage(`${nameLabel(json.message, 'Đã lưu hạng mục')} (loại mẫu ${trimmedCode(saveBlmbId)})`);
       setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
       await load(saveBlmbId);
       messageRef.current?.focus();
@@ -317,8 +317,8 @@ export function HangMucClient() {
     try {
       const res = await fetch(`/api/qc/hang-muc?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
-      if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Xóa hạng mục thất bại');
-      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã xóa hạng mục'} (hạng mục ${nameLabel(row.Name, '(không rõ tên hạng mục)')})`);
+      if (!res.ok || json?.ok !== true) throw new Error(nameLabel(json?.error, 'Xóa hạng mục thất bại'));
+      setMessage(`${nameLabel(json.message, 'Đã xóa hạng mục')} (hạng mục ${nameLabel(row.Name, '(không rõ tên hạng mục)')})`);
       await load(loadedFor ?? blmbId);
       messageRef.current?.focus();
     } catch (err) {
@@ -475,14 +475,18 @@ export function HangMucClient() {
                         // dot-2053: preload form scalar — object/bool
                         // thành rỗng để required chặn, không lưu đè
                         // '[object Object]'/'true' lên hạng mục thật.
+                        // MRQC r74 S2: qua nameLabel như ô bảng —
+                        // đệm khoảng trắng trim, gạch trần thành
+                        // trống để required chặn thay vì lưu tên/
+                        // ghi chú "-"; zklx gạch trần cũng trống.
                         Id: trimmedCode(r.Id),
-                        Name: scalarFormText(r.Name),
-                        Bllmbmc: scalarFormText(r.Bllmbmc),
+                        Name: nameLabel(r.Name, ''),
+                        Bllmbmc: nameLabel(r.Bllmbmc, ''),
                         // dot-1919: zklx đệm char điền nguyên văn làm
                         // select 1/2 trống + BFF enum không trim 400.
-                        zklx: trimmedCode(r.zklx),
+                        zklx: nameLabel(r.zklx, ''),
                         Score: scalarNumber(r.Score ?? 0) === null ? '' : String(scalarNumber(r.Score ?? 0)),
-                        Remark: scalarFormText(r.Remark),
+                        Remark: nameLabel(r.Remark, ''),
                         Px: scalarNumber(r.Px) === null ? '' : String(scalarNumber(r.Px)),
                       });
                       // Chờ tiêu đề đổi sang "Sửa hạng mục #..." rồi

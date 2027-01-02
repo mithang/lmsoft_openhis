@@ -46,7 +46,7 @@ export function HangMucTypes() {
       const types = objectRows<BllxRecord>(data?.types); // dot-2145
       const templates = objectRows<BlmbRecord>(data?.templates);
       if (!res.ok || json?.ok !== true || types === null || templates === null)
-        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);
+        throw new Error(nameLabel(json?.error ?? '', `Tải dữ liệu thất bại (HTTP ${res.status})`));
       if (seq !== seqRef.current) return;
       setData({ types, templates });
     } catch (e) {
@@ -139,7 +139,7 @@ export function HangMucTypes() {
               Không tải được cây loại mẫu bệnh án
             </p>
             <p className="max-w-md min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
-              {typeof error === 'string' && error.trim() ? error.trim() : 'Không tải được dữ liệu'}
+              {nameLabel(error ?? '', 'Không tải được dữ liệu')}
             </p>
             <button
               type="button"
