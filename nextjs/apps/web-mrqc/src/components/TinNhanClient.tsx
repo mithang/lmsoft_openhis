@@ -82,8 +82,11 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
   const [doctors, setDoctors] = useState<Row[]>([]);
   const [zyysgh, setZyysgh] = useState('');
   const [form, setForm] = useState({
-    xm: initialXm ?? '',
-    jzh: initialJzh ?? '',
+    // MRQC r74 S2: tham số URL đệm khoảng trắng trim trước khi
+    // vào ô như initialZyh ChamDiem vòng 60, gạch trần như
+    // vắng mặt — không giữ đệm/gửi placeholder như giá trị thật.
+    xm: nameLabel(initialXm, ''),
+    jzh: nameLabel(initialJzh, ''),
     ks: '',
     ch: '',
     zyys: '',
@@ -153,7 +156,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         | null;
       const dataRows = objectRows<Row>(json?.data); // dot-2145
       if (!res.ok || json?.ok !== true || dataRows === null)
-        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `${fallback} (HTTP ${res.status})`);
+        throw new Error(nameLabel(json?.error, `${fallback} (HTTP ${res.status})`));
       return dataRows;
     };
     const [sentResult, dclResult] = await Promise.allSettled([
@@ -206,7 +209,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       if (seq !== doctorsSeqRef.current) return;
       const dataRows = objectRows<Row>(json?.data); // dot-2145
       if (!res.ok || json?.ok !== true || dataRows === null)
-        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách bác sĩ (HTTP ${res.status})`);
+        throw new Error(nameLabel(json?.error, `Không tải được danh sách bác sĩ (HTTP ${res.status})`));
       setDoctors(dataRows);
       setDoctorsError(null);
       setDoctorsLoaded(true);
@@ -262,8 +265,8 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       const json = (await res.json().catch(() => null)) as
         | { ok?: boolean; message?: string; error?: string }
         | null;
-      if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Gửi tin nhắn thất bại');
-      setMessage(typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Gửi tin nhắn kiểm soát chất lượng thành công');
+      if (!res.ok || json?.ok !== true) throw new Error(nameLabel(json?.error, 'Gửi tin nhắn thất bại'));
+      setMessage(nameLabel(json.message, 'Gửi tin nhắn kiểm soát chất lượng thành công'));
       await loadSent(loadedStatus ?? status);
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Gửi tin nhắn thất bại'));

@@ -75,7 +75,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   // mặc định — trước đây ô hiện trắng nhưng giữ giá trị đệm.
   // MRQC r60 S2: initialZyh đệm khoảng trắng hai đầu cũng trim
   // trước khi vào ô, không giữ đệm trong ô Số nhập viện.
-  const [zyh, setZyh] = useState(initialZyh?.trim() ? initialZyh.trim() : '01000');
+  // MRQC r74 S2: initialZyh gạch trần "-"/" — " cũng như vắng
+  // mặt lùi mặc định, không vào ô thành số nhập viện giả.
+  const [zyh, setZyh] = useState(nameLabel(initialZyh, '') || '01000');
   const [rows, setRows] = useState<Row[]>([]);
   const [qxs, setQxs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -142,7 +144,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       const typeRows = objectRows<Row>(data?.types); // dot-2145
       const templateRows = objectRows<Row>(data?.templates);
       if (!res.ok || json?.ok !== true || typeRows === null || templateRows === null)
-        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
+        throw new Error(nameLabel(json?.error, `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`));
       const opts: { value: string; label: string }[] = [];
       for (const t of typeRows) {
         // dot-2053: Id object/bool không thành option '[object Object]'.
@@ -209,7 +211,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       if (seq !== seqRef.current) return;
       const dataRows = objectRows<Row>(json?.data); // dot-2145
       if (!res.ok || json?.ok !== true || dataRows === null)
-        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được bảng chấm điểm (HTTP ${res.status})`);
+        throw new Error(nameLabel(json?.error, `Không tải được bảng chấm điểm (HTTP ${res.status})`));
       // dot-1919: dedupe dòng theo Code đã trim giữ dòng đầu — hai
       // dòng '1'/'1   ' trước đây hai ô qxs riêng rồi BFF trim Code +
       // kiểm trùng sau trim từ chối cả lần lưu.
@@ -297,8 +299,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         body: JSON.stringify({ entity, bllx: saveBllx, blmc, zyh: saveZyh }),
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
-      if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Lưu điểm chấm thất bại');
-      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu điểm chấm'} (loại mẫu ${trimmedCode(saveBllx)}, số nhập viện ${trimmedCode(saveZyh)})`);
+      if (!res.ok || json?.ok !== true) throw new Error(nameLabel(json?.error, 'Lưu điểm chấm thất bại'));
+      setMessage(`${nameLabel(json.message, 'Đã lưu điểm chấm')} (loại mẫu ${trimmedCode(saveBllx)}, số nhập viện ${trimmedCode(saveZyh)})`);
       await load(loadedFor);
       // MRQC r51 S3: như HangMuc/DonXin — focus về thông báo kết
       // quả, không phụ thuộc nút Lưu còn mounted sau tải lại.
