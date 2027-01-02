@@ -3,7 +3,11 @@ import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
 import { resolveAdoptTarget } from './redirect-target';
-import { normalizedIdentityCodeList } from './user-token';
+import {
+  edgeTrimmedIdentityFieldOrNull,
+  normalizedIdentityCodeList,
+  normalizedIdentityFieldOrNull,
+} from './user-token';
 import {
   createSession,
   destroySession,
@@ -144,25 +148,36 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     Array.isArray(v) ? normalizedIdentityCodeList(v) : null;
   const asBool = (v: unknown): boolean | undefined =>
     typeof v === 'boolean' ? v : undefined;
+  // Vòng 72 S1 (residual vòng 69): trường danh tính vô hướng
+  // chuẩn hóa ngay tại cửa nạp như danh sách mã — asStr cũ giữ
+  // nguyên đệm hai đầu/trắng/bẩn giữa chuỗi trong snapshot.
+  // Trường chính userId/userCode/rygh chỉ bỏ đệm hai đầu (bẩn
+  // giữa chuỗi giữ nguyên để hasOperatorIdentity vòng 15/17 từ
+  // chối cả phiên), trường phụ trắng/bẩn giữa chuỗi thành null
+  // fail-closed; sai kiểu vẫn null như asStr cũ.
+  const asPrimaryField = (v: unknown): string | null =>
+    edgeTrimmedIdentityFieldOrNull(asStr(v));
+  const asScalarField = (v: unknown): string | null =>
+    normalizedIdentityFieldOrNull(asStr(v));
   const candidate = {
-    userId: asStr(o['UserId']),
-    staffId: asStr(o['StaffId']),
-    userCode: asStr(o['UserCode']),
-    rygh: asStr(o['rygh']),
-    userName: asStr(o['UserName']),
-    departmentCode: asStr(o['DepartmentCode']),
+    userId: asPrimaryField(o['UserId']),
+    staffId: asScalarField(o['StaffId']),
+    userCode: asPrimaryField(o['UserCode']),
+    rygh: asPrimaryField(o['rygh']),
+    userName: asScalarField(o['UserName']),
+    departmentCode: asScalarField(o['DepartmentCode']),
     yfbmCodeList: asCodeList(o['yfbmCodeList']),
     roleIdList: asCodeList(o['RoleIdList']),
     roleCodeList: asCodeList(o['RoleCodeList']),
     isHospAdministrator: asBool(o['IsHospAdministrator']),
     isAdministrator: asBool(o['IsAdministrator']),
     isRoot: asBool(o['IsRoot']),
-    loginIPAddress: asStr(o['LoginIPAddress']),
-    loginIPAddressName: asStr(o['LoginIPAddressName']),
-    topOrganizeId: asStr(o['TopOrganizeId']),
-    organizeId: asStr(o['OrganizeId']),
-    appId: asStr(o['AppId']),
-    departmentName: asStr(o['DepartmentName']),
+    loginIPAddress: asScalarField(o['LoginIPAddress']),
+    loginIPAddressName: asScalarField(o['LoginIPAddressName']),
+    topOrganizeId: asScalarField(o['TopOrganizeId']),
+    organizeId: asScalarField(o['OrganizeId']),
+    appId: asScalarField(o['AppId']),
+    departmentName: asScalarField(o['DepartmentName']),
     // KHÔNG giữ `token`/`access_token` của phiên SSO vào operator lưu trong
     // session store BFF (dot-513 carry 2, dot-529): rg toàn web-mrqc không
     // nơi nào đọc operator.token/access_token — JWT upstream do user-token/
