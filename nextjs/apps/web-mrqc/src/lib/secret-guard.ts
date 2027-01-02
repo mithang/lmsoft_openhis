@@ -698,6 +698,17 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r85 s4: token truy cập cá nhân Supabase trần đủ họ
+ * (sbp_ + 40 hex theo CLI hãng, biến thể sbp_oauth_, scoped
+ * sbp_fc, viết hoa, xuống dòng thụt lề/nhóm khoảng trắng;
+ * bảng vendor vòng 37 mới phủ dạng thường liền mạch) nay
+ * fail-closed trong strip-payload.ts; nhắc tên tiền tố,
+ * thân ngắn/placeholder, mã công khai sb_publishable_,
+ * CCCD/GUID, GetAppToken Token JWT + MustChangePassword,
+ * lưới người dùng limit=100, nhật ký lành tính và
+ * []/0/null/false giữ nguyên, schema ở đây tự hưởng như
+ * trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

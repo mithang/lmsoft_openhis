@@ -1339,6 +1339,7 @@ function splitJoinedSecret(joined: string): boolean {
       onePasswordServiceTokenSpans(candidate).length > 0 ||
       dopplerSecretSpans(candidate).length > 0 ||
       pulumiSecretSpans(candidate).length > 0 ||
+      supabaseSecretSpans(candidate).length > 0 ||
       fernetKeySecretSpans(candidate).length > 0 ||
       pasetoSecretSpans(candidate).length > 0 ||
       bip39MnemonicSecretSpans(candidate).length > 0 ||
@@ -5500,6 +5501,125 @@ function pulumiSecretSpans(text: string): StructuredSecretSpan[] {
         .slice(start, candidateEnd)
         .replace(/[ \t\r\n\u2028\u2029\u0085]/g, '');
       const tokenLength = pulumiTokenMaterial(compact);
+      if (tokenLength === 0) continue;
+      // Ánh xạ độ dài compact về vị trí gốc (bỏ khoảng trắng).
+      let seen = 0;
+      let end = start;
+      while (end < candidateEnd && seen < tokenLength) {
+        if (!/[ \t\r\n\u2028\u2029\u0085]/.test(text[end])) seen += 1;
+        end += 1;
+      }
+      spans.push({ start, end, replacement: 'null' });
+      prefixPattern.lastIndex = Math.max(prefixPattern.lastIndex, end);
+      break;
+    }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r85 s4: token truy cập cá nhân Supabase trần — định
+ * dạng xác minh từ nguồn công khai (mã nguồn CLI hãng kiểm
+ * ^sbp_(oauth_)?[a-f0-9]{40}$; tài liệu hãng: token scoped
+ * bắt đầu sbp_fc, tức hai ký tự hex đầu cố định trong thân
+ * 40). Bảng token vendor vòng 37 mới phủ dạng thường liền
+ * mạch chữ thường nên biến thể oauth_, viết hoa tiền tố/
+ * thân, xuống dòng thụt lề và nhóm khoảng trắng từng lọt
+ * nguyên vẹn dưới khóa lành tính/giữa văn xuôi. Nhận diện
+ * theo tiền tố sbp_ (kể cả viết hoa; fc_ là giả định chặt
+ * cho dạng scoped có gạch dưới, ngưỡng thân như thường) +
+ * thân hex từ 40 ký tự (hex dính thêm vẫn khóa toàn đoạn)
+ * + vật liệu thật: trộn số với chữ a-f, đủ ký tự phân biệt,
+ * không placeholder lặp một ký tự; kể cả xuống dòng thụt
+ * lề/nhóm khoảng trắng và hậu tố dính sau token. Nhắc tên
+ * tiền tố, thân ngắn dưới 40, thân chứa ký tự ngoài hex
+ * (slug/mã định danh khác), placeholder, mã công khai
+ * sb_publishable_ giữ nguyên: mở rộng qua khoảng trắng chỉ
+ * khi đoạn đầu ngắn kiểu nhóm hiển thị và đoạn sau không
+ * dài hơn đoạn đầu nên văn xuôi sau token liền mạch không
+ * bị nuốt. Residual: token đổi định dạng (thân ngắn hơn
+ * ngưỡng/charset khác), khóa sb_secret_ chưa công bố độ
+ * dài, passphrase tự do.
+ */
+function supabaseTokenMaterial(compact: string): number {
+  // Trả độ dài token trong compact, 0 nếu không phải vật liệu.
+  const match = /^sbp_(?:oauth_|fc_)?([0-9a-f]{40,})/i.exec(compact);
+  if (match === null) return 0;
+  const body = match[1].toLowerCase();
+  if (
+    !/[0-9]/.test(body) ||
+    !/[a-f]/.test(body) ||
+    new Set(body).size < 8 ||
+    /(.)\1{7,}/.test(match[0])
+  ) {
+    return 0;
+  }
+  return match[0].length;
+}
+
+function supabaseSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/sbp_(?:oauth_|fc_)?[0-9a-f]/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const prefixPattern = /(?<![A-Za-z0-9_-])sbp_/gi;
+  const isBodyChar = (ch: string) => /[A-Za-z0-9_-]/.test(ch);
+  let match: RegExpExecArray | null;
+  while ((match = prefixPattern.exec(text)) !== null) {
+    const start = match.index;
+    let pos = start;
+    // Thu các đoạn thân liên tục cách nhau xuống dòng thụt lề
+    // (gấp dòng) hoặc một khoảng trắng/tab (nhóm hiển thị, chỉ
+    // khi đoạn đầu ngắn và đoạn sau không dài hơn đoạn đầu).
+    const chunkEnds: number[] = [];
+    const chunkLengths: number[] = [];
+    const spaceBefore: boolean[] = [];
+    let bodyLength = 0;
+    let pendingSpace = false;
+    while (chunkEnds.length < 32 && bodyLength <= 128) {
+      const chunkStart = pos;
+      while (pos < text.length && isBodyChar(text[pos])) pos += 1;
+      if (pos === chunkStart) break;
+      if (
+        pendingSpace &&
+        (chunkLengths[0] > 16 || pos - chunkStart > chunkLengths[0])
+      ) {
+        break;
+      }
+      bodyLength += pos - chunkStart;
+      chunkEnds.push(pos);
+      chunkLengths.push(pos - chunkStart);
+      spaceBefore.push(pendingSpace);
+      const separator =
+        /^(?:\r\n|\r|\n|\u2028|\u2029|\u0085)([ \t]*)|^[ \t]/.exec(
+          text.slice(pos, pos + 64),
+        );
+      if (separator === null) break;
+      // Xuống dòng không thụt lề là dòng văn xuôi mới, không
+      // phải gấp dòng của token — dừng mở rộng tại đây.
+      if (separator[1] !== undefined && separator[1].length === 0) break;
+      pendingSpace = separator[1] === undefined;
+      const next = pos + separator[0].length;
+      if (next >= text.length || !isBodyChar(text[next])) break;
+      pos = next;
+    }
+    // Ứng viên dài nhất xuống ngắn nhất; ứng viên nhóm khoảng
+    // trắng chỉ hợp lệ khi các nhóm đều nhau (nhóm cuối được
+    // ngắn hơn) như Pulumi vòng 84.
+    for (let i = chunkEnds.length - 1; i >= 0; i -= 1) {
+      if (
+        spaceBefore.slice(1, i + 1).some(Boolean) &&
+        !(
+          chunkLengths[0] <= 16 &&
+          chunkLengths.slice(0, i).every((len) => len === chunkLengths[0]) &&
+          chunkLengths[i] <= chunkLengths[0]
+        )
+      ) {
+        continue;
+      }
+      const candidateEnd = chunkEnds[i];
+      const compact = text
+        .slice(start, candidateEnd)
+        .replace(/[ \t\r\n\u2028\u2029\u0085]/g, '');
+      const tokenLength = supabaseTokenMaterial(compact);
       if (tokenLength === 0) continue;
       // Ánh xạ độ dài compact về vị trí gốc (bỏ khoảng trắng).
       let seen = 0;
@@ -14205,6 +14325,8 @@ function structuredSecretSpansUncached(
     ...dopplerSecretSpans(text),
     // mrqc r84 s4: token Pulumi trần.
     ...pulumiSecretSpans(text),
+    // mrqc r85 s4: token Supabase trần.
+    ...supabaseSecretSpans(text),
     // mrqc r47 s4: khóa khôi phục BitLocker/1Password trần.
     ...recoveryKeySecretSpans(text),
     // mrqc r48 s4: số thẻ thanh toán (PAN) trần.
@@ -17157,6 +17279,8 @@ export function hasNonNullSecretField(
             dopplerSecretSpans(text).length > 0 ||
             // mrqc r84 s4: token Pulumi bị khóa trùng che.
             pulumiSecretSpans(text).length > 0 ||
+            // mrqc r85 s4: token Supabase bị khóa trùng che.
+            supabaseSecretSpans(text).length > 0 ||
             // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
             recoveryKeySecretSpans(text).length > 0 ||
             // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
@@ -17260,6 +17384,8 @@ export function hasNonNullSecretField(
             dopplerSecretSpans(text).length > 0 ||
             // mrqc r84 s4: token Pulumi bị khóa trùng che.
             pulumiSecretSpans(text).length > 0 ||
+            // mrqc r85 s4: token Supabase bị khóa trùng che.
+            supabaseSecretSpans(text).length > 0 ||
               // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
               recoveryKeySecretSpans(text).length > 0 ||
               // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
