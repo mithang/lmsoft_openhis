@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { formatLocalDate } from '@/lib/local-date';
-import Link from 'next/link';
+import { ContentLink } from '@/components/ContentLink';
 import { Shell } from '@/components/Shell';
 import { ManageBrowse } from '@/components/ManageBrowse';
 import { NoticeGroups } from '@/components/NoticeGroups';
@@ -34,9 +34,9 @@ export default async function MessageBoxPage() {
         Tin kiểm soát chất lượng đã gửi theo trạng thái và khoảng ngày — dữ liệu thật từ
         hệ thống gốc, kết nối bằng quyền truy cập của hệ thống. Tin chưa đọc /
         chờ xử lý:{' '}
-        <Link prefetch={false} className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere]" href="/thong-bao-chua-doc">
+        <ContentLink className="inline-flex min-h-[44px] items-center font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere]" href="/thong-bao-chua-doc">
           Thông báo chưa đọc
-        </Link>
+        </ContentLink>
         .
       </p>
       <ManageBrowse

@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { ContentLink } from '@/components/ContentLink';
 import { LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
 import {
@@ -222,9 +222,9 @@ export function UserDetailClient({ account }: { account: string }) {
       </div>
       {loadError ? (
         <p className="mt-4">
-          <Link prefetch={false} href="/nguoi-dung" className="inline-flex min-h-[44px] items-center text-sm font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+          <ContentLink href="/nguoi-dung" className="inline-flex min-h-[44px] items-center text-sm font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
             <span aria-hidden="true">←</span> Quay lại danh sách người dùng
-          </Link>
+          </ContentLink>
         </p>
       ) : row === null ? (
         <LoadingState label="Đang tải hồ sơ người dùng…" />
@@ -304,12 +304,12 @@ export function UserDetailClient({ account }: { account: string }) {
         Nguồn: hồ sơ người dùng từ hệ thống gốc.
       </p>
       <p className="mt-4">
-        <Link prefetch={false}
+        <ContentLink
           href="/nguoi-dung"
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
         >
           <span aria-hidden="true">←</span> Quay lại danh sách người dùng
-        </Link>
+        </ContentLink>
       </p>
         </>
       )}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import Link from 'next/link';
+import { ContentLink } from '@/components/ContentLink';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
@@ -366,14 +366,14 @@ export function PatientSearch() {
                 label: 'Gửi tin kiểm soát chất lượng',
               },
             ].map((l) => (
-              <Link prefetch={false}
+              <ContentLink
                 key={l.href}
                 href={l.href}
                 aria-label={`${l.label} cho hồ sơ ${nameLabel(selected.Xm, '(không rõ họ tên)')}, số nhập viện ${zyh}`}
                 className="inline-flex min-h-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 {l.label}
-              </Link>
+              </ContentLink>
             ))}
           </nav>
         </section>
