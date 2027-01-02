@@ -446,6 +446,29 @@ button.rounded-full[aria-pressed='false']:hover {
   background-color: var(--his-mau3-header-grey);
 }
 
+/* Vòng 76 S5: bốn nút dữ liệu gạch chân duy nhất trong src
+   (tên loại, tên mẫu, mẫu chưa ghép của BllxTree và mã cấu
+   hình của SysConfigClient) không mang utility hover: nào
+   trên chính nút — BllxTree không có hover: nào, mã cấu hình
+   chỉ được nền hover của hàng bảng chứa nó — nên rê chuột
+   thật vào tên/mã không đổi gì cả ở chế độ thường, khác liên
+   kết gạch chân trong main đã đổi chữ khi hover và summary,
+   nút lọc viên, ô soạn thảo ở quanh đây đã có hover; nút
+   đang chọn chỉ đậm chữ vòng 27. Dày gạch chân lên 2px khi
+   hover, đúng bề dày gạch chân liên kết trong main ở
+   prefers-contrast, giữ nguyên màu chữ/gạch chân sẵn có của
+   từng nút nên không thêm màu mới; loại trừ nút khóa
+   disabled/aria-disabled như họ ô soạn thảo vòng 71. Máy
+   chỉ chạm trung hòa bề dày dính sau chạm trong khối
+   hover-none, forced-colors viền hover Highlight vòng 10
+   giữ dấu hiệu, prefers-contrast gạch chân đã về
+   currentColor vòng 21 và bề dày này áp cùng lúc, bản in
+   nút gạch chân hiện như chữ thường không gạch chân vòng 25
+   nên không cần bản riêng. */
+button.underline:not(:disabled):not([aria-disabled='true']):hover {
+  text-decoration-thickness: 2px;
+}
+
 /* Vòng 71 S5: nút/liên kết/hàng bảng/summary/nhãn ô kiểm đều
    đổi nền, chữ hoặc viền khi rê chuột thật, nhưng ô nhập chữ,
    ô chọn select (11 chỗ) và textarea soạn thảo không chỗ nào
@@ -2000,6 +2023,14 @@ tr.cursor-pointer {
      chuột thật giữ nền xám mẫu 3. */
   button.rounded-full[aria-pressed='false']:hover {
     background-color: var(--his-mau3-surface);
+  }
+  /* Vòng 76 S5: gạch chân dày 2px của nút dữ liệu ở chế độ
+     thường cũng không dính sau chạm như nền nút lọc viên ở
+     trên; trả bề dày về auto gốc, viền :active vòng 55 ngay
+     dưới vẫn là dấu hiệu lúc ngón tay đang giữ, máy có chuột
+     thật giữ gạch chân dày. */
+  button.underline:not(:disabled):not([aria-disabled='true']):hover {
+    text-decoration-thickness: auto;
   }
   /* Vòng 71 S5: viền hover ô soạn thảo ở chế độ thường cũng
      không dính sau chạm như nền summary ở trên; trả về token
