@@ -95,7 +95,9 @@ export function SysConfigClient() {
       const res = await fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(kw)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: SysConfigRow[]; error?: string } | null;
       const dataRows = objectRows<SysConfigRow>(json?.data); // dot-2145
-      if (!res.ok || json?.ok !== true || dataRows === null) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
+      // MRQC r76 S2: error gạch trần/đệm qua nameLabel lùi
+      // fallback có dấu kèm HTTP như vòng 75, không hiện gạch trần.
+      if (!res.ok || json?.ok !== true || dataRows === null) throw new Error(nameLabel(json?.error, `Không tải được cấu hình hệ thống (HTTP ${res.status})`));
       if (seq !== seqRef.current) return;
       setRows(dataRows);
       setLoadError('');
@@ -204,12 +206,14 @@ export function SysConfigClient() {
                     // MRQC r51 S3: tên truy cập dùng đúng chữ đang
                     // hiện — mã trống hiện fallback, không hiện
                     // "—" trong tên (Label-in-Name).
-                    aria-label={`${trimmedCode(row.Code) || '(không rõ mã cấu hình)'} — chọn cấu hình này để sửa`}
+                    aria-label={`${nameLabel(row.Code, '(không rõ mã cấu hình)')} — chọn cấu hình này để sửa`}
                     aria-pressed={trimmedCode(code) !== '' && trimmedCode(code) === trimmedCode(row.Code)}
                     onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); valueRef.current?.focus(); }}
                     className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-sm px-1 text-left font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
-                    {trimmedCode(row.Code) || '(không rõ mã cấu hình)'}
+                    {/* MRQC r76 S2: mã gạch trần/đệm qua nameLabel
+                        như tên truy cập ở trên, không hiện gạch trần. */}
+                    {nameLabel(row.Code, '(không rõ mã cấu hình)')}
                   </button>
                 </td>
                 <td className="break-words px-3 py-2">{cellValueNode(nameLabel(row.Name, '(không rõ tên cấu hình)'))}</td>
@@ -251,9 +255,11 @@ export function SysConfigClient() {
                 body: JSON.stringify({ code, value }),
               });
               const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
-              if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
+              // MRQC r76 S2: error/message gạch trần/đệm qua
+              // nameLabel như tải ở trên (vòng 75 loại trừ file này).
+              if (!res.ok || json?.ok !== true) throw new Error(nameLabel(json?.error, `Không lưu được cấu hình (HTTP ${res.status})`));
               setSavedCode(code);
-              setMsg(typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã cập nhật cấu hình hệ thống');
+              setMsg(nameLabel(json.message, 'Đã cập nhật cấu hình hệ thống'));
               await load(loadedKeyword ?? keyword);
             } catch (err) {
               setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));

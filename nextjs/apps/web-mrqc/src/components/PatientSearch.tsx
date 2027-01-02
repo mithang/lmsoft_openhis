@@ -303,7 +303,7 @@ export function PatientSearch() {
             { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => cellValueNode(nameLabel(r.Zyh, '(không rõ số nhập viện)')) },
             { key: 'bed', header: 'Số giường', render: (r: Row) => cellValueNode(nameLabel(r.BedName, '') || nameLabel(r.BedCode, '(không rõ số giường)')) },
             { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(nameLabel(r.DeptName, '') || nameLabel(r.DeptCode, '(không rõ khoa)')) },
-            { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => cellValueNode(formatCellValue(r.Ryrq ?? '', 'Ryrq')) },
+            { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => cellValueNode(nameLabel(formatCellValue(r.Ryrq ?? '', 'Ryrq'), '(không rõ ngày nhập viện)')) },
             {
               key: 'pick',
               header: 'Chọn',
