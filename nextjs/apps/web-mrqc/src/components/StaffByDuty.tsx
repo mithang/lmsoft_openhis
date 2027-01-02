@@ -145,7 +145,11 @@ export function StaffByDuty() {
           </label>
         </div>
         <div>
-          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-label={loading ? 'Đang xử lý… tìm nhân viên' : 'Tìm nhân viên'}>
+          {/* MRQC r72 S3: nút gửi bị khóa khi đang tải trỏ
+              aria-describedby tới vùng status dòng đếm (câu đang
+              tải/đang tải lại) — trước đây chỉ nghe tên nút mờ,
+              không biết lý do khóa. */}
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-label={loading ? 'Đang xử lý… tìm nhân viên' : 'Tìm nhân viên'} aria-describedby={loading ? 'mrqc-staff-by-duty-status' : undefined}>
             {loading ? 'Đang xử lý…' : 'Tìm nhân viên'}
           </AppButton>
         </div>
@@ -156,7 +160,7 @@ export function StaffByDuty() {
       <div className={error ? 'mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{error ? `${error} Danh sách trống ở đây không có nghĩa là không có nhân viên nào.` : ''}</span>
         {error ? (
-          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách nhân viên' : 'Thử lại tải danh sách nhân viên'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách nhân viên' : 'Thử lại tải danh sách nhân viên'} aria-describedby={loading ? 'mrqc-staff-by-duty-status' : undefined} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? { dutyCode, keyword }); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
@@ -165,6 +169,9 @@ export function StaffByDuty() {
       {/* MRQC r55 S3: vùng status thông báo cả lúc tải lần đầu/
           thử lại (sr-only, chữ nhìn thấy không đổi) — trước đây
           trống suốt lúc tải, trình đọc chỉ nghe kết quả cuối. */}
+      {/* MRQC r72 S3: div bọc mang id đích aria-describedby lý
+          do khóa của nút gửi/Thử lại; thẻ p status nguyên vẹn. */}
+      <div id="mrqc-staff-by-duty-status">
       <p ref={resultCountRef} tabIndex={-1} className={loadedFor !== null && !error ? 'mt-4 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status" aria-busy={loading || undefined}>
         {loading && error
           ? 'Đang thử lại tải danh sách nhân viên…'
@@ -178,6 +185,7 @@ export function StaffByDuty() {
           </>
         ) : ''}
       </p>
+      </div>
       <div className="mt-4 min-w-0 max-w-full" aria-busy={loading}>
         <AppTable
           caption="Nhân viên theo chức vụ"
