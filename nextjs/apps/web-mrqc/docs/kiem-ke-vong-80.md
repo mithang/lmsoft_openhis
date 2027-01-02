@@ -788,3 +788,24 @@ live vòng 80.
     guard unit hay test mức mã nguồn. Kèm tồn đọng phiên BFF liên cổng chưa
     hủy chéo (residual 19), screen-reader BLOCKED, nhãn menu DB không dấu
     và ZZFAKE phải về zero trước production.
+
+## Đính chính vòng 81 (lát S6 vòng 81) — sửa dòng nợ live sai ở trên
+
+Phần ghi ở trên của tài liệu vòng 80 rằng thư mục bằng chứng
+`verify-mrqc-r79-webcheck` không tồn tại và nợ live vòng 75–78 chưa trả là
+**sai**. Thực tế thư mục đó có tồn tại tại
+`~/workspace/goals/openhis-next-js-portals-and-expo-mobile-app/hidden_files/verify-mrqc-r79-webcheck/`
+và báo cáo `REPORT.md` trong đó ghi web-check live vòng 79 web-mrqc PASS
+46/46, trả nợ live vòng 75–78, trên nền `cc6176471`, BUILD_ID
+`kwjEplCUymoecc-rUPa05`, đăng nhập đúng 1 lần, POST ghi 0, kết luận nợ
+live vòng 75–78 đã trả đủ ở vòng 79. Báo cáo
+`verify-mrqc-r80-webcheck/REPORT.md` cùng thư mục gốc bằng chứng ghi
+web-check live vòng 80 PASS 46/46 trọn trên nền `cfe136c6f` (nền đã merge
+đủ các lát vòng 79), BUILD_ID `O0AysMtYaGMM26cLXze3P`, đăng nhập đúng 1
+lần, POST ghi 0. Mục đính chính này thay thế kết luận nợ live của phần ghi
+cũ; phần ghi cũ được giữ nguyên văn phía trên để truy vết và để guard vòng
+80 không vỡ. Bản ghi đúng hiện hành là `docs/kiem-ke-vong-81.md` (residual
+49–54): nợ vòng 75–78 đã trả ở web-check vòng 79, các lát vòng 79 nằm
+trong nền web-check vòng 80 PASS trọn, nợ mới là các lát vòng 80 chờ
+web-check vòng 81. Ma trận 47/47 mục hiệu dụng và mục 9 DCWriter LOẠI TRỪ
+không đổi.
