@@ -1049,6 +1049,7 @@ function splitJoinedSecret(joined: string): boolean {
       recoveryKeySecretSpans(candidate).length > 0 ||
       cryptoWalletSecretSpans(candidate).length > 0 ||
       xrplSeedSecretSpans(candidate).length > 0 ||
+      tezosSecretSpans(candidate).length > 0 ||
       passwordHashSecretSpans(candidate).length > 0 ||
       wifiQrSecretSpans(candidate).length > 0 ||
       otpAuthSecretSpans(candidate).length > 0 ||
@@ -9825,6 +9826,117 @@ function xrplSecretNumberArrayWindows(
 }
 
 /**
+ * mrqc r71 s4: khóa bí mật Tezos trần (họ chưa đóng sau
+ * WIF/BIP32 vòng 42 và seed XRPL vòng 70) — seed Ed25519
+ * edsk 54 ký tự (tiền tố 13 15 58 7 + seed 32 byte), dạng mở
+ * rộng edsk 98 ký tự (tiền tố 43 246 78 7 + seed‖khóa công
+ * khai 64 byte), spsk/p2sk/BLsk 54 ký tự (secp256k1/P-256/
+ * BLS12-381, tiền tố 4 byte + bí mật 32 byte) và dạng mã hóa
+ * edesk/spesk/p2esk 88 ký tự (tiền tố 5 byte + payload mã
+ * hóa 56 byte), tất cả base58check bảng chữ Bitcoin, kể cả
+ * dạng xuất octez unencrypted:/encrypted:, nằm dưới khóa
+ * lành tính/giữa văn xuôi từng lọt nguyên vẹn; lộ khóa là ký
+ * được mọi giao dịch của tài khoản tương ứng. Chặn theo đúng
+ * đặc tả từng dạng (tiền tố byte + đúng độ dài payload +
+ * checksum SHA-256 kép) nên khóa công khai edpk/sppk/p2pk/
+ * BLpk, địa chỉ tz1/tz2/tz3, chữ ký edsig cùng bảng chữ, sai
+ * checksum, sai tiền tố byte dù checksum khớp và vẫn bắt đầu
+ * edsk, cắt cụt/dính ký tự, vật liệu toàn 0/một byte lặp và
+ * nhắc tên định dạng giữ nguyên. Residual: BLesk (BLS mã
+ * hóa, chưa xác minh tiền tố byte), mdsk/mdesk ML-DSA-44
+ * (tz5), khóa Sapling sask, passphrase tự do.
+ */
+const TEZOS_SECRET_FORMS: ReadonlyArray<{
+  textPrefix: string;
+  prefix: readonly number[];
+  materialLength: number;
+  tokenLength: number;
+}> = [
+  {
+    textPrefix: 'edsk',
+    prefix: [13, 15, 58, 7],
+    materialLength: 32,
+    tokenLength: 54,
+  },
+  {
+    textPrefix: 'edsk',
+    prefix: [43, 246, 78, 7],
+    materialLength: 64,
+    tokenLength: 98,
+  },
+  {
+    textPrefix: 'spsk',
+    prefix: [17, 162, 224, 201],
+    materialLength: 32,
+    tokenLength: 54,
+  },
+  {
+    textPrefix: 'p2sk',
+    prefix: [16, 81, 238, 189],
+    materialLength: 32,
+    tokenLength: 54,
+  },
+  {
+    textPrefix: 'BLsk',
+    prefix: [3, 150, 192, 40],
+    materialLength: 32,
+    tokenLength: 54,
+  },
+  {
+    textPrefix: 'edesk',
+    prefix: [7, 90, 60, 179, 41],
+    materialLength: 56,
+    tokenLength: 88,
+  },
+  {
+    textPrefix: 'spesk',
+    prefix: [9, 237, 241, 174, 150],
+    materialLength: 56,
+    tokenLength: 88,
+  },
+  {
+    textPrefix: 'p2esk',
+    prefix: [9, 48, 57, 115, 171],
+    materialLength: 56,
+    tokenLength: 88,
+  },
+];
+
+function tezosSecretSpans(text: string): StructuredSecretSpan[] {
+  if (text.length < 54) return [];
+  if (!/edsk|spsk|p2sk|BLsk|edesk|spesk|p2esk/.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  // Dạng dài xét trước dạng ngắn cùng tiền tố chữ (edsk 98
+  // trước edsk 54); ranh giới token chặt hai đầu nên cắt cụt/
+  // dính thêm ký tự base58 không khớp cửa sổ con.
+  const pattern =
+    /(?<![1-9A-HJ-NP-Za-km-z])(?:(?:edesk|spesk|p2esk)[1-9A-HJ-NP-Za-km-z]{83}|edsk[1-9A-HJ-NP-Za-km-z]{94}|(?:edsk|spsk|p2sk|BLsk)[1-9A-HJ-NP-Za-km-z]{50})(?![1-9A-HJ-NP-Za-km-z])/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const token = match[0];
+    const form = TEZOS_SECRET_FORMS.find(
+      (candidate) =>
+        candidate.tokenLength === token.length &&
+        token.startsWith(candidate.textPrefix),
+    );
+    if (form === undefined) continue;
+    const payload = base58CheckPayload(token);
+    if (payload === null) continue;
+    if (payload.length !== form.prefix.length + form.materialLength) continue;
+    if (!form.prefix.every((byte, i) => payload[i] === byte)) continue;
+    const material = payload.subarray(form.prefix.length);
+    // Vật liệu một byte lặp (toàn 0...) là placeholder.
+    if (material.every((byte) => byte === material[0])) continue;
+    spans.push({
+      start: match.index,
+      end: match.index + token.length,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/**
  * mrqc r43 s4: container khóa riêng/bí mật mã hóa không armor
  * PEM trần — PuTTY PPK (PuTTY-User-Key-File-2/3 + Private-Lines,
  * kể cả mảnh Private-Lines đứng riêng), Ansible Vault
@@ -12791,6 +12903,8 @@ function structuredSecretSpansUncached(
     ...cryptoWalletSecretSpans(text),
     // mrqc r70 s4: seed XRPL (family/Ed25519/secret numbers) trần.
     ...xrplSeedSecretSpans(text),
+    // mrqc r71 s4: khóa bí mật Tezos (edsk/spsk/p2sk/BLsk/esk) trần.
+    ...tezosSecretSpans(text),
     // mrqc r43/r44/r45/r54 s4: container khóa riêng/keystore/
     // blob mã hóa đối xứng/Fernet trần.
     ...privateKeyContainerSecretSpans(text),
@@ -15720,6 +15834,8 @@ export function hasNonNullSecretField(
             cryptoWalletSecretSpans(text).length > 0 ||
             // mrqc r70 s4: seed XRPL bị khóa trùng che.
             xrplSeedSecretSpans(text).length > 0 ||
+            // mrqc r71 s4: khóa bí mật Tezos bị khóa trùng che.
+            tezosSecretSpans(text).length > 0 ||
             // mrqc r43/r44 s4: container/keystore blob bị khóa trùng che.
             privateKeyContainerSecretSpans(text).length > 0 ||
             (altState === null
@@ -15807,6 +15923,8 @@ export function hasNonNullSecretField(
               cryptoWalletSecretSpans(text).length > 0 ||
               // mrqc r70 s4: seed XRPL bị khóa trùng che.
               xrplSeedSecretSpans(text).length > 0 ||
+              // mrqc r71 s4: khóa bí mật Tezos bị khóa trùng che.
+              tezosSecretSpans(text).length > 0 ||
               // mrqc r43/r44 s4: container/keystore blob bị khóa trùng che.
               privateKeyContainerSecretSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
