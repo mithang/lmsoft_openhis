@@ -245,9 +245,14 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     // MRQC r48 S3: đang tải hoặc tải xong mà không bác sĩ nào
     // chọn được cũng là ngõ cụt như tải lỗi — cùng chuyển focus
     // tới ô nhập trực tiếp, chỉ khi có bác sĩ thật mới vào ô chọn.
-    if (!zyysgh.trim()) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); if (!doctors.some((d) => trimmedCode(d.RYDM))) document.getElementById('mrqc-tin-nhan-zyysgh-direct')?.focus(); else document.getElementById('mrqc-tin-nhan-zyysgh')?.focus(); return; }
-    if (!form.zyys.trim()) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); document.getElementById('mrqc-tin-nhan-zyys')?.focus(); return; }
-    if (!form.fknr.trim()) { setFieldError('fknr'); setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); document.getElementById('mrqc-tin-nhan-fknr')?.focus(); return; }
+    // MRQC r78 S2: giá trị bắt buộc gõ trực tiếp chỉ là gạch
+    // trần "-"/" — " qua nameLabel như mã vòng 77 — kiểm trim()
+    // cũ cho mã người nhận/bác sĩ điều trị/nội dung phản hồi
+    // gạch trần qua và gửi đi như giá trị thật; bác sĩ mã gạch
+    // trần cũng không tính là chọn được khi quyết định focus.
+    if (!nameLabel(zyysgh, '')) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); if (!doctors.some((d) => nameLabel(d.RYDM, ''))) document.getElementById('mrqc-tin-nhan-zyysgh-direct')?.focus(); else document.getElementById('mrqc-tin-nhan-zyysgh')?.focus(); return; }
+    if (!nameLabel(form.zyys, '')) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); document.getElementById('mrqc-tin-nhan-zyys')?.focus(); return; }
+    if (!nameLabel(form.fknr, '')) { setFieldError('fknr'); setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); document.getElementById('mrqc-tin-nhan-fknr')?.focus(); return; }
     // dot-1668: ngày kiểm soát/thời hạn xử lý bắt buộc (DateTime gốc).
     if (!form.zkrq) { setFieldError('zkrq'); setError('Vui lòng chọn Ngày kiểm soát'); setMessage(null); document.getElementById('mrqc-tin-nhan-zkrq')?.focus(); return; }
     if (!form.qxclsj) { setFieldError('qxclsj'); setError('Vui lòng chọn Thời hạn xử lý'); setMessage(null); document.getElementById('mrqc-tin-nhan-qxclsj')?.focus(); return; }
@@ -327,7 +332,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
   // chưa chọn dù đã nhập mã — thêm lựa chọn hiện rõ mã đã nhập
   // (giá trị nguyên văn để ô chọn khớp), mã trùng bác sĩ thật
   // thì lựa chọn thật thắng.
-  const showDirectCodeOption = zyysgh.trim() !== '' && !doctorOptions.some((o) => o.value === zyysgh);
+  // MRQC r78 S2: mã gạch trần không thành lựa chọn trực tiếp
+  // trông hợp lệ trong ô chọn (kiểm gửi ở trên cũng chặn).
+  const showDirectCodeOption = nameLabel(zyysgh, '') !== '' && !doctorOptions.some((o) => o.value === zyysgh);
 
   return (
     <div className="mt-4 min-w-0 max-w-full">

@@ -240,7 +240,11 @@ export function HangMucClient() {
       ['zklx', form.zklx, 'Loại kiểm soát'], ['Score', form.Score, 'Điểm trừ'],
       ['Remark', form.Remark, 'Ghi chú'],
     ];
-    const missing = required.find(([, v]) => !v.trim());
+    // MRQC r78 S2: trường bắt buộc gõ trực tiếp chỉ là gạch
+    // trần "-"/" — " qua nameLabel như mã vòng 77 (vòng 74 mới
+    // chặn điền sẵn từ máy chủ) — kiểm trim() cũ lưu tên hạng
+    // mục/tên loại mẫu/ghi chú gạch trần thành dữ liệu thật.
+    const missing = required.find(([, v]) => !nameLabel(v, ''));
     if (missing) { setFieldError(missing[0]); setError(`Vui lòng nhập ${missing[2]}`); setMessage(null); focusField(missing[0]); return; }
     // dot-2098: echo "0x10"->16 qua Number() trần thành điểm/thứ
     // tự giả (prefill/state sửa); chỉ thập phân thuần, 1e2=100 ô
