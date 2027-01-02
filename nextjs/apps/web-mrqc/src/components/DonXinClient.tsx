@@ -112,9 +112,22 @@ export function DonXinClient() {
   const itemDetailsRetryRef = useRef<HTMLButtonElement | null>(null);
   const itemDetailsSummaryRef = useRef<HTMLElement | null>(null);
   const itemDetailsCountRef = useRef<HTMLParagraphElement | null>(null);
+  // MRQC r67 S3: khung bảng — load() thay toàn bộ dòng, ô kiểm
+  // chọn đơn đang focus bị tháo khỏi DOM nếu kích hoạt tab/nút
+  // phê duyệt bằng giọng nói/trình đọc màn hình; cứu focus sang
+  // dòng đếm status luôn mounted trước khi bật loading.
+  const resultAreaRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async (st: string) => {
     const seq = ++seqRef.current;
+    // MRQC r67 S3: focus đang ở ô kiểm trong bảng mà tải lại
+    // (đổi tab/phê duyệt xong, kích hoạt bằng giọng nói/trình
+    // đọc màn hình) thì dòng bị tháo, focus rơi về body —
+    // chuyển sang dòng đếm status luôn mounted trước khi bật
+    // loading; focus ở tab/nút phê duyệt/nút Thử lại ngoài
+    // khung bảng không bị cướp.
+    const active = document.activeElement;
+    if (active && resultAreaRef.current?.contains(active)) resultCountRef.current?.focus();
     // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
     // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
     // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
@@ -270,7 +283,12 @@ export function DonXinClient() {
             (sr-only khi trống) để chữ đổi trong vùng đã hiện diện;
             nút Thử lại ngoài vùng alert, còn suốt lúc thử lại. */}
         <p className={itemDetailsLoading && itemDetails === null && !itemDetailsError ? 'mt-1' : 'sr-only'} role="status">
-          {itemDetailsLoading && itemDetails === null && !itemDetailsError ? 'Đang tải chi tiết hạng mục kiểm soát (itemDetails) từ máy chủ…' : ''}
+          {/* MRQC r67 S3: thử lại điền chữ vào chính vùng status
+              đã mounted (sr-only khi có lỗi) — trước đây trống
+              suốt lúc thử lại, không thông báo đang xử lý. */}
+          {itemDetailsLoading && itemDetailsError
+            ? 'Đang thử lại tải chi tiết hạng mục kiểm soát…'
+            : itemDetailsLoading && itemDetails === null && !itemDetailsError ? 'Đang tải chi tiết hạng mục kiểm soát (itemDetails) từ máy chủ…' : ''}
         </p>
         <div className={itemDetailsError ? 'mt-1 flex flex-wrap items-center gap-2' : 'sr-only'}>
           <span className="min-w-0 break-words [overflow-wrap:anywhere]" role="alert">
@@ -356,9 +374,20 @@ export function DonXinClient() {
         {message ?? ''}
       </p>
       <p ref={resultCountRef} tabIndex={-1} className={loadedStatus !== null && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
-        {loadedStatus !== null && !loadError ? <>Số đơn xin trong dữ liệu trả về: {rows.length}{loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}</> : ''}
+        {/* MRQC r67 S3: tải lần đầu/thử lại điền chữ vào chính
+            vùng status đã mounted (sr-only vì chưa có kết quả)
+            — trước đây trống suốt lúc tải, chỉ nghe kết quả
+            cuối hoặc lỗi (mẫu PatientSearch vòng 66). */}
+        {loading && loadError
+          ? 'Đang thử lại tải danh sách đơn xin…'
+          : loading && loadedStatus === null
+            ? 'Đang tải danh sách đơn xin…'
+            : loadedStatus !== null && !loadError ? <>Số đơn xin trong dữ liệu trả về: {rows.length}{loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}</> : ''}
       </p>
 
+      {/* MRQC r67 S3: div bọc không lớp quanh khung bảng cho
+          cứu focus ở load() — thẻ/thứ tự cũ giữ nguyên. */}
+      <div ref={resultAreaRef}>
       <div className="mt-4 min-w-0 overflow-x-auto">
         <AppTable
           caption="Danh sách đơn xin bệnh án"
@@ -446,6 +475,7 @@ export function DonXinClient() {
                 : 'Danh sách sẽ hiện khi tải xong.'
           }
         />
+      </div>
       </div>
 
       <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3">

@@ -205,11 +205,27 @@ export function ManageBrowse({
   // chuyển focus tới dòng đếm thay vì rơi về body (mẫu vòng 26).
   const loadRetryRef = useRef<HTMLButtonElement | null>(null);
   const resultCountRef = useRef<HTMLParagraphElement | null>(null);
+  // MRQC r67 S3: vùng kết quả + chi tiết — tải lại thay bảng/
+  // phân trang bằng LoadingState và đóng chi tiết, lọc
+  // client-side thu hẹp bảng + đóng chi tiết; focus đang trong
+  // vùng này (nút Xem/Trang trước/Trang sau/Đóng/link chi tiết,
+  // kích hoạt Tìm/lọc bằng giọng nói hoặc chuột không đưa focus
+  // vào nút gửi/ô lọc) phải được cứu sang dòng đếm status luôn
+  // mounted trước khi tháo DOM, trừ nút Thử lại (vòng 33).
+  const resultAreaRef = useRef<HTMLDivElement | null>(null);
+  const rescueResultFocus = useCallback(() => {
+    const active = document.activeElement;
+    if (active && active !== loadRetryRef.current && resultAreaRef.current?.contains(active))
+      resultCountRef.current?.focus();
+  }, []);
 
   const fetchRows = useCallback(
     async (p: Record<string, string>) => {
       const seq = ++seqRef.current;
       const requested = { ...p };
+      // MRQC r67 S3: cứu focus trong vùng kết quả/chi tiết
+      // trước khi bật loading tháo bảng + chi tiết khỏi DOM.
+      rescueResultFocus();
       setRequestedParams(requested);
       // MRQC r33 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
       // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
@@ -246,7 +262,7 @@ export function ManageBrowse({
         if (seq === seqRef.current) setLoading(false);
       }
     },
-    [apiPath],
+    [apiPath, rescueResultFocus],
   );
 
   useEffect(() => {
@@ -438,7 +454,12 @@ export function ManageBrowse({
                 enterKeyHint="search"
                 autoComplete="off"
                 value={clientQuery}
-                onChange={(e) => setClientQuery(e.target.value)}
+                onChange={(e) => {
+                  // MRQC r67 S3: lọc đóng chi tiết/thu hẹp bảng —
+                  // cứu focus trong vùng kết quả trước khi áp lọc.
+                  rescueResultFocus();
+                  setClientQuery(e.target.value);
+                }}
                 placeholder="Nhập tên hoặc mã để lọc…"
                 // MRQC r48 S3: placeholder nằm trong tên truy cập
                 // (Label in Name) — nói theo placeholder vẫn khớp.
@@ -454,7 +475,11 @@ export function ManageBrowse({
                 name="manage-client-filter"
                 autoComplete="off"
                 value={clientFilterValue}
-                onChange={(e) => setClientFilterValue(e.target.value)}
+                onChange={(e) => {
+                  // MRQC r67 S3: như ô tìm client-side ở trên.
+                  rescueResultFocus();
+                  setClientFilterValue(e.target.value);
+                }}
                 aria-label={clientFilter.label}
                 className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
@@ -471,6 +496,10 @@ export function ManageBrowse({
         </div>
       ) : null}
 
+      {/* MRQC r67 S3: div bọc không lớp gom vùng kết quả + chi
+          tiết cho cứu focus ở rescueResultFocus — thẻ/thứ tự cũ
+          giữ nguyên, không đổi bố cục. */}
+      <div ref={resultAreaRef}>
       <div className="mt-4 min-w-0 max-w-full" data-testid="manage-browse-result">
         {/* MRQC r33 S3: dòng đếm luôn mounted (sr-only khi chưa có
             kết quả hiện được) — chữ đổi trong vùng sống đã hiện
@@ -665,6 +694,7 @@ export function ManageBrowse({
           ) : null}
         </section>
       ) : null}
+      </div>
     </div>
   );
 }
