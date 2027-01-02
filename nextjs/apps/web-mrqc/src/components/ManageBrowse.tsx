@@ -203,6 +203,14 @@ export function ManageBrowse({
   // MRQC r8 S3: id vùng chi tiết duy nhất theo khung (nhiều ManageBrowse
   // cùng trang) để nút Xem aria-controls trỏ đúng vùng của khung này.
   const detailId = useId();
+  // MRQC r71 S3: id vùng lý do khóa duy nhất theo khung — nút
+  // gửi/Thử lại bị khóa khi đang tải trỏ aria-describedby tới
+  // dòng đếm status (đã có câu đang tải/thử lại), nút Trang
+  // trước/sau bị khóa ở biên trỏ tới dòng số trang; trước đây
+  // nút aria-disabled không describedby nên chỉ nghe "mờ"
+  // không biết lý do khóa (mẫu vòng 70).
+  const statusId = useId();
+  const pageStatusId = useId();
   // MRQC r9 S3: nút Xem đã mở chi tiết, để Đóng trả focus về đó
   // thay vì rơi về body khi nút Đóng tháo khỏi DOM.
   const detailTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -442,7 +450,7 @@ export function ManageBrowse({
           {/* MRQC r48 S3: đang tải hiện "Đang xử lý…" trơ — tên
               truy cập bắt đầu bằng đúng chữ đang hiện kèm
               searchLabel (Label in Name), như TinNhan vòng 45. */}
-          <AppButton type="submit" aria-label={loading ? `Đang xử lý… ${searchLabel}` : undefined} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
+          <AppButton type="submit" aria-label={loading ? `Đang xử lý… ${searchLabel}` : undefined} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-describedby={loading ? statusId : undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''}>
             {loading ? 'Đang xử lý…' : searchLabel}
           </AppButton>
         </div>
@@ -524,6 +532,7 @@ export function ManageBrowse({
           role="status"
           aria-busy={loading || undefined}
           data-testid="manage-browse-count"
+          id={statusId}
         >
           {error
             ? loading
@@ -565,6 +574,7 @@ export function ManageBrowse({
               aria-label={loading ? `Đang xử lý… thử lại tải ${caption}` : `Thử lại tải ${caption}`}
               aria-disabled={loading || undefined}
               aria-busy={loading || undefined}
+              aria-describedby={loading ? statusId : undefined}
               className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
               onClick={() => { if (!loading) void fetchRows(requestedParams ?? params); }}
             >
@@ -626,6 +636,7 @@ export function ManageBrowse({
                 <AppButton
                   variant="secondary"
                   aria-disabled={effectivePage <= 1 || undefined}
+                  aria-describedby={effectivePage <= 1 ? pageStatusId : undefined}
                   className={effectivePage <= 1 ? 'cursor-not-allowed opacity-50' : undefined}
                   aria-label={effectivePage > 1 ? `Trang trước ${caption}, tới trang ${effectivePage - 1}` : `Trang trước ${caption}`}
                   onClick={() => { if (effectivePage > 1) { setPage(effectivePage - 1); setSelected(null); } }}
@@ -636,12 +647,16 @@ export function ManageBrowse({
                     mounted cùng nav — đổi trang focus vẫn ở nút
                     Trang trước/sau, số trang mới được thông báo
                     thay vì chỉ hiện bằng mắt. */}
-                <span role="status" className="text-sm text-slate-700">
+                {/* MRQC r71 S3: span bọc mang id lý do khóa biên
+                    trang cho nút Trang trước/sau aria-describedby
+                    — span status cũ giữ nguyên văn. */}
+                <span id={pageStatusId}><span role="status" className="text-sm text-slate-700">
                   Trang {effectivePage} / {totalPages}
-                </span>
+                </span></span>
                 <AppButton
                   variant="secondary"
                   aria-disabled={effectivePage >= totalPages || undefined}
+                  aria-describedby={effectivePage >= totalPages ? pageStatusId : undefined}
                   className={effectivePage >= totalPages ? 'cursor-not-allowed opacity-50' : undefined}
                   aria-label={effectivePage < totalPages ? `Trang sau ${caption}, tới trang ${effectivePage + 1}` : `Trang sau ${caption}`}
                   onClick={() => { if (effectivePage < totalPages) { setPage(effectivePage + 1); setSelected(null); } }}
