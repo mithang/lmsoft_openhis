@@ -515,6 +515,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây
  * tự hưởng như trên.
+ *
+ * mrqc r68 s4: residual vòng 57/63/64/65/66/67 — mnemonic
+ * TON trần 24 từ wordlist BIP39 (entropy HMAC-SHA512 của
+ * cụm, byte kiểm chứng PBKDF2 "TON seed version" 390 vòng
+ * bằng 0 hoặc dấu cụm có mật khẩu "TON fast seed version"
+ * bằng 1) nay fail-closed trong strip-payload.ts (kể cả
+ * mảng từ và tách field word1..word24); sai byte kiểm
+ * chứng, 23 từ thiếu một từ, abandon lặp 24, nhắc tên TON,
+ * metadata tonEnabled, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây
+ * tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
