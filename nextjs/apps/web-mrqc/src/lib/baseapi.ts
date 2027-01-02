@@ -818,10 +818,24 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
  * hoa/thường như userId): phiên chỉ có cấp trên + staff cơ
  * sở con, phiên đã chuyển cơ sở (enrich top là cấp trên),
  * admin không staff (organizeId null, top khớp) giữ nguyên;
- * lệch hẳn/thiếu cả hai -> null như lệch userId. Residual:
- * staff cơ sở anh em cùng cấp trên không phân biệt được ở
- * BFF (enrich top vẫn khớp) — cần backend nhận
- * staffOrganizeId từ envelope mới đóng triệt để.
+ * lệch hẳn/thiếu cả hai -> null như lệch userId.
+ *
+ * Vòng 67 S1 (residual vòng 66): giao tập mã vẫn cho staff
+ * cơ sở anh em cùng cấp trên lọt khi phiên SSO đã mang
+ * organizeId cụ thể của cơ sở con — enrich organizeId lệch
+ * hẳn cơ sở phiên nhưng topOrganizeId khớp cấp trên chung
+ * nên vai trò/isRoot/khoa cơ sở anh em bị dùng dưới envelope
+ * tổ chức phiên (user đã chuyển cơ sở công tác, phiên chưa
+ * hết hạn). Trường hợp này phân biệt được ở BFF: phiên có
+ * organizeId thật mà enrich cũng mang organizeId thật khác
+ * cơ sở phiên thì null như lệch userId, người dùng chuyển
+ * cơ sở/đăng nhập lại để nạp đúng cơ sở. Phiên chỉ có cấp
+ * trên (đăng nhập trực tiếp) và enrich organizeId null
+ * (admin không staff, nhiều liên kết nhân viên chưa chọn cơ
+ * sở) giữ nguyên như vòng 66. Residual còn lại: phiên chỉ
+ * có cấp trên thì staff cơ sở anh em vẫn không phân biệt
+ * được ở BFF — cần backend nhận staffOrganizeId từ envelope
+ * mới đóng triệt để.
  */
 async function enrichOperatorByUserId(
   operator: SvcOperatorContext,
@@ -845,7 +859,17 @@ async function enrichOperatorByUserId(
   const enrichedOrgs = [full.organizeId, full.topOrganizeId]
     .map((v) => normalizedIdentityText(v).toLowerCase())
     .filter(Boolean);
-  return enrichedOrgs.some((org) => sessionOrgs.has(org)) ? full : null;
+  if (!enrichedOrgs.some((org) => sessionOrgs.has(org))) return null;
+  // Vòng 67 S1: phiên đã có cơ sở cụ thể mà enrich mang cơ
+  // sở thật khác (cơ sở anh em cùng cấp trên, hay chính cấp
+  // trên) thì vai trò/khoa enrich thuộc cơ sở khác — giao
+  // topOrganizeId ở trên không đủ chứng minh cùng cơ sở.
+  const sessionOrgId = normalizedIdentityText(operator.organizeId).toLowerCase();
+  const enrichedOrgId = normalizedIdentityText(full.organizeId).toLowerCase();
+  if (sessionOrgId && enrichedOrgId && enrichedOrgId !== sessionOrgId) {
+    return null;
+  }
+  return full;
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
