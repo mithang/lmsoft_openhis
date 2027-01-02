@@ -115,7 +115,9 @@ function rawFmt(v: unknown): string {
 // Việt có dấu suy từ nhãn cột, mã lạ giữ nguyên mã đã trim.
 function nameLabel(v: unknown, fallback: string, key?: string): string {
   const text = fmt(v, key).trim();
-  return text === '—' || text === '' ? fallback : text;
+  // MRQC r71 S2: gạch ngắn trần "-" cũng là placeholder như
+  // vòng 64–67, không hiện gạch thay fallback theo nhãn cột.
+  return text === '—' || text === '-' || text === '' ? fallback : text;
 }
 
 function cellFallback(cell: BrowseCell): string {

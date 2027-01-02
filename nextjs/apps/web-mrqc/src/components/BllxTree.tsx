@@ -58,8 +58,12 @@ function fmt(v: unknown): string {
 // gốc 0 hiện "Không phải gốc" như màn loại bệnh án, mã lạ giữ
 // nguyên mã đã trim, rỗng hiện fallback.
 function nameLabel(v: unknown, fallback: string): string {
-  const text = fmt(v);
-  return text === '—' ? fallback : text.trim();
+  // MRQC r71 S2: trim trước rồi chặn cả gạch dài/gạch ngắn trần
+  // (" — "/" - " cột char đệm) như ChamDiem/HangMuc/TinNhan vòng
+  // 67 — trước đây so fmt() chưa trim nên gạch đệm lọt thành
+  // gạch trần thay fallback tiếng Việt có dấu.
+  const text = fmt(v).trim();
+  return text === '—' || text === '-' ? fallback : text;
 }
 
 // MRQC r47 S2: nhãn nhìn thấy của nút loại/mẫu — tên rỗng/toàn
@@ -67,17 +71,21 @@ function nameLabel(v: unknown, fallback: string): string {
 // (mẫu nameLabel vòng 45), thay mã trần/"— (—)"/"mã (mã)" trùng;
 // tên đệm khoảng trắng hiện đã trim.
 function typeLabel(type: BllxRecord): string {
-  const code = trimmedCode(type.Bllx);
-  if (fmt(type.Bllxmc) === '—')
+  const code = nameLabel(trimmedCode(type.Bllx), '');
+  // MRQC r71 S2: tên gạch trần qua nameLabel như ô chi tiết —
+  // trước đây kiểm fmt() === '—' nên tên "-"/" — " thành nhãn
+  // gạch trần thay fallback kèm mã.
+  const name = nameLabel(type.Bllxmc, '');
+  if (!name)
     return code ? `(không rõ tên loại bệnh án) (${code})` : '(không rõ tên loại bệnh án)';
-  return fmt(type.Bllxmc).trim();
+  return name;
 }
 
 function templateLabel(tpl: BlmbRecord): string {
-  const code = trimmedCode(tpl.Mbbm);
-  if (fmt(tpl.Mbmc) === '—')
+  const code = nameLabel(trimmedCode(tpl.Mbbm), '');
+  const name = nameLabel(tpl.Mbmc, '');
+  if (!name)
     return code ? `(không rõ tên mẫu bệnh án) (${code})` : '(không rõ tên mẫu bệnh án)';
-  const name = fmt(tpl.Mbmc).trim();
   return code ? `${name} (${code})` : name;
 }
 
@@ -405,7 +413,7 @@ export function BllxTree() {
                     {typeLabel(node.type)}
                   </button>
                   <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
-                    Mã loại {trimmedCode(node.type.Bllx) || '(không rõ mã loại)'} ·{' '}
+                    Mã loại {nameLabel(trimmedCode(node.type.Bllx), '(không rõ mã loại)')} ·{' '}
                     {q !== ''
                       ? `${node.templates.length}/${node.totalTemplates} mẫu khớp tìm kiếm`
                       : `${node.templates.length} mẫu`}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { ContentLink } from '@/components/ContentLink';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -31,8 +31,12 @@ function fmt(v: unknown): string {
 // MRQC r61 S2: ô bảng cũng qua nameLabel thay fmt() trần —
 // rỗng hiện "(không rõ …)" có dấu, giá trị thật trim đệm.
 function nameLabel(v: unknown, fallback: string): string {
-  const text = fmt(v);
-  return text === '—' ? fallback : text.trim();
+  // MRQC r71 S2: trim trước rồi chặn cả gạch dài/gạch ngắn trần
+  // (" — "/" - " cột char đệm) như ChamDiem/HangMuc/TinNhan vòng
+  // 67 — trước đây so fmt() chưa trim nên gạch đệm lọt thành
+  // gạch trần thay fallback tiếng Việt có dấu.
+  const text = fmt(v).trim();
+  return text === '—' || text === '-' ? fallback : text;
 }
 
 // MRQC r50 S2: ô trống "—" trần bị trình đọc màn hình đọc là dấu
@@ -278,8 +282,8 @@ export function PatientSearch() {
           columns={[
             { key: 'name', header: 'Họ tên', render: (r: Row) => cellValueNode(nameLabel(r.Xm, '(không rõ họ tên)')) },
             { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => cellValueNode(nameLabel(r.Zyh, '(không rõ số nhập viện)')) },
-            { key: 'bed', header: 'Số giường', render: (r: Row) => cellValueNode(nameLabel(firstNonBlank(r.BedName, r.BedCode), '(không rõ số giường)')) },
-            { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(nameLabel(firstNonBlank(r.DeptName, r.DeptCode), '(không rõ khoa)')) },
+            { key: 'bed', header: 'Số giường', render: (r: Row) => cellValueNode(nameLabel(r.BedName, '') || nameLabel(r.BedCode, '(không rõ số giường)')) },
+            { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(nameLabel(r.DeptName, '') || nameLabel(r.DeptCode, '(không rõ khoa)')) },
             { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => cellValueNode(formatCellValue(r.Ryrq ?? '', 'Ryrq')) },
             {
               key: 'pick',
@@ -347,9 +351,9 @@ export function PatientSearch() {
             {/* MRQC r55 S2: dòng chi tiết bỏ fmt() trần — rỗng/toàn
                 khoảng trắng/sai kiểu hiện fallback tiếng Việt có dấu
                 thay vì "Khoa — · Giường — …", giá trị thật trim đệm. */}
-            Khoa {nameLabel(firstNonBlank(selected.DeptName, selected.DeptCode), '(không rõ khoa)')} · Giường {nameLabel(firstNonBlank(selected.BedName, selected.BedCode), '(không rõ giường)')} · Bác sĩ{' '}
+            Khoa {nameLabel(selected.DeptName, '') || nameLabel(selected.DeptCode, '(không rõ khoa)')} · Giường {nameLabel(selected.BedName, '') || nameLabel(selected.BedCode, '(không rõ giường)')} · Bác sĩ{' '}
             {/* dot-1969: ZYYS toàn khoảng trắng chặn RyysGh qua ?? (sót dot-1960). */}
-            {nameLabel(firstNonBlank(selected.ZYYS, selected.RyysGh), '(không rõ bác sĩ)')} · Trạng thái bệnh án {nameLabel(selected.Bazt, '(không rõ trạng thái)')}
+            {nameLabel(selected.ZYYS, '') || nameLabel(selected.RyysGh, '(không rõ bác sĩ)')} · Trạng thái bệnh án {nameLabel(selected.Bazt, '(không rõ trạng thái)')}
           </p>
           <nav className="mt-3 flex flex-wrap gap-2" aria-label="Chức năng theo hồ sơ">
             {[
