@@ -93,6 +93,9 @@ export function HangMucClient() {
   // thử lại thành công chuyển focus tới dòng đếm thay vì body.
   const loadRetryRef = useRef<HTMLButtonElement | null>(null);
   const resultCountRef = useRef<HTMLParagraphElement | null>(null);
+  // MRQC r68 S3: vùng bảng để cứu focus khi tải lại thay bảng
+  // bằng LoadingState (mẫu PatientSearch vòng 66).
+  const resultAreaRef = useRef<HTMLDivElement | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   // dot-1969: dòng đang xóa theo identity — hai dòng trùng Id trước
   // đây cùng hiện 'Đang xóa…' dù chỉ một dòng bị xóa.
@@ -180,6 +183,12 @@ export function HangMucClient() {
 
   const load = useCallback(async (id: string) => {
     const seq = ++seqRef.current;
+    // MRQC r68 S3: tải lại thay bảng bằng LoadingState — focus
+    // đang ở nút Sửa/Xóa trong bảng chuyển sang dòng đếm status
+    // luôn mounted trước khi bật loading, không rơi về body;
+    // focus ở biểu mẫu/nút Thử lại/biểu mẫu sửa giữ nguyên.
+    const active = document.activeElement;
+    if (active && resultAreaRef.current?.contains(active)) resultCountRef.current?.focus();
     // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
     // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
     // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
@@ -354,7 +363,7 @@ export function HangMucClient() {
         </label>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã loại mẫu trực tiếp
-          <input name="blmbIdDirect" autoComplete="off" enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
+          <input name="blmbIdDirect" autoComplete="off" enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={blmbId} onChange={(e) => { setBlmbId(e.target.value); if (fieldError === 'blmbId') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'blmbId' ? true : undefined} aria-describedby={fieldError === 'blmbId' ? 'mrqc-hang-muc-error' : undefined} placeholder="Mã loại mẫu bệnh án" aria-label="Hoặc nhập mã loại mẫu trực tiếp (Mã loại mẫu bệnh án)" className={inputCls} />
         </label>
         {/* MRQC r45 S2: khối bọc nút co theo bề ngang mobile như ChamDiemClient r31. */}
         <div className="min-w-0 max-w-full">
@@ -401,10 +410,19 @@ export function HangMucClient() {
         {message ?? ''}
       </p>
 
+      {/* MRQC r68 S3: dòng đếm luôn mounted điền chữ đang tải/
+          thử lại (sr-only) thay vì trống suốt lúc chờ. */}
       <p ref={resultCountRef} tabIndex={-1} className={loadedFor !== null && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
-        {loadedFor !== null && !loadError ? <>Số hạng mục kiểm soát chất lượng trong dữ liệu trả về{loadedFor.trim() ? ` cho loại mẫu ${trimmedCode(loadedFor)}` : ''}: {rows.length}{loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}</> : ''}
+        {loading && loadError
+          ? 'Đang thử lại tải danh sách hạng mục…'
+          : loading && loadedFor === null
+            ? 'Đang tải danh sách hạng mục…'
+            : loadedFor !== null && !loadError ? <>Số hạng mục kiểm soát chất lượng trong dữ liệu trả về{loadedFor.trim() ? ` cho loại mẫu ${trimmedCode(loadedFor)}` : ''}: {rows.length}{loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}</> : ''}
       </p>
 
+      {/* MRQC r68 S3: div bọc không lớp cho cứu focus ở load() —
+          thẻ khung bảng cũ nguyên văn, không đổi bố cục. */}
+      <div ref={resultAreaRef}>
       <div className="mt-4 min-w-0 max-w-full">
         <AppTable
           caption="Hạng mục kiểm soát chất lượng"
@@ -513,6 +531,7 @@ export function HangMucClient() {
                 : 'Chọn loại mẫu bệnh án rồi bấm Tải hạng mục.'
           }
         />
+      </div>
       </div>
 
       <form noValidate onSubmit={save} className="mt-4 flex min-w-0 max-w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-4">

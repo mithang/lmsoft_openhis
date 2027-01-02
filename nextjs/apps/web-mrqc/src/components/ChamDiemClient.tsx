@@ -101,6 +101,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
   // thành công chuyển focus tới dòng đếm thay vì rơi về body.
   const loadRetryRef = useRef<HTMLButtonElement | null>(null);
   const resultCountRef = useRef<HTMLParagraphElement | null>(null);
+  // MRQC r68 S3: vùng bảng + nút Lưu để cứu focus khi tải lại
+  // thay bảng bằng LoadingState (mẫu PatientSearch vòng 66).
+  const resultAreaRef = useRef<HTMLDivElement | null>(null);
   // MRQC r51 S3: thông báo lưu thành công nhận focus sau lưu —
   // nút Lưu chỉ mount khi còn dòng, tải lại rỗng/lỗi thì nút
   // đang focus tháo khỏi DOM và focus rơi về body.
@@ -189,6 +192,12 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       return;
     }
     const seq = ++seqRef.current;
+    // MRQC r68 S3: tải lại thay bảng bằng LoadingState, tải lỗi
+    // tháo luôn nút Lưu — focus đang ở ô Số lỗi/nút Lưu chuyển
+    // sang dòng đếm status luôn mounted trước khi bật loading,
+    // không rơi về body; focus ở biểu mẫu/nút Thử lại giữ nguyên.
+    const active = document.activeElement;
+    if (active && resultAreaRef.current?.contains(active)) resultCountRef.current?.focus();
     // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
     // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
     // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
@@ -336,7 +345,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Hoặc nhập mã loại mẫu trực tiếp
-            <input name="bllxDirect" autoComplete="off" enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
+            <input name="bllxDirect" autoComplete="off" enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={bllx} onChange={(e) => { setBllx(e.target.value); if (loadFieldError === 'bllx') { setLoadFieldError(null); setLoadError(null); } }} aria-invalid={loadFieldError === 'bllx' ? true : undefined} aria-describedby={loadFieldError === 'bllx' ? 'mrqc-cham-diem-load-error' : undefined} placeholder="Mã loại mẫu bệnh án" aria-label="Hoặc nhập mã loại mẫu trực tiếp (Mã loại mẫu bệnh án)" className={inputCls} />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Số nhập viện
@@ -344,7 +353,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Tên hồ sơ
-            <input name="blmc" autoComplete="off" enterKeyHint="search" value={blmc} onChange={(e) => setBlmc(e.target.value)} placeholder="Tên văn bản hồ sơ" className={inputCls} />
+            <input name="blmc" autoComplete="off" enterKeyHint="search" value={blmc} onChange={(e) => setBlmc(e.target.value)} placeholder="Tên văn bản hồ sơ" aria-label="Tên hồ sơ (Tên văn bản hồ sơ)" className={inputCls} />
           </label>
         </div>
         {/* MRQC r31 S2: khối bọc nút co theo bề ngang mobile. */}
@@ -392,10 +401,19 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         {loadedFor && (trimmedCode(loadedFor.bllx) !== trimmedCode(bllx) || trimmedCode(loadedFor.zyh) !== trimmedCode(zyh)) ? `Ô loại mẫu/số nhập viện đã thay đổi nhưng chưa tải lại; bảng bên dưới và nút Lưu vẫn thuộc loại mẫu ${trimmedCode(loadedFor.bllx)}, số nhập viện ${trimmedCode(loadedFor.zyh)} đã tải.` : ''}
       </p>
 
+      {/* MRQC r68 S3: dòng đếm luôn mounted điền chữ đang tải/
+          thử lại (sr-only) thay vì trống suốt lúc chờ. */}
       <p ref={resultCountRef} tabIndex={-1} className={loadedFor && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
-        {loadedFor && !loadError ? <>Số hạng mục chấm điểm trong dữ liệu trả về cho loại mẫu {trimmedCode(loadedFor.bllx)}, số nhập viện {trimmedCode(loadedFor.zyh)}: {rows.length}{loading ? ' — đang tải lại, bảng bên dưới là của lần tải trước' : ''}</> : ''}
+        {loading && loadError
+          ? 'Đang thử lại tải bảng chấm điểm…'
+          : loading && loadedFor === null
+            ? 'Đang tải bảng chấm điểm…'
+            : loadedFor && !loadError ? <>Số hạng mục chấm điểm trong dữ liệu trả về cho loại mẫu {trimmedCode(loadedFor.bllx)}, số nhập viện {trimmedCode(loadedFor.zyh)}: {rows.length}{loading ? ' — đang tải lại, bảng bên dưới là của lần tải trước' : ''}</> : ''}
       </p>
 
+      {/* MRQC r68 S3: div bọc không lớp cho cứu focus ở load() —
+          thẻ khung bảng/nút Lưu cũ nguyên văn, không đổi bố cục. */}
+      <div ref={resultAreaRef}>
       {/* MRQC r9 S2: khung cuộn ngang riêng, bảng không đẩy trang tràn mobile. */}
       <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
         <AppTable
@@ -456,6 +474,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           </AppButton>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }
