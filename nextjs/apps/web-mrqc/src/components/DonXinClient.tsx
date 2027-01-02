@@ -455,7 +455,7 @@ export function DonXinClient() {
               // giá trị lạ/vắng hiện nguyên văn/—, không gán nhãn giả.
               render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(applyTypeLabel(r.ApplyType) ?? nameLabel(r.ApplyType, '(không rõ loại đơn)'))}</span>,
             },
-            { key: 'applyDate', header: 'Thời gian đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(formatCellValue(r.ApplyDate ?? '', 'ApplyDate'))}</span> },
+            { key: 'applyDate', header: 'Thời gian đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(formatCellValue(r.ApplyDate ?? '', 'ApplyDate'), '(không rõ thời gian đăng ký)'))}</span> },
             { key: 'reason', header: 'Lý do đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.ApplyReason, '(không rõ lý do đăng ký)'))}</span> },
             {
               key: 'status',
@@ -466,7 +466,7 @@ export function DonXinClient() {
               render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(applyStatusLabel(r.ApplyStatus) ?? nameLabel(r.ApplyStatus, '(không rõ trạng thái)'))}</span>,
             },
             { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.ApproverName, '') || nameLabel(r.Approver, '(không rõ người phê duyệt)'))}</span> },
-            { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(formatCellValue(r.ApprovalDate ?? '', 'ApprovalDate'))}</span> },
+            { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(formatCellValue(r.ApprovalDate ?? '', 'ApprovalDate'), '(không rõ thời gian phê duyệt)'))}</span> },
           ]}
           rows={rows}
           loading={loading}
