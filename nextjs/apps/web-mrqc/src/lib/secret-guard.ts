@@ -489,6 +489,19 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r66 s4: residual vòng 57/63/64/65 — mnemonic
+ * Monero legacy trần 25 từ (24 từ dữ liệu trên wordlist
+ * 1626 từ riêng, nhóm 3 từ giải ra số 32 bit, từ cuối là
+ * checksum CRC32 tiền tố 3 ký tự modulo 24) và 13 từ
+ * MyMonero (checksum modulo 12), kể cả dạng tiền tố 3 ký
+ * tự, nay fail-closed trong strip-payload.ts (kể cả mảng
+ * từ và tách field word1..word25); sai checksum, 24 từ
+ * thiếu checksum, abbey lặp 25, nhắc tên Monero/Polyseed,
+ * metadata moneroEnabled, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
