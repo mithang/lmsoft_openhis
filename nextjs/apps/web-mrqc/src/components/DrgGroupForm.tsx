@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useRef, useState } from 'react';
-import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Form tra cứu nhóm DRG (dot-86 #90) — client component.
@@ -43,10 +43,24 @@ interface BatchResponse {
 
 type Phase = 'idle' | 'loading' | 'error' | 'not-found' | 'success';
 
+// MRQC r16 S2: bảng hàng loạt — trạng thái/mã rỗng hiện '—' (có chú
+// thích trên bảng) thay ô trống, như thẻ tra một hồ sơ ở GroupCodes.
+// MRQC r62 S2: qua nameLabel — trim đệm, rỗng hiện fallback tiếng
+// Việt có dấu theo từng ô thay "—" trần, mã lạ giữ nguyên đã trim.
+// MRQC r73 S2 (residual vòng 71): gạch trần "-"/" — " cũng là
+// placeholder chưa có dữ liệu như rỗng — trước đây nameLabel/show
+// chỉ chặn rỗng nên gạch trần hiện nguyên ở ô trạng thái/mã/giới
+// tính/khoa/chẩn đoán thay fallback có dấu.
+function nameLabel(v: string | null | undefined, fallback: string): string {
+  const text = v?.trim() ?? '';
+  return text === '' || text === '—' || text === '-' ? fallback : text;
+}
+
 function statusNote(status: string): string {
   // MRQC r40 S2: trạng thái rỗng hiện "—" qua cellText — chú
   // thích không được nói bộ xử lý đã trả trạng thái nguyên văn.
-  if (!status || status.trim() === '') return 'Bộ xử lý không trả trạng thái cho hồ sơ này.';
+  // MRQC r73 S2: trạng thái gạch trần cũng là không trả trạng thái.
+  if (nameLabel(status, '') === '') return 'Bộ xử lý không trả trạng thái cho hồ sơ này.';
   if (status.trim() === '分组成功') return 'Bộ xử lý báo nhóm thành công.';
   if (status.trim() === '无法入组') return 'Bộ xử lý báo hồ sơ không vào được nhóm nào (không phải lỗi hệ thống).';
   return 'Trạng thái do bộ xử lý trả (nguyên văn, chưa dịch).';
@@ -54,8 +68,9 @@ function statusNote(status: string): string {
 
 function GroupCodes({ result }: { result: GroupResult }) {
   // MRQC r62 S2: mã đệm trim, rỗng hiện fallback có dấu thay
-  // dấu gạch trần; mã lạ giữ nguyên mã đã trim.
-  const show = (v: string) => (v && v.trim() !== '' ? v.trim() : '(bộ xử lý không trả mã)');
+  // dấu gạch trần; mã lạ giữ nguyên mã đã trim. MRQC r73 S2:
+  // mã gạch trần "-"/" — " cũng lùi fallback như rỗng.
+  const show = (v: string) => nameLabel(v, '(bộ xử lý không trả mã)');
   return (
     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="drg-codes">
       {(
@@ -75,12 +90,6 @@ function GroupCodes({ result }: { result: GroupResult }) {
     </div>
   );
 }
-
-// MRQC r16 S2: bảng hàng loạt — trạng thái/mã rỗng hiện '—' (có chú
-// thích trên bảng) thay ô trống, như thẻ tra một hồ sơ ở GroupCodes.
-// MRQC r62 S2: qua nameLabel — trim đệm, rỗng hiện fallback tiếng
-// Việt có dấu theo từng ô thay "—" trần, mã lạ giữ nguyên đã trim.
-const nameLabel = (v: string, fallback: string) => (v && v.trim() !== '' ? v.trim() : fallback);
 
 // MRQC r51 S2: ô số đầu vào (Tuổi/Số ngày nội trú) — guard client
 // chỉ kiểm zdList nên số thiếu/sai kiểu trước đây thành ô trống
@@ -103,8 +112,9 @@ function EngineMessages({ messages, label }: { messages: string[]; label?: strin
             // MRQC r39 S2: thông điệp rỗng/toàn khoảng trắng (schema
             // BFF z.array(z.string()) vẫn cho qua) trước đây thành
             // bullet trống; hiện fallback tiếng Việt, thông điệp
-            // thật giữ nguyên văn.
-            <li key={i} className="break-words [overflow-wrap:anywhere]">{typeof m === 'string' && m.trim() !== '' ? m : '— (thông điệp trống)'}</li>
+            // thật giữ nguyên văn. MRQC r73 S2: thông điệp gạch
+            // trần "-"/" — " cũng là thông điệp trống.
+            <li key={i} className="break-words [overflow-wrap:anywhere]">{nameLabel(typeof m === 'string' ? m : '', '') !== '' ? m : '— (thông điệp trống)'}</li>
           ))}
         </ul>
       )}
@@ -313,7 +323,7 @@ export function DrgGroupForm() {
           {phase === 'loading'
             ? 'Đang gọi bộ xử lý DRG…'
             : phase === 'success' && single?.result
-              ? `Đã nhóm DRG xong cho số hồ sơ ${trimmedCode(firstNonBlank(single.zyh, submittedZyh))}.`
+              ? `Đã nhóm DRG xong cho số hồ sơ ${nameLabel(single.zyh, '') || trimmedCode(submittedZyh) || '(không rõ số hồ sơ)'}.`
               : ''}
         </p>
         {phase === 'idle' && (
@@ -339,8 +349,10 @@ export function DrgGroupForm() {
         </p>
         {phase === 'success' && single?.result && (
           <div data-testid="drg-result">
+            {/* MRQC r73 S2: số hồ sơ máy chủ trả gạch trần không
+                chặn số hồ sơ đã gửi thật phía sau. */}
             <p className="mt-4 break-words [overflow-wrap:anywhere] text-sm font-medium text-slate-800">
-              Kết quả cho số hồ sơ đã tra: {trimmedCode(firstNonBlank(single.zyh, submittedZyh))}
+              Kết quả cho số hồ sơ đã tra: {nameLabel(single.zyh, '') || trimmedCode(submittedZyh) || '(không rõ số hồ sơ)'}
             </p>
             <GroupCodes result={single.result} />
             <p className="mt-3 break-words [overflow-wrap:anywhere] text-sm text-slate-700">
@@ -373,7 +385,7 @@ export function DrgGroupForm() {
                     </tr>
                     <tr className="border-t border-slate-200">
                       <th scope="row" className="py-1 pr-2 text-left font-medium text-slate-600">Chẩn đoán</th>
-                      <td className="break-words [overflow-wrap:anywhere] py-1">{nameLabel(single.input.zdList.map((z) => z.trim()).filter((z) => z !== '').join(', '), '(không rõ chẩn đoán)')}</td>
+                      <td className="break-words [overflow-wrap:anywhere] py-1">{nameLabel(single.input.zdList.map((z) => z.trim()).filter((z) => nameLabel(z, '') !== '').join(', '), '(không rõ chẩn đoán)')}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -421,7 +433,7 @@ export function DrgGroupForm() {
             : batchPhase === 'success' && batch?.results
               ? batch.results.length === 0
                 ? 'Bộ xử lý không trả dòng kết quả nào cho lần chạy hàng loạt này; điều này không có nghĩa là các hồ sơ kiểm chứng không tồn tại.'
-                : `Bộ xử lý trả ${batch.results.length} dòng kết quả cho lần chạy này. Ô ghi “—” nghĩa là bộ xử lý không trả trạng thái/mã cho hồ sơ đó.`
+                : `Bộ xử lý trả ${batch.results.length} dòng kết quả cho lần chạy này. Ô ghi “(không rõ …)” nghĩa là bộ xử lý không trả trạng thái/mã cho hồ sơ đó.`
               : ''}
         </p>
         <p
@@ -471,7 +483,7 @@ export function DrgGroupForm() {
                         hiện "—"; trim + fallback tiếng Việt. */}
                     {r.isVendorExample
                       ? 'Ví dụ mẫu của nhà cung cấp (không phải hồ sơ thật)'
-                      : `Hồ sơ thật ${r.Index.trim() ? r.Index.trim() : '(không rõ số hồ sơ)'}`}
+                      : `Hồ sơ thật ${nameLabel(r.Index, '(không rõ số hồ sơ)')}`}
                   </td>
                 </tr>
               ))}
@@ -485,7 +497,7 @@ export function DrgGroupForm() {
             {/* MRQC r51 S2: Index rỗng nhãn không còn "hồ sơ —"
                 trơ, cùng fallback ô Loại hồ sơ vòng 44. */}
             {batch.results.map((r, i) => (
-              <EngineMessages key={uniqueRowKey(r.Index, i)} messages={r.messages} label={`hồ sơ ${r.Index.trim() ? r.Index.trim() : '(không rõ số hồ sơ)'}`} />
+              <EngineMessages key={uniqueRowKey(r.Index, i)} messages={r.messages} label={`hồ sơ ${nameLabel(r.Index, '(không rõ số hồ sơ)')}`} />
             ))}
           </div>
         )}

@@ -56,7 +56,12 @@ function text(v: unknown): string {
  * ManageBrowse/Field chi tiết người dùng (vòng 23 S3).
  */
 function dashAware(value: string) {
-  return value === '—' ? (
+  // MRQC r73 S2 (residual vòng 71): dashAware chỉ chặn "—" đúng
+  // một dạng nên "-"/" — " đệm cột char hiện gạch trần cho trình
+  // đọc màn hình; trim rồi chặn cả hai dạng gạch như nameLabel
+  // vòng 64–71, giá trị thật giữ nguyên.
+  const trimmed = value.trim();
+  return trimmed === '—' || trimmed === '-' ? (
     <>
       <span aria-hidden="true">—</span>
       <span className="sr-only">Không có dữ liệu</span>
@@ -72,11 +77,17 @@ function dashAware(value: string) {
  * gạch, không phân biệt được người; lùi về "Chưa có tên" như
  * cây chọn người dùng, người có tên giữ nguyên tên.
  */
+function nameLabel(v: unknown, fallback: string): string {
+  const t = text(v).trim();
+  return t === '—' || t === '-' ? fallback : t;
+}
+
 function userDisplayName(row: UserRow): string {
-  const name = text(row.name);
   // MRQC r68 S2: text() giữ đệm cột char — tên ghép vào aria-label
   // phải trim, không để trình đọc nghe đệm hai đầu tên.
-  return name === '—' ? 'Chưa có tên' : name.trim();
+  // MRQC r73 S2: tên gạch trần "-"/" — " cũng là chưa có tên,
+  // không để aria-label nghe dấu gạch thay tên người.
+  return nameLabel(row.name, 'Chưa có tên');
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
@@ -315,7 +326,10 @@ export function UsersClient() {
     const loadedDept = loaded?.dept ?? '';
     if (!loadedDept) return '';
     const found = deptOptions.find((d) => d.code === loadedDept);
-    return found ? `${found.name.trim()} (${found.code})` : loadedDept;
+    if (!found) return loadedDept;
+    // MRQC r73 S2: tên khoa gạch trần không chặn mã khoa thật.
+    const foundName = nameLabel(found.name, '');
+    return foundName ? `${foundName} (${found.code})` : found.code;
   }, [loaded, deptOptions]);
 
   const keywordChanged = keyword.trim() !== appliedKeyword.trim();
@@ -384,7 +398,8 @@ export function UsersClient() {
             <option value="">Tất cả khoa</option>
             {deptOptions.map((d) => (
               <option key={d.code} value={d.code}>
-                {d.name.trim()} ({d.code})
+                {/* MRQC r73 S2: tên khoa gạch trần chỉ hiện mã khoa. */}
+                {nameLabel(d.name, '') ? `${nameLabel(d.name, '')} (${d.code})` : d.code}
               </option>
             ))}
           </select>
@@ -536,37 +551,50 @@ export function UsersClient() {
               // đệm/trắng dẫn tới 404/400 giả; nay đích là mã đã trim,
               // account trắng/vắng chỉ hiện '—' không link mã trắng
               // (như PatientSearch dot-1928), hiển thị gốc giữ nguyên.
-              render: (r: UserRow) =>
-                trimmedCode(r.account) ? (
+              render: (r: UserRow) => {
+                // MRQC r73 S2: tài khoản gạch trần là placeholder,
+                // không thành liên kết/aria-label mã "-"; mã lạ
+                // thật giữ nguyên đã trim.
+                const accountCode = nameLabel(r.account, '');
+                return accountCode ? (
                   <ContentLink
-                    href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
-                    aria-label={`${trimmedCode(r.account)} — xem chi tiết người dùng ${userDisplayName(r)}`}
-                    data-testid={`nguoi-dung-row-${trimmedCode(r.account)}`}
+                    href={`/nguoi-dung/${encodeURIComponent(accountCode)}`}
+                    aria-label={`${accountCode} — xem chi tiết người dùng ${userDisplayName(r)}`}
+                    data-testid={`nguoi-dung-row-${accountCode}`}
                     className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center font-mono text-sm font-medium text-[#003087] underline [overflow-wrap:anywhere] hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
-                    {text(r.account)}
+                    {accountCode}
                   </ContentLink>
                 ) : (
-                  dashAware(text(r.account))
-                ),
+                  dashAware('—')
+                );
+              },
             },
             // MRQC r50 S2: Tên/Khoa/Tổ chức rỗng qua dashAware như
             // cột Tài khoản — trước đây ba cột này lách dashAware
             // trong chính file, ô trống vẫn là gạch trần cho trình
             // đọc màn hình; liên kết tài khoản thêm sàn ngang 44px
             // (tài khoản 1 ký tự đích chạm hẹp dưới 44px).
-            { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(text(r.name))}</span> },
+            { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(nameLabel(r.name, '—'))}</span> },
             {
               key: 'dept',
               header: 'Khoa',
-              render: (r: UserRow) => (
-                <span className="break-words [overflow-wrap:anywhere]">{dashAware(r.departmentName?.trim() ? (r.departmentCode?.trim() ? `${r.departmentName.trim()} (${r.departmentCode.trim()})` : r.departmentName.trim()) : text(r.departmentCode?.trim()))}</span>
-              ),
+              render: (r: UserRow) => {
+                // MRQC r73 S2: tên khoa gạch trần không chặn mã
+                // khoa thật; mã gạch trần không dính "( - )".
+                const deptName = nameLabel(r.departmentName, '');
+                const deptCode = nameLabel(r.departmentCode, '');
+                return (
+                  <span className="break-words [overflow-wrap:anywhere]">{dashAware(deptName && deptCode ? `${deptName} (${deptCode})` : deptName || deptCode || '—')}</span>
+                );
+              },
             },
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(r.organizeName?.trim() ? r.organizeName.trim() : '—')}</span>,
+              // MRQC r73 S2: tên tổ chức gạch trần/trống hiện mã
+              // tổ chức thật thay gạch trần.
+              render: (r: UserRow) => <span className="break-words [overflow-wrap:anywhere]">{dashAware(nameLabel(r.organizeName, '') || nameLabel(r.organizeId, '') || '—')}</span>,
             },
             {
               key: 'status',
@@ -575,28 +603,35 @@ export function UsersClient() {
               // như thể Đang/Ngừng dùng là một phần của trạng thái khóa;
               // mã zt lạ trim trước khi hiện 'Mã trạng thái …'.
               header: 'Trạng thái',
-              render: (r: UserRow) => (
-                <span className="break-words [overflow-wrap:anywhere]">
-                  {lockText(r.locked)}
-                  {r.zt?.trim() ? ` · ${r.zt.trim() === '1' ? 'Đang dùng' : r.zt.trim() === '0' ? 'Ngừng dùng' : `Mã trạng thái ${r.zt.trim()}`}` : ''}
-                </span>
-              ),
+              render: (r: UserRow) => {
+                // MRQC r73 S2: zt gạch trần là chưa có trạng thái,
+                // không thành "Mã trạng thái -"; mã lạ giữ nguyên.
+                const zt = nameLabel(r.zt, '');
+                return (
+                  <span className="break-words [overflow-wrap:anywhere]">
+                    {lockText(r.locked)}
+                    {zt ? ` · ${zt === '1' ? 'Đang dùng' : zt === '0' ? 'Ngừng dùng' : `Mã trạng thái ${zt}`}` : ''}
+                  </span>
+                );
+              },
             },
             {
               key: 'detail',
               header: 'Thao tác',
-              render: (r: UserRow) =>
-                trimmedCode(r.account) ? (
+              render: (r: UserRow) => {
+                const accountCode = nameLabel(r.account, '');
+                return accountCode ? (
                   <ContentLink
-                    href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
-                    aria-label={`Xem chi tiết người dùng ${userDisplayName(r)} (${trimmedCode(r.account)})`}
+                    href={`/nguoi-dung/${encodeURIComponent(accountCode)}`}
+                    aria-label={`Xem chi tiết người dùng ${userDisplayName(r)} (${accountCode})`}
                     className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     Xem chi tiết
                   </ContentLink>
                 ) : (
                   dashAware('—')
-                ),
+                );
+              },
             },
           ]}
           rows={rows}
@@ -656,7 +691,7 @@ export function UsersClient() {
       )}
 
       <p className="mt-4 text-sm text-slate-600">
-        Nguồn: danh sách người dùng từ hệ thống gốc. Tên tổ chức trống trong dữ liệu gốc hiển thị “—”.
+        Nguồn: danh sách người dùng từ hệ thống gốc. Tên tổ chức trống trong dữ liệu gốc hiển thị mã tổ chức nếu có, không có mã mới hiển thị “—”.
       </p>
     </div>
   );
