@@ -649,6 +649,15 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * Token + MustChangePassword, lưới người dùng limit=100, nhật
  * ký lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r80 s4: khóa Tailscale trần (auth key/API access
+ * token/OAuth client secret tiền tố loại auth/api/client +
+ * đoạn định danh + đoạn bí mật, dạng legacy một đoạn dài) nay
+ * fail-closed trong strip-payload.ts; nhắc tên tiền tố, thân
+ * ngắn/placeholder/slug toàn chữ thường, CCCD/GUID,
+ * GetAppToken Token + MustChangePassword, lưới người dùng
+ * limit=100, nhật ký lành tính và []/0/null/false giữ nguyên,
+ * schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
