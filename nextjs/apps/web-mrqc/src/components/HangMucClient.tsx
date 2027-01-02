@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { firstNonBlank, isActionableRowId, isScorePrecisionLost, objectRows, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { isActionableRowId, isScorePrecisionLost, objectRows, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -29,9 +29,14 @@ function fmt(v: unknown): string {
 // trước khi hiện để nhãn ô chọn không dài đệm trên mobile.
 // MRQC r60 S2: ô bảng cũng qua nameLabel thay fmt() trần —
 // rỗng hiện fallback có dấu, giá trị thật trim đệm cột char.
+// MRQC r67 S2: gạch trần "-"/"—" đệm khoảng trắng cũng là
+// placeholder như StaffByDuty vòng 65 — trước đây trim thành
+// gạch trần hiện nguyên thay fallback có dấu; placeholder ở
+// Bllx/Blmc/Id cũng không còn chặn mã/tên thật phía sau trong
+// nhãn dropdown và mã placeholder không thành option chọn được.
 function nameLabel(v: unknown, fallback: string): string {
-  const text = fmt(v);
-  return text === '—' ? fallback : text.trim();
+  const text = fmt(v).trim();
+  return text === '—' || text === '-' ? fallback : text;
 }
 
 // MRQC r48 S2: ô bảng rỗng hiện gạch cho mắt, chữ tiếng Việt có
@@ -141,13 +146,13 @@ export function HangMucClient() {
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: TypeOption[] = [];
       for (const t of typeRows) {
-        const id = trimmedCode(t.Id); // dot-2053
-        if (id) opts.push({ value: id, label: `${nameLabel(t.Bllxmc, '(không rõ tên loại mẫu)')} (${trimmedCode(firstNonBlank(t.Bllx, t.Id))})` });
+        const id = nameLabel(t.Id, ''); // dot-2053
+        if (id) opts.push({ value: id, label: `${nameLabel(t.Bllxmc, '(không rõ tên loại mẫu)')} (${nameLabel(t.Bllx, '') || id})` });
       }
       for (const t of templateRows) {
         // dot-1960: Id trắng chặn MbId thật qua ??, mẫu mất khỏi dropdown.
-        const id = firstNonBlank(t.Id, t.MbId);
-        if (trimmedCode(id)) opts.push({ value: trimmedCode(id), label: `Mẫu: ${nameLabel(firstNonBlank(t.Blmc, t.Mbmc), `(không rõ tên mẫu, mã ${trimmedCode(id)})`)}` }); // dot-2053
+        const id = nameLabel(t.Id, '') || nameLabel(t.MbId, '');
+        if (id) opts.push({ value: id, label: `Mẫu: ${nameLabel(t.Blmc, '') || nameLabel(t.Mbmc, `(không rõ tên mẫu, mã ${id})`)}` }); // dot-2053
       }
       // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
       // trùng nhau thành option trùng; BFF hang-muc trim blmbId/BlmbId).
