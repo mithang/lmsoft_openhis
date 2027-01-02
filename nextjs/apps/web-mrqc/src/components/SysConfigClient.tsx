@@ -87,13 +87,19 @@ export function SysConfigClient() {
 
   const load = useCallback(async (kw: string) => {
     const seq = ++seqRef.current;
-    setRequestedKeyword(kw);
+    // MRQC r85 S2: từ khóa gạch trần "-"/" — " chuẩn hóa thành
+    // rỗng (không lọc) một lần tại biên tải qua nameLabel như
+    // giá trị bắt buộc vòng 79 — trước đây gửi nguyên văn rồi
+    // dòng đếm/thông điệp hiện gạch trần như từ khóa thật; giá
+    // trị thật chỉ trim hai đầu, nội dung bên trong giữ nguyên.
+    const effectiveKeyword = nameLabel(kw, '');
+    setRequestedKeyword(effectiveKeyword);
     // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
     // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
     // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
     setLoading(true);
     try {
-      const res = await fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(kw)}`);
+      const res = await fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(effectiveKeyword)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: SysConfigRow[]; error?: string } | null;
       const dataRows = objectRows<SysConfigRow>(json?.data); // dot-2145
       // MRQC r76 S2: error gạch trần/đệm qua nameLabel lùi
@@ -102,7 +108,7 @@ export function SysConfigClient() {
       if (seq !== seqRef.current) return;
       setRows(dataRows);
       setLoadError('');
-      setLoadedKeyword(kw);
+      setLoadedKeyword(effectiveKeyword);
       // MRQC r26 S3: thử lại thành công thì nút Thử lại biến mất
       // theo khối lỗi — focus vẫn ở nút đó thì chuyển tới dòng
       // đếm kết quả; tải bằng nút gửi không chuyển focus.
@@ -144,7 +150,7 @@ export function SysConfigClient() {
           ngoài vùng alert, chỉ hiện khi có lỗi nên không focus
           được lúc khối đang ẩn. MRQC r53 S3: nút Thử lại khi bận đổi chữ hiện + tên truy cập sang "Đang xử lý…" như nút gửi (Label-in-Name), vẫn mounted/focus được. */}
       <div className={loadError ? 'mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
-        <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.${trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}` : ''}</span>
+        <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.${nameLabel(keyword, '') !== requestedKeyword ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}` : ''}</span>
         {loadError ? (
           <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách cấu hình' : 'Thử lại tải danh sách cấu hình'} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-describedby={loading ? 'mrqc-sysconfig-result-status' : undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedKeyword); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
@@ -156,8 +162,8 @@ export function SysConfigClient() {
       {/* MRQC r46 S3: hai vùng status luôn mounted, trống
           sr-only — trước đây chèn kèm nội dung khi từ khóa đổi/
           bắt đầu tải lại nên không thông báo tin cậy. */}
-      <p className={loadedKeyword !== null && trimmedCode(keyword) !== trimmedCode(loadedKeyword) && !loadError ? 'mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600' : 'sr-only'} role="status">
-        {loadedKeyword !== null && trimmedCode(keyword) !== trimmedCode(loadedKeyword) && !loadError ? <>Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; danh sách bên dưới vẫn thuộc lần tìm trước{loadedKeyword.trim() ? ` với từ khóa “${loadedKeyword.trim()}”` : ' (không lọc từ khóa)'}. Bấm Truy vấn để áp dụng.</> : ''}
+      <p className={loadedKeyword !== null && nameLabel(keyword, '') !== loadedKeyword && !loadError ? 'mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600' : 'sr-only'} role="status">
+        {loadedKeyword !== null && nameLabel(keyword, '') !== loadedKeyword && !loadError ? <>Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; danh sách bên dưới vẫn thuộc lần tìm trước{loadedKeyword ? ` với từ khóa “${loadedKeyword}”` : ' (không lọc từ khóa)'}. Bấm Truy vấn để áp dụng.</> : ''}
       </p>
       <p className={loading && loadedKeyword !== null ? 'mb-2 text-sm text-slate-600' : 'sr-only'} role="status">
         {loading && loadedKeyword !== null ? 'Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.' : ''}
@@ -178,8 +184,8 @@ export function SysConfigClient() {
             ? 'Đang tải danh sách cấu hình…'
             : loadError
               ? 'Chưa tải được danh sách cấu hình.'
-              : loadedKeyword?.trim()
-                ? `Số dòng khớp từ khóa đã tìm “${loadedKeyword.trim()}”: ${rows.length}`
+              : loadedKeyword
+                ? `Số dòng khớp từ khóa đã tìm “${loadedKeyword}”: ${rows.length}`
                 : `Tổng số dòng: ${rows.length}`}
         {loading && loadedKeyword !== null ? ' — đang tải lại, số này là của lần tải trước' : ''}
       </p>
@@ -242,8 +248,8 @@ export function SysConfigClient() {
             ))}
             {!rows.length && !loading && !loadError && loadedKeyword !== null ? (
               <tr><td className="break-words [overflow-wrap:anywhere] px-3 py-4 text-slate-500" colSpan={6}>
-                {loadedKeyword.trim()
-                  ? `Không tìm thấy dòng cấu hình nào khớp từ khóa “${loadedKeyword.trim()}”.`
+                {loadedKeyword
+                  ? `Không tìm thấy dòng cấu hình nào khớp từ khóa “${loadedKeyword}”.`
                   : 'Chưa có dòng cấu hình nào trong dữ liệu trả về của tổ chức này.'}
               </td></tr>
             ) : null}
