@@ -695,7 +695,14 @@ export function ManageBrowse({
           </dl>
           {detailLink ? (
             (() => {
-              const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+              // MRQC r80 S2: trường liên kết gạch trần "-"/" — "
+              // (cột char đệm) như vắng mặt qua nameLabel như ô
+              // bảng/chi tiết — trim() cũ cho qua nên requireFields
+              // gạch trần vẫn dựng liên kết tham số "-", tham số
+              // tùy chọn gạch trần cũng đi nguyên văn (họ vòng 77);
+              // mã thật (chuỗi/số hữu hạn) giữ nguyên đã trim, sai
+              // kiểu thành rỗng như cũ.
+              const str = (v: unknown) => (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)) ? nameLabel(v, '') : '');
               if (detailLink.requireFields.some((f) => str(selected[f]) === '')) return null;
               const sp = new URLSearchParams(
                 Object.fromEntries(
