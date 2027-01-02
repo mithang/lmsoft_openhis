@@ -7,6 +7,7 @@ import {
   BFF_APP_ID,
   callWithUserToken,
   normalizedIdentityText,
+  normalizedRoleIdList,
   normalizedUserOrganizeId,
 } from './user-token';
 
@@ -47,7 +48,10 @@ export function ssoAdminIdentity(operator: OperatorModel) {
     staffId: normalizedIdentityText(operator.staffId),
     // Vòng 12 S1: cùng mã đã chuẩn hóa với JWT user, không mã thô.
     topOrganizeId: normalizedUserOrganizeId(operator),
-    roleIdList: operator.roleIdList ?? [],
+    // Vòng 68 S1: mã vai trò chuẩn hóa cùng luật danh tính —
+    // trắng/bẩn giữa chuỗi bị loại, mã kẹp đệm bỏ đệm, khử
+    // trùng; không gửi mã vai trò thô vào Data ssoadmin.
+    roleIdList: normalizedRoleIdList(operator.roleIdList),
     isRoot: operator.isRoot ?? false,
     isAdministrator: operator.isAdministrator ?? false,
     isHospAdministrator: operator.isHospAdministrator ?? false,
