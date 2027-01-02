@@ -573,6 +573,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r73 s4: đóng residual vòng 71-72 — khóa Sapling mã
+ * hóa _sask 274 ký tự (bắt đầu MMXj), khóa ML-DSA-44
+ * mdsk/mdesk 5298/5332 ký tự, scalar secp256k1 mã hóa seesk
+ * 93 ký tự cùng scalar trần SSp (base58check tiền tố byte
+ * từng dạng) nay fail-closed trong strip-payload.ts; khóa
+ * công khai mdpk, địa chỉ tz5/zet1, chữ ký mdsig, phần tử
+ * GSp, sai checksum/sai tiền tố byte, placeholder, nhắc tên
+ * định dạng, metadata, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
