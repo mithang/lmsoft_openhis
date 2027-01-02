@@ -527,6 +527,18 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây
  * tự hưởng như trên.
+ *
+ * mrqc r69 s4: residual vòng 57-68 — mnemonic đánh số trần
+ * (1. word 2. word…, 1) word, #1 word, bảng hai cột
+ * 1/7/2/8…, ô bảng | 1 | word |) nay fail-closed trong
+ * strip-payload.ts: trích mục đánh số kề nhau, sắp theo số
+ * thứ tự rồi kiểm bằng validator checksum/tiền tố của mọi
+ * họ mnemonic đã đóng (kể cả mảng chuỗi đánh số/cặp [số,
+ * từ]); sai checksum, 11 mục, abandon lặp 12, bước nghiệp
+ * vụ đánh số nhiều từ, metadata numberedList, CCCD/GUID,
+ * GetAppToken Token + MustChangePassword, lưới người dùng
+ * limit=100, nhật ký lành tính và []/0/null/false giữ
+ * nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

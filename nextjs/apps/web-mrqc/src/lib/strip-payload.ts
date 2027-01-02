@@ -1043,6 +1043,7 @@ function splitJoinedSecret(joined: string): boolean {
       moneroLegacyMnemonicSecretSpans(candidate).length > 0 ||
       algorandMnemonicSecretSpans(candidate).length > 0 ||
       tonMnemonicSecretSpans(candidate).length > 0 ||
+      numberedMnemonicSecretSpans(candidate).length > 0 ||
       ibanSecretSpans(candidate).length > 0 ||
       paymentCardSecretSpans(candidate).length > 0 ||
       recoveryKeySecretSpans(candidate).length > 0 ||
@@ -7599,6 +7600,160 @@ function tonMnemonicArrayWindows(
 }
 
 /**
+ * mrqc r69 s4: mnemonic đánh số trần (residual lặp lại từ
+ * vòng 57-68) — thẻ sao lưu giấy/ảnh chụp/OCR ghi cụm khôi
+ * phục kèm số thứ tự từng từ (1. word 2. word…, 1) word,
+ * #1 word, [1] word, 01: word, 1 - word, ô bảng
+ * | 1 | word |, bố cục hai cột thứ tự văn bản 1,7,2,8…),
+ * nhưng chữ số + dấu chấm giữa hai từ làm đứt dãy của mọi
+ * scanner mnemonic vòng 57-68 nên cụm hợp lệ nằm dưới khóa
+ * lành tính/giữa văn xuôi từng lọt nguyên vẹn. Trích các
+ * mục đánh số kề nhau chỉ ngăn cách bằng khoảng trắng/dấu
+ * phẩy/pipe/gạch đầu dòng/thẻ danh sách HTML, sắp theo số
+ * thứ tự rồi kiểm bằng đúng validator checksum/tiền tố của
+ * mọi họ mnemonic đã đóng (BIP39/SLIP-0039/Electrum/
+ * Polyseed/Monero legacy/Algorand/TON, kể cả dạng mảng
+ * chuỗi đánh số/cặp [số, từ] qua
+ * numberedMnemonicArrayWindows). Số thứ tự chỉ là gợi ý
+ * thứ tự, checksum mới là bằng chứng: đánh số lệch/thiếu
+ * số mà từ vẫn khớp checksum vẫn fail-closed, còn danh
+ * sách bước nghiệp vụ đánh số nhiều từ (văn xuôi giữa hai
+ * mục làm đứt cụm), sai checksum, 11 mục và abandon lặp
+ * giữ nguyên. Residual: cột mnemonic bảng cột–hàng mỗi từ
+ * một ô không kèm số, object khóa số {"1": word}, danh
+ * sách HTML <ol> không số trong văn bản, wordlist phi-Anh.
+ */
+function numberedMnemonicWordsValid(words: readonly string[]): boolean {
+  if (words.length < 12) return false;
+  const bip39 = words.map((word) => BIP39_WORD_INDEX.get(word) ?? null);
+  const bip39Words = words.map((word) =>
+    BIP39_WORD_INDEX.has(word) ? word : null,
+  );
+  // Rẻ trước, đắt sau (Electrum HMAC/TON PBKDF2 xét cuối).
+  return (
+    bip39MnemonicWindows(bip39).length > 0 ||
+    slip39ShareWindows(
+      words.map((word) => SLIP39_WORD_INDEX.get(word) ?? null),
+    ).length > 0 ||
+    polyseedMnemonicWindows(
+      words.map((word) => polyseedWordIndex(word)),
+    ).length > 0 ||
+    moneroLegacyMnemonicWindows(
+      words.map((word) => moneroLegacyWordIndex(word)),
+    ).length > 0 ||
+    algorandMnemonicWindows(bip39).length > 0 ||
+    electrumMnemonicWindows(bip39Words).length > 0 ||
+    tonMnemonicWindows(bip39Words).length > 0
+  );
+}
+
+interface NumberedMnemonicItem {
+  n: number;
+  word: string;
+  start: number;
+  end: number;
+}
+
+function numberedMnemonicSecretSpans(
+  text: string,
+): StructuredSecretSpan[] {
+  // Cụm ngắn nhất 12 mục "1. abc" + dấu ngăn cách.
+  if (text.length < 71 || !/\d/.test(text)) return [];
+  const items: NumberedMnemonicItem[] = [];
+  const pattern =
+    /(?<![\p{L}\p{N}])(#|\[|\()?([0-9０-９]{1,2})(?:\]|\)|[.:：．])?[ \t\u00a0\u3000]*(?:[-–—－|][ \t\u00a0\u3000]*)?([A-Za-z]{3,12})(?![A-Za-z0-9])/gu;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const digits = match[2].replace(/[０-９]/g, (ch) =>
+      String(ch.charCodeAt(0) - 0xff10),
+    );
+    items.push({
+      n: Number(digits),
+      word: match[3].toLowerCase(),
+      start: match.index,
+      end: match.index + match[0].length,
+    });
+  }
+  if (items.length < 12) return [];
+  // Hai mục kề nhau chỉ được ngăn cách bằng khoảng trắng/
+  // dấu phẩy/pipe/gạch đầu dòng/quote/thẻ danh sách; văn
+  // xuôi ở giữa (bước nghiệp vụ nhiều từ) làm đứt cụm.
+  const gapPattern =
+    /^(?:[\s,;|'"-]|&nbsp;|&#32;|<\/?(?:li|br|td|tr|th|p|div|span)\b[^>]*>)*$/i;
+  const spans: StructuredSecretSpan[] = [];
+  let cluster: NumberedMnemonicItem[] = [];
+  const flush = () => {
+    if (cluster.length >= 12) {
+      const words = [...cluster]
+        .sort((a, b) => a.n - b.n)
+        .map((item) => item.word);
+      if (numberedMnemonicWordsValid(words)) {
+        spans.push({
+          start: cluster[0].start,
+          end: cluster[cluster.length - 1].end,
+          replacement: 'null',
+        });
+      }
+    }
+    cluster = [];
+  };
+  for (const item of items) {
+    if (cluster.length > 0) {
+      const gap = text.slice(cluster[cluster.length - 1].end, item.start);
+      if (gap.length > 64 || !gapPattern.test(gap)) flush();
+    }
+    cluster.push(item);
+  }
+  flush();
+  return spans;
+}
+
+/**
+ * Mảng đánh số (["1. abandon", ...] hoặc cặp [1, "abandon"])
+ * dưới khóa lành tính; phần tử lành tính ngoài khoảng cụm
+ * giữ nguyên như mảng từ vòng 57.
+ */
+function numberedMnemonicArrayWindows(
+  value: readonly unknown[],
+): Array<[number, number]> {
+  if (value.length < 12) return [];
+  const items: Array<{ n: number; word: string; pos: number }> = [];
+  const itemPattern =
+    /^\s*(?:#|\[|\()?([0-9]{1,2})(?:\]|\)|[.:])?\s*(?:[-–—|]\s*)?([A-Za-z]{3,12})\s*$/;
+  value.forEach((item, pos) => {
+    if (typeof item === 'string') {
+      const match = itemPattern.exec(item);
+      if (match) {
+        items.push({
+          n: Number(match[1]),
+          word: match[2].toLowerCase(),
+          pos,
+        });
+      }
+    } else if (Array.isArray(item) && item.length === 2) {
+      const [rawN, rawWord] = item as [unknown, unknown];
+      const n =
+        typeof rawN === 'number' && Number.isInteger(rawN)
+          ? rawN
+          : typeof rawN === 'string' && /^[0-9]{1,2}$/.test(rawN.trim())
+            ? Number(rawN.trim())
+            : null;
+      if (
+        n !== null &&
+        typeof rawWord === 'string' &&
+        /^[A-Za-z]{3,12}$/.test(rawWord.trim())
+      ) {
+        items.push({ n, word: rawWord.trim().toLowerCase(), pos });
+      }
+    }
+  });
+  if (items.length < 12) return [];
+  const words = [...items].sort((a, b) => a.n - b.n).map((item) => item.word);
+  if (!numberedMnemonicWordsValid(words)) return [];
+  return [[items[0].pos, items[items.length - 1].pos + 1]];
+}
+
+/**
  * mrqc r60 s4: khóa bí mật Stellar StrKey trần (secret seed)
  * — 56 ký tự base32 RFC 4648 của byte phiên bản 0x90 +
  * payload 32 byte + CRC16-XModem little-endian, nên luôn bắt
@@ -12423,6 +12578,8 @@ function structuredSecretSpansUncached(
     ...algorandMnemonicSecretSpans(text),
     // mrqc r68 s4: mnemonic TON trần.
     ...tonMnemonicSecretSpans(text),
+    // mrqc r69 s4: mnemonic đánh số trần.
+    ...numberedMnemonicSecretSpans(text),
     // mrqc r58 s4: authority user:password@host thiếu scheme trần.
     ...bareAuthoritySecretSpans(text, altState),
     // mrqc r60 s4: khóa bí mật Stellar StrKey (secret seed) trần.
@@ -15357,6 +15514,8 @@ export function hasNonNullSecretField(
             algorandMnemonicSecretSpans(text).length > 0 ||
             // mrqc r68 s4: mnemonic TON bị khóa trùng che.
             tonMnemonicSecretSpans(text).length > 0 ||
+            // mrqc r69 s4: mnemonic đánh số bị khóa trùng che.
+            numberedMnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -15440,6 +15599,8 @@ export function hasNonNullSecretField(
             algorandMnemonicSecretSpans(text).length > 0 ||
             // mrqc r68 s4: mnemonic TON bị khóa trùng che.
             tonMnemonicSecretSpans(text).length > 0 ||
+            // mrqc r69 s4: mnemonic đánh số bị khóa trùng che.
+            numberedMnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -15838,6 +15999,10 @@ export function hasNonNullSecretField(
     }
     // mrqc r68 s4: mảng từ mnemonic TON byte kiểm chứng hợp lệ.
     if (Array.isArray(v) && tonMnemonicArrayWindows(v).length > 0) {
+      return true;
+    }
+    // mrqc r69 s4: mảng mnemonic đánh số checksum hợp lệ.
+    if (Array.isArray(v) && numberedMnemonicArrayWindows(v).length > 0) {
       return true;
     }
     // mrqc r61 s4: mảng mảnh ghép thành bí mật chặt.
@@ -16824,6 +16989,13 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r68 s4: phần tử thuộc cửa sổ mnemonic TON
       // null hóa như mnemonic BIP39 trên.
       for (const [from, to] of tonMnemonicArrayWindows(v)) {
+        for (let index = from; index < to; index += 1) {
+          mnemonicIndices.add(index);
+        }
+      }
+      // mrqc r69 s4: phần tử thuộc mảng mnemonic đánh số
+      // null hóa như mnemonic BIP39 trên.
+      for (const [from, to] of numberedMnemonicArrayWindows(v)) {
         for (let index = from; index < to; index += 1) {
           mnemonicIndices.add(index);
         }
