@@ -286,6 +286,11 @@ export function DonXinClient() {
         {/* MRQC r42 S3: vùng sống chi tiết hạng mục luôn mounted
             (sr-only khi trống) để chữ đổi trong vùng đã hiện diện;
             nút Thử lại ngoài vùng alert, còn suốt lúc thử lại. */}
+        {/* MRQC r74 S3: div bọc có id làm đích aria-describedby
+            lý do khóa cho nút Thử lại chi tiết hạng mục khi đang
+            thử lại (mẫu StaffByDuty vòng 72); thẻ p status cũ
+            nguyên vẹn trong div bọc. */}
+        <div id="mrqc-don-xin-item-details-status">
         <p className={itemDetailsLoading && itemDetails === null && !itemDetailsError ? 'mt-1' : 'sr-only'} role="status">
           {/* MRQC r67 S3: thử lại điền chữ vào chính vùng status
               đã mounted (sr-only khi có lỗi) — trước đây trống
@@ -294,6 +299,7 @@ export function DonXinClient() {
             ? 'Đang thử lại tải chi tiết hạng mục kiểm soát…'
             : itemDetailsLoading && itemDetails === null && !itemDetailsError ? 'Đang tải chi tiết hạng mục kiểm soát (itemDetails) từ máy chủ…' : ''}
         </p>
+        </div>
         <div className={itemDetailsError ? 'mt-1 flex flex-wrap items-center gap-2' : 'sr-only'}>
           <span className="min-w-0 break-words [overflow-wrap:anywhere]" role="alert">
             {itemDetailsError ? `Không tải được chi tiết hạng mục kiểm soát (itemDetails): ${itemDetailsError} Danh mục trống ở đây không có nghĩa là máy chủ không có hạng mục nào.` : ''}
@@ -308,6 +314,7 @@ export function DonXinClient() {
               aria-label={itemDetailsLoading ? 'Đang xử lý… thử lại tải chi tiết hạng mục kiểm soát' : 'Thử lại tải chi tiết hạng mục kiểm soát'}
               aria-disabled={itemDetailsLoading || undefined}
               aria-busy={itemDetailsLoading || undefined}
+              aria-describedby={itemDetailsLoading ? 'mrqc-don-xin-item-details-status' : undefined}
               className={`min-h-[44px] rounded-md border border-slate-300 px-3 font-semibold text-[#003087] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere]${itemDetailsLoading ? ' cursor-not-allowed opacity-50' : ''}`}
               onClick={() => { if (!itemDetailsLoading) void loadItemDetails(); }}
             >
@@ -365,7 +372,7 @@ export function DonXinClient() {
         <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là không có đơn xin nào.` : ''}</span>
         {/* MRQC r60 S3: Label-in-Name khi bận như vòng 53. */}
         {loadError ? (
-          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách đơn xin' : 'Thử lại tải danh sách đơn xin'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách đơn xin' : 'Thử lại tải danh sách đơn xin'} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-describedby={loading ? 'mrqc-don-xin-result-status' : undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedStatus); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
@@ -377,6 +384,11 @@ export function DonXinClient() {
       <p ref={messageRef} tabIndex={-1} className={message ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
         {message ?? ''}
       </p>
+      {/* MRQC r74 S3: div bọc có id làm đích aria-describedby lý
+          do khóa cho nút Thử lại danh sách đơn xin khi đang thử
+          lại (mẫu StaffByDuty vòng 72); thẻ p dòng đếm cũ nguyên
+          vẹn trong div bọc. */}
+      <div id="mrqc-don-xin-result-status">
       <p ref={resultCountRef} tabIndex={-1} className={loadedStatus !== null && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
         {/* MRQC r67 S3: tải lần đầu/thử lại điền chữ vào chính
             vùng status đã mounted (sr-only vì chưa có kết quả)
@@ -388,6 +400,7 @@ export function DonXinClient() {
             ? 'Đang tải danh sách đơn xin…'
             : loadedStatus !== null && !loadError ? <>Số đơn xin trong dữ liệu trả về: {rows.length}{loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}</> : ''}
       </p>
+      </div>
 
       {/* MRQC r67 S3: div bọc không lớp quanh khung bảng cho
           cứu focus ở load() — thẻ/thứ tự cũ giữ nguyên. */}
