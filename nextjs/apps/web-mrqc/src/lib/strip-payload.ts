@@ -1335,6 +1335,7 @@ function splitJoinedSecret(joined: string): boolean {
       aptosPrivateKeySpans(candidate).length > 0 ||
       nearSecretSpans(candidate).length > 0 ||
       tailscaleSecretSpans(candidate).length > 0 ||
+      airtableSecretSpans(candidate).length > 0 ||
       fernetKeySecretSpans(candidate).length > 0 ||
       pasetoSecretSpans(candidate).length > 0 ||
       bip39MnemonicSecretSpans(candidate).length > 0 ||
@@ -5003,6 +5004,148 @@ function tailscaleSecretSpans(text: string): StructuredSecretSpan[] {
         if (dash <= 0) break;
         cut = dash;
       }
+    }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r81 s4: khóa Airtable trần — personal access token
+ * (tiền tố pat + đoạn định danh 14 ký tự + dấu chấm + đoạn bí
+ * mật 64 ký tự) và API key legacy (tiền tố key + đúng 14 ký
+ * tự) nằm dưới khóa lành tính/giữa văn xuôi từng lọt nguyên
+ * vẹn vì tiền tố này chưa có trong bảng token vendor vòng 37
+ * (bảng đó chỉ có dạng key- hex của hãng khác). Nhận diện
+ * theo tiền tố (kể cả viết hoa) + đúng cấu trúc đoạn + vật
+ * liệu thật: đoạn bí mật PAT trộn chữ/số, đủ ký tự phân biệt;
+ * đoạn legacy trộn hoa/thường/số; không placeholder EXAMPLE/
+ * PLACEHOLDER/REDACTED/lặp một ký tự; kể cả xuống dòng thụt
+ * lề/nhóm khoảng trắng (thử ứng viên dài nhất xuống ngắn nhất
+ * như Tailscale vòng 80) và hậu tố gạch nối/dấu chấm dính sau
+ * khóa. Mã định danh công khai cùng hình dạng khác tiền tố
+ * (app/tbl/viw + 14 ký tự), nhắc tên tiền tố, thân ngắn/thiếu
+ * đoạn bí mật, placeholder, slug legacy toàn chữ thường và từ
+ * thường bắt đầu bằng pat/key (patient/keyboard) giữ nguyên:
+ * mở rộng qua khoảng trắng chỉ khi đoạn đầu ngắn kiểu nhóm
+ * hiển thị và đoạn sau không dài hơn đoạn đầu nên văn xuôi
+ * sau khóa liền mạch không bị nuốt. Residual: token Airtable
+ * đổi định dạng ngoài hai dạng trên, đoạn bí mật ngắn hơn 64
+ * ký tự, passphrase tự do.
+ */
+function airtableKeyMaterial(compact: string): number {
+  // Trả độ dài token trong compact, 0 nếu không phải vật liệu.
+  const pat = /^pat([A-Za-z0-9]{14})\.([A-Za-z0-9]{64})/i.exec(compact);
+  if (pat !== null) {
+    const secret = pat[2];
+    if (
+      /EXAMPLE|PLACEHOLDER|REDACTED/i.test(compact.slice(0, 82)) ||
+      !/[A-Za-z]/.test(secret) ||
+      !/[0-9]/.test(secret) ||
+      new Set(secret).size < 10 ||
+      /(.)\1{7,}/.test(compact.slice(0, 82))
+    ) {
+      return 0;
+    }
+    // Đoạn bí mật dài hơn 64 ký tự liền mạch vẫn là vật liệu;
+    // hậu tố ngăn bằng gạch nối/dấu chấm không thuộc token.
+    const rest = /^[A-Za-z0-9]+/.exec(compact.slice(82));
+    return 82 + (rest === null ? 0 : rest[0].length);
+  }
+  const legacy = /^key([A-Za-z0-9]{14})/i.exec(compact);
+  if (legacy !== null) {
+    const body = legacy[1];
+    // Dài hơn 14 ký tự liền mạch là định danh khác, không phải
+    // API key legacy đúng định dạng.
+    if (/^[A-Za-z0-9]/.test(compact.slice(17))) return 0;
+    if (
+      /EXAMPLE|PLACEHOLDER|REDACTED/i.test(compact.slice(0, 17)) ||
+      !/[A-Z]/.test(body) ||
+      !/[a-z]/.test(body) ||
+      !/[0-9]/.test(body) ||
+      new Set(body).size < 9 ||
+      /(.)\1{5,}/.test(compact.slice(0, 17))
+    ) {
+      return 0;
+    }
+    return 17;
+  }
+  return 0;
+}
+
+function airtableSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/(?:pat|key)[A-Za-z0-9]/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const prefixPattern = /(?<![A-Za-z0-9_-])(?:pat|key)(?=[A-Za-z0-9])/gi;
+  const isBodyChar = (ch: string) => /[A-Za-z0-9.-]/.test(ch);
+  let match: RegExpExecArray | null;
+  while ((match = prefixPattern.exec(text)) !== null) {
+    const start = match.index;
+    let pos = start;
+    // Thu các đoạn thân liên tục cách nhau xuống dòng thụt lề
+    // (gấp dòng) hoặc một khoảng trắng/tab (nhóm hiển thị, chỉ
+    // khi đoạn đầu ngắn và đoạn sau không dài hơn đoạn đầu).
+    const chunkEnds: number[] = [];
+    const chunkLengths: number[] = [];
+    const spaceBefore: boolean[] = [];
+    let bodyLength = 0;
+    let pendingSpace = false;
+    while (chunkEnds.length < 32 && bodyLength <= 128) {
+      const chunkStart = pos;
+      while (pos < text.length && isBodyChar(text[pos])) pos += 1;
+      if (pos === chunkStart) break;
+      if (
+        pendingSpace &&
+        (chunkLengths[0] > 16 || pos - chunkStart > chunkLengths[0])
+      ) {
+        break;
+      }
+      bodyLength += pos - chunkStart;
+      chunkEnds.push(pos);
+      chunkLengths.push(pos - chunkStart);
+      spaceBefore.push(pendingSpace);
+      const separator =
+        /^(?:\r\n|\r|\n|\u2028|\u2029|\u0085)([ \t]*)|^[ \t]/.exec(
+          text.slice(pos, pos + 64),
+        );
+      if (separator === null) break;
+      // Xuống dòng không thụt lề là dòng văn xuôi mới, không
+      // phải gấp dòng của khóa — dừng mở rộng tại đây.
+      if (separator[1] !== undefined && separator[1].length === 0) break;
+      pendingSpace = separator[1] === undefined;
+      const next = pos + separator[0].length;
+      if (next >= text.length || !isBodyChar(text[next])) break;
+      pos = next;
+    }
+    // Ứng viên dài nhất xuống ngắn nhất; ứng viên nhóm khoảng
+    // trắng chỉ hợp lệ khi các nhóm đều nhau (nhóm cuối được
+    // ngắn hơn) như Tailscale vòng 80.
+    for (let i = chunkEnds.length - 1; i >= 0; i -= 1) {
+      if (
+        spaceBefore.slice(1, i + 1).some(Boolean) &&
+        !(
+          chunkLengths[0] <= 16 &&
+          chunkLengths.slice(0, i).every((len) => len === chunkLengths[0]) &&
+          chunkLengths[i] <= chunkLengths[0]
+        )
+      ) {
+        continue;
+      }
+      const candidateEnd = chunkEnds[i];
+      const compact = text
+        .slice(start, candidateEnd)
+        .replace(/[ \t\r\n\u2028\u2029\u0085]/g, '');
+      const tokenLength = airtableKeyMaterial(compact);
+      if (tokenLength === 0) continue;
+      // Ánh xạ độ dài compact về vị trí gốc (bỏ khoảng trắng).
+      let seen = 0;
+      let end = start;
+      while (end < candidateEnd && seen < tokenLength) {
+        if (!/[ \t\r\n\u2028\u2029\u0085]/.test(text[end])) seen += 1;
+        end += 1;
+      }
+      spans.push({ start, end, replacement: 'null' });
+      prefixPattern.lastIndex = Math.max(prefixPattern.lastIndex, end);
+      break;
     }
   }
   return spans;
@@ -13689,6 +13832,8 @@ function structuredSecretSpansUncached(
     ...nearSecretSpans(text),
     // mrqc r80 s4: khóa Tailscale trần.
     ...tailscaleSecretSpans(text),
+    // mrqc r81 s4: khóa Airtable trần.
+    ...airtableSecretSpans(text),
     // mrqc r47 s4: khóa khôi phục BitLocker/1Password trần.
     ...recoveryKeySecretSpans(text),
     // mrqc r48 s4: số thẻ thanh toán (PAN) trần.
@@ -16633,6 +16778,8 @@ export function hasNonNullSecretField(
             nearSecretSpans(text).length > 0 ||
             // mrqc r80 s4: khóa Tailscale bị khóa trùng che.
             tailscaleSecretSpans(text).length > 0 ||
+            // mrqc r81 s4: khóa Airtable bị khóa trùng che.
+            airtableSecretSpans(text).length > 0 ||
             // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
             recoveryKeySecretSpans(text).length > 0 ||
             // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
@@ -16728,6 +16875,8 @@ export function hasNonNullSecretField(
             nearSecretSpans(text).length > 0 ||
             // mrqc r80 s4: khóa Tailscale bị khóa trùng che.
             tailscaleSecretSpans(text).length > 0 ||
+            // mrqc r81 s4: khóa Airtable bị khóa trùng che.
+            airtableSecretSpans(text).length > 0 ||
               // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
               recoveryKeySecretSpans(text).length > 0 ||
               // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.

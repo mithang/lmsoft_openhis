@@ -658,6 +658,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token + MustChangePassword, lưới người dùng
  * limit=100, nhật ký lành tính và []/0/null/false giữ nguyên,
  * schema ở đây tự hưởng như trên.
+ *
+ * mrqc r81 s4: khóa Airtable trần (personal access token
+ * tiền tố pat + đoạn định danh 14 ký tự + dấu chấm + đoạn bí
+ * mật 64 ký tự, API key legacy tiền tố key + đúng 14 ký tự
+ * trộn hoa/thường/số) nay fail-closed trong strip-payload.ts;
+ * mã định danh công khai app/tbl/viw, nhắc tên tiền tố, thân
+ * ngắn/placeholder/slug toàn chữ thường, CCCD/GUID,
+ * GetAppToken Token + MustChangePassword, lưới người dùng
+ * limit=100, nhật ký lành tính và []/0/null/false giữ nguyên,
+ * schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
