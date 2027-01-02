@@ -386,8 +386,10 @@ export function HangMucClient() {
         {/* MRQC r45 S2: khối bọc nút co theo bề ngang mobile như ChamDiemClient r31. */}
         <div className="min-w-0 max-w-full">
           {/* MRQC r51 S3: Label-in-Name khi bận — aria-label bắt
-              đầu bằng chữ đang hiện + ngữ cảnh tải (mẫu vòng 49). */}
-          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-label={loading ? 'Đang xử lý… tải hạng mục' : undefined}>
+              đầu bằng chữ đang hiện + ngữ cảnh tải (mẫu vòng 49).
+              MRQC r79 S3: nút khóa aria-describedby tới vùng status
+              dòng đếm nói lý do khóa, rảnh thì bỏ (mẫu vòng 76). */}
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-describedby={loading ? 'mrqc-hang-muc-result-status' : undefined} aria-label={loading ? 'Đang xử lý… tải hạng mục' : undefined}>
             {loading ? 'Đang xử lý…' : 'Tải hạng mục'}
           </AppButton>
         </div>
@@ -403,10 +405,18 @@ export function HangMucClient() {
           lúc thử lại — khi bận chữ hiện + tên truy cập đổi sang
           "Đang xử lý… thử lại …" (Label-in-Name, mẫu vòng
           53/55/60), không còn hiện "Thử lại" như còn bấm được. */}
+      {/* MRQC r79 S3: vùng status sr-only luôn mounted nói lý do
+          khóa nút Thử lại loại mẫu (khối lỗi giữ nguyên thông điệp
+          cũ suốt lúc thử lại nên không nói được đang chờ gì) và
+          thông báo tải đầu danh sách loại mẫu; nút bị khóa trỏ
+          aria-describedby tới đây, rảnh thì bỏ (mẫu vòng 76). */}
+      <span id="mrqc-hang-muc-types-status" role="status" className="sr-only">
+        {typesLoading ? (typesError ? 'Đang thử lại tải danh sách loại mẫu bệnh án, vui lòng chờ…' : 'Đang tải danh sách loại mẫu bệnh án…') : ''}
+      </span>
       <div className={typesError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert">{typesError ? `${typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.` : ''}</span>
         {typesError ? (
-          <button type="button" aria-label={typesLoading ? 'Đang xử lý… thử lại tải danh sách loại mẫu bệnh án' : 'Thử lại tải danh sách loại mẫu bệnh án'} aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" aria-label={typesLoading ? 'Đang xử lý… thử lại tải danh sách loại mẫu bệnh án' : 'Thử lại tải danh sách loại mẫu bệnh án'} aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} aria-describedby={typesLoading ? 'mrqc-hang-muc-types-status' : undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!typesLoading) void loadTypes(true); }}>{typesLoading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
@@ -417,7 +427,7 @@ export function HangMucClient() {
       <div className={loadError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.` : ''}</span>
         {loadError ? (
-          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách hạng mục' : 'Thử lại tải danh sách hạng mục'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách hạng mục' : 'Thử lại tải danh sách hạng mục'} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-describedby={loading ? 'mrqc-hang-muc-result-status' : undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? blmbId); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
@@ -429,7 +439,10 @@ export function HangMucClient() {
       </p>
 
       {/* MRQC r68 S3: dòng đếm luôn mounted điền chữ đang tải/
-          thử lại (sr-only) thay vì trống suốt lúc chờ. */}
+          thử lại (sr-only) thay vì trống suốt lúc chờ. MRQC r79
+          S3: div bọc có id làm đích aria-describedby lý do khóa
+          cho nút Tải hạng mục/Thử lại, thẻ p cũ nguyên văn. */}
+      <div id="mrqc-hang-muc-result-status">
       <p ref={resultCountRef} tabIndex={-1} className={loadedFor !== null && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
         {loading && loadError
           ? 'Đang thử lại tải danh sách hạng mục…'
@@ -437,6 +450,16 @@ export function HangMucClient() {
             ? 'Đang tải danh sách hạng mục…'
             : loadedFor !== null && !loadError ? <>Số hạng mục kiểm soát chất lượng trong dữ liệu trả về{loadedFor.trim() ? ` cho loại mẫu ${trimmedCode(loadedFor)}` : ''}: {rows.length}{loading ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}</> : ''}
       </p>
+      </div>
+      {/* MRQC r79 S3: vùng status sr-only luôn mounted nói lý do
+          khóa nút Xóa mọi dòng khi một dòng đang xóa, kèm tên/mã
+          hạng mục đang xóa qua nameLabel như tên truy cập nút
+          Xóa — trước đây các dòng khác chỉ mờ đi, không nghe được
+          đang khóa vì đang xóa hạng mục nào; nút bị khóa trỏ
+          aria-describedby tới đây, rảnh thì bỏ (mẫu vòng 76). */}
+      <span id="mrqc-hang-muc-remove-status" role="status" className="sr-only">
+        {removingRow ? `Đang xóa hạng mục ${nameLabel(removingRow.Name, '(không rõ tên hạng mục)')}, mã ${nameLabel(removingRow.Code, '(không rõ mã hạng mục)')}, vui lòng chờ…` : ''}
+      </span>
 
       {/* MRQC r68 S3: div bọc không lớp cho cứu focus ở load() —
           thẻ khung bảng cũ nguyên văn, không đổi bố cục. */}
@@ -525,6 +548,7 @@ export function HangMucClient() {
                     aria-label={removingRow === r ? `Đang xóa… hạng mục ${nameLabel(r.Name, '(không rõ tên hạng mục)')}, mã ${nameLabel(r.Code, '(không rõ mã hạng mục)')}` : `Xóa hạng mục ${nameLabel(r.Name, '(không rõ tên hạng mục)')}, mã ${nameLabel(r.Code, '(không rõ mã hạng mục)')}`}
                     aria-busy={removingRow === r || undefined}
                     aria-disabled={removingId !== null || undefined}
+                    aria-describedby={removingId !== null ? 'mrqc-hang-muc-remove-status' : undefined}
                     className={`min-h-[44px] min-w-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] max-w-full break-words [overflow-wrap:anywhere]${removingId !== null ? ' cursor-not-allowed opacity-50' : ''}`}
                     onClick={() => void remove(r)}
                   >
@@ -591,8 +615,15 @@ export function HangMucClient() {
             <input ref={(el) => { fieldRefs.current.Remark = el; }} name="Remark" autoComplete="off" enterKeyHint="done" required value={form.Remark} onChange={(e) => { setForm({ ...form, Remark: e.target.value }); if (fieldError === 'Remark') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'Remark' ? true : undefined} aria-describedby={fieldError === 'Remark' ? 'mrqc-hang-muc-error' : undefined} className={inputCls} />
           </label>
         </div>
+        {/* MRQC r79 S3: vùng status sr-only luôn mounted nói lý do
+            khóa nút Thêm/Lưu — thông báo đã lưu bị xóa khi bắt đầu
+            lưu nên không còn câu nào để trỏ tới; nút bị khóa
+            aria-describedby tới đây, rảnh thì bỏ (mẫu vòng 76). */}
+        <span id="mrqc-hang-muc-save-status" role="status" className="sr-only">
+          {saving ? (form.Id ? 'Đang lưu thay đổi hạng mục, vui lòng chờ…' : 'Đang thêm hạng mục, vui lòng chờ…') : ''}
+        </span>
         <div className="flex min-w-0 max-w-full flex-wrap gap-2">
-          <AppButton type="submit" aria-disabled={saving || undefined} aria-busy={saving || undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''} aria-label={saving ? (form.Id ? 'Đang xử lý… lưu thay đổi hạng mục' : 'Đang xử lý… thêm hạng mục') : undefined}>
+          <AppButton type="submit" aria-disabled={saving || undefined} aria-busy={saving || undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''} aria-describedby={saving ? 'mrqc-hang-muc-save-status' : undefined} aria-label={saving ? (form.Id ? 'Đang xử lý… lưu thay đổi hạng mục' : 'Đang xử lý… thêm hạng mục') : undefined}>
             {saving ? 'Đang xử lý…' : form.Id ? 'Lưu thay đổi' : 'Thêm hạng mục'}
           </AppButton>
           {form.Id ? (
