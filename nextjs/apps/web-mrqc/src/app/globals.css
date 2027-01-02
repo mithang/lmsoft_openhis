@@ -407,6 +407,24 @@ details[open] > summary.flex::before {
   content: '▾';
 }
 
+/* Vòng 68 S5: ba summary thật trong src (menu hệ thống của
+   Shell, danh mục hạng mục của DonXinClient, nút khoa/tổ chức
+   của cây chọn người dùng) đều cursor-pointer cao 44px nhưng
+   không chỗ nào mang utility hover: nên rê chuột thật vào
+   không đổi gì cả ở chế độ thường, khác mục menu/hàng bảng/
+   nút/liên kết đều có nền hoặc chữ hover; tệp này mới cho
+   summary viền hover Highlight ở forced-colors và gạch chân
+   thường trực ở prefers-contrast. Thêm nền hover xám token
+   header-grey mẫu 3, cùng sắc hover:bg-slate-100 đã nhuộm
+   của mục menu/hàng bảng, không thêm màu mới. Máy chỉ chạm
+   trung hòa nền dính sau chạm trong khối hover-none, bản in
+   trung hòa vệt xám của summary trong main như vòng 63,
+   forced-colors hệ thống tự ép nền về Canvas nên viền
+   Highlight giữ nguyên. */
+summary:hover {
+  background-color: var(--his-mau3-header-grey);
+}
+
 /* Chữ gợi ý trong ô nhập đọc được như chữ phụ (mặc định trình duyệt
    nhạt hơn, Firefox còn giảm opacity); phần tử bị khóa hiện rõ
    trạng thái không bấm được. */
@@ -1775,6 +1793,13 @@ tr.cursor-pointer {
   label.cursor-pointer:hover {
     outline: none;
   }
+  /* Vòng 68 S5: nền hover summary ở chế độ thường cũng không
+     dính sau chạm như các utility hover vòng 15; viền
+     :active vòng 55 ngay dưới vẫn là dấu hiệu lúc ngón tay
+     đang giữ, máy có chuột thật giữ nền xám mẫu 3. */
+  summary:hover {
+    background-color: transparent;
+  }
   /* Vòng 55 S5: khối này đã trung hòa mọi hover dính sau chạm
      và tắt viền hover ở trên, nhưng src không có utility
      active: nào nên trong lúc ngón tay đang giữ nút/liên kết/
@@ -2507,6 +2532,14 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
   main button:hover,
   main tr:hover {
     color: inherit !important;
+    background-color: transparent !important;
+  }
+  /* Vòng 68 S5: nền hover summary vòng này cũng vậy — summary
+     trong main in như tiêu đề vòng 26/40 nên chuột đang đậu
+     trên summary lúc bấm in không mang vệt xám mẫu 3 lên
+     giấy; summary menu hệ thống ngoài main đã ẩn hẳn khi in
+     từ vòng 3 nên không cần bản ngoài main. */
+  main summary:hover {
     background-color: transparent !important;
   }
   a:active,
