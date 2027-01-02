@@ -5,7 +5,7 @@ import { formatLocalDate } from '@/lib/local-date';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -32,9 +32,15 @@ function fmt(v: unknown): string {
 // bệnh nhân/nội dung phản hồi/trạng thái; nhóm/người gửi) cùng
 // qua nameLabel — hết fmt() trần hiện "—"/lọt đệm khoảng trắng,
 // mã trạng thái lạ vẫn giữ nguyên mã đã trim.
+// MRQC r67 S2: gạch trần "-"/"—" đệm khoảng trắng cũng là
+// placeholder như StaffByDuty vòng 65 — trước đây trim thành
+// gạch trần hiện nguyên thay fallback có dấu; placeholder ở
+// RYXM/RYDM/GroupName/xm/jzh/CreateTime cũng không còn chặn
+// giá trị thật phía sau và mã bác sĩ placeholder không thành
+// option gửi tin tới mã giả.
 function nameLabel(v: unknown, fallback: string): string {
-  const text = fmt(v);
-  return text === '—' ? fallback : text.trim();
+  const text = fmt(v).trim();
+  return text === '—' || text === '-' ? fallback : text;
 }
 
 // MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
@@ -307,10 +313,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     // đệm), tên rỗng hiện fallback tiếng Việt có dấu kèm mã
     // thay mã trần như nhãn loại mẫu vòng 45.
     doctors.map((d) => ({
-      value: d.RYDM ?? '',
-      label: trimmedCode(d.RYXM)
-        ? `${trimmedCode(d.RYXM)} (${trimmedCode(d.RYDM)})`
-        : `(không rõ tên bác sĩ) (${trimmedCode(d.RYDM)})`,
+      value: nameLabel(d.RYDM, ''),
+      label: nameLabel(d.RYXM, '')
+        ? `${nameLabel(d.RYXM, '')} (${nameLabel(d.RYDM, '')})`
+        : `(không rõ tên bác sĩ) (${nameLabel(d.RYDM, '')})`,
     })),
   );
   // MRQC r30 S3: mã nhập trực tiếp không trùng lựa chọn bác sĩ
@@ -467,7 +473,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
               render: (r: Row) => {
                 const p = r.parsed as Row | null;
                 if (!p) return cellValueNode('(không rõ bệnh nhân)');
-                if (fmt(p.xm) === '—' && fmt(p.jzh) === '—') return cellValueNode('(không rõ bệnh nhân)');
+                if (!nameLabel(p.xm, '') && !nameLabel(p.jzh, '')) return cellValueNode('(không rõ bệnh nhân)');
                 return <>{cellValueNode(nameLabel(p.xm, '(không rõ họ tên)'))} ({cellValueNode(nameLabel(p.jzh, 'không rõ số nhập viện'))})</>;
               },
             },
@@ -571,11 +577,11 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           caption="Tin kiểm soát chất lượng đã gửi"
           columns={[
             { key: 'title', header: 'Tiêu đề', render: (r: Row) => cellValueNode(nameLabel(r.Title, '(không rõ tiêu đề)')) },
-            { key: 'group', header: 'Nhóm', render: (r: Row) => cellValueNode(nameLabel(firstNonBlank(r.GroupName, r.GroupTag), '(không rõ nhóm)')) },
+            { key: 'group', header: 'Nhóm', render: (r: Row) => cellValueNode(nameLabel(r.GroupName, '') || nameLabel(r.GroupTag, '(không rõ nhóm)')) },
             { key: 'from', header: 'Người gửi', render: (r: Row) => cellValueNode(nameLabel(r.SendFrom, '(không rõ người gửi)')) },
             { key: 'recipient', header: 'Người nhận', render: (r: Row) => cellValueNode(nameLabel(r.Recipient, '(không rõ người nhận)')) },
             { key: 'stu', header: 'Trạng thái', render: (r: Row) => cellValueNode(NOTICE_STU[trimmedCode(r.NoticeStu)] ?? nameLabel(r.NoticeStu, '(không rõ trạng thái)')) },
-            { key: 'time', header: 'Thời gian tạo nhóm', render: (r: Row) => cellValueNode(formatCellValue(r.CreateTime, 'CreateTime')) },
+            { key: 'time', header: 'Thời gian tạo nhóm', render: (r: Row) => cellValueNode(nameLabel(formatCellValue(r.CreateTime, 'CreateTime'), '(không rõ thời gian tạo nhóm)')) },
           ]}
           rows={sent}
           loading={loadingLists}
