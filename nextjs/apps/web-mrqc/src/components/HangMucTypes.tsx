@@ -42,12 +42,21 @@ export function HangMucTypes() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // MRQC r85 S3: nút Thử lại còn mounted suốt lúc thử lại như
+  // các màn đã chuẩn hóa (StaffByDuty vòng 26) — ref nút để
+  // thử lại thành công chuyển focus sang vùng status dòng đếm.
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+
   // dot-1629: thử lại tại chỗ, body rỗng/data sai shape là lỗi kèm HTTP.
   const seqRef = useRef(0);
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
     setLoading(true);
-    setError(null);
+    // MRQC r85 S3: không xóa lỗi lúc bắt đầu thử lại — khối lỗi
+    // kèm nút Thử lại đang focus phải còn mounted suốt lúc tải
+    // để nút mang trạng thái bận/khóa/mô tả lý do; chỉ xóa lỗi
+    // khi tải thành công, lỗi lại thì cập nhật chữ tại chỗ.
     try {
       const res = await fetch('/api/qc/cay-loai-mau');
       const json = (await res.json().catch(() => null)) as TreeResponse | null;
@@ -57,6 +66,13 @@ export function HangMucTypes() {
       if (!res.ok || json?.ok !== true || types === null || templates === null)
         throw new Error(nameLabel(json?.error, `Tải dữ liệu thất bại (HTTP ${res.status})`));
       if (seq !== seqRef.current) return;
+      // MRQC r85 S3: thử lại thành công thì nút Thử lại tháo
+      // theo khối lỗi — focus đang ở nút thì chuyển sang vùng
+      // status dòng đếm, không rơi body; đã Tab đi nơi khác
+      // trong lúc chờ thì không cướp focus.
+      if (document.activeElement === retryRef.current)
+        requestAnimationFrame(() => statusRef.current?.focus());
+      setError(null);
       setData({ types, templates });
     } catch (e) {
       if (seq !== seqRef.current) return;
@@ -83,26 +99,24 @@ export function HangMucTypes() {
   // mounted (trống sr-only), chữ điền vào vùng đã hiện diện nên
   // trình đọc màn hình được thông báo; trước đây trả sớm 3 cây
   // LoadingState/ErrorState/nội dung, vùng sống chèn kèm chữ.
-  // Bấm Thử lại chuyển focus ngay sang vùng status trước khi nút
-  // tháo khỏi DOM, tải xong focus về status (thành công) hoặc
-  // alert (lỗi) — không rơi body; tải lần đầu không cướp focus.
-  const statusRef = useRef<HTMLParagraphElement>(null);
-  const alertRef = useRef<HTMLDivElement>(null);
-  const focusAfterLoadRef = useRef(false);
-  useEffect(() => {
-    if (loading || !focusAfterLoadRef.current) return;
-    focusAfterLoadRef.current = false;
-    if (error || !summary) alertRef.current?.focus();
-    else statusRef.current?.focus();
-  }, [loading, error, summary]);
+  // MRQC r85 S3: lỗi không bị xóa lúc thử lại nên khối lỗi +
+  // nút Thử lại còn mounted suốt lúc tải, focus ở lại nút
+  // (không chuyển tạm sang status như vòng 50); nút bận mang
+  // aria-disabled/aria-busy và aria-describedby tới vùng
+  // status sẵn có (sr-only lúc thử lại, câu đang thử lại nói
+  // lý do khóa), rảnh thì bỏ describedby. Lỗi lại focus ở
+  // nguyên nút, alert cập nhật chữ tại chỗ; tải lần đầu
+  // không cướp focus và không hiện khối lỗi.
   const retry = () => {
-    focusAfterLoadRef.current = true;
-    statusRef.current?.focus();
-    void load();
+    // aria-disabled không tự khóa bấm/Enter như disabled thật
+    // (disabled thật làm mất focus) nên chặn tại đây.
+    if (!loading) void load();
   };
-  const showError = !loading && (error !== null || !summary);
+  const showError = error !== null || (!loading && !summary);
   const statusText = loading
-    ? 'Đang tải cây loại mẫu bệnh án thật từ hệ thống gốc…'
+    ? error !== null
+      ? 'Đang thử lại tải cây loại mẫu bệnh án, vui lòng chờ…'
+      : 'Đang tải cây loại mẫu bệnh án thật từ hệ thống gốc…'
     : error || !summary
       ? ''
       : `Có ${summary.totalTypes} loại bệnh án, ${summary.totalTemplates} mẫu bệnh án thật.` +
@@ -113,31 +127,34 @@ export function HangMucTypes() {
 
   return (
     <section aria-label="Cây loại mẫu bệnh án" aria-busy={loading || undefined} className="mt-4 min-w-0 max-w-full" data-testid="hang-muc-types">
+      {/* MRQC r85 S3: id làm đích aria-describedby lý do khóa
+          của nút Thử lại lúc đang thử lại; vùng status này
+          luôn mounted, sr-only lúc thử lại (khối lỗi + nút bận
+          đã nhìn thấy), khối chờ nhìn thấy chỉ ở tải lần đầu. */}
       <p
         ref={statusRef}
+        id="mrqc-hang-muc-types-retry-status"
         tabIndex={-1}
         role="status"
         data-testid="hang-muc-count"
         className={
-          loading
+          loading && error === null
             ? 'flex min-h-[160px] flex-col items-center justify-center gap-2 py-8 text-center text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'
-            : summary && !error
+            : summary && !error && !loading
               ? 'mb-2 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'
               : 'sr-only'
         }
       >
-        {loading ? (
+        {loading && error === null ? (
           <span aria-hidden="true" className="text-2xl">⏳</span>
         ) : null}
         {statusText}
       </p>
       <div
-        ref={alertRef}
-        tabIndex={-1}
         role="alert"
         className={
           showError
-            ? 'flex min-h-[160px] min-w-0 max-w-full flex-col items-center justify-center gap-2 py-8 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]'
+            ? 'flex min-h-[160px] min-w-0 max-w-full flex-col items-center justify-center gap-2 py-8 text-center'
             : 'sr-only'
         }
       >
@@ -150,13 +167,21 @@ export function HangMucTypes() {
             <p className="max-w-md min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600">
               {nameLabel(error ?? '', 'Không tải được dữ liệu')}
             </p>
+            {/* MRQC r85 S3: khi bận chữ hiện + tên truy cập đổi
+                sang "Đang xử lý… thử lại …" (Label-in-Name),
+                khóa bằng aria-disabled/aria-busy + describedby
+                lý do, không disabled thật để focus ở lại nút. */}
             <button
               type="button"
+              ref={retryRef}
               onClick={retry}
-              aria-label="Thử lại tải cây loại mẫu bệnh án"
-              className="min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+              aria-label={loading ? 'Đang xử lý… thử lại tải cây loại mẫu bệnh án' : 'Thử lại tải cây loại mẫu bệnh án'}
+              aria-disabled={loading || undefined}
+              aria-busy={loading || undefined}
+              aria-describedby={loading ? 'mrqc-hang-muc-types-retry-status' : undefined}
+              className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             >
-              Thử lại
+              {loading ? 'Đang xử lý…' : 'Thử lại'}
             </button>
           </>
         ) : null}
