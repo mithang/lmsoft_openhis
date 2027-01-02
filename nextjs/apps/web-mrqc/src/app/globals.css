@@ -498,6 +498,34 @@ label:has(> input[type='checkbox']:not([aria-disabled='true'])) {
   cursor: pointer;
 }
 
+/* Vòng 69 S5: năm chỗ nhãn bọc ô kiểm không mang class
+   cursor-pointer (ba nhãn tùy chọn và nhãn người dùng trong
+   cây của UserSelectorClient, nhãn vai trò của
+   UserDetailClient) cả dòng 44px bấm được và đã có con trỏ
+   pointer ở trên, nhưng ở chế độ thường rê chuột vào dòng
+   không đổi gì và focus bàn phím chỉ sáng viền trên ô kiểm
+   con 20px; viền cả dòng mới có ở prefers-contrast vòng 59
+   và forced-colors vòng 58, viền :active lúc chạm vòng 57.
+   Thêm cùng cặp viền vẽ vào trong nhãn theo token xanh mẫu 3
+   ở chế độ thường, hover 2px và focus ô kiểm con 3px như bề
+   dày focus thường vòng 12, cùng selector loại trừ nhãn
+   cursor-pointer và ô khóa aria-disabled/disabled như vòng
+   57–59, focus đứng sau hover để lúc vừa focus vừa rê chuột
+   viền focus thắng. Hai khối tương phản đứng sau với cùng
+   selector nên prefers-contrast giữ viền 4px, forced-colors
+   giữ Highlight; khối hover-none đứng sau đã tắt viền hover
+   dính sau chạm và giữ viền :active lúc ngón tay đang giữ;
+   bản in đã tắt outline label:hover và nhãn theo ô kiểm con
+   focus-visible từ vòng 60. Không thêm màu mới. */
+label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled)):hover {
+  outline: 2px solid var(--his-mau3-blue);
+  outline-offset: -2px;
+}
+label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled):focus-visible) {
+  outline: 3px solid var(--his-mau3-blue);
+  outline-offset: -3px;
+}
+
 /* Vòng 54 S5: trạng thái đang xử lý aria-busy (52 chỗ trong
    src) chưa có dấu hiệu thị giác nào trong tệp này: nút đang
    gửi chỉ mờ opacity-50 như nút khóa thường, vùng kết quả/
