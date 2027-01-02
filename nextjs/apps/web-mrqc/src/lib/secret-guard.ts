@@ -539,6 +539,19 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * GetAppToken Token + MustChangePassword, lưới người dùng
  * limit=100, nhật ký lành tính và []/0/null/false giữ
  * nguyên, schema ở đây tự hưởng như trên.
+ *
+ * mrqc r70 s4: seed XRPL trần (family seed secp256k1 tiền tố
+ * 0x21/29 ký tự s..., seed Ed25519 tiền tố 01 e1 4b/31 ký tự
+ * sEd..., base58check bảng chữ XRP Ledger riêng khác Bitcoin
+ * vòng 42; secret numbers XLS-12 8 khối 6 số checksum từng
+ * khối, kể cả mảng khối) nay fail-closed trong
+ * strip-payload.ts; địa chỉ r.../khóa công khai a.../node
+ * n..., sai checksum/tiền tố, entropy placeholder, secret
+ * numbers sai checksum/thiếu khối/khối lặp, nhắc tên XRPL,
+ * metadata, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
+ * hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

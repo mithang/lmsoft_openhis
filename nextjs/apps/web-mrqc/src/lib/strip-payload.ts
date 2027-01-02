@@ -1048,6 +1048,7 @@ function splitJoinedSecret(joined: string): boolean {
       paymentCardSecretSpans(candidate).length > 0 ||
       recoveryKeySecretSpans(candidate).length > 0 ||
       cryptoWalletSecretSpans(candidate).length > 0 ||
+      xrplSeedSecretSpans(candidate).length > 0 ||
       passwordHashSecretSpans(candidate).length > 0 ||
       wifiQrSecretSpans(candidate).length > 0 ||
       otpAuthSecretSpans(candidate).length > 0 ||
@@ -9489,12 +9490,15 @@ function windowsDumpSecretSpans(text: string): StructuredSecretSpan[] {
 const BASE58_ALPHABET =
   '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
-function base58Decode(text: string): Uint8Array | null {
+function base58Decode(
+  text: string,
+  alphabet: string = BASE58_ALPHABET,
+): Uint8Array | null {
   let zeros = 0;
-  while (zeros < text.length && text[zeros] === '1') zeros += 1;
+  while (zeros < text.length && text[zeros] === alphabet[0]) zeros += 1;
   const bytes: number[] = [];
   for (let i = zeros; i < text.length; i += 1) {
-    let carry = BASE58_ALPHABET.indexOf(text[i]);
+    let carry = alphabet.indexOf(text[i]);
     if (carry < 0) return null;
     for (let j = 0; j < bytes.length; j += 1) {
       carry += bytes[j] * 58;
@@ -9577,8 +9581,11 @@ function sha256Bytes(data: Uint8Array): Uint8Array {
 }
 
 /** Payload base58check khi checksum SHA-256 kép khớp, ngược lại null. */
-function base58CheckPayload(text: string): Uint8Array | null {
-  const decoded = base58Decode(text);
+function base58CheckPayload(
+  text: string,
+  alphabet: string = BASE58_ALPHABET,
+): Uint8Array | null {
+  const decoded = base58Decode(text, alphabet);
   if (decoded === null || decoded.length < 5) return null;
   const payload = decoded.subarray(0, decoded.length - 4);
   const checksum = sha256Bytes(sha256Bytes(payload)).subarray(0, 4);
@@ -9638,6 +9645,183 @@ function cryptoWalletSecretSpans(text: string): StructuredSecretSpan[] {
     });
   }
   return spans;
+}
+
+/**
+ * mrqc r70 s4: seed XRPL trần (họ chưa đóng sau mnemonic
+ * Electrum/Monero legacy vòng 64/66 và WIF/BIP32 vòng 42) —
+ * family seed secp256k1 (tiền tố 0x21 + entropy 16 byte, 29
+ * ký tự bắt đầu s), seed Ed25519 (tiền tố 01 e1 4b + entropy
+ * 16 byte, 31 ký tự bắt đầu sEd) mã hóa base58check theo
+ * bảng chữ XRP Ledger riêng (cùng tập ký tự base58 nhưng thứ
+ * tự khác Bitcoin nên scanner vòng 42 không giải được), và
+ * secret numbers XLS-12 (8 khối 6 số ngăn gạch/khoảng trắng/
+ * xuống dòng hoặc liền 48 số, 5 số đầu là giá trị 16-bit, số
+ * cuối checksum (X*(2i+1)) mod 9 theo vị trí khối i từ 0, kể
+ * cả mảng khối chuỗi/số) nằm dưới khóa lành tính/giữa văn
+ * xuôi từng lọt nguyên vẹn; lộ seed là ký được mọi giao dịch
+ * của tài khoản. Chặn theo đúng đặc tả từng dạng (bảng chữ
+ * XRP + checksum SHA-256 kép + tiền tố phiên bản, checksum
+ * từng khối secret numbers) nên địa chỉ r.../khóa công khai
+ * a.../node n... cùng bảng chữ, sai checksum, sai tiền tố dù
+ * checksum khớp, cắt cụt/dính ký tự, entropy toàn 0/một byte
+ * lặp, secret numbers sai checksum/thiếu khối/khối vượt
+ * 65535/khối lặp toàn bộ và nhắc tên định dạng giữ nguyên.
+ * Residual: secret numbers XLS-25 (khối thông tin + nhân 13,
+ * còn là đề xuất), tách field từng khối secret numbers
+ * (block1..block8), seed hex 16 byte trần (mơ hồ), passphrase
+ * XRPL tự do.
+ */
+const XRP_BASE58_ALPHABET =
+  'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz';
+
+/** 8 khối secret numbers XLS-12 có đúng checksum từng khối. */
+function xrplSecretNumberBlocksValid(
+  blocks: readonly string[],
+): boolean {
+  if (blocks.length !== 8) return false;
+  const values: number[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    if (!/^[0-9]{6}$/.test(blocks[i])) return false;
+    const block = Number(blocks[i]);
+    const value = Math.floor(block / 10);
+    if (value > 65535) return false;
+    if (block % 10 !== (value * (2 * i + 1)) % 9) return false;
+    values.push(value);
+  }
+  // Khối lặp toàn bộ (000000, 000090...) là placeholder.
+  return !values.every((value) => value === values[0]);
+}
+
+function xrplSeedSecretSpans(text: string): StructuredSecretSpan[] {
+  if (text.length < 29) return [];
+  const spans: StructuredSecretSpan[] = [];
+  // Dạng base58check: s + 28 ký tự (secp256k1) hoặc sEd + 28
+  // ký tự (Ed25519), ranh giới token chặt hai đầu.
+  if (text.includes('s')) {
+    const pattern =
+      /(?<![1-9A-HJ-NP-Za-km-z])(?:sEd[1-9A-HJ-NP-Za-km-z]{28}|s[1-9A-HJ-NP-Za-km-z]{28})(?![1-9A-HJ-NP-Za-km-z])/g;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      const payload = base58CheckPayload(match[0], XRP_BASE58_ALPHABET);
+      if (payload === null) continue;
+      const entropy =
+        payload.length === 17 && payload[0] === 0x21
+          ? payload.subarray(1)
+          : payload.length === 19 &&
+              payload[0] === 0x01 &&
+              payload[1] === 0xe1 &&
+              payload[2] === 0x4b
+            ? payload.subarray(3)
+            : null;
+      if (entropy === null || entropy.length !== 16) continue;
+      // Entropy một byte lặp (toàn 0...) là placeholder.
+      if (entropy.every((byte) => byte === entropy[0])) continue;
+      spans.push({
+        start: match.index,
+        end: match.index + match[0].length,
+        replacement: 'null',
+      });
+    }
+  }
+  // Secret numbers XLS-12 dạng khối ngăn cách: cụm token 6 số
+  // kề nhau chỉ ngăn một dấu gạch/khoảng trắng/xuống dòng,
+  // cửa sổ 8 khối đúng checksum mới chặn.
+  if (/[0-9]{6}/.test(text)) {
+    const tokenPattern = /(?<![0-9])[0-9]{6}(?![0-9])/g;
+    const tokens: Array<{ start: number; end: number; value: string }> = [];
+    let tokenMatch: RegExpExecArray | null;
+    while ((tokenMatch = tokenPattern.exec(text)) !== null) {
+      tokens.push({
+        start: tokenMatch.index,
+        end: tokenMatch.index + tokenMatch[0].length,
+        value: tokenMatch[0],
+      });
+    }
+    let cluster: typeof tokens = [];
+    const flushCluster = () => {
+      for (let at = 0; at + 8 <= cluster.length; at += 1) {
+        const window = cluster.slice(at, at + 8);
+        if (
+          xrplSecretNumberBlocksValid(window.map((token) => token.value))
+        ) {
+          spans.push({
+            start: window[0].start,
+            end: window[7].end,
+            replacement: 'null',
+          });
+          at += 7;
+        }
+      }
+      cluster = [];
+    };
+    for (const token of tokens) {
+      if (cluster.length > 0) {
+        const gap = text.slice(cluster[cluster.length - 1].end, token.start);
+        if (!/^(?:[- \t]|\r\n|\r|\n)$/.test(gap)) flushCluster();
+      }
+      cluster.push(token);
+    }
+    flushCluster();
+    // Dạng liền: dãy số dài chứa cửa sổ 48 số đúng checksum
+    // theo bước khối 6 số (hai cụm liền nhau vẫn bắt từng cụm).
+    const runPattern = /[0-9]{48,}/g;
+    let runMatch: RegExpExecArray | null;
+    while ((runMatch = runPattern.exec(text)) !== null) {
+      const run = runMatch[0];
+      for (let at = 0; at + 48 <= run.length; at += 6) {
+        const blocks = Array.from({ length: 8 }, (_, i) =>
+          run.slice(at + i * 6, at + i * 6 + 6),
+        );
+        if (xrplSecretNumberBlocksValid(blocks)) {
+          spans.push({
+            start: runMatch.index + at,
+            end: runMatch.index + at + 48,
+            replacement: 'null',
+          });
+          at += 42;
+        }
+      }
+    }
+  }
+  return spans;
+}
+
+/**
+ * Mảng khối secret numbers XLS-12 (mảng chuỗi 6 số hoặc số
+ * nguyên từng khối) dưới khóa lành tính; phần tử ngoài cửa sổ
+ * 8 khối hợp lệ giữ nguyên như mảng từ mnemonic vòng 57.
+ */
+function xrplSecretNumberArrayWindows(
+  value: readonly unknown[],
+): Array<[number, number]> {
+  if (value.length < 8) return [];
+  const blocks = value.map((item) => {
+    if (typeof item === 'string' && /^[0-9]{6}$/.test(item.trim())) {
+      return item.trim();
+    }
+    if (
+      typeof item === 'number' &&
+      Number.isInteger(item) &&
+      item >= 0 &&
+      item <= 655359
+    ) {
+      return String(item).padStart(6, '0');
+    }
+    return null;
+  });
+  const windows: Array<[number, number]> = [];
+  for (let at = 0; at + 8 <= blocks.length; at += 1) {
+    const window = blocks.slice(at, at + 8);
+    if (
+      window.every((block) => block !== null) &&
+      xrplSecretNumberBlocksValid(window as string[])
+    ) {
+      windows.push([at, at + 8]);
+      at += 7;
+    }
+  }
+  return windows;
 }
 
 /**
@@ -12605,6 +12789,8 @@ function structuredSecretSpansUncached(
     ...windowsDumpSecretSpans(text),
     // mrqc r42 s4: khóa riêng ví crypto định dạng cố định trần.
     ...cryptoWalletSecretSpans(text),
+    // mrqc r70 s4: seed XRPL (family/Ed25519/secret numbers) trần.
+    ...xrplSeedSecretSpans(text),
     // mrqc r43/r44/r45/r54 s4: container khóa riêng/keystore/
     // blob mã hóa đối xứng/Fernet trần.
     ...privateKeyContainerSecretSpans(text),
@@ -15532,6 +15718,8 @@ export function hasNonNullSecretField(
             windowsDumpSecretSpans(text).length > 0 ||
             // mrqc r42 s4: khóa riêng ví crypto bị khóa trùng che.
             cryptoWalletSecretSpans(text).length > 0 ||
+            // mrqc r70 s4: seed XRPL bị khóa trùng che.
+            xrplSeedSecretSpans(text).length > 0 ||
             // mrqc r43/r44 s4: container/keystore blob bị khóa trùng che.
             privateKeyContainerSecretSpans(text).length > 0 ||
             (altState === null
@@ -15617,6 +15805,8 @@ export function hasNonNullSecretField(
               windowsDumpSecretSpans(text).length > 0 ||
               // mrqc r42 s4: khóa riêng ví crypto bị khóa trùng che.
               cryptoWalletSecretSpans(text).length > 0 ||
+              // mrqc r70 s4: seed XRPL bị khóa trùng che.
+              xrplSeedSecretSpans(text).length > 0 ||
               // mrqc r43/r44 s4: container/keystore blob bị khóa trùng che.
               privateKeyContainerSecretSpans(text).length > 0 ||
               looseSecret(loose.pairs) ||
@@ -16003,6 +16193,10 @@ export function hasNonNullSecretField(
     }
     // mrqc r69 s4: mảng mnemonic đánh số checksum hợp lệ.
     if (Array.isArray(v) && numberedMnemonicArrayWindows(v).length > 0) {
+      return true;
+    }
+    // mrqc r70 s4: mảng khối secret numbers XLS-12 checksum hợp lệ.
+    if (Array.isArray(v) && xrplSecretNumberArrayWindows(v).length > 0) {
       return true;
     }
     // mrqc r61 s4: mảng mảnh ghép thành bí mật chặt.
@@ -16996,6 +17190,13 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r69 s4: phần tử thuộc mảng mnemonic đánh số
       // null hóa như mnemonic BIP39 trên.
       for (const [from, to] of numberedMnemonicArrayWindows(v)) {
+        for (let index = from; index < to; index += 1) {
+          mnemonicIndices.add(index);
+        }
+      }
+      // mrqc r70 s4: phần tử thuộc mảng khối secret numbers
+      // XLS-12 null hóa như mnemonic BIP39 trên.
+      for (const [from, to] of xrplSecretNumberArrayWindows(v)) {
         for (let index = from; index < to; index += 1) {
           mnemonicIndices.add(index);
         }
