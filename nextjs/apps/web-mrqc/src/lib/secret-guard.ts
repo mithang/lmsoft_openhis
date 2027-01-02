@@ -502,6 +502,19 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r67 s4: residual vòng 57/63/64/65/66 — mnemonic
+ * Algorand (Algo25) trần 25 từ wordlist BIP39 (24 từ dữ
+ * liệu chunk 11 bit little-endian của seed Ed25519 32
+ * byte, từ 24 chỉ số 0-7, từ 25 checksum 11 bit đầu
+ * SHA-512/256(seed)) nay fail-closed trong
+ * strip-payload.ts (kể cả mảng từ và tách field
+ * word1..word25); sai checksum, 24 từ thiếu checksum,
+ * abandon lặp 25, nhắc tên Algorand, metadata
+ * algorandEnabled, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký
+ * lành tính và []/0/null/false giữ nguyên, schema ở đây
+ * tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 

@@ -1041,6 +1041,7 @@ function splitJoinedSecret(joined: string): boolean {
       electrumMnemonicSecretSpans(candidate).length > 0 ||
       polyseedMnemonicSecretSpans(candidate).length > 0 ||
       moneroLegacyMnemonicSecretSpans(candidate).length > 0 ||
+      algorandMnemonicSecretSpans(candidate).length > 0 ||
       ibanSecretSpans(candidate).length > 0 ||
       paymentCardSecretSpans(candidate).length > 0 ||
       recoveryKeySecretSpans(candidate).length > 0 ||
@@ -6414,9 +6415,12 @@ function sha512Constants(): { h: bigint[]; k: bigint[] } {
 }
 
 /** SHA-512 thuần (strip chạy cả phía client, không node:crypto). */
-function sha512Bytes(data: Uint8Array): Uint8Array {
+function sha512Bytes(
+  data: Uint8Array,
+  initialState?: readonly bigint[],
+): Uint8Array {
   const { h: initial, k } = sha512Constants();
-  const state = [...initial];
+  const state = [...(initialState ?? initial)];
   const padded = new Uint8Array(
     Math.ceil((data.length + 17) / 128) * 128,
   );
@@ -6465,6 +6469,21 @@ function sha512Bytes(data: Uint8Array): Uint8Array {
   const outView = new DataView(out.buffer);
   state.forEach((word, i) => outView.setBigUint64(i * 8, word));
   return out;
+}
+
+/**
+ * mrqc r67 s4: SHA-512/256 (FIPS 180-4) — lõi SHA-512 với
+ * IV riêng, cắt 32 byte đầu; checksum mnemonic Algorand
+ * dùng bản này chứ không phải SHA-512 thường.
+ */
+const SHA512_256_IV = [
+  0x22312194fc2bf72cn, 0x9f555fa3c84c64c2n, 0x2393b86b6f53b151n,
+  0x963877195940eabdn, 0x96283ee2a88effe3n, 0xbe5e1e2553863992n,
+  0x2b0199fc2c85b8aan, 0x0eb72ddc81c52ca2n,
+] as const;
+
+function sha512_256Bytes(data: Uint8Array): Uint8Array {
+  return sha512Bytes(data, SHA512_256_IV).slice(0, 32);
 }
 
 const electrumValidCache = new Map<string, boolean>();
@@ -7201,6 +7220,173 @@ function moneroLegacyMnemonicArrayWindows(
       : null,
   );
   return moneroLegacyMnemonicWindows(indices);
+}
+
+/**
+ * mrqc r67 s4: mnemonic Algorand (Algo25) trần (residual
+ * vòng 57/63/64/65/66) — cụm 25 từ trên wordlist BIP39
+ * tiếng Anh nhưng không phải BIP39: 24 từ đầu mã hóa seed
+ * Ed25519 32 byte theo chunk 11 bit little-endian (từ thứ
+ * 24 chỉ chứa 3 bit cuối của seed nên chỉ số luôn 0-7),
+ * từ thứ 25 là checksum 11 bit đầu của SHA-512/256(seed).
+ * Scanner BIP39 vòng 57 chỉ nhận 12/15/18/21/24 từ checksum
+ * SHA-256, Electrum/Polyseed/SLIP-0039/Monero khác độ dài/
+ * checksum/wordlist nên cụm nằm dưới khóa lành tính/giữa
+ * văn xuôi từng lọt nguyên vẹn; lộ cụm là khôi phục được
+ * khóa riêng tài khoản. Chặn theo đúng đặc tả Algo25 (mọi
+ * từ thuộc wordlist BIP39, chỉ số từ 24 <= 7, checksum
+ * khớp — nhận cả ba cách trích 11 bit đầu của hash: LE
+ * theo bytesToWords của SDK, BE và byte đầu, để không sót
+ * biến thể trích bit giữa các SDK), ngăn cách khoảng
+ * trắng/tab/xuống dòng/dấu phẩy/chấm phẩy/gạch nối/quote
+ * mảng JSON, không phân biệt hoa thường, kể cả cụm trong
+ * dãy từ dài hơn và dạng mảng từ
+ * (algorandMnemonicArrayWindows). Sai checksum, 24 từ
+ * thiếu checksum, seed một byte lặp (abandon lặp 25 là
+ * seed 0 placeholder), dãy đầu wordlist, văn xuôi Anh/
+ * Việt và nhắc tên Algorand giữ nguyên như checksum BIP39
+ * vòng 57. Residual: wordlist phi-Anh, dạng đánh số, cột
+ * mnemonic mỗi từ một ô, cụm gõ nhầm một từ sai checksum.
+ */
+const algorandValidCache = new Map<string, boolean>();
+
+function algorandMnemonicValid(indices: readonly number[]): boolean {
+  if (indices.length !== 25 || indices[23] > 7) return false;
+  const cacheKey = indices.join(',');
+  const cached = algorandValidCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+  // Seed từ 24 chỉ số dữ liệu: chunk 11 bit little-endian.
+  const seed = new Uint8Array(32);
+  for (let i = 0; i < 24; i += 1) {
+    for (let bit = 0; bit < 11; bit += 1) {
+      const pos = i * 11 + bit;
+      if (pos < 256 && ((indices[i] >> bit) & 1) === 1) {
+        seed[pos >> 3] |= 1 << (pos & 7);
+      }
+    }
+  }
+  // Seed một byte lặp là placeholder (abandon lặp 25 = seed
+  // 0), checksum của nó không biến nó thành khóa thật.
+  let valid = false;
+  if (!seed.every((byte) => byte === seed[0])) {
+    const hash = sha512_256Bytes(seed);
+    valid =
+      indices[24] === (hash[0] | ((hash[1] & 0x07) << 8)) ||
+      indices[24] === ((hash[0] << 3) | (hash[1] >> 5)) ||
+      indices[24] === hash[0];
+  }
+  if (algorandValidCache.size >= 1024) algorandValidCache.clear();
+  algorandValidCache.set(cacheKey, valid);
+  return valid;
+}
+
+/**
+ * Cửa sổ cụm Algorand hợp lệ trong dãy chỉ số từ (null =
+ * từ ngoài wordlist/dấu ngắt dãy), cùng nguyên tắc cửa sổ
+ * Monero vòng 66: chỉ một độ dài 25 từ, trượt từng từ để
+ * cụm sau từ wordlist lạ/hai cụm nối nhau đều bắt được.
+ */
+function algorandMnemonicWindows(
+  indices: readonly (number | null)[],
+): Array<[number, number]> {
+  const windows: Array<[number, number]> = [];
+  let at = 0;
+  while (at + 25 <= indices.length) {
+    const window = indices.slice(at, at + 25);
+    if (
+      window.every((index) => index !== null) &&
+      algorandMnemonicValid(window as number[])
+    ) {
+      windows.push([at, at + 25]);
+      at += 25;
+    } else {
+      at += 1;
+    }
+  }
+  return windows;
+}
+
+function algorandMnemonicSecretSpans(
+  text: string,
+): StructuredSecretSpan[] {
+  // Cụm 25 từ 3 chữ + 24 dấu ngăn cách.
+  if (text.length < 99 || !/[\s,]/.test(text)) return [];
+  const tokens: Array<{
+    start: number;
+    end: number;
+    index: number | null;
+  }> = [];
+  const pattern = /[A-Za-z]{3,8}/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = start > 0 ? text[start - 1] : '';
+    const after = end < text.length ? text[end] : '';
+    // Mảnh của từ dài hơn/số dính liền không phải từ đứng riêng.
+    const standalone =
+      !/[A-Za-z0-9]/.test(before) && !/[A-Za-z0-9]/.test(after);
+    tokens.push({
+      start,
+      end,
+      index: standalone
+        ? (BIP39_WORD_INDEX.get(match[0].toLowerCase()) ?? null)
+        : null,
+    });
+  }
+  if (tokens.filter((token) => token.index !== null).length < 25) {
+    return [];
+  }
+  // Dấu ngăn cách giữa hai từ kề nhau phải thuần khoảng trắng
+  // (kể cả NBSP/ideographic space), phẩy/chấm phẩy/gạch nối/
+  // pipe/quote mảng JSON hoặc dạng mã hóa của khoảng trắng;
+  // văn xuôi/chữ số/thẻ HTML ở giữa làm đứt dãy như BIP39.
+  const separator =
+    /^(?:[\s\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000,;|'"-]|%20|%09|%0a|%0d|\+|&#32;|&nbsp;)+$/i;
+  const indices: Array<number | null> = [];
+  tokens.forEach((token, position) => {
+    if (position > 0) {
+      const gap = text.slice(tokens[position - 1].end, token.start);
+      if (gap.length > 16 || !separator.test(gap)) indices.push(null);
+    }
+    indices.push(token.index);
+  });
+  // Chỉ số trong indices lệch token do null ngắt dãy chèn vào;
+  // ánh xạ cửa sổ về token thật qua danh sách vị trí token.
+  const spans: StructuredSecretSpan[] = [];
+  let tokenCursor = 0;
+  const indexToToken = new Map<number, number>();
+  tokens.forEach((token, position) => {
+    if (position > 0) {
+      const gap = text.slice(tokens[position - 1].end, token.start);
+      if (gap.length > 16 || !separator.test(gap)) tokenCursor += 1;
+    }
+    indexToToken.set(tokenCursor, position);
+    tokenCursor += 1;
+  });
+  for (const [from, to] of algorandMnemonicWindows(indices)) {
+    const first = tokens[indexToToken.get(from)!];
+    const last = tokens[indexToToken.get(to - 1)!];
+    spans.push({
+      start: first.start,
+      end: last.end,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/** Mảng từ Algorand (["abandon", ...]) dưới khóa lành tính. */
+function algorandMnemonicArrayWindows(
+  value: readonly unknown[],
+): Array<[number, number]> {
+  if (value.length < 25) return [];
+  const indices = value.map((item) =>
+    typeof item === 'string'
+      ? (BIP39_WORD_INDEX.get(item.trim().toLowerCase()) ?? null)
+      : null,
+  );
+  return algorandMnemonicWindows(indices);
 }
 
 /**
@@ -12024,6 +12210,8 @@ function structuredSecretSpansUncached(
     ...polyseedMnemonicSecretSpans(text),
     // mrqc r66 s4: mnemonic Monero legacy trần.
     ...moneroLegacyMnemonicSecretSpans(text),
+    // mrqc r67 s4: mnemonic Algorand (Algo25) trần.
+    ...algorandMnemonicSecretSpans(text),
     // mrqc r58 s4: authority user:password@host thiếu scheme trần.
     ...bareAuthoritySecretSpans(text, altState),
     // mrqc r60 s4: khóa bí mật Stellar StrKey (secret seed) trần.
@@ -14954,6 +15142,8 @@ export function hasNonNullSecretField(
             polyseedMnemonicSecretSpans(text).length > 0 ||
             // mrqc r66 s4: mnemonic Monero legacy bị khóa trùng che.
             moneroLegacyMnemonicSecretSpans(text).length > 0 ||
+            // mrqc r67 s4: mnemonic Algorand bị khóa trùng che.
+            algorandMnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -15033,6 +15223,8 @@ export function hasNonNullSecretField(
             polyseedMnemonicSecretSpans(text).length > 0 ||
             // mrqc r66 s4: mnemonic Monero legacy bị khóa trùng che.
             moneroLegacyMnemonicSecretSpans(text).length > 0 ||
+            // mrqc r67 s4: mnemonic Algorand bị khóa trùng che.
+            algorandMnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -15419,6 +15611,13 @@ export function hasNonNullSecretField(
     if (
       Array.isArray(v) &&
       moneroLegacyMnemonicArrayWindows(v).length > 0
+    ) {
+      return true;
+    }
+    // mrqc r67 s4: mảng từ mnemonic Algorand checksum hợp lệ.
+    if (
+      Array.isArray(v) &&
+      algorandMnemonicArrayWindows(v).length > 0
     ) {
       return true;
     }
@@ -16392,6 +16591,13 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r66 s4: phần tử thuộc cửa sổ mnemonic Monero
       // legacy null hóa như mnemonic BIP39 trên.
       for (const [from, to] of moneroLegacyMnemonicArrayWindows(v)) {
+        for (let index = from; index < to; index += 1) {
+          mnemonicIndices.add(index);
+        }
+      }
+      // mrqc r67 s4: phần tử thuộc cửa sổ mnemonic Algorand
+      // null hóa như mnemonic BIP39 trên.
+      for (const [from, to] of algorandMnemonicArrayWindows(v)) {
         for (let index = from; index < to; index += 1) {
           mnemonicIndices.add(index);
         }
