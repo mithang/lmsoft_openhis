@@ -172,11 +172,17 @@ export function UsersClient() {
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
   const [deptError, setDeptError] = useState<string | null>(null);
   const [deptTruncated, setDeptTruncated] = useState(false);
+  // MRQC r78 S3: trạng thái bận của luồng tải danh sách khoa —
+  // trước đây không có cờ nào nên ô chọn Khoa/nút Tải lại không
+  // aria-busy/aria-disabled/describedby và không vùng sống nào
+  // thông báo đang tải/tải xong; ban đầu true cho lần tải đầu.
+  const [deptLoading, setDeptLoading] = useState(true);
   const [loaded, setLoaded] = useState<{ keyword: string; dept: string; page: number; pageSize: number } | null>(null);
   const seqRef = useRef(0);
   const deptSeqRef = useRef(0);
-  // MRQC r38 S3: nút tải lại khoa bị tháo khi lỗi được xóa lúc
-  // bắt đầu tải lại — giữ ref ô chọn Khoa để trả focus về đó.
+  // MRQC r38 S3: nút tải lại khoa bị tháo khi tải thành công xóa
+  // lỗi (r78: lỗi giữ suốt lúc thử lại) — giữ ref ô chọn Khoa
+  // để đưa focus về đó trước khi tải lại, không rơi về body.
   const deptSelectRef = useRef<HTMLSelectElement>(null);
   // MRQC r54 S3: khối lỗi danh sách + dòng đếm — thử lại thành
   // công chuyển focus từ nút Thử lại sắp tháo tới dòng đếm kết
@@ -268,7 +274,11 @@ export function UsersClient() {
     // muộn (kể cả lỗi) trước đây ghi đè options/trạng thái của lần
     // mới, dropdown khoa biến mất kèm lỗi giả dù lần mới thành công.
     const seq = ++deptSeqRef.current;
-    setDeptError(null);
+    // MRQC r78 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
+    // Tải lại phải còn mounted suốt lúc thử lại (mẫu các nút Thử
+    // lại anh em), chỉ xóa khi tải thành công; lỗi lại thì cập
+    // nhật chữ tại chỗ trong vùng alert luôn mounted vòng 38.
+    setDeptLoading(true);
     const collected: UserRow[] = [];
     let lastTotal: number | null = null;
     try {
@@ -306,6 +316,8 @@ export function UsersClient() {
       // dot-2032) ngay trong lib.
       setDeptOptions(buildDepartmentOptions(collected));
       setDeptTruncated(lastTotal !== null && lastTotal > 1000);
+      // MRQC r78 S3: tải thành công mới xóa lỗi cũ (xem đầu hàm).
+      setDeptError(null);
     } catch (e: unknown) {
       if (seq !== deptSeqRef.current) return;
       // Lỗi giữa chừng: giữ khoa đã gom được thay vì xóa sạch dropdown
@@ -313,6 +325,10 @@ export function UsersClient() {
       setDeptOptions(buildDepartmentOptions(collected));
       setDeptTruncated(lastTotal !== null && lastTotal > 1000);
       setDeptError(friendlyErrorMessage(e, 'Không tải được danh sách khoa'));
+    } finally {
+      // MRQC r78 S3: lần tải bị thay thế không tắt cờ bận của
+      // lần tải mới đang chạy (race guard seq ở trên).
+      if (seq === deptSeqRef.current) setDeptLoading(false);
     }
   }, []);
 
@@ -393,6 +409,12 @@ export function UsersClient() {
               setDept(e.target.value);
               setPage(1);
             }}
+            // MRQC r78 S3: đang tải danh sách khoa thì ô chọn nói
+            // rõ đang bận + mô tả lý do qua vùng status luôn
+            // mounted dưới biểu mẫu, tránh lọc theo danh sách
+            // khoa chưa tải xong mà tưởng đã đủ.
+            aria-busy={deptLoading || undefined}
+            aria-describedby={deptLoading ? 'mrqc-nguoi-dung-dept-status' : undefined}
             className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           >
             <option value="">Tất cả khoa</option>
@@ -454,6 +476,20 @@ export function UsersClient() {
           cả vùng kèm nội dung; nút thử lại nằm ngoài vùng alert
           và trả focus về ô chọn Khoa trước khi tải lại vì chính
           nút bị tháo khi lỗi được xóa. */}
+      {/* MRQC r78 S3: vùng status sr-only luôn mounted nói trạng
+          thái tải danh sách khoa (đang tải/tải lại/đã tải bao
+          nhiêu khoa) và làm đích aria-describedby lý do khóa
+          của ô chọn Khoa + nút Tải lại khi bận; có lỗi thì trống
+          vì vùng alert ngay dưới đã nói. */}
+      <span id="mrqc-nguoi-dung-dept-status" role="status" className="sr-only">
+        {deptLoading
+          ? deptError
+            ? 'Đang tải lại danh sách khoa…'
+            : 'Đang tải danh sách khoa…'
+          : deptError
+            ? ''
+            : `Đã tải danh sách khoa: ${deptOptions.length} khoa.`}
+      </span>
       <p className={deptError ? 'mb-2 break-words text-sm text-red-700' : 'sr-only'} role="alert" data-testid="nguoi-dung-dept-error">
         {deptError
           ? `${deptError} Chưa tải đủ danh sách khoa. Danh sách khoa để lọc chưa tải được — mục “Tất cả khoa” ở trên không có nghĩa là tổ chức chưa có khoa nào.`
@@ -463,13 +499,23 @@ export function UsersClient() {
         <button
           type="button"
           data-testid="nguoi-dung-dept-retry"
-          className="mb-2 inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-[#003087] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
+          // MRQC r78 S3: khóa bận như các nút Thử lại anh em —
+          // aria-disabled giữ nút trong thứ tự Tab suốt lúc thử
+          // lại, describedby nói lý do khóa, chữ hiện + tên truy
+          // cập cùng bắt đầu "Đang xử lý…" khi bận
+          // (Label-in-Name), guard chặn bấm chồng.
+          aria-label={deptLoading ? 'Đang xử lý… tải lại danh sách khoa' : 'Tải lại danh sách khoa'}
+          aria-disabled={deptLoading || undefined}
+          aria-busy={deptLoading || undefined}
+          aria-describedby={deptLoading ? 'mrqc-nguoi-dung-dept-status' : undefined}
+          className={`mb-2 inline-flex min-h-[44px] items-center px-2 text-sm font-medium text-[#003087] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${deptLoading ? ' cursor-not-allowed opacity-50' : ''}`}
           onClick={() => {
+            if (deptLoading) return;
             deptSelectRef.current?.focus();
             void loadDeptOptions();
           }}
         >
-          Tải lại danh sách khoa
+          {deptLoading ? 'Đang xử lý…' : 'Tải lại danh sách khoa'}
         </button>
       ) : null}
       <p className={!deptError && deptTruncated ? 'mb-2 text-sm text-slate-600' : 'sr-only'} role="status">
