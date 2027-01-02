@@ -547,6 +547,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             // tên bắt đầu bằng đúng chữ trạng thái đang hiện.
             aria-label={`${s.label} — lọc tin đã gửi theo trạng thái`}
             aria-pressed={status === s.value}
+            aria-describedby={loadingLists ? 'mrqc-tin-nhan-filter-status' : undefined}
             onClick={() => {
               setStatus(s.value);
               setMessage(null);
@@ -564,6 +565,16 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             {s.label}
           </button>
         ))}
+        {/* MRQC r81 S3: vùng status sr-only luôn mounted nói lý
+            do đang tải cho nút lọc aria-describedby trỏ tới —
+            aria-pressed đã sang trạng thái mới trong khi bảng
+            còn là dữ liệu lần tải trước; nút lọc cố ý không
+            khóa để vẫn đổi lọc nhanh (race guard seqRef) và
+            focus không rơi về body. Bốn nút khóa thật đã có
+            describedby lý do khóa từ vòng 77. */}
+        <span id="mrqc-tin-nhan-filter-status" role="status" className="sr-only">
+          {loadingLists ? 'Đang tải danh sách tin theo trạng thái đã chọn, vui lòng chờ…' : ''}
+        </span>
       </div>
       {/* MRQC r39 S3: như phía tin chờ xử lý — luôn mounted. */}
       <div className={sentError ? 'mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
