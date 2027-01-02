@@ -605,6 +605,20 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký lành
  * tính và []/0/null/false giữ nguyên, schema ở đây tự hưởng
  * như trên.
+ *
+ * mrqc r76 s4: đóng residual vòng 75 — passphrase ngữ cảnh
+ * khóa chặt (giá trị generic value/input/material kèm nhãn
+ * label/purpose/title = passphrase, anh em thuật toán KDF
+ * PBKDF2/scrypt/argon2/bcrypt/hkdf kèm tham số dẫn xuất,
+ * cặp salt+iterations, field passphrase* dạng cờ kèm KDF)
+ * cùng alias twentyFifthWord/25thWord và cặp văn xuôi
+ * "pass phrase:"/"cụm từ bí mật:" nay fail-closed trong
+ * strip-payload.ts, hết lệch guard/strip khi salt/
+ * passphraseRequired đi kèm value generic; thuật toán KDF
+ * đơn độc, label chính sách, mô tả dài nhắc passphrase,
+ * CCCD/GUID, GetAppToken Token + MustChangePassword, lưới
+ * người dùng limit=100, nhật ký lành tính và []/0/null/false
+ * giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
