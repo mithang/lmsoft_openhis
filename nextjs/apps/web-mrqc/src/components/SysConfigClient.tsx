@@ -125,7 +125,11 @@ export function SysConfigClient() {
           <input type="search" name="keyword" enterKeyHint="search" autoComplete="off" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} />
         </label>
         <div className="flex min-w-0 max-w-full items-end">
-          <button className={`${btnCls}${loading ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-label={loading ? 'Đang tải… danh sách cấu hình' : undefined}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
+          {/* MRQC r75 S3: nút Truy vấn bị khóa khi đang tải trỏ
+              aria-describedby tới vùng status dòng đếm luôn
+              mounted nói lý do khóa (mẫu DonXinClient vòng 74);
+              rảnh thì bỏ describedby. */}
+          <button className={`${btnCls}${loading ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-describedby={loading ? 'mrqc-sysconfig-result-status' : undefined} aria-label={loading ? 'Đang tải… danh sách cấu hình' : undefined}>{loading ? 'Đang tải…' : 'Truy vấn'}</button>
         </div>
       </form>
       {/* MRQC r46 S3: khối lỗi tải luôn mounted (sr-only khi
@@ -136,7 +140,7 @@ export function SysConfigClient() {
       <div className={loadError ? 'mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert" className="min-w-0 break-words [overflow-wrap:anywhere]">{loadError ? `${loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.${trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}` : ''}</span>
         {loadError ? (
-          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách cấu hình' : 'Thử lại tải danh sách cấu hình'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải danh sách cấu hình' : 'Thử lại tải danh sách cấu hình'} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-describedby={loading ? 'mrqc-sysconfig-result-status' : undefined} className={`min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedKeyword); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
@@ -156,6 +160,11 @@ export function SysConfigClient() {
           vùng status — loadedKeyword bị xóa khi lỗi nên nhánh
           "đang tải lại" cũ không chạy, dòng đếm đứng yên ở câu
           lỗi suốt lúc thử lại. */}
+      {/* MRQC r75 S3: div bọc có id làm đích aria-describedby lý
+          do khóa cho nút Truy vấn/Thử lại khi đang tải (mẫu
+          StaffByDuty vòng 72, DonXinClient vòng 74); thẻ p dòng
+          đếm cũ nguyên vẹn trong div bọc. */}
+      <div id="mrqc-sysconfig-result-status">
       <p ref={resultCountRef} tabIndex={-1} className="mb-2 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status" aria-busy={loading || undefined}>
         {loading && loadError
           ? 'Đang thử lại tải danh sách cấu hình…'
@@ -168,6 +177,7 @@ export function SysConfigClient() {
                 : `Tổng số dòng: ${rows.length}`}
         {loading && loadedKeyword !== null ? ' — đang tải lại, số này là của lần tải trước' : ''}
       </p>
+      </div>
       {/* MRQC r24 S3: khung cuộn ngang là vùng cuộn có tên +
           tabIndex 0, mẫu toàn văn r21 — nút chọn chỉ ở cột Mã
           nên Tab không cuộn tới các cột phía phải bằng bàn
@@ -261,9 +271,21 @@ export function SysConfigClient() {
             <input ref={valueRef} name="value" autoComplete="off" enterKeyHint="done" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={inputCls} value={value} onChange={(e) => { setValue(e.target.value); setMsg(''); if (fieldError === 'value') { setFieldError(null); setError(''); } }} required aria-describedby={fieldError === 'value' ? 'mrqc-sysconfig-error' : undefined} aria-invalid={fieldError === 'value' ? true : undefined} />
           </label>
           <div className="flex min-w-0 max-w-full items-end">
-            <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined} aria-label={busy ? 'Đang lưu… cấu hình' : undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
+            {/* MRQC r75 S3: nút Lưu bị khóa khi đang lưu trỏ
+                aria-describedby tới vùng status sr-only luôn
+                mounted dưới biểu mẫu nói lý do khóa (mẫu
+                LoginForm/LogoutButton vòng 70) — vùng thông báo
+                đã lưu trống suốt lúc lưu nên không trỏ tới đó
+                được; rảnh thì bỏ describedby. */}
+            <button className={`${btnCls}${busy ? ' cursor-not-allowed opacity-50' : ''}`} type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined} aria-describedby={busy ? 'mrqc-sysconfig-save-status' : undefined} aria-label={busy ? 'Đang lưu… cấu hình' : undefined}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
           </div>
         </form>
+        {/* MRQC r75 S3: vùng status sr-only luôn mounted, trống
+            khi không lưu — đích aria-describedby lý do khóa của
+            nút Lưu khi đang lưu, đồng thời thông báo đang lưu. */}
+        <span id="mrqc-sysconfig-save-status" role="status" className="sr-only">
+          {busy ? 'Đang lưu cấu hình, vui lòng chờ…' : ''}
+        </span>
         <p className={msg ? 'mt-2 rounded-md border border-[#003087] bg-white px-3 py-2 text-sm text-slate-800' : 'sr-only'} role="status">{msg ? <span className="break-words [overflow-wrap:anywhere]">{msg}{savedCode ? ` (mã đã lưu: ${savedCode})` : ''}</span> : ''}</p>
       </section>
     </section>
