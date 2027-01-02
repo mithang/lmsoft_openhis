@@ -270,6 +270,28 @@ export function normalizedRoleIdList(value: unknown): string[] {
 }
 
 /**
+ * Vòng 70 S1 (residual vòng 69): mã người thao tác ở đường
+ * ghi QC còn thô — năm route ghi lấy `userCode ?? rygh ?? ''`
+ * nguyên văn (phe-duyet chỉ trim) nên mã kẹp đệm/vô hình hai
+ * đầu, mã trắng toàn bộ (userCode trắng chặn mất rygh thật
+ * ở toán tử ??) và mã bẩn giữa chuỗi đều ghi thẳng lên
+ * upstream thành CreatorCode/ApprovePerson/SendFrom/GroupTag
+ * lệch mã thật hoặc danh tính rỗng. Mọi hàm ghi trong lib
+ * (mrqc-api, manage-api) phải qua chốt này TRƯỚC khi chạm
+ * upstream kể cả xin token: chuẩn hóa hai đầu bằng cùng luật
+ * normalizedIdentityText vòng 13–14, trắng/toàn vô hình/bẩn
+ * giữa chuỗi/sai kiểu fail-closed ném lỗi phiên thiếu mã
+ * người thao tác (cùng thông điệp sso-admin) thay vì ghi
+ * dưới mã lookalike; không strip giữa chuỗi để gộp lookalike
+ * thành mã thật, mã sạch giữ nguyên văn.
+ */
+export function requireWriteActorCode(value: unknown): string {
+  const normalized = normalizedIdentityText(value);
+  if (!normalized) throw new Error('Phiên đăng nhập thiếu mã người thao tác');
+  return normalized;
+}
+
+/**
  * Đầu vào cấp JWT user đã chuẩn hóa + khóa cache/inflight của
  * nó — một luật duy nhất cho getUserToken và
  * invalidateUserToken (vòng 53) để đường hủy cache không lệch

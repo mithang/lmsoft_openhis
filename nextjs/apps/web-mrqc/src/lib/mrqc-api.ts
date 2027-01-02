@@ -4,7 +4,7 @@ import { ApiClient, ApiError } from '@his-next/api-client';
 import { mrqcApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { stripPayload } from './strip-payload';
 import { typedRows } from './manage-api';
-import { normalizedIdentityText } from './user-token';
+import { normalizedIdentityText, requireWriteActorCode } from './user-token';
 import { rejectSecretFields } from './secret-guard';
 
 /**
@@ -384,8 +384,10 @@ export async function getBlApplyList(q: ApplyListQuery, organizeId: string): Pro
 export const MrqcWriteResultSchema = z.literal(true);
 
 /** Phần ghi cục bộ của Apply/ApprovalApply (sau ModifyApplyApprove ở Manage). */
-export function updateApplyStatus(shbhlist: string, deptCode: string, userCode: string, organizeId: string): Promise<boolean> {
-  return callQc('/api/Qc/UpdateApplyStatus', { shbhlist, deptCode, userCode }, MrqcWriteResultSchema, organizeId);
+export async function updateApplyStatus(shbhlist: string, deptCode: string, userCode: string, organizeId: string): Promise<boolean> {
+  // Vòng 70 S1: mã người phê duyệt chuẩn hóa fail-closed
+  // trước upstream (requireWriteActorCode, user-token).
+  return callQc('/api/Qc/UpdateApplyStatus', { shbhlist, deptCode, userCode: requireWriteActorCode(userCode) }, MrqcWriteResultSchema, organizeId);
 }
 
 /** SysItem/GetZkxmList — hạng mục QC theo BlmbId (keyword gốc). */
@@ -417,8 +419,8 @@ export interface QcItemForm {
 }
 
 /** SysItem/SubmitForm — thêm/cập nhật hạng mục QC. */
-export function submitQcItem(item: QcItemForm, userCode: string, organizeId: string): Promise<boolean> {
-  return callQc('/api/Qc/SubmitForm', { item, userCode }, MrqcWriteResultSchema, organizeId);
+export async function submitQcItem(item: QcItemForm, userCode: string, organizeId: string): Promise<boolean> {
+  return callQc('/api/Qc/SubmitForm', { item, userCode: requireWriteActorCode(userCode) }, MrqcWriteResultSchema, organizeId);
 }
 
 /** SysItem/ZkDetailDel — xóa hạng mục QC. */
@@ -443,7 +445,7 @@ export interface ScoreFormItem {
 }
 
 /** MedicalCenter/SaveScoreDate — lưu điểm chấm (thay toàn bộ của hồ sơ). */
-export function saveScoreDate(
+export async function saveScoreDate(
   entity: ScoreFormItem[],
   bllx: string,
   blmc: string,
@@ -451,7 +453,7 @@ export function saveScoreDate(
   userCode: string,
   organizeId: string,
 ): Promise<boolean> {
-  return callQc('/api/Qc/SaveScoreDate', { entity, bllx, blmc, zyh, userCode }, MrqcWriteResultSchema, organizeId);
+  return callQc('/api/Qc/SaveScoreDate', { entity, bllx, blmc, zyh, userCode: requireWriteActorCode(userCode) }, MrqcWriteResultSchema, organizeId);
 }
 
 /** Common/GetStaffListByDutyCode — nhân viên theo chức vụ. */
@@ -517,10 +519,11 @@ export async function submitSysConfig(
   userCode: string,
   organizeId: string,
 ): Promise<{ code: string; updated: number }> {
-  // Chỉ strip data của response ghi; request {code,value,userCode} giữ nguyên.
+  // Chỉ strip data của response ghi; request {code,value} giữ
+  // nguyên, userCode chuẩn hóa fail-closed vòng 70 S1.
   return stripPayload(await callQc(
     '/api/Default/SysConfigSubmit',
-    { code, value, userCode },
+    { code, value, userCode: requireWriteActorCode(userCode) },
     SysConfigSubmitResultSchema,
     organizeId,
   ));

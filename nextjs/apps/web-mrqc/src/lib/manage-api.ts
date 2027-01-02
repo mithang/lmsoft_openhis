@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ApiClient, ApiError } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
-import { decodeJwtExp, TOKEN_CACHE_MAX_TTL_MS } from './user-token';
+import { decodeJwtExp, requireWriteActorCode, TOKEN_CACHE_MAX_TTL_MS } from './user-token';
 import { stripJsonString, stripPayload } from './strip-payload';
 import { compareSentNoticeCreateTimeDesc } from './notice-group';
 import { rejectSecretFields } from './secret-guard';
@@ -931,7 +931,7 @@ export async function getSentNotices(
  * POST api/MedicalApplyHandle/ModifyApplyApprove, ApproveStatus=1 (ysp).
  * Trả false khi không có đơn EMR nào khớp (gốc báo lỗi phê duyệt thất bại).
  */
-export function modifyApplyApprove(
+export async function modifyApplyApprove(
   applyNos: string,
   approvePerson: string,
   approveDept: string,
@@ -939,7 +939,7 @@ export function modifyApplyApprove(
 ): Promise<boolean> {
   return callManage(
     '/api/MedicalApplyHandle/ModifyApplyApprove',
-    { ApplyNos: applyNos, ApprovePerson: approvePerson, ApproveDept: approveDept, ApproveStatus: 1 },
+    { ApplyNos: applyNos, ApprovePerson: requireWriteActorCode(approvePerson), ApproveDept: approveDept, ApproveStatus: 1 },
     z.boolean(),
     organizeId,
     MRQC_APP_ID,
@@ -987,8 +987,12 @@ export async function sendQcNotice(
   userCode: string,
   organizeId: string,
 ): Promise<string[]> {
+  // Vòng 70 S1: mã người gửi chuẩn hóa fail-closed trước
+  // upstream — GroupTag/CreatorCode/SendFrom dùng chung bản
+  // sạch, mã trắng/bẩn không tạo nhóm/tin lookalike.
+  const actorCode = requireWriteActorCode(userCode);
   const group = {
-    GroupTag: `ZKNoticeBl${userCode}`,
+    GroupTag: `ZKNoticeBl${actorCode}`,
     GroupName: 'Tin nhắn nhóm kiểm soát chất lượng văn bản hồ sơ',
     GroupDesc: 'Dành riêng cho văn bản hồ sơ của hệ thống kiểm soát chất lượng',
     GroupYwlx: 0,
@@ -997,7 +1001,7 @@ export async function sendQcNotice(
     DefaultContent:
       'Họ tên:{0}, số nhập viện:{1}, số giường:{2}, khoa:{3}, bác sĩ:{4}, hồ sơ bệnh án có bất thường kiểm soát chất lượng, loại hồ sơ:{5}, văn bản hồ sơ:{6}, nội dung phản hồi:{7}, mức độ vấn đề:{8}, vui lòng xử lý kịp thời, thời hạn xử lý:{9}',
     DefaultContentData: '',
-    CreatorCode: userCode,
+    CreatorCode: actorCode,
   };
   let groupId = '';
   try {
@@ -1025,14 +1029,14 @@ export async function sendQcNotice(
   return callManage(
     '/api/MsgQueue/NewNotice',
     {
-      SendFrom: userCode,
+      SendFrom: actorCode,
       NoticeGroupId: groupId,
       GroupYwlx: 0,
       NoticeRange: 2,
       Title: 'Bạn có tin nhắn kiểm soát chất lượng văn bản hồ sơ mới cần tiếp nhận',
       Content: content,
       ContentData: JSON.stringify(sendvo),
-      CreatorCode: userCode,
+      CreatorCode: actorCode,
       Recipient: zyysgh,
     },
     NoticeIdsSchema,
