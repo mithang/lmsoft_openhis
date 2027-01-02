@@ -59,12 +59,30 @@ export function UserSelectorClient({
   const loadRetryRef = useRef<HTMLButtonElement>(null);
   const countRef = useRef<HTMLParagraphElement>(null);
   const treeRegionRef = useRef<HTMLDivElement>(null);
+  // MRQC r69 S3: vùng cây + đã chọn + kết quả — load() xóa kết
+  // quả ngay, lỗi tải xóa cây/danh sách đã chọn; focus đang ở
+  // checkbox/nút Bỏ chọn/nút Sao chép/ô kết quả khi đổi tùy
+  // chọn cây bằng trình đọc màn hình/giọng nói sẽ rơi về body
+  // nếu không cứu trước khi tải.
+  const resultAreaRef = useRef<HTMLDivElement | null>(null);
 
   // Vòng 19 S3: đổi tùy chọn cây liên tiếp, phản hồi muộn của lần
   // tải cũ không ghi đè cây/lựa chọn của lần tải mới.
   const seqRef = useRef(0);
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
+    // MRQC r69 S3: cứu focus trong vùng kết quả sang dòng đếm
+    // luôn mounted trước khi xóa kết quả/bật loading; nút Xác
+    // nhận và nút Tải lại còn mounted suốt lúc tải nên không
+    // cướp focus của chúng, focus ở ô tìm/tùy chọn cây cũng vậy.
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      resultAreaRef.current?.contains(active) &&
+      active !== acceptButtonRef.current &&
+      active !== loadRetryRef.current
+    )
+      countRef.current?.focus();
     setLoading(true);
     // MRQC r43 S3: không xóa lỗi lúc bắt đầu tải — khối lỗi
     // kèm nút Tải lại đang focus phải còn mounted suốt lúc
@@ -240,6 +258,7 @@ export function UserSelectorClient({
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: Nguyễn Văn An hoặc BS01"
+            aria-label="Tìm theo tên hoặc mã (Ví dụ: Nguyễn Văn An hoặc BS01)"
             className="mt-1 min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-[#D0D7DE] bg-white px-3 py-2 text-base text-slate-900 outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </div>
@@ -287,6 +306,7 @@ export function UserSelectorClient({
           : `${userCount} người dùng, đã chọn ${selected.length}${single ? ' (chỉ chọn một người)' : ''}`}
       </p>
 
+      <div ref={resultAreaRef}>
       {/* MRQC r43 S3: vùng alert luôn mounted, trống sr-only —
           chèn kèm nội dung không thông báo tin cậy. Nút Tải
           lại nằm ngoài vùng alert, chỉ hiện khi có lỗi nên
@@ -295,18 +315,19 @@ export function UserSelectorClient({
         className={error ? 'mt-3 min-w-0 max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900' : 'sr-only'}
         data-testid="selector-error"
       >
-        <span role="alert">{error ?? ''}</span>
+        <span id="mrqc-user-selector-load-error" role="alert">{error ?? ''}</span>
         {error ? (
           <button
             ref={loadRetryRef}
             type="button"
-            aria-label="Tải lại cây người dùng"
+            aria-label={loading ? 'Đang xử lý… tải lại cây người dùng' : 'Tải lại cây người dùng'}
+            aria-describedby="mrqc-user-selector-load-error"
             aria-disabled={loading || undefined}
             aria-busy={loading || undefined}
             onClick={() => { if (!loading) void load(); }}
             className="mt-2 min-h-[44px] rounded-md border border-red-300 bg-white px-3 py-1 font-medium text-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
           >
-            Tải lại
+            {loading ? 'Đang xử lý…' : 'Tải lại'}
           </button>
         ) : null}
       </div>
@@ -431,6 +452,7 @@ export function UserSelectorClient({
           </p>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

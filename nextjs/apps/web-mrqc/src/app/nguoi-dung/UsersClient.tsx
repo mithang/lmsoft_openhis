@@ -172,9 +172,21 @@ export function UsersClient() {
   // quả thay vì rơi về body (mẫu SsoAdminGrids vòng 27).
   const errorRef = useRef<HTMLDivElement | null>(null);
   const countRef = useRef<HTMLParagraphElement | null>(null);
+  // MRQC r69 S3: vùng bảng + phân trang — tải lại lỗi thay cả
+  // vùng này bằng khối lỗi, tải xong dòng cũ có thể biến mất;
+  // focus đang ở liên kết dòng bảng phải được cứu trước khi
+  // bật loading (kích hoạt tìm kiếm bằng trình đọc màn hình/
+  // giọng nói không đưa focus vào nút gửi).
+  const resultAreaRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
+    // MRQC r69 S3: cứu focus trong bảng/phân trang sang dòng
+    // đếm luôn mounted trước khi tải (mẫu ManageBrowse vòng
+    // 67); focus ở biểu mẫu/nút Thử lại không bị cướp.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && resultAreaRef.current?.contains(active))
+      countRef.current?.focus();
     // MRQC r54 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
     // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
     // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ),
@@ -332,6 +344,10 @@ export function UsersClient() {
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
+          // MRQC r69 S3: đang tải thì khóa gửi chồng như nút
+          // gửi các màn anh em; từ khóa sửa dở vẫn hiện status
+          // "chưa được tìm" sau khi tải xong.
+          if (loading) return;
           setAppliedKeyword(keyword);
           setPage(1);
         }}
@@ -347,6 +363,7 @@ export function UsersClient() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Nhập tên nhân viên hoặc tài khoản"
+            aria-label="Tìm kiếm theo tên nhân viên / mã tài khoản (Nhập tên nhân viên hoặc tài khoản)"
             className="min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           />
         </label>
@@ -375,8 +392,11 @@ export function UsersClient() {
         <button
           type="submit"
           aria-label="Tìm kiếm người dùng"
+          aria-disabled={loading || undefined}
+          aria-busy={loading || undefined}
+          aria-describedby={loading ? 'mrqc-nguoi-dung-count' : undefined}
           data-testid="nguoi-dung-search-btn"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 text-sm font-medium text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2"
+          className={`inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#003087] px-4 text-sm font-medium text-white shadow-none hover:bg-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] focus-visible:ring-2 focus-visible:ring-[#003087] focus-visible:ring-offset-2${loading ? ' cursor-not-allowed opacity-50' : ''}`}
         >
           Tìm kiếm
         </button>
@@ -448,6 +468,31 @@ export function UsersClient() {
           : ''}
       </p>
 
+      {/* MRQC r69 S3: dòng đếm role="status" LUÔN mounted ngoài
+          ba nhánh lỗi/tải/bảng (sr-only khi chưa có bảng) — trước
+          đây chỉ mount trong nhánh bảng, trạng thái thử lại chỉ
+          mount trong nhánh lỗi nên chuyển nhánh thì vùng sống
+          chèn kèm nội dung, không thông báo tin cậy. Chữ đang
+          tải/thử lại điền vào chính vùng này; dòng nhìn thấy
+          trong khối lỗi giữ nguyên nhưng aria-hidden để không
+          thông báo trùng. */}
+      <p ref={countRef} tabIndex={-1} id="mrqc-nguoi-dung-count" className={rows !== null && !loadError ? 'mb-2 break-words text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status" data-testid="nguoi-dung-count">
+        {loading && loadError
+          ? 'Đang tải lại danh sách người dùng…'
+          : loading && rows === null
+            ? 'Đang tải danh sách người dùng…'
+            : loadError
+              ? 'Chưa tải được danh sách người dùng.'
+              : rows !== null ? (
+                <>
+                  Tổng số: {rows.length} / {total} người dùng
+                  {loaded?.keyword.trim() ? ` — khớp từ khóa đã tải “${loaded.keyword.trim()}”` : ''}
+                  {deptLabel ? ` — khoa ${deptLabel}` : ''}
+                  {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
+                </>
+              ) : ''}
+      </p>
+
       {loadError ? (
         <div data-testid="nguoi-dung-error" ref={errorRef}>
           <ErrorState
@@ -455,13 +500,13 @@ export function UsersClient() {
             description={`${loadError} Danh sách trống ở đây không có nghĩa là chưa có người dùng nào; thử lại sẽ tải đúng từ khóa, khoa và trang của lần yêu cầu trước.`}
             onRetry={() => { if (!loading) void load(); }}
           />
-          {/* MRQC r54 S3: vùng status luôn mounted trong khối
-              lỗi, trống sr-only — bấm Thử lại được thông báo
-              đang tải lại thay vì lặng lẽ, như SsoAdminGrids
-              vòng 47; nút Thử lại của ErrorState dùng chung
-              không có aria-disabled nên chặn bấm chồng tại
-              onRetry ở trên, nút vẫn mounted + giữ focus. */}
-          <p role="status" className={loading ? 'pb-4 text-center text-sm text-slate-600' : 'sr-only'}>
+          {/* MRQC r54 S3: bấm Thử lại được thông báo đang tải
+              lại thay vì lặng lẽ; nút Thử lại của ErrorState
+              dùng chung không có aria-disabled nên chặn bấm
+              chồng tại onRetry ở trên, nút vẫn mounted + giữ
+              focus. MRQC r69 S3: thông báo đi qua dòng đếm luôn
+              mounted ở trên, dòng này chỉ còn cho mắt thấy. */}
+          <p aria-hidden="true" className={loading ? 'pb-4 text-center text-sm text-slate-600' : 'sr-only'}>
             {loading ? 'Đang tải lại danh sách người dùng…' : ''}
           </p>
         </div>
@@ -478,13 +523,7 @@ export function UsersClient() {
               ? 'Đang tải lại… Bảng bên dưới là kết quả của lần tải trước, chưa phải điều kiện đang yêu cầu.'
               : ''}
           </p>
-      <p ref={countRef} tabIndex={-1} className="mb-2 break-words text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]" role="status" data-testid="nguoi-dung-count">
-        Tổng số: {rows.length} / {total} người dùng
-        {loaded?.keyword.trim() ? ` — khớp từ khóa đã tải “${loaded.keyword.trim()}”` : ''}
-        {deptLabel ? ` — khoa ${deptLabel}` : ''}
-        {loading ? ' — đang tải lại, số này là của lần tải trước' : ''}
-      </p>
-
+      <div ref={resultAreaRef}>
       <div className="min-w-0 max-w-full" data-testid="nguoi-dung-table">
         <AppTable
           caption="Danh sách người dùng"
@@ -571,6 +610,20 @@ export function UsersClient() {
 
       <nav className="mt-2 flex flex-wrap items-center gap-2 break-words text-sm text-slate-600" aria-label="Phân trang danh sách người dùng" data-testid="nguoi-dung-pagination">
         Trang {loaded?.page ?? page} / {totalPages} — tổng {total} người dùng{loading ? ' (đang tải lại, trang/tổng này là của lần tải trước)' : ''}.
+        {/* MRQC r69 S3: lý do khóa phân trang nghe được qua
+            aria-describedby — gợi ý sr-only luôn mounted trong
+            nav, chữ đổi theo trạng thái khóa hiện tại. */}
+        <span id="mrqc-nguoi-dung-pagination-hint" className="sr-only">
+          {loading
+            ? 'Đang tải lại danh sách người dùng, phân trang tạm khóa.'
+            : page <= 1 && page >= totalPages
+              ? 'Đang ở trang duy nhất, không có trang trước và trang sau.'
+              : page <= 1
+                ? 'Đang ở trang đầu, không có trang trước.'
+                : page >= totalPages
+                  ? 'Đang ở trang cuối, không có trang sau.'
+                  : ''}
+        </span>
         {/* MRQC r16 S3: aria-disabled thay disabled — nút đang focus
             tới trang đầu/cuối hoặc đang tải lại không bị disabled
             làm focus rơi về body; onClick chặn khi đã khóa (mẫu
@@ -580,6 +633,7 @@ export function UsersClient() {
           data-testid="nguoi-dung-prev"
           aria-label={page > 1 ? `Trang trước danh sách người dùng, tới trang ${page - 1}` : 'Trang trước danh sách người dùng'}
           aria-disabled={loading || page <= 1 || undefined}
+          aria-describedby={loading || page <= 1 ? 'mrqc-nguoi-dung-pagination-hint' : undefined}
           onClick={() => { if (!loading && page > 1) setPage(page - 1); }}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
         >
@@ -590,12 +644,14 @@ export function UsersClient() {
           data-testid="nguoi-dung-next"
           aria-label={page < totalPages ? `Trang sau danh sách người dùng, tới trang ${page + 1}` : 'Trang sau danh sách người dùng'}
           aria-disabled={loading || page >= totalPages || undefined}
+          aria-describedby={loading || page >= totalPages ? 'mrqc-nguoi-dung-pagination-hint' : undefined}
           onClick={() => { if (!loading && page < totalPages) setPage(page + 1); }}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
         >
           Trang sau
         </button>
       </nav>
+      </div>
         </>
       )}
 
