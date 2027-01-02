@@ -81,6 +81,11 @@ const NOTICE_STU: Record<string, string> = {
 export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; initialXm?: string }) {
   const [doctors, setDoctors] = useState<Row[]>([]);
   const [zyysgh, setZyysgh] = useState('');
+  // MRQC r82 S2: mã người nhận chuẩn — trim một lần, gạch trần
+  // "-"/" — " thành rỗng qua nameLabel; dùng cho kiểm bắt buộc,
+  // so khớp lựa chọn bác sĩ, giá trị ô chọn và gửi đi. Ô nhập
+  // trực tiếp vẫn giữ nguyên văn người dùng đang gõ.
+  const zyysghCode = nameLabel(zyysgh, '');
   const [form, setForm] = useState({
     // MRQC r74 S2: tham số URL đệm khoảng trắng trim trước khi
     // vào ô như initialZyh ChamDiem vòng 60, gạch trần như
@@ -250,7 +255,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     // cũ cho mã người nhận/bác sĩ điều trị/nội dung phản hồi
     // gạch trần qua và gửi đi như giá trị thật; bác sĩ mã gạch
     // trần cũng không tính là chọn được khi quyết định focus.
-    if (!nameLabel(zyysgh, '')) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); if (!doctors.some((d) => nameLabel(d.RYDM, ''))) document.getElementById('mrqc-tin-nhan-zyysgh-direct')?.focus(); else document.getElementById('mrqc-tin-nhan-zyysgh')?.focus(); return; }
+    if (!zyysghCode) { setFieldError('zyysgh'); setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); if (!doctors.some((d) => nameLabel(d.RYDM, ''))) document.getElementById('mrqc-tin-nhan-zyysgh-direct')?.focus(); else document.getElementById('mrqc-tin-nhan-zyysgh')?.focus(); return; }
     if (!nameLabel(form.zyys, '')) { setFieldError('zyys'); setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); document.getElementById('mrqc-tin-nhan-zyys')?.focus(); return; }
     if (!nameLabel(form.fknr, '')) { setFieldError('fknr'); setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); document.getElementById('mrqc-tin-nhan-fknr')?.focus(); return; }
     // dot-1668: ngày kiểm soát/thời hạn xử lý bắt buộc (DateTime gốc).
@@ -265,7 +270,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       const res = await fetch('/api/qc/tin-nhan/gui', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sendvo: form, zyysgh }),
+        body: JSON.stringify({ sendvo: form, zyysgh: zyysghCode }),
       });
       const json = (await res.json().catch(() => null)) as
         | { ok?: boolean; message?: string; error?: string }
@@ -330,11 +335,14 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
   // MRQC r30 S3: mã nhập trực tiếp không trùng lựa chọn bác sĩ
   // nào thì ô chọn required hiện trống, trình đọc màn hình báo
   // chưa chọn dù đã nhập mã — thêm lựa chọn hiện rõ mã đã nhập
-  // (giá trị nguyên văn để ô chọn khớp), mã trùng bác sĩ thật
-  // thì lựa chọn thật thắng.
+  // (giá trị mã chuẩn đã trim để ô chọn khớp), mã trùng bác sĩ
+  // thật thì lựa chọn thật thắng.
   // MRQC r78 S2: mã gạch trần không thành lựa chọn trực tiếp
   // trông hợp lệ trong ô chọn (kiểm gửi ở trên cũng chặn).
-  const showDirectCodeOption = nameLabel(zyysgh, '') !== '' && !doctorOptions.some((o) => o.value === zyysgh);
+  // MRQC r82 S2: so khớp bằng mã chuẩn đã trim — mã đệm khoảng
+  // trắng trùng bác sĩ thật không sinh lựa chọn trực tiếp trùng,
+  // ô chọn hiện đúng bác sĩ đó theo zyysghCode.
+  const showDirectCodeOption = zyysghCode !== '' && !doctorOptions.some((o) => o.value === zyysghCode);
 
   return (
     <div className="mt-4 min-w-0 max-w-full">
@@ -342,10 +350,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         <h2 className="text-base font-semibold text-slate-900">Gửi tin kiểm soát chất lượng</h2>
         <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
           Người nhận — bác sĩ điều trị<span aria-hidden="true"> *</span><span className="sr-only"> (bắt buộc)</span>
-          <select ref={doctorsSelectRef} id="mrqc-tin-nhan-zyysgh" name="zyysgh" autoComplete="off" required value={zyysgh} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} aria-busy={doctorsLoading || undefined} className={inputCls}>
+          <select ref={doctorsSelectRef} id="mrqc-tin-nhan-zyysgh" name="zyysgh" autoComplete="off" required value={zyysghCode} onChange={(e) => { setZyysgh(e.target.value); if (fieldError === 'zyysgh') { setFieldError(null); setError(null); } }} aria-invalid={fieldError === 'zyysgh' ? true : undefined} aria-describedby={zyysghDescribedBy} aria-busy={doctorsLoading || undefined} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
             {showDirectCodeOption ? (
-              <option value={zyysgh}>Mã đã nhập trực tiếp: {zyysgh.trim()}</option>
+              <option value={zyysghCode}>Mã đã nhập trực tiếp: {zyysghCode}</option>
             ) : null}
             {doctorOptions.map((o) => (
               <option key={o.value} value={o.value}>
