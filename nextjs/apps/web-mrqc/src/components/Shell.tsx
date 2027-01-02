@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import type { MouseEvent, ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
 import { UnreadNoticeBadge } from './UnreadNoticeBadge';
 import { groupMenuByWorkspace, normalizeMenuNode, type MenuNode } from '@/lib/menu';
@@ -78,6 +77,43 @@ interface RealMenu {
 function nameLabel(v: string | null | undefined, fallback: string): string {
   const text = v?.trim() ?? '';
   return text === '' || text === '—' || text === '-' ? fallback : text;
+}
+
+// MRQC r69 S2: liên kết điều hướng chính tự điều hướng client
+// khi bấm thường thay next/link — Link tắt tải trước theo
+// viewport vẫn tải trước RSC khi rê chuột/chạm mục (Next
+// 15.5.31), trang đích force-dynamic nên hover bắn fetch thật,
+// bấm ngay sau đó hủy stream đang bay và Firefox ghi
+// "TypeError: Error in input stream" ra console (lỗi r68 khi
+// bấm nhóm Hồ sơ QC). NavLink giữ href thật (mở tab mới, sao
+// chép địa chỉ), phím bổ trợ/chuột giữa để trình duyệt xử lý,
+// bấm thường router.push giữ điều hướng RSC như cũ.
+function NavLink({
+  href,
+  className,
+  'aria-current': ariaCurrent,
+  'aria-label': ariaLabel,
+  children,
+}: {
+  href: string;
+  className?: string;
+  'aria-current'?: 'page';
+  'aria-label'?: string;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return;
+    }
+    e.preventDefault();
+    router.push(href);
+  };
+  return (
+    <a href={href} onClick={onClick} className={className} aria-current={ariaCurrent} aria-label={ariaLabel}>
+      {children}
+    </a>
+  );
 }
 
 export function Shell({ userCode, children }: { userCode: string; children: ReactNode }) {
@@ -182,14 +218,13 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               Đã đăng nhập:{' '}
               {/* Vòng 18 S6 (mục 30): header gốc có liên kết "Thông
                   tin cá nhân" tới PersonalInfo của chính tài khoản. */}
-              <Link
+              <NavLink
                 href="/thong-tin-ca-nhan"
-                prefetch={false}
                 aria-label={`Thông tin cá nhân của tài khoản ${displayUserCode}`}
                 className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] font-bold text-white underline hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 {displayUserCode}
-              </Link>
+              </NavLink>
             </p>
             <LogoutButton />
           </div>
@@ -215,9 +250,8 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
               const active = pathname === item.href;
               return (
                 <li key={g.name} className="shrink-0">
-                  <Link
+                  <NavLink
                     href={item.href}
-                    prefetch={false}
                     aria-current={active ? 'page' : undefined}
                     className={`flex min-h-[44px] items-center whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
                       active
@@ -226,7 +260,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                     }`}
                   >
                     {item.label}
-                  </Link>
+                  </NavLink>
                 </li>
               );
             }
@@ -262,9 +296,8 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                       const active = pathname === item.href;
                       return (
                         <li key={item.href}>
-                          <Link
+                          <NavLink
                             href={item.href}
-                            prefetch={false}
                             aria-current={active ? 'page' : undefined}
                             className={`flex min-h-[44px] items-center px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
                               active
@@ -273,7 +306,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                             }`}
                           >
                             {item.label}
-                          </Link>
+                          </NavLink>
                         </li>
                       );
                     })}
