@@ -546,6 +546,30 @@ button[class*='bg-[#003087]']:not([class*='hover:bg-']):not(:disabled):not([aria
   text-underline-offset: 3px;
 }
 
+/* Vòng 80 S5: hai nút phụ viền tùy ý D0D7DE của màn chọn người
+   dùng (Bỏ chọn, Sao chép kết quả của UserSelectorClient) là
+   hai nút duy nhất trong src mang cặp border-[#D0D7DE] bg-white
+   cao 44px, không nút nào mang utility hover: nên rê chuột
+   thật vào không đổi gì cả ở chế độ thường, khác họ nút phụ
+   border-slate-300 vòng 78, nút viền đỏ vòng 77 và nút chính
+   xanh ở trên; vòng 19 mới nhuộm viền hai nút này về token
+   viền điều khiển. Ba phần tử D0D7DE còn lại của cùng màn là ô
+   tìm kiếm, khung cây và textarea kết quả chỉ đọc, không phải
+   nút nên selector neo theo button không đụng. Nền hover theo
+   đúng token header-grey mà hover của nút phụ đã nhuộm về,
+   không thêm màu mới; selector theo đoạn mã trong tên class
+   như vòng 19 để không đưa mã màu ngoài bảng mẫu 3 vào CSS,
+   loại trừ nút khóa disabled/aria-disabled như họ vòng
+   71/77/78. Máy chỉ chạm trả nền về trắng gốc trong khối
+   hover-none, forced-colors hệ thống tự ép nền nút về
+   ButtonFace nên viền hover Highlight vòng 10 giữ dấu hiệu,
+   prefers-contrast viền nút đã 2px vòng 73 còn nền hover token
+   áp cùng lúc, bản in ẩn mọi nút và nền hover trong main đã
+   trung hòa vòng 63. */
+button[class*='D0D7DE']:not(:disabled):not([aria-disabled='true']):hover {
+  background-color: var(--his-mau3-header-grey);
+}
+
 /* Vòng 71 S5: nút/liên kết/hàng bảng/summary/nhãn ô kiểm đều
    đổi nền, chữ hoặc viền khi rê chuột thật, nhưng ô nhập chữ,
    ô chọn select (11 chỗ) và textarea soạn thảo không chỗ nào
@@ -2142,6 +2166,14 @@ tr.cursor-pointer {
   button.bg-teal-700:not(:disabled):not([aria-disabled='true']):not([aria-pressed='true']):not([aria-selected='true']):hover,
   button[class*='bg-[#003087]']:not([class*='hover:bg-']):not(:disabled):not([aria-disabled='true']):not([aria-pressed='true']):not([aria-selected='true']):hover {
     text-decoration-line: none;
+  }
+  /* Vòng 80 S5: nền hover nút phụ viền D0D7DE ở chế độ thường
+     cũng không dính sau chạm như gạch chân nút chính ở trên;
+     trả về trắng token gốc của hai nút, viền :active vòng 55
+     ngay dưới vẫn là dấu hiệu lúc ngón tay đang giữ, máy có
+     chuột thật giữ nền xám mẫu 3. */
+  button[class*='D0D7DE']:not(:disabled):not([aria-disabled='true']):hover {
+    background-color: var(--his-mau3-surface);
   }
   /* Vòng 71 S5: viền hover ô soạn thảo ở chế độ thường cũng
      không dính sau chạm như nền summary ở trên; trả về token
