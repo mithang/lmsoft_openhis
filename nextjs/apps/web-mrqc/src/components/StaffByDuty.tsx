@@ -142,7 +142,11 @@ export function StaffByDuty() {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Từ khóa tên/mã nhân viên
-            <input type="search" name="keyword" enterKeyHint="search" autoComplete="off" value={keyword} onChange={(e) => setKeyword(e.target.value)} className={inputCls} />
+            {/* MRQC r81 S2: ô hỗn hợp tên/mã tắt viết hoa/tự sửa/
+                kiểm chính tả mobile như ô mã chức vụ — bàn phím
+                tự sửa làm đổi mã nhân viên/tên gõ vào im lặng
+                trước khi gửi tìm. */}
+            <input type="search" name="keyword" enterKeyHint="search" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={keyword} onChange={(e) => setKeyword(e.target.value)} className={inputCls} />
           </label>
         </div>
         <div>

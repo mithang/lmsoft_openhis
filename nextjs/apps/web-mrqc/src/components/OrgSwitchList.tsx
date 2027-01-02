@@ -103,18 +103,24 @@ export function OrgSwitchList({ orgs }: { orgs: SwitchableOrg[] }) {
     setBusyId(org.organizeId);
     setError(null);
     setDoneName(null);
+    // MRQC r81 S2: mã cơ sở đệm khoảng trắng (cột char) trim
+    // một lần cho cả gửi và so khớp đích — trước đây gửi nguyên
+    // văn và so khớp chỉ hạ chữ thường, máy chủ trả mã đã trim
+    // thì chuyển thành công thật vẫn báo không chuyển được.
+    // Mã rỗng/toàn khoảng trắng không khớp thành công giả.
+    const dstnOrgId = org.organizeId.trim();
     try {
       const res = await fetch('/api/auth/switch-org', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dstnOrgId: org.organizeId }),
+        body: JSON.stringify({ dstnOrgId }),
       });
       const json = (await res.json().catch(() => null)) as {
         ok?: boolean;
         error?: string;
         data?: { organizeId?: string };
       } | null;
-      if (!res.ok || json?.ok !== true || (json.data?.organizeId ?? '').toLowerCase() !== org.organizeId.toLowerCase()) {
+      if (!res.ok || json?.ok !== true || dstnOrgId === '' || (json.data?.organizeId ?? '').trim().toLowerCase() !== dstnOrgId.toLowerCase()) {
         throw new Error(nameLabel(json?.error, 'Không chuyển được cơ sở y tế'));
       }
       try {
