@@ -521,6 +521,17 @@ function isExactCredentialName(key: string): boolean {
   ];
   if (codeStems.some((stem) => joined.includes(stem))) return true;
   if (segments.includes('mnemonic')) return true;
+  // mrqc r76 s4: passphrase BIP39 còn gọi là "từ thứ 25"
+  // (twentyFifthWord/25thWord) — không chứa mảnh passphrase
+  // nào nên từng qua nguyên vẹn; metadata
+  // twentyFifthWordLength đã trả false ở hậu tố trên.
+  if (
+    joined.includes('twentyfifthword') ||
+    // fold leet biến 5 thành s nên xét thêm dạng chuẩn hóa.
+    normalizeSecretKey(key).includes('25thword')
+  ) {
+    return true;
+  }
   // mrqc r30 s4: derivedKey (khóa dẫn xuất) là credential dù
   // segment key trần lành tính (publicKey); derivedKeyLength đã
   // trả false ở hậu tố metadata trên. auth trần là nhãn lành
@@ -748,7 +759,81 @@ const DESCRIPTOR_VALUE_KEYS = new Set([
   'value', 'values', 'content', 'val', 'data', 'text', 'key',
   'default', 'defaultvalue', 'settingvalue', 'currentvalue',
   'rawvalue', 'actualvalue',
+  // mrqc r76 s4: vật liệu passphrase/KDF nằm ở input/material/
+  // ikm generic như value; descriptor nhạy cảm kèm các khóa
+  // này cũng là bí mật như kèm value.
+  'input', 'material', 'keymaterial', 'inputmaterial', 'ikm',
 ]);
+
+/**
+ * mrqc r76 s4: passphrase ngữ cảnh khóa chặt (residual vòng
+ * 75) — field generic chứa passphrase nhưng anh em cùng object
+ * khai ngữ cảnh: nhãn label/purpose/title/caption/fieldLabel/
+ * displayName (description chỉ khi ngắn kiểu tên gọi) =
+ * passphrase/pass phrase (không kèm từ chính sách policy/
+ * length/required...), hoặc thuật toán KDF
+ * (algorithm/kdf/derivation/name = PBKDF2/scrypt/argon2/
+ * bcrypt/hkdf/yescrypt/balloon) kèm tham số dẫn xuất
+ * (salt/iterations/rounds/memoryCost/timeCost/parallelism/
+ * dkLen/keyLength/cost/hash/digest/prf, N/r/p/m/t khi đã có
+ * thuật toán), hoặc cặp salt + tham số khác không tên thuật
+ * toán, hoặc field tên passphrase* dạng cờ
+ * (passphraseRequired) kèm anh em KDF/tham số. Trước đây
+ * guard báo true nhờ salt/passphraseRequired còn strip để
+ * value generic nguyên vẹn (lệch guard/strip), label/purpose
+ * và KDF+iterations thì qua cả hai. Chỉ giá trị chuỗi/mảng
+ * chuỗi generic mới khóa theo ngữ cảnh này (0/false/[]/null
+ * giữ nguyên); thuật toán KDF đơn độc không tham số/nhãn,
+ * label chính sách, mô tả dài nhắc passphrase giữ nguyên —
+ * passphrase trần không ngữ cảnh trong văn xuôi vẫn residual.
+ */
+const PASSPHRASE_LABEL_KEYS = new Set([
+  'label', 'purpose', 'title', 'caption', 'fieldlabel',
+  'displayname',
+]);
+const KDF_ALGO_KEYS = new Set([
+  'algorithm', 'alg', 'kdf', 'kdfalgorithm', 'derivation',
+  'derivationfunction', 'keyderivation',
+  'keyderivationfunction', 'name',
+]);
+const KDF_PARAM_KEYS = new Set([
+  'salt', 'iterations', 'iterationcount', 'rounds',
+  'memorycost', 'timecost', 'parallelism', 'dklen',
+  'keylength', 'derivedkeylength', 'cost', 'hash', 'digest',
+  'prf',
+]);
+const KDF_ALGO_NAMES = [
+  'pbkdf2', 'scrypt', 'argon2', 'bcrypt', 'hkdf', 'yescrypt',
+  'balloon',
+];
+
+function passphraseLabelMarker(keyNorm: string, val: unknown): boolean {
+  if (typeof val !== 'string') return false;
+  const isDescription = keyNorm === 'description';
+  if (!PASSPHRASE_LABEL_KEYS.has(keyNorm) && !isDescription) {
+    return false;
+  }
+  const words = val
+    .toLowerCase()
+    .split(/[^a-zà-ỹ]+/u)
+    .filter(Boolean);
+  // Description dài là văn mô tả nhắc passphrase, không phải
+  // tên gọi của giá trị generic đi kèm.
+  if (isDescription && words.length > 4) return false;
+  if (
+    words.some((word) =>
+      [
+        'policy', 'length', 'required', 'enabled', 'hint',
+        'placeholder', 'example', 'format', 'strength',
+        'status', 'management',
+      ].includes(word),
+    )
+  ) {
+    return false;
+  }
+  const norm = normalizeSecretKey(val);
+  return norm.includes('passphrase');
+}
 
 function descriptorMarkerTruthy(value: unknown): boolean {
   if (value === true || value === 1) return true;
@@ -766,14 +851,23 @@ function descriptorTypeMarker(value: unknown): boolean {
   return DESCRIPTOR_TYPE_VALUES.has(normalizeSecretKey(value));
 }
 
-/** Họ marker đã chứng minh: cờ boolean và/hoặc type nhạy cảm. */
+/** Họ marker đã chứng minh: cờ boolean/type nhạy cảm/nhãn/KDF. */
 function descriptorKinds(
   entries: readonly (readonly [string, unknown])[],
   isAltNullish: (val: unknown) => boolean = () => false,
-): Set<'bool' | 'type'> {
-  const kinds = new Set<'bool' | 'type'>();
+): Set<'bool' | 'type' | 'label' | 'kdf'> {
+  const kinds = new Set<'bool' | 'type' | 'label' | 'kdf'>();
   const markers: Array<{ keyNorm: string; valueNorm: string }> = [];
   const presentValues: Array<{ keyNorm: string; value: unknown }> = [];
+  // mrqc r76 s4: ngữ cảnh passphrase khóa chặt (xem
+  // PASSPHRASE_LABEL_KEYS) — chỉ giá trị chuỗi/mảng chuỗi
+  // generic mới bị khóa, 0/false/[] giữ nguyên.
+  let stringValue = false;
+  let labelMarker = false;
+  let kdfAlgo = false;
+  let passphraseNamed = false;
+  const kdfParams = new Set<string>();
+  const shortParams = new Set<string>();
   for (const [key, val] of entries) {
     const norm = normalizeSecretKey(key);
     if (DESCRIPTOR_BOOL_MARKER_KEYS.has(norm) && descriptorMarkerTruthy(val)) {
@@ -793,9 +887,53 @@ function descriptorKinds(
       !isAltNullish(val)
     ) {
       presentValues.push({ keyNorm: norm, value: val });
+      if (
+        (typeof val === 'string' && val.trim() !== '') ||
+        (Array.isArray(val) &&
+          val.some((item) => typeof item === 'string' && item.trim() !== ''))
+      ) {
+        stringValue = true;
+      }
     }
+    if (passphraseLabelMarker(norm, val)) labelMarker = true;
+    if (
+      KDF_ALGO_KEYS.has(norm) &&
+      typeof val === 'string' &&
+      KDF_ALGO_NAMES.some((name) =>
+        normalizeSecretKey(val).includes(name),
+      )
+    ) {
+      kdfAlgo = true;
+    }
+    if (
+      KDF_PARAM_KEYS.has(norm) &&
+      val !== null &&
+      val !== undefined &&
+      !isAltNullish(val)
+    ) {
+      kdfParams.add(norm);
+    }
+    if (
+      ['n', 'r', 'p', 'm', 't'].includes(norm) &&
+      val !== null &&
+      val !== undefined &&
+      !isAltNullish(val)
+    ) {
+      shortParams.add(norm);
+    }
+    if (norm.includes('passphrase')) passphraseNamed = true;
   }
   if (presentValues.length === 0) return new Set();
+  if (stringValue) {
+    if (labelMarker) kinds.add('label');
+    if (
+      (kdfAlgo && (kdfParams.size > 0 || shortParams.size > 0)) ||
+      (kdfParams.has('salt') && kdfParams.size > 1) ||
+      (passphraseNamed && (kdfAlgo || kdfParams.size > 0))
+    ) {
+      kinds.add('kdf');
+    }
+  }
   // Kubernetes Secret {kind:'Secret', data:{...}} là họ vòng 30:
   // descriptor không nuốt nguyên khối data, k8s strip từng khóa.
   if (
@@ -860,7 +998,7 @@ function applyDescriptorStripDeep(
   out: unknown,
   pairs: readonly { key: string; value: unknown; oid?: number }[],
 ): unknown {
-  const kinds = new Set<'bool' | 'type'>();
+  const kinds = new Set<'bool' | 'type' | 'label' | 'kdf'>();
   for (const group of jwkPairGroups(pairs)) {
     descriptorKinds(group).forEach((kind) => kinds.add(kind));
   }
@@ -879,7 +1017,22 @@ function applyDescriptorStripDeep(
       (kinds.has('bool') &&
         norms.some((norm) => DESCRIPTOR_BOOL_MARKER_KEYS.has(norm))) ||
       (kinds.has('type') &&
-        norms.some((norm) => DESCRIPTOR_TYPE_KEYS.has(norm)));
+        norms.some((norm) => DESCRIPTOR_TYPE_KEYS.has(norm))) ||
+      // mrqc r76 s4: khóa trùng che nhãn/thuật toán KDF trên
+      // văn bản gốc — bản parse còn hình label/algorithm+
+      // tham số kèm giá trị generic thì null giá trị như cũ.
+      (kinds.has('label') &&
+        norms.some(
+          (norm) =>
+            PASSPHRASE_LABEL_KEYS.has(norm) || norm === 'description',
+        )) ||
+      (kinds.has('kdf') &&
+        norms.some(
+          (norm) =>
+            KDF_ALGO_KEYS.has(norm) ||
+            KDF_PARAM_KEYS.has(norm) ||
+            norm.includes('passphrase'),
+        ));
     if (shaped) {
       for (const key of Object.keys(value)) {
         if (descriptorValueKey(key)) value[key] = null;
@@ -8312,6 +8465,8 @@ function embeddedPairNameCredentialUncached(name: string): boolean {
       'seedphrase', 'recoveryphrase', 'backupphrase',
       'makhoiphuc', 'maduphong', 'maxacminh', 'makichhoat',
       'maxacthuc',
+      // mrqc r76 s4: cụm từ bí mật (passphrase tiếng Việt).
+      'cumtubimat',
     ].includes(normalized)
   );
 }
@@ -8349,6 +8504,10 @@ function embeddedPairSpans(
     '|(?:recovery|backup|verification|security|reset|activation|pairing|confirmation|authentication|access|pass)[ \\t]+code' +
     '|one[ \\t-]+time[ \\t]+code' +
     '|(?:seed|recovery|backup)[ \\t]+phrase' +
+    // mrqc r76 s4: pass phrase hai từ + cụm từ bí mật từng
+    // lọt vì tên nhiều từ chưa có (chỉ bắt được "phrase").
+    '|pass[ \\t]+phrase' +
+    '|cụm[ \\t]+từ[ \\t]+bí[ \\t]+mật' +
     '|mã[ \\t]+(?:xác[ \\t]+thực|khôi[ \\t]+phục|dự[ \\t]+phòng|xác[ \\t]+minh|kích[ \\t]+hoạt)';
 
   /**
@@ -8559,6 +8718,16 @@ function embeddedPairSpans(
       pattern.lastIndex = Math.max(0, valueStart - 1);
     } else if (result !== null) {
       spans.push(result);
+    } else if (
+      // mrqc r76 s4: cặp lành tính nuốt mất từ đầu của tên
+      // credential nhiều từ làm giá trị ("thẻ: pass phrase:
+      // ..." — match thẻ/pass che mất pass phrase) nên tua
+      // lại từ giá trị để tên nhiều từ thành match kế.
+      /^(?:pass|api|access|secret|private|encryption|signing|master|session|recovery|backup|verification|security|reset|activation|pairing|confirmation|authentication|one|seed|mật|khóa|cụm|mã)$/iu.test(
+        rawValue,
+      )
+    ) {
+      pattern.lastIndex = Math.max(0, valueStart - 1);
     }
   }
 
@@ -12674,7 +12843,7 @@ function descriptorTextSpans(
   altState: AltTextState,
 ): StructuredSecretSpan[] {
   if (
-    !/sensitive|masked|password|secret|concealed|confidential|credential/i.test(
+    !/sensitive|masked|password|secret|concealed|confidential|credential|passphrase|pass\s+phrase|pbkdf2|scrypt|argon2|bcrypt|hkdf|yescrypt|balloon/i.test(
       text,
     )
   ) {
@@ -12683,10 +12852,6 @@ function descriptorTextSpans(
   const spans: StructuredSecretSpan[] = [];
   const unquote = (raw: string): string =>
     raw.trim().replace(/^["']|["']$/g, '');
-  const isMarker = (norm: string, raw: string): boolean =>
-    (DESCRIPTOR_BOOL_MARKER_KEYS.has(norm) &&
-      descriptorMarkerTruthy(unquote(raw))) ||
-    (DESCRIPTOR_TYPE_KEYS.has(norm) && descriptorTypeMarker(unquote(raw)));
 
   // Mapping nhiều dòng YAML/TOML/INI/env.
   if (/[\r\n\u2028\u2029\u0085]/.test(text)) {
@@ -12733,48 +12898,59 @@ function descriptorTextSpans(
         end: start + at + value.length,
       });
     });
-    for (const marker of entries) {
-      if (!isMarker(marker.norm, marker.raw)) continue;
-      for (const valueEntry of entries) {
-        if (valueEntry.doc !== marker.doc) continue;
-        if (!DESCRIPTOR_VALUE_KEYS.has(valueEntry.norm)) continue;
-        if (Math.abs(valueEntry.lineIndex - marker.lineIndex) > 8) continue;
-        if (
-          valueEntry.raw === '' ||
-          structuredValueNullish(valueEntry.raw, altState)
-        ) {
-          continue;
-        }
-        const [from, to] = [
-          Math.min(marker.lineIndex, valueEntry.lineIndex),
-          Math.max(marker.lineIndex, valueEntry.lineIndex),
-        ];
-        let crosses = false;
-        for (let line = from + 1; line < to; line += 1) {
-          if (boundaryLines.has(line)) crosses = true;
-        }
-        const minIndent = Math.min(marker.indent, valueEntry.indent);
-        for (const entry of entries) {
-          if (entry.lineIndex <= from || entry.lineIndex >= to) continue;
-          // Mục danh sách mới hoặc khóa cha thụt lề ít hơn là
-          // ranh giới object khác.
-          if (entry.listStart || entry.indent < minIndent) crosses = true;
-        }
-        // Value của mục trước, marker của mục sau: marker mở mục
-        // danh sách mới sau value cũng là ranh giới.
-        if (
-          valueEntry.lineIndex < marker.lineIndex &&
-          marker.listStart
-        ) {
-          crosses = true;
-        }
-        if (!crosses) {
-          spans.push({
-            start: valueEntry.start,
-            end: valueEntry.end,
-            replacement: 'null',
-          });
-        }
+    // mrqc r76 s4: xét cả cụm anh em quanh value bằng
+    // descriptorSecret (marker bool/type vòng 32 + nhãn
+    // passphrase/anh em KDF vòng này) thay vì từng marker
+    // đơn, vì ngữ cảnh KDF cần thuật toán + tham số cùng lúc.
+    const crossesBoundary = (
+      a: MapEntry,
+      b: MapEntry,
+    ): boolean => {
+      const [from, to] = [
+        Math.min(a.lineIndex, b.lineIndex),
+        Math.max(a.lineIndex, b.lineIndex),
+      ];
+      for (let line = from + 1; line < to; line += 1) {
+        if (boundaryLines.has(line)) return true;
+      }
+      const minIndent = Math.min(a.indent, b.indent);
+      for (const entry of entries) {
+        if (entry.lineIndex <= from || entry.lineIndex >= to) continue;
+        // Mục danh sách mới hoặc khóa cha thụt lề ít hơn là
+        // ranh giới object khác.
+        if (entry.listStart || entry.indent < minIndent) return true;
+      }
+      // Value của mục trước, marker của mục sau: marker mở mục
+      // danh sách mới sau value cũng là ranh giới.
+      return a.lineIndex < b.lineIndex && b.listStart;
+    };
+    for (const valueEntry of entries) {
+      if (!DESCRIPTOR_VALUE_KEYS.has(valueEntry.norm)) continue;
+      if (
+        valueEntry.raw === '' ||
+        structuredValueNullish(valueEntry.raw, altState)
+      ) {
+        continue;
+      }
+      const siblings = entries.filter(
+        (entry) =>
+          entry.doc === valueEntry.doc &&
+          Math.abs(entry.lineIndex - valueEntry.lineIndex) <= 8 &&
+          !crossesBoundary(valueEntry, entry),
+      );
+      if (
+        descriptorSecret(
+          siblings.map(
+            (entry) =>
+              [entry.norm, unquote(entry.raw)] as [string, unknown],
+          ),
+        )
+      ) {
+        spans.push({
+          start: valueEntry.start,
+          end: valueEntry.end,
+          replacement: 'null',
+        });
       }
     }
   }
@@ -12825,7 +13001,13 @@ function descriptorTextSpans(
     });
     if (pairs.length < 2 || pairs.some((pair) => pair === null)) continue;
     const valid = pairs.filter((pair) => pair !== null);
-    if (!valid.some((pair) => isMarker(pair.norm, pair.value))) continue;
+    if (
+      !descriptorSecret(
+        valid.map((pair) => [pair.norm, pair.value] as [string, unknown]),
+      )
+    ) {
+      continue;
+    }
     for (const pair of valid) {
       if (!DESCRIPTOR_VALUE_KEYS.has(pair.norm)) continue;
       if (pair.value === '' || structuredValueNullish(pair.value, altState)) {
@@ -12872,19 +13054,47 @@ function descriptorTextSpans(
           end: valueAt + value.length,
         });
       }
-      if (!attrs.some((attr) => isMarker(attr.norm, attr.value))) continue;
-      for (const attr of attrs) {
-        if (!DESCRIPTOR_VALUE_KEYS.has(attr.norm)) continue;
-        if (attr.value === '' || structuredValueNullish(attr.value, altState)) {
-          continue;
+      const attrEntries = attrs.map(
+        (attr) => [attr.norm, attr.value] as [string, unknown],
+      );
+      const attrsSecret = descriptorSecret(attrEntries);
+      // Thẻ cha chỉ mang marker/ngữ cảnh, giá trị ở phần tử con:
+      // gate phải cho qua cả khi attrs chưa kèm giá trị generic.
+      const contextAttr = attrs.some(
+        (attr) =>
+          (DESCRIPTOR_BOOL_MARKER_KEYS.has(attr.norm) &&
+            descriptorMarkerTruthy(attr.value)) ||
+          (DESCRIPTOR_TYPE_KEYS.has(attr.norm) &&
+            descriptorTypeMarker(attr.value)) ||
+          passphraseLabelMarker(attr.norm, attr.value) ||
+          (KDF_ALGO_KEYS.has(attr.norm) &&
+            KDF_ALGO_NAMES.some((name) =>
+              normalizeSecretKey(attr.value).includes(name),
+            )) ||
+          attr.norm.includes('passphrase'),
+      );
+      if (!attrsSecret && !contextAttr) continue;
+      if (attrsSecret) {
+        for (const attr of attrs) {
+          if (!DESCRIPTOR_VALUE_KEYS.has(attr.norm)) continue;
+          if (
+            attr.value === '' ||
+            structuredValueNullish(attr.value, altState)
+          ) {
+            continue;
+          }
+          spans.push({
+            start: attr.start,
+            end: attr.end,
+            replacement: 'null',
+          });
         }
-        spans.push({ start: attr.start, end: attr.end, replacement: 'null' });
       }
       // Thẻ cha mang marker, phần tử giá trị là con trực tiếp.
       if (tagMatch[3] !== '/') {
         const after = tagMatch.index + tagMatch[0].length;
         const childPattern =
-          /<(value|content|data|key)\b[^>]*>([\s\S]*?)<\/\1\s*>/i;
+          /<(value|content|data|key|input|material)\b[^>]*>([\s\S]*?)<\/\1\s*>/i;
         const child = childPattern.exec(text.slice(after, after + 1000));
         if (child) {
           const between = text.slice(after, after + child.index);
@@ -12892,7 +13102,11 @@ function descriptorTextSpans(
             const raw = child[2];
             if (
               raw.trim() !== '' &&
-              !structuredValueNullish(raw.trim(), altState)
+              !structuredValueNullish(raw.trim(), altState) &&
+              descriptorSecret([
+                ...attrEntries,
+                [normalizeSecretKey(child[1]), raw.trim()],
+              ])
             ) {
               const rawOffset =
                 after + child.index + child[0].indexOf(raw);
@@ -12924,7 +13138,13 @@ function descriptorTextSpans(
       const relevant =
         DESCRIPTOR_BOOL_MARKER_KEYS.has(norm) ||
         DESCRIPTOR_TYPE_KEYS.has(norm) ||
-        DESCRIPTOR_VALUE_KEYS.has(norm);
+        DESCRIPTOR_VALUE_KEYS.has(norm) ||
+        // mrqc r76 s4: phần tử nhãn/thuật toán/tham số KDF.
+        PASSPHRASE_LABEL_KEYS.has(norm) ||
+        norm === 'description' ||
+        KDF_ALGO_KEYS.has(norm) ||
+        KDF_PARAM_KEYS.has(norm) ||
+        norm.includes('passphrase');
       if (!relevant) continue;
       const raw = elementMatch[2];
       const rawOffset =
@@ -12939,22 +13159,42 @@ function descriptorTextSpans(
         innerEnd: span.end,
       });
     }
-    for (const marker of elements) {
-      if (!isMarker(marker.norm, marker.value)) continue;
-      for (const valueElement of elements) {
-        if (!DESCRIPTOR_VALUE_KEYS.has(valueElement.norm)) continue;
-        if (
-          valueElement.value === '' ||
-          structuredValueNullish(valueElement.value, altState)
-        ) {
-          continue;
-        }
+    for (const valueElement of elements) {
+      if (!DESCRIPTOR_VALUE_KEYS.has(valueElement.norm)) continue;
+      if (
+        valueElement.value === '' ||
+        structuredValueNullish(valueElement.value, altState)
+      ) {
+        continue;
+      }
+      const siblings = elements.filter((element) => {
         const [from, to] =
-          marker.end <= valueElement.start
-            ? [marker.end, valueElement.start]
-            : [valueElement.end, marker.start];
-        if (to - from > 1000) continue;
-        if (/<\/[A-Za-z]/.test(text.slice(from, to))) continue;
+          element.end <= valueElement.start
+            ? [element.end, valueElement.start]
+            : [valueElement.end, element.start];
+        if (to - from > 1000) return false;
+        // Thẻ đóng của chính các phần tử anh em trung gian
+        // không phải ranh giới cha; thẻ đóng khác (</cfg>)
+        // vẫn ngăn ghép ngữ cảnh qua object khác.
+        const between = text
+          .slice(from, to)
+          .replace(/<\/([A-Za-z][\w:.-]*)>/g, (whole, name: string) =>
+            elements.some(
+              (candidate) =>
+                candidate.norm === normalizeSecretKey(name),
+            )
+              ? ''
+              : whole,
+          );
+        return !/<\/[A-Za-z]/.test(between);
+      });
+      if (
+        descriptorSecret(
+          siblings.map(
+            (element) => [element.norm, element.value] as [string, unknown],
+          ),
+        )
+      ) {
         spans.push({
           start: valueElement.innerStart,
           end: valueElement.innerEnd,
