@@ -12,7 +12,10 @@ import {
   withNoStore,
 } from '@/lib/session';
 import { SSO_COOKIE } from '@/lib/cookies';
-import { revokeSsoToken } from '@/lib/sso-adopt';
+import {
+  blockKnownSsoTokensByIdentity,
+  revokeSsoToken,
+} from '@/lib/sso-adopt';
 
 export async function POST(req: NextRequest) {
   // dot-1703: query/body lạ (vd ?dryRun=1 hoặc {dryRun:true}) trước
@@ -54,7 +57,22 @@ export async function POST(req: NextRequest) {
   // 400/415 phía trên không chạm tới đây.
   const presentedSessionId = req.cookies.get(SESSION_COOKIE)?.value;
   const operator = getSession(presentedSessionId);
-  if (operator) destroySessionsByOperatorIdentity(operator);
+  if (operator) {
+    destroySessionsByOperatorIdentity(operator);
+    // Vòng 80 S1 (residual họ vòng 45/49/50/78): quét phiên
+    // anh em chưa đủ khi cùng người còn token SSO khác đã
+    // từng validate ở cổng này mà không trình kèm lúc đăng
+    // xuất (đăng nhập trực tiếp không cookie SSO, hay cookie
+    // SSO đã mất) — cookie token đó còn sống trong Redis nên
+    // điều hướng kế tiếp adopt mint lại phiên người vừa đăng
+    // xuất. Danh tính phiên trình kèm đã chứng minh nên chặn
+    // mọi token đã biết của đúng người đó trong cổng này
+    // (vân tay, không giữ token thô nên không DEL khóa Redis
+    // của token khác); token chưa từng validate ở cổng này
+    // và cổng khác vẫn là residual liên cổng. Guard 400/415
+    // phía trên không chạm tới đây.
+    blockKnownSsoTokensByIdentity(operator);
+  }
   destroySession(presentedSessionId);
   // Vòng 41 S1: hủy luôn token SSO phía máy chủ (DEL khóa Redis
   // `OHIS:<token>`, đúng RemoveCurrent gốc .NET) — chỉ xóa cookie
