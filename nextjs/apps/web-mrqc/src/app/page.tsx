@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { ContentLink } from '@/components/ContentLink';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
 import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
@@ -214,9 +214,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             {qcBars.map((b) => (
               <li key={b.key} className="py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <Link prefetch={false} href={b.href} className="inline-flex min-h-[44px] max-w-full items-center break-words font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                  <ContentLink href={b.href} className="inline-flex min-h-[44px] max-w-full items-center break-words font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                     {b.label}
-                  </Link>
+                  </ContentLink>
                   {b.value === null ? (
                     <span role="alert" className="text-sm font-medium text-red-800">
                       {/* MRQC r20 S3: alert lặp cùng một câu cho từng
@@ -295,9 +295,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             {qcModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
                 <div className="min-w-0">
-                  <Link prefetch={false} href={m.href} aria-label={`${m.name} — trạng thái ${m.status.toLowerCase()}`} className="inline-flex min-h-[44px] max-w-full items-center break-words font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                  <ContentLink href={m.href} aria-label={`${m.name} — trạng thái ${m.status.toLowerCase()}`} className="inline-flex min-h-[44px] max-w-full items-center break-words font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                     {m.name}
-                  </Link>
+                  </ContentLink>
                   <p className="break-words text-sm text-slate-600">{m.desc}</p>
                 </div>
                 <span className={`max-w-full break-words rounded-md border px-2 py-1 text-sm font-semibold ${m.status.startsWith('DỮ LIỆU THẬT') ? 'border-[#003087] bg-[#F0F4F5] text-[#003087]' : 'border-red-800 bg-white text-red-800'}`}>{m.status}</span>
@@ -400,14 +400,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 </span>
                 <span className="flex gap-2">
                   {effectivePage > 1 ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} aria-label="Trang trước cách dùng thuốc" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 px-3 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                    <ContentLink href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} aria-label="Trang trước cách dùng thuốc" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 px-3 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                       Trước
-                    </Link>
+                    </ContentLink>
                   ) : null}
                   {effectivePage < totalPages ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} aria-label="Trang sau cách dùng thuốc" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 px-3 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+                    <ContentLink href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} aria-label="Trang sau cách dùng thuốc" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 px-3 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
                       Sau
-                    </Link>
+                    </ContentLink>
                   ) : null}
                 </span>
               </nav>

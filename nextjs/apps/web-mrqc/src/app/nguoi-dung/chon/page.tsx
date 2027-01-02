@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { ContentLink } from '@/components/ContentLink';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 import { UserSelectorClient } from './UserSelectorClient';
@@ -44,13 +44,12 @@ export default async function UserSelectorPage({
           portal — đích chạm 44px, gạch chân thường trực, vòng
           focus #003087 (trước đây chỉ gạch chân khi di chuột). */}
       <p className="mt-2 text-sm">
-        <Link
-          prefetch={false}
+        <ContentLink
           href="/nguoi-dung"
           className="inline-flex min-h-[44px] max-w-full items-center break-words font-medium text-[#003087] underline hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
         >
           Quay lại danh sách người dùng hệ thống
-        </Link>
+        </ContentLink>
       </p>
       <UserSelectorClient
         single={single}

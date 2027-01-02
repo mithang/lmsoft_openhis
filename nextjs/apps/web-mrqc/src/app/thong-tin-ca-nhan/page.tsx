@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { ContentLink } from '@/components/ContentLink';
 import { AppAlert, AppCard } from '@his-next/ui-web';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { getOrgList } from '@/lib/baseapi';
@@ -234,20 +234,18 @@ export default async function PersonalInfoPage() {
               ) : null}
             </dl>
             <p className="mt-4 flex flex-wrap gap-2">
-              <Link
-                prefetch={false}
+              <ContentLink
                 href="/chon-co-so"
                 className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 Cơ sở y tế của phiên
-              </Link>
-              <Link
-                prefetch={false}
+              </ContentLink>
+              <ContentLink
                 href="/thong-bao-chua-doc"
                 className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center justify-center break-words [overflow-wrap:anywhere] rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
               >
                 Thông báo chưa đọc
-              </Link>
+              </ContentLink>
             </p>
           </AppCard>
         </div>

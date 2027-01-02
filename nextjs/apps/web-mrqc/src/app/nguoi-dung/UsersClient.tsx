@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import { ContentLink } from '@/components/ContentLink';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { buildDepartmentOptions, deptOptionsNextOffset } from '@/lib/department-options';
 import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
@@ -538,14 +538,14 @@ export function UsersClient() {
               // (như PatientSearch dot-1928), hiển thị gốc giữ nguyên.
               render: (r: UserRow) =>
                 trimmedCode(r.account) ? (
-                  <Link prefetch={false}
+                  <ContentLink
                     href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
                     aria-label={`${trimmedCode(r.account)} — xem chi tiết người dùng ${userDisplayName(r)}`}
                     data-testid={`nguoi-dung-row-${trimmedCode(r.account)}`}
                     className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center font-mono text-sm font-medium text-[#003087] underline [overflow-wrap:anywhere] hover:text-[#00215C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {text(r.account)}
-                  </Link>
+                  </ContentLink>
                 ) : (
                   dashAware(text(r.account))
                 ),
@@ -587,13 +587,13 @@ export function UsersClient() {
               header: 'Thao tác',
               render: (r: UserRow) =>
                 trimmedCode(r.account) ? (
-                  <Link prefetch={false}
+                  <ContentLink
                     href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
                     aria-label={`Xem chi tiết người dùng ${userDisplayName(r)} (${trimmedCode(r.account)})`}
                     className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     Xem chi tiết
-                  </Link>
+                  </ContentLink>
                 ) : (
                   dashAware('—')
                 ),

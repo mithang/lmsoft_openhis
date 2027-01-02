@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import { ContentLink } from '@/components/ContentLink';
 import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
 import { summarizeHangMucTypes } from '@/lib/hang-muc';
 import { objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
@@ -155,9 +155,9 @@ export function HangMucTypes() {
       {summary && !loading && !error ? (
         <>
           <p className="mb-2 min-w-0 max-w-full">
-            <Link prefetch={false} href="/cay-loai-mau-benh-an" className="inline-flex min-h-[44px] items-center min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-sm font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
+            <ContentLink href="/cay-loai-mau-benh-an" className="inline-flex min-h-[44px] items-center min-w-[44px] max-w-full break-words [overflow-wrap:anywhere] rounded-sm font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]">
               Xem cây loại mẫu bệnh án đầy đủ
-            </Link>
+            </ContentLink>
           </p>
           {/* MRQC r41 S2: khung rỗng/chưa ghép + danh sách co/bẻ chuỗi như dòng đếm.
               MRQC r50 S3: hai khung bỏ role="status" gắn kèm nội dung — câu
