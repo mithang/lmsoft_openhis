@@ -51,9 +51,12 @@ function text(v: unknown): string {
 // trần, giá trị thật đệm khoảng trắng (cột char) trim trước
 // khi hiện, như TinNhanClient/ChamDiem/HangMuc r53–58; mã
 // trạng thái vai trò lạ vẫn giữ nguyên mã đã trim.
+// MRQC r65 S2: gạch trần "-" (kể cả đệm " - ") cũng là
+// placeholder như vòng 64 chốt ở BlockedPanel/HangMucTypes —
+// trước đây hiện nguyên gạch thay fallback có dấu.
 function nameLabel(v: unknown, fallback: string): string {
-  const value = text(v);
-  return value === '—' ? fallback : value.trim();
+  const value = text(v).trim();
+  return value === '—' || value === '-' ? fallback : value;
 }
 
 // MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
@@ -300,7 +303,10 @@ export function SysLogGrid() {
       <AppTable
         caption="Nhật ký hệ thống"
         columns={[
-          { key: 'date', header: 'Thời gian', render: (r: SysLogRow) => cellValueNode(r.date ? formatCellValue(r.date, 'date') : '—') },
+          // MRQC r65 S2: date đệm/gạch trần (" - ") truthy nên
+          // formatCellValue trả nguyên đệm + gạch — qua nameLabel
+          // như ô anh em, rỗng/gạch thành fallback có dấu.
+          { key: 'date', header: 'Thời gian', render: (r: SysLogRow) => cellValueNode(nameLabel(r.date ? formatCellValue(r.date, 'date') : '—', '(không rõ thời gian)')) },
           { key: 'account', header: 'Tài khoản', render: (r: SysLogRow) => cellValueNode(nameLabel(r.account, '(không rõ tài khoản)')) },
           { key: 'nickName', header: 'Họ tên', render: (r: SysLogRow) => cellValueNode(nameLabel(r.nickName, '(không rõ họ tên)')) },
           { key: 'moduleName', header: 'Mô-đun', render: (r: SysLogRow) => cellValueNode(nameLabel(r.moduleName, '(không rõ mô-đun)')) },
