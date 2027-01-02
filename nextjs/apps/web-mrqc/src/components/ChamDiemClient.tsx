@@ -361,8 +361,13 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         {/* MRQC r31 S2: khối bọc nút co theo bề ngang mobile. */}
         <div className="min-w-0 max-w-full">
           {/* MRQC r51 S3: Label-in-Name khi bận — aria-label bắt
-              đầu bằng chữ đang hiện + ngữ cảnh tải (mẫu vòng 49). */}
-          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-label={loading ? 'Đang xử lý… tải bảng chấm điểm' : undefined}>
+              đầu bằng chữ đang hiện + ngữ cảnh tải (mẫu vòng 49).
+              MRQC r76 S3: nút khóa khi đang tải kèm
+              aria-describedby tới vùng status dòng đếm nói lý do
+              khóa (đang tải/thử lại/tải lại) như SysConfigClient
+              vòng 75 — trước đây aria-disabled trơ, chỉ nghe tên
+              nút đổi + "mờ". */}
+          <AppButton type="submit" aria-disabled={loading || undefined} aria-busy={loading || undefined} className={loading ? 'cursor-not-allowed opacity-50' : ''} aria-describedby={loading ? 'mrqc-cham-diem-result-status' : undefined} aria-label={loading ? 'Đang xử lý… tải bảng chấm điểm' : undefined}>
             {loading ? 'Đang xử lý…' : 'Tải bảng chấm điểm'}
           </AppButton>
         </div>
@@ -378,17 +383,25 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           lúc thử lại — khi bận chữ hiện + tên truy cập đổi sang
           "Đang xử lý… thử lại …" (Label-in-Name, mẫu vòng
           53/55/60), không còn hiện "Thử lại" như còn bấm được. */}
+      {/* MRQC r76 S3: vùng status sr-only luôn mounted nói lý do
+          khóa nút Thử lại loại mẫu (khối lỗi giữ nguyên thông điệp
+          cũ suốt lúc thử lại nên không nói được đang chờ gì) và
+          thông báo tải đầu danh sách loại mẫu; nút bị khóa trỏ
+          aria-describedby tới đây, rảnh thì bỏ (mẫu vòng 70/75). */}
+      <span id="mrqc-cham-diem-types-status" role="status" className="sr-only">
+        {typesLoading ? (typesError ? 'Đang thử lại tải danh sách loại mẫu bệnh án, vui lòng chờ…' : 'Đang tải danh sách loại mẫu bệnh án…') : ''}
+      </span>
       <div className={typesError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert">{typesError ? `${typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.` : ''}</span>
         {typesError ? (
-          <button type="button" aria-label={typesLoading ? 'Đang xử lý… thử lại tải danh sách loại mẫu bệnh án' : 'Thử lại tải danh sách loại mẫu bệnh án'} aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" aria-label={typesLoading ? 'Đang xử lý… thử lại tải danh sách loại mẫu bệnh án' : 'Thử lại tải danh sách loại mẫu bệnh án'} aria-disabled={typesLoading || undefined} aria-busy={typesLoading || undefined} aria-describedby={typesLoading ? 'mrqc-cham-diem-types-status' : undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${typesLoading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!typesLoading) void loadTypes(true); }}>{typesLoading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
       <div className={loadError ? 'mt-4 flex min-w-0 break-words [overflow-wrap:anywhere] flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800' : 'sr-only'}>
         <span role="alert"><span id="mrqc-cham-diem-load-error">{loadError ? `${loadError} Bảng trống ở đây không có nghĩa là loại mẫu chưa có hạng mục chấm điểm.` : ''}</span></span>
         {loadError ? (
-          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải bảng chấm điểm' : 'Thử lại tải bảng chấm điểm'} aria-disabled={loading || undefined} aria-busy={loading || undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${loading ? ' cursor-not-allowed opacity-50' : ''}`}
+          <button type="button" ref={loadRetryRef} aria-label={loading ? 'Đang xử lý… thử lại tải bảng chấm điểm' : 'Thử lại tải bảng chấm điểm'} aria-disabled={loading || undefined} aria-busy={loading || undefined} aria-describedby={loading ? 'mrqc-cham-diem-result-status' : undefined} className={`min-h-[44px] rounded-md border border-red-300 px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] min-w-[44px] max-w-full${loading ? ' cursor-not-allowed opacity-50' : ''}`}
             onClick={() => { if (!loading) void load(requestedFor ?? undefined); }}>{loading ? 'Đang xử lý…' : 'Thử lại'}</button>
         ) : null}
       </div>
@@ -404,7 +417,10 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       </p>
 
       {/* MRQC r68 S3: dòng đếm luôn mounted điền chữ đang tải/
-          thử lại (sr-only) thay vì trống suốt lúc chờ. */}
+          thử lại (sr-only) thay vì trống suốt lúc chờ. MRQC r76
+          S3: div bọc có id làm đích aria-describedby lý do khóa
+          cho nút Tải bảng/Thử lại, thẻ p cũ nguyên văn. */}
+      <div id="mrqc-cham-diem-result-status">
       <p ref={resultCountRef} tabIndex={-1} className={loadedFor && !loadError ? 'mt-4 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
         {loading && loadError
           ? 'Đang thử lại tải bảng chấm điểm…'
@@ -412,6 +428,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
             ? 'Đang tải bảng chấm điểm…'
             : loadedFor && !loadError ? <>Số hạng mục chấm điểm trong dữ liệu trả về cho loại mẫu {trimmedCode(loadedFor.bllx)}, số nhập viện {trimmedCode(loadedFor.zyh)}: {rows.length}{loading ? ' — đang tải lại, bảng bên dưới là của lần tải trước' : ''}</> : ''}
       </p>
+      </div>
 
       {/* MRQC r68 S3: div bọc không lớp cho cứu focus ở load() —
           thẻ khung bảng/nút Lưu cũ nguyên văn, không đổi bố cục. */}
@@ -469,9 +486,17 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         />
       </div>
 
+      {/* MRQC r76 S3: vùng status sr-only luôn mounted (ngoài điều
+          kiện rows) nói lý do khóa nút Lưu — thông báo đã lưu bị
+          xóa khi bắt đầu lưu nên không còn câu nào để trỏ tới;
+          nút bị khóa aria-describedby tới đây, rảnh thì bỏ (mẫu
+          SysConfigClient vòng 75). */}
+      <span id="mrqc-cham-diem-save-status" role="status" className="sr-only">
+        {saving ? 'Đang lưu điểm chấm, vui lòng chờ…' : ''}
+      </span>
       {rows.length > 0 ? (
         <div className="mt-4 min-w-0 max-w-full">
-          <AppButton type="button" aria-label={saving ? 'Đang xử lý… lưu điểm chấm' : undefined} aria-disabled={saving || undefined} aria-busy={saving || undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''} onClick={() => void save()}>
+          <AppButton type="button" aria-label={saving ? 'Đang xử lý… lưu điểm chấm' : undefined} aria-disabled={saving || undefined} aria-busy={saving || undefined} aria-describedby={saving ? 'mrqc-cham-diem-save-status' : undefined} className={saving ? 'cursor-not-allowed opacity-50' : ''} onClick={() => void save()}>
             {saving ? 'Đang xử lý…' : 'Lưu điểm chấm'}
           </AppButton>
         </div>
