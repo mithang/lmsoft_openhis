@@ -208,7 +208,15 @@ export function SysConfigClient() {
                 <td className="break-words [overflow-wrap:anywhere] px-3 py-2">
                   {/* MRQC r1 S3: trước đây chỉ bấm chuột cả dòng mới chọn
                       được — bàn phím/trình đọc màn hình không tới được.
-                      Nút thật 44px, tên truy cập theo mã, focus mẫu 3. */}
+                      Nút thật 44px, tên truy cập theo mã, focus mẫu 3.
+                      MRQC r83 S3: bảng không tháo khi tải lại nên nút
+                      chọn dòng vẫn bấm được suốt lúc đang tải lại/
+                      đang lưu mà tên + aria-pressed không đổi —
+                      aria-describedby trỏ vùng status luôn mounted
+                      vòng 75 nói bảng là của lần tải trước/đang lưu
+                      (mẫu nút lọc TinNhan vòng 81, DonXin vòng 82);
+                      rảnh thì bỏ. Không khóa nút: chọn trước trong
+                      lúc chờ giữ nguyên, focus không rơi về body. */}
                   <button
                     type="button"
                     // MRQC r51 S3: tên truy cập dùng đúng chữ đang
@@ -216,6 +224,7 @@ export function SysConfigClient() {
                     // "—" trong tên (Label-in-Name).
                     aria-label={`${nameLabel(row.Code, '(không rõ mã cấu hình)')} — chọn cấu hình này để sửa`}
                     aria-pressed={nameLabel(code, '') !== '' && trimmedCode(code) === trimmedCode(row.Code)}
+                    aria-describedby={loading ? 'mrqc-sysconfig-result-status' : busy ? 'mrqc-sysconfig-save-status' : undefined}
                     onClick={() => { setCode(nameLabel(row.Code, '') ? row.Code ?? '' : ''); setValue(nameLabel(row.Value, '') ? row.Value ?? '' : ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); valueRef.current?.focus(); }}
                     className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-sm px-1 text-left font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
