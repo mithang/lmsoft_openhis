@@ -47,7 +47,11 @@ export const metadata: Metadata = {
  * ManageBrowse/Field chi tiết người dùng (vòng 23 S3).
  */
 function dashAware(value: string) {
-  return value === '—' ? (
+  // MRQC r73 S2 (residual vòng 71): dashAware chỉ chặn "—" đúng
+  // một dạng nên "-"/" — " đệm cột char hiện gạch trần; trim rồi
+  // chặn cả hai dạng gạch, giá trị thật giữ nguyên.
+  const trimmed = value.trim();
+  return trimmed === '—' || trimmed === '-' ? (
     <>
       <span aria-hidden="true">—</span>
       <span className="sr-only">Không có dữ liệu</span>
@@ -115,14 +119,22 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   // vòng 15 S2: cột char đệm hệ gốc cho ''/'   '/mã đệm ' 1' qua
   // schema — trim trước khi hiển thị, rỗng thành '—' thay vì ô
   // trống/'Mã loại    ', mã đệm khớp đúng nhãn đã xác minh.
+  // MRQC r73 S2: gạch trần "-"/" — " cũng là trống như rỗng —
+  // trước đây mã/tên/mã tra nhanh gạch trần hiện nguyên gạch,
+  // loại/hiệu lực gạch trần thành "Mã loại -"/"Mã hiệu lực -";
+  // mã lạ thật giữ nguyên đã trim.
+  const clean = (v: string | null | undefined) => {
+    const t = v?.trim() ?? '';
+    return t === '' || t === '—' || t === '-' ? undefined : t;
+  };
   const pageRows = filtered
     ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage).map((r) => ({
         ...r,
-        yfCode: r.yfCode.trim() || '—',
-        yfmc: r.yfmc.trim() || '—',
-        py: r.py?.trim() || undefined,
-        yplx: r.yplx?.trim() || undefined,
-        zt: r.zt?.trim() || undefined,
+        yfCode: clean(r.yfCode) ?? '—',
+        yfmc: clean(r.yfmc) ?? '—',
+        py: clean(r.py),
+        yplx: clean(r.yplx),
+        zt: clean(r.zt),
       }))
     : [];
 
@@ -175,8 +187,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/thong-tin-ca-nhan', name: 'Thông tin cá nhân', desc: 'Hồ sơ, vai trò và phiên của chính tài khoản đang đăng nhập.', status: 'DỮ LIỆU THẬT' },
   ];
 
-  const greetingName = operator.userName?.trim() || operator.userCode?.trim() || '';
-  const greetingCode = operator.userCode?.trim() ?? '';
+  // MRQC r73 S2: tên chào gạch trần không chặn mã tài khoản thật.
+  const greetingName = clean(operator.userName) ?? clean(operator.userCode) ?? '';
+  const greetingCode = clean(operator.userCode) ?? '';
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

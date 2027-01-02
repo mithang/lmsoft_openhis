@@ -35,8 +35,16 @@ export const metadata: Metadata = {
 };
 
 function text(v: string | null | undefined): string {
+  // MRQC r73 S2 (residual vòng 71): gạch trần "-"/" — " cũng là
+  // trống như rỗng — trước đây Field chỉ chặn "—" nên gạch ngắn
+  // hiện nguyên ở ô hồ sơ/phiên thay fallback sr-only có dấu.
   const t = (v ?? '').trim();
-  return t ? t : '—';
+  return t === '' || t === '—' || t === '-' ? '—' : t;
+}
+
+function nameLabel(v: string | null | undefined, fallback: string): string {
+  const t = (v ?? '').trim();
+  return t === '' || t === '—' || t === '-' ? fallback : t;
 }
 
 function Field({ label, value }: { label: string; value: string }) {
@@ -118,15 +126,20 @@ export default async function PersonalInfoPage() {
   const orgId = normalizedUserOrganizeId(operator);
   const matchedOrg =
     orgsRes.status === 'fulfilled' ? currentOrgOf(orgsRes.value, orgId) : undefined;
-  const orgName = matchedOrg?.name?.trim() || profile?.organizeName?.trim() || '';
+  // MRQC r73 S2: tên cơ sở/khoa gạch trần không chặn tên/mã thật
+  // phía sau; mã gạch trần không dính "( - )".
+  const orgName = nameLabel(matchedOrg?.name, '') || nameLabel(profile?.organizeName, '');
 
-  const department = profile?.departmentName?.trim()
-    ? profile.departmentCode?.trim()
-      ? `${profile.departmentName.trim()} (${profile.departmentCode.trim()})`
-      : profile.departmentName.trim()
-    : text(profile?.departmentCode?.trim() || operator.departmentCode?.trim());
-  const languageCode = profile?.languageType?.trim() ?? '';
-  const zt = profile?.zt != null ? String(profile.zt).trim() : '';
+  const departmentName = nameLabel(profile?.departmentName, '');
+  const departmentCode =
+    nameLabel(profile?.departmentCode, '') || nameLabel(operator.departmentCode, '');
+  const department = departmentName
+    ? departmentCode
+      ? `${departmentName} (${departmentCode})`
+      : departmentName
+    : text(departmentCode);
+  const languageCode = nameLabel(profile?.languageType, '');
+  const zt = nameLabel(profile?.zt != null ? String(profile.zt) : '', '');
   const adminFlags = [
     operator.isRoot ? 'Quản trị gốc' : '',
     operator.isAdministrator ? 'Quản trị hệ thống' : '',
@@ -168,9 +181,11 @@ export default async function PersonalInfoPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AppCard title="Hồ sơ tài khoản" subtitle="Nguồn: danh sách người dùng của hệ thống gốc">
           <dl data-testid="personal-info-profile">
-            <Field label="Tài khoản đăng nhập" value={text(profile?.account?.trim() || account)} />
-            <Field label="Tên nhân viên" value={text(profile?.name?.trim() || operator.userName?.trim())} />
-            <Field label="Mã nhân viên" value={text(profile?.gh?.trim() || operator.rygh?.trim())} />
+            {/* MRQC r73 S2: hồ sơ gạch trần không chặn danh tính
+                phiên thật phía sau. */}
+            <Field label="Tài khoản đăng nhập" value={text(nameLabel(profile?.account, '') || account)} />
+            <Field label="Tên nhân viên" value={text(nameLabel(profile?.name, '') || nameLabel(operator.userName, ''))} />
+            <Field label="Mã nhân viên" value={text(nameLabel(profile?.gh, '') || nameLabel(operator.rygh, ''))} />
             <Field label="Khoa / Phòng" value={department} />
             <Field label="Cơ sở y tế" value={text(orgName)} />
             <Field
@@ -212,8 +227,8 @@ export default async function PersonalInfoPage() {
                       key={r.id}
                       className="max-w-full break-words [overflow-wrap:anywhere] rounded-md border border-[#D0D7DE] bg-[#F0F4F5] px-3 py-1 text-sm font-medium text-[#003087]"
                     >
-                      {r.name}
-                      {r.code ? <span className="ml-1 font-normal">({r.code})</span> : null}
+                      {nameLabel(r.name, '(không rõ tên vai trò)')}
+                      {nameLabel(r.code, '') ? <span className="ml-1 font-normal">({nameLabel(r.code, '')})</span> : null}
                     </li>
                   ))}
                 </ul>
@@ -229,8 +244,8 @@ export default async function PersonalInfoPage() {
               {adminFlags.length > 0 ? (
                 <Field label="Quyền quản trị" value={adminFlags.join(', ')} />
               ) : null}
-              {operator.loginIPAddress?.trim() ? (
-                <Field label="Địa chỉ đăng nhập" value={operator.loginIPAddress.trim()} />
+              {nameLabel(operator.loginIPAddress, '') ? (
+                <Field label="Địa chỉ đăng nhập" value={nameLabel(operator.loginIPAddress, '')} />
               ) : null}
             </dl>
             <p className="mt-4 flex flex-wrap gap-2">
