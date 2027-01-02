@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiOperator } from '@/lib/require-operator';
-import { normalizedUserOrganizeId } from '@/lib/user-token';
+import { normalizedUserOrganizeId, resolveWriteActorCode } from '@/lib/user-token';
 import { getSysConfigList, submitSysConfig } from '@/lib/mrqc-api';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
     const data = await submitSysConfig(
       parsed.data.code,
       parsed.data.value,
-      operator.userCode ?? operator.rygh ?? '',
+      resolveWriteActorCode(operator),
       organizeId,
     );
     return withRefresh(NextResponse.json({ ok: true, data, message: 'Đã cập nhật cấu hình hệ thống' }));

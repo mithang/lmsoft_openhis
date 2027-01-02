@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireApiOperator } from '@/lib/require-operator';
-import { normalizedUserOrganizeId } from '@/lib/user-token';
+import { normalizedUserOrganizeId, resolveWriteActorCode } from '@/lib/user-token';
 import { sendQcNotice } from '@/lib/manage-api';
 import { bodyDateParam } from '@/lib/date-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     const ids = await sendQcNotice(
       parsed.data.sendvo,
       parsed.data.zyysgh,
-      operator.userCode ?? operator.rygh ?? '',
+      resolveWriteActorCode(operator),
       organizeId,
     );
     return withRefresh(NextResponse.json({ ok: true, message: 'Gửi tin nhắn kiểm soát chất lượng thành công', data: ids, count: ids.length }));
