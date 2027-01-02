@@ -1334,6 +1334,7 @@ function splitJoinedSecret(joined: string): boolean {
       bech32SecretSpans(candidate).length > 0 ||
       aptosPrivateKeySpans(candidate).length > 0 ||
       nearSecretSpans(candidate).length > 0 ||
+      tailscaleSecretSpans(candidate).length > 0 ||
       fernetKeySecretSpans(candidate).length > 0 ||
       pasetoSecretSpans(candidate).length > 0 ||
       bip39MnemonicSecretSpans(candidate).length > 0 ||
@@ -4875,6 +4876,132 @@ function nearSecretSpans(text: string): StructuredSecretSpan[] {
         spans.push({ start, end, replacement: 'null' });
         prefixPattern.lastIndex = Math.max(prefixPattern.lastIndex, end);
         break;
+      }
+    }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r80 s4: khóa Tailscale trần — auth key/API access
+ * token/OAuth client secret mang tiền tố cố định theo loại
+ * (auth/api/client) + đoạn định danh + đoạn bí mật, cùng dạng
+ * legacy một đoạn dài, nằm dưới khóa lành tính/giữa văn xuôi
+ * từng lọt nguyên vẹn vì tiền tố này chưa có trong bảng token
+ * vendor vòng 37. Nhận diện theo tiền tố loại (kể cả viết hoa)
+ * + đúng cấu trúc đoạn + vật liệu thật: đoạn bí mật trộn
+ * chữ/số, đủ ký tự phân biệt, không placeholder EXAMPLE/
+ * PLACEHOLDER/REDACTED/lặp một ký tự; kể cả xuống dòng thụt
+ * lề/nhóm khoảng trắng (thử ứng viên dài nhất xuống ngắn nhất
+ * như NEAR vòng 79) và hậu tố gạch nối dính sau khóa (cắt tại
+ * biên đoạn hợp lệ dài nhất). Nhắc tên tiền tố, thân ngắn/
+ * thiếu đoạn bí mật, placeholder và slug toàn chữ thường
+ * không số giữ nguyên. Residual: loại khóa Tailscale mới
+ * ngoài auth/api/client, thân legacy ngắn hơn 24 ký tự,
+ * passphrase tự do.
+ */
+function tailscaleKeyMaterial(compact: string): boolean {
+  if (/EXAMPLE|PLACEHOLDER|REDACTED/i.test(compact)) return false;
+  const canonical =
+    /^tskey-(?:auth|api|client)-([A-Za-z0-9_]{8,24})-([A-Za-z0-9_]{16,64})$/i.exec(
+      compact,
+    );
+  const legacy =
+    canonical === null
+      ? /^tskey-(?:auth|api|client)-([A-Za-z0-9_]{24,64})$/i.exec(compact)
+      : null;
+  const secret = canonical?.[2] ?? legacy?.[1];
+  if (secret === undefined) return false;
+  // Vật liệu thật trộn chữ + số, đủ phân biệt, không lặp một
+  // ký tự thành dãy placeholder (xxxx.../AAAA...).
+  return (
+    /[A-Za-z]/.test(secret) &&
+    /[0-9]/.test(secret) &&
+    new Set(secret).size >= 8 &&
+    !/(.)\1{7,}/.test(compact)
+  );
+}
+
+function tailscaleSecretSpans(text: string): StructuredSecretSpan[] {
+  if (!/tskey-(?:auth|api|client)-/i.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const prefixPattern = /(?<![A-Za-z0-9_-])tskey-(?:auth|api|client)-/gi;
+  const isBodyChar = (ch: string) => /[A-Za-z0-9_-]/.test(ch);
+  let match: RegExpExecArray | null;
+  while ((match = prefixPattern.exec(text)) !== null) {
+    const start = match.index;
+    let pos = start + match[0].length;
+    // Thu các đoạn thân liên tục cách nhau xuống dòng thụt lề
+    // hoặc một khoảng trắng/tab (nhóm hiển thị).
+    const chunkEnds: number[] = [];
+    const chunkLengths: number[] = [];
+    // spaceBefore[j]: đoạn j cách đoạn trước bằng khoảng trắng
+    // (nhóm hiển thị) thay vì xuống dòng thụt lề (gấp dòng).
+    const spaceBefore: boolean[] = [];
+    let bodyLength = 0;
+    let pendingSpace = false;
+    while (chunkEnds.length < 64 && bodyLength <= 128) {
+      const chunkStart = pos;
+      while (pos < text.length && isBodyChar(text[pos])) pos += 1;
+      if (pos === chunkStart) break;
+      bodyLength += pos - chunkStart;
+      chunkEnds.push(pos);
+      chunkLengths.push(pos - chunkStart);
+      spaceBefore.push(pendingSpace);
+      const separator =
+        /^(?:\r\n|\r|\n|\u2028|\u2029|\u0085)([ \t]*)|^[ \t]/.exec(
+          text.slice(pos, pos + 64),
+        );
+      if (separator === null) break;
+      // Xuống dòng không thụt lề là dòng văn xuôi mới, không
+      // phải gấp dòng của khóa — dừng mở rộng tại đây.
+      if (separator[1] !== undefined && separator[1].length === 0) break;
+      pendingSpace = separator[1] === undefined;
+      const next = pos + separator[0].length;
+      if (next >= text.length || !isBodyChar(text[next])) break;
+      pos = next;
+    }
+    // Ứng viên dài nhất xuống ngắn nhất; trong mỗi ứng viên thử
+    // toàn văn rồi cắt dần tại biên gạch nối để hậu tố dính sau
+    // khóa (-extra) không che được đoạn bí mật.
+    let found = false;
+    for (let i = chunkEnds.length - 1; i >= 0 && !found; i -= 1) {
+      // Ứng viên nhóm khoảng trắng chỉ hợp lệ khi các nhóm đều
+      // nhau (nhóm cuối được ngắn hơn) và nhóm đầu ngắn kiểu
+      // hiển thị; nếu không, đó là văn xuôi sau khóa liền mạch
+      // và đoạn bí mật dài biến thiên sẽ nuốt mất chữ theo sau.
+      if (
+        spaceBefore.slice(1, i + 1).some(Boolean) &&
+        !(
+          chunkLengths[0] <= 16 &&
+          chunkLengths.slice(0, i).every((len) => len === chunkLengths[0]) &&
+          chunkLengths[i] <= chunkLengths[0]
+        )
+      ) {
+        continue;
+      }
+      const candidateEnd = chunkEnds[i];
+      const compact = text
+        .slice(start, candidateEnd)
+        .replace(/[ \t\r\n\u2028\u2029\u0085]/g, '');
+      let cut = compact.length;
+      while (cut > 0) {
+        if (tailscaleKeyMaterial(compact.slice(0, cut))) {
+          // Ánh xạ độ dài compact về vị trí gốc (bỏ khoảng trắng).
+          let seen = 0;
+          let end = start;
+          while (end < candidateEnd && seen < cut) {
+            if (!/[ \t\r\n\u2028\u2029\u0085]/.test(text[end])) seen += 1;
+            end += 1;
+          }
+          spans.push({ start, end, replacement: 'null' });
+          prefixPattern.lastIndex = Math.max(prefixPattern.lastIndex, end);
+          found = true;
+          break;
+        }
+        const dash = compact.lastIndexOf('-', cut - 1);
+        if (dash <= 0) break;
+        cut = dash;
       }
     }
   }
@@ -13560,6 +13687,8 @@ function structuredSecretSpansUncached(
     ...aptosPrivateKeySpans(text),
     // mrqc r79 s4: khóa bí mật NEAR trần.
     ...nearSecretSpans(text),
+    // mrqc r80 s4: khóa Tailscale trần.
+    ...tailscaleSecretSpans(text),
     // mrqc r47 s4: khóa khôi phục BitLocker/1Password trần.
     ...recoveryKeySecretSpans(text),
     // mrqc r48 s4: số thẻ thanh toán (PAN) trần.
@@ -16502,6 +16631,8 @@ export function hasNonNullSecretField(
             aptosPrivateKeySpans(text).length > 0 ||
             // mrqc r79 s4: khóa bí mật NEAR bị khóa trùng che.
             nearSecretSpans(text).length > 0 ||
+            // mrqc r80 s4: khóa Tailscale bị khóa trùng che.
+            tailscaleSecretSpans(text).length > 0 ||
             // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
             recoveryKeySecretSpans(text).length > 0 ||
             // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
@@ -16595,6 +16726,8 @@ export function hasNonNullSecretField(
             aptosPrivateKeySpans(text).length > 0 ||
             // mrqc r79 s4: khóa bí mật NEAR bị khóa trùng che.
             nearSecretSpans(text).length > 0 ||
+            // mrqc r80 s4: khóa Tailscale bị khóa trùng che.
+            tailscaleSecretSpans(text).length > 0 ||
               // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
               recoveryKeySecretSpans(text).length > 0 ||
               // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
