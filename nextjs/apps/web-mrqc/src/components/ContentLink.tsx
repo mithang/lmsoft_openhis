@@ -2,6 +2,7 @@
 
 import type { MouseEvent, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { claimClientNavigation } from '@/lib/nav-guard';
 
 // MRQC r70 S2: liên kết nội dung trong trang tự điều hướng
 // client khi bấm thường thay next/link — cùng lý do NavLink
@@ -14,6 +15,10 @@ import { useRouter } from 'next/navigation';
 // trình duyệt xử lý, bấm thường router.push giữ điều hướng
 // RSC như cũ. Là client component nên trang server component
 // dùng được, chỉ truyền href/className/aria-label/data-testid.
+// MRQC r72 S2: bấm thường qua chốt chống điều hướng chồng
+// (nav-guard) như NavLink của Shell — bấm đúp/bấm lại liên kết
+// của trang hiện tại không mở thêm fetch RSC chồng stream đang
+// bay, nguồn cắt stream còn lại sau vòng 69/70.
 export function ContentLink({
   href,
   className,
@@ -33,6 +38,9 @@ export function ContentLink({
       return;
     }
     e.preventDefault();
+    if (!claimClientNavigation(href, window.location.pathname + window.location.search)) {
+      return;
+    }
     router.push(href);
   };
   return (

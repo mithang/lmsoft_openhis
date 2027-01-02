@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { LogoutButton } from './LogoutButton';
 import { UnreadNoticeBadge } from './UnreadNoticeBadge';
 import { groupMenuByWorkspace, normalizeMenuNode, type MenuNode } from '@/lib/menu';
+import { claimClientNavigation } from '@/lib/nav-guard';
 
 /**
  * Shell portal MRQC — MẪU 3 người dùng đã chọn (vòng 2 S2, như
@@ -88,17 +89,25 @@ function nameLabel(v: string | null | undefined, fallback: string): string {
 // bấm nhóm Hồ sơ QC). NavLink giữ href thật (mở tab mới, sao
 // chép địa chỉ), phím bổ trợ/chuột giữa để trình duyệt xử lý,
 // bấm thường router.push giữ điều hướng RSC như cũ.
+// MRQC r72 S2: bấm thường qua chốt chống điều hướng chồng
+// (nav-guard) — bấm đúp/bấm lại mục của trang hiện tại không
+// mở thêm fetch RSC chồng stream đang bay; danh mục thả xuống
+// đóng ngay khi bấm thường (kể cả bấm trùng trang hiện tại, lúc
+// đó pathname không đổi nên hiệu ứng đóng theo pathname không
+// chạy) để không bấm tiếp mục khác trong lúc đang chuyển trang.
 function NavLink({
   href,
   className,
   'aria-current': ariaCurrent,
   'aria-label': ariaLabel,
+  onPlainClick,
   children,
 }: {
   href: string;
   className?: string;
   'aria-current'?: 'page';
   'aria-label'?: string;
+  onPlainClick?: () => void;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -107,6 +116,10 @@ function NavLink({
       return;
     }
     e.preventDefault();
+    onPlainClick?.();
+    if (!claimClientNavigation(href, window.location.pathname + window.location.search)) {
+      return;
+    }
     router.push(href);
   };
   return (
@@ -298,6 +311,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
                         <li key={item.href}>
                           <NavLink
                             href={item.href}
+                            onPlainClick={() => setOpenGroup(null)}
                             aria-current={active ? 'page' : undefined}
                             className={`flex min-h-[44px] items-center px-4 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087] ${
                               active
