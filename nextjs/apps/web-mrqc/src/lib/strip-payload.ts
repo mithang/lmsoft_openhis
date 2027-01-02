@@ -1336,6 +1336,7 @@ function splitJoinedSecret(joined: string): boolean {
       nearSecretSpans(candidate).length > 0 ||
       tailscaleSecretSpans(candidate).length > 0 ||
       airtableSecretSpans(candidate).length > 0 ||
+      onePasswordServiceTokenSpans(candidate).length > 0 ||
       fernetKeySecretSpans(candidate).length > 0 ||
       pasetoSecretSpans(candidate).length > 0 ||
       bip39MnemonicSecretSpans(candidate).length > 0 ||
@@ -5145,6 +5146,119 @@ function airtableSecretSpans(text: string): StructuredSecretSpan[] {
       }
       spans.push({ start, end, replacement: 'null' });
       prefixPattern.lastIndex = Math.max(prefixPattern.lastIndex, end);
+      break;
+    }
+  }
+  return spans;
+}
+
+/**
+ * mrqc r82 s4: token dịch vụ 1Password trần — service
+ * account token mang tiền tố cố định ops_ + thân
+ * base64/base64url của JSON SRPx (thân bắt đầu eyJ, dài
+ * hàng trăm ký tự; ngưỡng thân sau eyJ từ 250 ký tự theo
+ * chuẩn scanner công khai) nằm dưới khóa lành tính/giữa văn
+ * xuôi từng lọt nguyên vẹn vì tiền tố này chưa có trong
+ * bảng token vendor vòng 37 (Doppler dp.st./dp.sa./dp.ct./
+ * dp.scim./dp.audit. đã có ở bảng đó; Secret Key A3- đã
+ * đóng vòng 47). Nhận diện theo tiền tố (kể cả viết hoa) +
+ * thân eyJ đúng charset base64/base64url, đệm = cuối thân
+ * và vật liệu thật: trộn hoa/thường/số, đủ ký tự phân biệt,
+ * không placeholder EXAMPLE/PLACEHOLDER/REDACTED/lặp một ký
+ * tự; kể cả xuống dòng thụt lề/nhóm khoảng trắng (thử ứng
+ * viên dài nhất xuống ngắn nhất như Airtable vòng 81) và
+ * hậu tố dính sau token. Nhắc tên tiền tố, thân ngắn/cắt
+ * cụt dưới ngưỡng, thân không bắt đầu eyJ, placeholder,
+ * tham chiếu op:// công khai giữ nguyên: mở rộng qua
+ * khoảng trắng chỉ khi đoạn đầu ngắn kiểu nhóm hiển thị và
+ * đoạn sau không dài hơn đoạn đầu nên văn xuôi sau token
+ * liền mạch không bị nuốt. Residual: token đổi định dạng
+ * (thân ngắn hơn ngưỡng/không bắt đầu eyJ), Connect token
+ * và Events API token không tiền tố cố định, passphrase tự
+ * do.
+ */
+function onePasswordServiceTokenMaterial(compact: string): boolean {
+  if (!/^[oO][pP][sS]_eyJ[A-Za-z0-9+/_-]{250,}={0,3}$/.test(compact)) {
+    return false;
+  }
+  if (/EXAMPLE|PLACEHOLDER|REDACTED/i.test(compact)) return false;
+  const body = compact.slice(7);
+  return (
+    /[A-Z]/.test(body) &&
+    /[a-z]/.test(body) &&
+    /[0-9]/.test(body) &&
+    new Set(body).size >= 20 &&
+    !/(.)\1{15,}/.test(compact)
+  );
+}
+
+function onePasswordServiceTokenSpans(
+  text: string,
+): StructuredSecretSpan[] {
+  if (!/[oO][pP][sS]_eyJ/.test(text)) return [];
+  const spans: StructuredSecretSpan[] = [];
+  const prefixPattern = /(?<![A-Za-z0-9_-])[oO][pP][sS]_eyJ/g;
+  const isBodyChar = (ch: string) => /[A-Za-z0-9+/_=-]/.test(ch);
+  let match: RegExpExecArray | null;
+  while ((match = prefixPattern.exec(text)) !== null) {
+    const start = match.index;
+    let pos = start;
+    // Thu các đoạn thân liên tục cách nhau xuống dòng thụt lề
+    // (gấp dòng) hoặc một khoảng trắng/tab (nhóm hiển thị, chỉ
+    // khi đoạn đầu ngắn và đoạn sau không dài hơn đoạn đầu).
+    const chunkEnds: number[] = [];
+    const chunkLengths: number[] = [];
+    const spaceBefore: boolean[] = [];
+    let bodyLength = 0;
+    let pendingSpace = false;
+    while (chunkEnds.length < 128 && bodyLength <= 2048) {
+      const chunkStart = pos;
+      while (pos < text.length && isBodyChar(text[pos])) pos += 1;
+      if (pos === chunkStart) break;
+      if (
+        pendingSpace &&
+        (chunkLengths[0] > 16 || pos - chunkStart > chunkLengths[0])
+      ) {
+        break;
+      }
+      bodyLength += pos - chunkStart;
+      chunkEnds.push(pos);
+      chunkLengths.push(pos - chunkStart);
+      spaceBefore.push(pendingSpace);
+      const separator =
+        /^(?:\r\n|\r|\n|\u2028|\u2029|\u0085)([ \t]*)|^[ \t]/.exec(
+          text.slice(pos, pos + 64),
+        );
+      if (separator === null) break;
+      // Xuống dòng không thụt lề là dòng văn xuôi mới, không
+      // phải gấp dòng của token — dừng mở rộng tại đây.
+      if (separator[1] !== undefined && separator[1].length === 0) break;
+      pendingSpace = separator[1] === undefined;
+      const next = pos + separator[0].length;
+      if (next >= text.length || !isBodyChar(text[next])) break;
+      pos = next;
+    }
+    // Ứng viên dài nhất xuống ngắn nhất; ứng viên nhóm khoảng
+    // trắng chỉ hợp lệ khi các nhóm đều nhau (nhóm cuối được
+    // ngắn hơn) như Airtable vòng 81.
+    for (let i = chunkEnds.length - 1; i >= 0; i -= 1) {
+      if (
+        spaceBefore.slice(1, i + 1).some(Boolean) &&
+        !(
+          chunkLengths[0] <= 16 &&
+          chunkLengths.slice(0, i).every((len) => len === chunkLengths[0]) &&
+          chunkLengths[i] <= chunkLengths[0]
+        )
+      ) {
+        continue;
+      }
+      const candidateEnd = chunkEnds[i];
+      const compact = text
+        .slice(start, candidateEnd)
+        .replace(/[ \t\r\n\u2028\u2029\u0085]/g, '');
+      if (!onePasswordServiceTokenMaterial(compact)) continue;
+      spans.push({ start, end: candidateEnd, replacement: 'null' });
+      prefixPattern.lastIndex = Math.max(prefixPattern.lastIndex, candidateEnd);
       break;
     }
   }
@@ -13834,6 +13948,8 @@ function structuredSecretSpansUncached(
     ...tailscaleSecretSpans(text),
     // mrqc r81 s4: khóa Airtable trần.
     ...airtableSecretSpans(text),
+    // mrqc r82 s4: token dịch vụ 1Password trần.
+    ...onePasswordServiceTokenSpans(text),
     // mrqc r47 s4: khóa khôi phục BitLocker/1Password trần.
     ...recoveryKeySecretSpans(text),
     // mrqc r48 s4: số thẻ thanh toán (PAN) trần.
@@ -16780,6 +16896,8 @@ export function hasNonNullSecretField(
             tailscaleSecretSpans(text).length > 0 ||
             // mrqc r81 s4: khóa Airtable bị khóa trùng che.
             airtableSecretSpans(text).length > 0 ||
+            // mrqc r82 s4: token 1Password bị khóa trùng che.
+            onePasswordServiceTokenSpans(text).length > 0 ||
             // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
             recoveryKeySecretSpans(text).length > 0 ||
             // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
@@ -16877,6 +16995,8 @@ export function hasNonNullSecretField(
             tailscaleSecretSpans(text).length > 0 ||
             // mrqc r81 s4: khóa Airtable bị khóa trùng che.
             airtableSecretSpans(text).length > 0 ||
+            // mrqc r82 s4: token 1Password bị khóa trùng che.
+            onePasswordServiceTokenSpans(text).length > 0 ||
               // mrqc r47 s4: khóa khôi phục bị khóa trùng che.
               recoveryKeySecretSpans(text).length > 0 ||
               // mrqc r48 s4: số thẻ thanh toán bị khóa trùng che.
