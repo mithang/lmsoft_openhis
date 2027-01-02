@@ -1974,6 +1974,27 @@ tr.cursor-pointer {
      trên nhãn nên không đè viền focus-visible của ô kiểm con,
      không thêm màu mới và currentColor tự theo màu hệ thống ở
      forced-colors, chữ chính ở prefers-contrast. */
+  /* Vòng 72 S5: residual của quy tắc này với vòng 71 — ô nhập
+     chữ, ô chọn select và textarea soạn thảo đã có viền hover
+     xanh mẫu 3 khi rê chuột thật nhưng chạm giữ trên máy chỉ
+     chạm không đổi gì cả, vì chạm tay thường không khớp
+     :focus-visible nên viền focus bàn phím không hiện và src
+     không có utility active: nào. Thêm đúng họ ô soạn thảo
+     chưa khóa của vòng 71 vào cùng quy tắc viền vẽ vào trong
+     2px theo currentColor ở dưới: loại trừ ô kiểm/chọn đơn đã
+     có viền nhãn trong cùng quy tắc, ô disabled/aria-disabled
+     không sáng như ô dùng được, textarea readonly là dữ liệu
+     kết quả, ô aria-invalid giữ viền đứt nét lỗi vòng 22, và
+     lúc focus-visible để viền focus bàn phím 3px (4px ở
+     prefers-contrast, Highlight ở forced-colors) giữ nguyên.
+     Không thêm màu mới: chữ ô đã ở mức chữ chính nên
+     prefers-contrast không yếu đi, forced-colors chữ ô theo
+     FieldText/ButtonText của hệ thống nên viền tự theo, hai
+     khối đó không cần bản riêng; bản in tắt viền :active ở
+     cuối khối in vì ô số trong ô bảng hiện lại trên giấy. */
+  input:not([type='checkbox']):not([type='radio']):not(:disabled):not([aria-disabled='true']):not([readonly]):not([aria-invalid='true']):not(:focus-visible):active,
+  select:not(:disabled):not([aria-disabled='true']):not([aria-invalid='true']):not(:focus-visible):active,
+  textarea:not(:disabled):not([aria-disabled='true']):not([readonly]):not([aria-invalid='true']):not(:focus-visible):active,
   label:not(.cursor-pointer):has(> input[type='checkbox']:not([aria-disabled='true']):not(:disabled)):active,
   a:not(:focus-visible):active,
   button:not(:disabled):not([aria-disabled='true']):not(:focus-visible):active,
@@ -2692,6 +2713,16 @@ button.bg-white[aria-disabled='true'].hover\:bg-slate-50:not([aria-pressed='true
   summary:active,
   tr:active,
   label:active {
+    outline: none !important;
+  }
+  /* Vòng 72 S5: viền :active ô soạn thảo vòng này cũng tắt khi
+     in như viền :active ở trên — ô số trong ô bảng và textarea
+     readonly hiện lại trên giấy vòng 26/28 nên ngón tay đang
+     giữ lúc bấm in không mang khung chạm lên bản in; trên màn
+     hình viền :active giữ nguyên. */
+  input:active,
+  select:active,
+  textarea:active {
     outline: none !important;
   }
 }
