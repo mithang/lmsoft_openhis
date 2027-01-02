@@ -881,8 +881,23 @@ export async function resolveOperatorDepartmentCode(operator: OperatorModel): Pr
  * env BASE_API_APP_ID của từng app (MR / MRQC), không hardcode app khác.
  */
 export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuNode[]> {
-  const userId = operator.userId ?? undefined;
+  // Vòng 65 S1 (residual vòng 63/64): caller JWT user duy
+  // nhất chưa guard ở tầng lib (sso-admin/users đã guard tổ
+  // chức, route /api/menu guard 401 vòng 61, đường dịch vụ
+  // fail-closed vòng 64) — phiên thiếu/trắng/bẩn cả hai cấp
+  // tổ chức vẫn mint JWT user tổ chức '' và gọi endpoint trả
+  // toàn bộ Sys_Module với envelope bỏ OrganizeId (hành vi
+  // vòng 12 giữ từ trước guard vòng 61/64), còn userId thô
+  // toàn khoảng trắng/vô hình lọt qua `if (!userId)` và mã
+  // kẹp hai đầu gửi nguyên văn lệch danh tính JWT. Nay
+  // chuẩn hóa cả hai bằng luật dùng chung và ném trước khi
+  // mint token/gọi upstream khi thiếu một trong hai, không
+  // fallback demo/rỗng; tổ chức thật giữ nguyên (top thắng,
+  // top bẩn lùi organizeId sạch, envelope = JWT).
+  const userId = normalizedIdentityText(operator.userId);
   if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  const organizeId = normalizedUserOrganizeId(operator);
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   const req = MenuAuthRequestSchema.parse({
     RoleIdList: [],
     IsRoot: false,
@@ -897,10 +912,9 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
     postParsed(
       '/api/system/GetMenuListbyAppId',
       // Vòng 12 S1: envelope cùng mã đã chuẩn hóa với JWT user
-      // (normalizedUserOrganizeId) — trắng/vô hình cả hai cấp
-      // thì bỏ field như topOrganizeId null trước đây, không
-      // gửi mã trắng lệch JWT org ''.
-      { ...envelope(req), OrganizeId: normalizedUserOrganizeId(operator) || undefined },
+      // (normalizedUserOrganizeId); vòng 65 S1 mã này luôn
+      // thật vì chốt thiếu tổ chức ở trên đã ném trước.
+      { ...envelope(req), OrganizeId: organizeId },
       BaseApiMenuRowsSchema,
       { headers: { Authorization: `Bearer ${token}` } },
     ),
