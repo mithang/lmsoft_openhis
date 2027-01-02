@@ -682,6 +682,33 @@ button[class*='border-[#003087]'][aria-pressed='true']:not([class*='bg-[#003087]
   text-underline-offset: 3px;
 }
 
+/* Vòng 85 S5: liên kết bỏ qua điều hướng của Shell là liên
+   kết duy nhất trong Shell không mang utility hover: nào —
+   liên kết thông tin cá nhân và ba nhánh menu chưa chọn đều
+   mang hover:, ba nhánh menu đang chọn đã có nền/gạch chân
+   hover vòng 83, liên kết gạch chân phụ duy nhất ngoài
+   Shell đã dày gạch chân vòng 82. Liên kết chỉ hiện khi
+   nhận focus bàn phím (sr-only, focus:not-sr-only) nên
+   cảnh thật là tab tới, hộp trắng chữ xanh mẫu 3 hiện ở
+   góc trên trái, rồi chuyển sang chuột rê vào hộp mà không
+   đổi gì cả. Gạch chân dày 2px lệch 3px như nút chính vòng
+   79/nút đang chọn ở trên làm dấu hiệu, màu gạch chân theo
+   chữ xanh mẫu 3 sẵn có của liên kết nên không thêm màu
+   mới; loại trừ liên kết khóa aria-disabled như họ vòng
+   71/76–84. Máy chỉ chạm gỡ gạch chân dính sau chạm trong
+   khối hover-none, bản in đã ẩn hẳn liên kết theo href
+   vòng 32, forced-colors viền hover Highlight vòng 10 và
+   viền focus Highlight của chính liên kết vòng 41 giữ dấu
+   hiệu còn gạch chân theo currentColor áp cùng lúc,
+   prefers-contrast gạch chân thường trực chỉ phủ liên kết
+   trong main và summary nên gạch chân hover này áp cùng
+   lúc cho liên kết ngoài main. */
+a[href='#mrqc-main-content']:not([aria-disabled='true']):hover {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
 /* Vòng 71 S5: nút/liên kết/hàng bảng/summary/nhãn ô kiểm đều
    đổi nền, chữ hoặc viền khi rê chuột thật, nhưng ô nhập chữ,
    ô chọn select (11 chỗ) và textarea soạn thảo không chỗ nào
@@ -2339,6 +2366,14 @@ tr.cursor-pointer {
   button.rounded-full[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):hover,
   [role='tab'][aria-selected='true']:not(:disabled):not([aria-disabled='true']):hover,
   button[class*='border-[#003087]'][aria-pressed='true']:not([class*='bg-[#003087]']):not(:disabled):not([aria-disabled='true']):hover {
+    text-decoration-line: none;
+  }
+  /* Vòng 85 S5: gạch chân hover liên kết bỏ qua điều hướng
+     ở chế độ thường cũng không dính sau chạm như gạch chân
+     nút đang chọn ở trên; gỡ về gốc, viền :active vòng 55
+     ngay dưới vẫn là dấu hiệu lúc ngón tay đang giữ, máy có
+     chuột thật giữ gạch chân 2px. */
+  a[href='#mrqc-main-content']:not([aria-disabled='true']):hover {
     text-decoration-line: none;
   }
   /* Vòng 71 S5: viền hover ô soạn thảo ở chế độ thường cũng
