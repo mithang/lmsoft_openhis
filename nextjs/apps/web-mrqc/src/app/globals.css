@@ -597,6 +597,26 @@ button[class*='border-[#003087]']:not([class*='bg-[#003087]']):not([aria-pressed
   background-color: var(--his-mau3-header-grey);
 }
 
+/* Vòng 82 S5: liên kết gạch chân phụ của HangMucTypes (Xem
+   cây loại mẫu bệnh án đầy đủ, ContentLink render thẻ a
+   rounded-sm underline underline-offset-2 cao 44px) là liên
+   kết gạch chân duy nhất trong src không mang utility hover:
+   nào — 12 dòng underline anh em đã mang hover:text-, 5 nút
+   gạch chân đã dày gạch chân vòng 76 — nên rê chuột thật vào
+   không đổi gì cả ở chế độ thường. Dày gạch chân lên 2px khi
+   hover như nút dữ liệu vòng 76, giữ nguyên màu chữ/gạch
+   chân xanh mẫu 3 sẵn có nên không thêm màu mới; loại trừ
+   tường minh chuỗi đã có hover:text- để không nhân đôi dấu
+   hiệu sẵn có và liên kết khóa aria-disabled như họ vòng
+   71/76–81. Máy chỉ chạm trả bề dày về auto gốc trong khối
+   hover-none, forced-colors viền hover Highlight vòng 10
+   giữ dấu hiệu, prefers-contrast liên kết trong main đã gạch
+   chân dày 2px thường trực, bản in liên kết trong main in
+   như chữ thường không gạch chân nên không cần bản riêng. */
+a.underline:not([class*='hover:text-']):not([aria-disabled='true']):hover {
+  text-decoration-thickness: 2px;
+}
+
 /* Vòng 71 S5: nút/liên kết/hàng bảng/summary/nhãn ô kiểm đều
    đổi nền, chữ hoặc viền khi rê chuột thật, nhưng ô nhập chữ,
    ô chọn select (11 chỗ) và textarea soạn thảo không chỗ nào
@@ -2209,6 +2229,14 @@ tr.cursor-pointer {
      giữ, máy có chuột thật giữ nền xám mẫu 3. */
   button[class*='border-[#003087]']:not([class*='bg-[#003087]']):not([aria-pressed='true']):not([aria-expanded]):not(:disabled):not([aria-disabled='true']):hover {
     background-color: transparent;
+  }
+  /* Vòng 82 S5: gạch chân dày 2px của liên kết gạch chân phụ
+     ở chế độ thường cũng không dính sau chạm như nền nút
+     Chọn hồ sơ ở trên; trả bề dày về auto gốc, viền :active
+     vòng 55 ngay dưới vẫn là dấu hiệu lúc ngón tay đang giữ,
+     máy có chuột thật giữ gạch chân dày. */
+  a.underline:not([class*='hover:text-']):not([aria-disabled='true']):hover {
+    text-decoration-thickness: auto;
   }
   /* Vòng 71 S5: viền hover ô soạn thảo ở chế độ thường cũng
      không dính sau chạm như nền summary ở trên; trả về token
