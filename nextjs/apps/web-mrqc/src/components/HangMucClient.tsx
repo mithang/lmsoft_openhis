@@ -284,19 +284,34 @@ export function HangMucClient() {
     setMessage(null);
     // dot-1616: hạng mục đang sửa thuộc loại mẫu đã tải; chưa tải lần nào
     // thì theo ô đang chọn (luồng thêm mới gốc).
-    const saveBlmbId = loadedFor ?? blmbId;
+    // MRQC r84 S2: mã đích lưu chuẩn hóa một lần qua nameLabel
+    // như mã người nhận TinNhan vòng 82 — loadedFor từ ô nhập mã
+    // trực tiếp đệm khoảng trắng trước đây đi nguyên văn vào
+    // payload BlmbId và lần tải lại sau lưu, chỉ thông báo mới
+    // trim; mã thật giữ nguyên đã trim, kiểm gạch trần ở trên
+    // đã chặn mã placeholder nên đích không thành rỗng.
+    const saveBlmbId = nameLabel(loadedFor ?? blmbId, '');
     try {
       // dot-2123 (partial-fix77): Id/Px int? (ZkxmEntityVo.cs) —
       // echo khoảng trắng qua validate trim rồi Number(' ')=0 ghi
       // Id/thứ tự 0 giả + czlx update thay insert/null (mẫu px
       // sso/pds dot-2121); trim trước Number/czlx.
+      // MRQC r84 S2: payload chuẩn hóa Name/Bllmbmc/Remark qua
+      // nameLabel như TinNhan vòng 83 — kiểm bắt buộc đã trim từ
+      // vòng 78 và điền sẵn khi Sửa đã trim từ vòng 74, nhưng tên
+      // hạng mục/tên loại mẫu/ghi chú gõ tay đệm khoảng trắng hai
+      // đầu trước đây ghi nguyên đệm vào dữ liệu thật (BFF chỉ
+      // trim BlmbId/Code, ba trường chữ chỉ refine không rỗng);
+      // nay trim hai đầu, nội dung thật bên trong giữ nguyên, ô
+      // nhập vẫn giữ nguyên văn người dùng đang gõ. zklx (ô chọn
+      // 1/2) và Score/Px (số) ràng buộc sẵn, giữ đường cũ.
       const item = {
         Id: form.Id.trim() ? Number(form.Id.trim()) : null,
         BlmbId: saveBlmbId,
-        Bllmbmc: form.Bllmbmc,
+        Bllmbmc: nameLabel(form.Bllmbmc, ''),
         zklx: form.zklx,
-        Name: form.Name,
-        Remark: form.Remark,
+        Name: nameLabel(form.Name, ''),
+        Remark: nameLabel(form.Remark, ''),
         Score: Number(form.Score || 0),
         Px: form.Px.trim() ? Number(form.Px.trim()) : null,
         czlx: form.Id.trim() ? 'update' : 'insert',
