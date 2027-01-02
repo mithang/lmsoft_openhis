@@ -28,11 +28,12 @@ const btnCls = 'min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:
 // đệm hai đầu giữ nguyên văn. Chỉ hiển thị — bấm dòng vẫn điền giá trị gốc.
 // MRQC r62 S2: ô bảng qua nameLabel thay text() trần — trim đệm,
 // rỗng hiện fallback tiếng Việt có dấu thay "—" trần (mẫu vòng
-// 56–61); chỉ hiển thị, bấm dòng vẫn điền giá trị gốc nguyên văn.
+// 56–61); giá trị thật bấm dòng vẫn điền nguyên văn.
 function nameLabel(v: string | null | undefined, fallback: string): string {
   const text = v?.trim() ?? '';
   // MRQC r71 S2: gạch ngắn trần "-" cũng là placeholder như
-  // vòng 64–67; chỉ hiển thị, bấm dòng vẫn điền giá trị gốc.
+  // vòng 64–67; MRQC r79 S2: gạch trần bấm dòng điền trống và
+  // không qua kiểm bắt buộc khi lưu.
   return text === '' || text === '—' || text === '-' ? fallback : text;
 }
 
@@ -196,7 +197,11 @@ export function SysConfigClient() {
             {/* dot-1969: khóa Code trim + chỉ số như mọi bảng khác, không chỉ chỉ số. */}
             {rows.map((row, i) => (
               <tr key={uniqueRowKey(row.Code, i)} className="cursor-pointer border-t border-slate-100 hover:bg-slate-100"
-                onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); }}>
+                // MRQC r79 S2: mã/giá trị gạch trần điền trống như
+                // ô bảng hiện fallback — trước đây điền "-" trông
+                // hợp lệ rồi qua kiểm trim() lưu thật; giá trị thật
+                // giữ nguyên văn kể cả đệm như dot-1884.
+                onClick={() => { setCode(nameLabel(row.Code, '') ? row.Code ?? '' : ''); setValue(nameLabel(row.Value, '') ? row.Value ?? '' : ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); }}>
                 <td className="break-words [overflow-wrap:anywhere] px-3 py-2">
                   {/* MRQC r1 S3: trước đây chỉ bấm chuột cả dòng mới chọn
                       được — bàn phím/trình đọc màn hình không tới được.
@@ -207,8 +212,8 @@ export function SysConfigClient() {
                     // hiện — mã trống hiện fallback, không hiện
                     // "—" trong tên (Label-in-Name).
                     aria-label={`${nameLabel(row.Code, '(không rõ mã cấu hình)')} — chọn cấu hình này để sửa`}
-                    aria-pressed={trimmedCode(code) !== '' && trimmedCode(code) === trimmedCode(row.Code)}
-                    onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); valueRef.current?.focus(); }}
+                    aria-pressed={nameLabel(code, '') !== '' && trimmedCode(code) === trimmedCode(row.Code)}
+                    onClick={() => { setCode(nameLabel(row.Code, '') ? row.Code ?? '' : ''); setValue(nameLabel(row.Value, '') ? row.Value ?? '' : ''); setMsg(''); setError(''); setFieldError(null); setSavedCode(''); valueRef.current?.focus(); }}
                     className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center break-words [overflow-wrap:anywhere] rounded-sm px-1 text-left font-medium text-[#003087] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]"
                   >
                     {/* MRQC r76 S2: mã gạch trần/đệm qua nameLabel
@@ -244,8 +249,12 @@ export function SysConfigClient() {
             e.preventDefault();
             if (busy) return;
             // dot-321: trống chặn tiếng Việt trước hộp xác nhận, không gọi API.
-            if (!code.trim()) { setFieldError('code'); setError('Vui lòng nhập Mã cấu hình'); codeRef.current?.focus(); return; }
-            if (!value.trim()) { setFieldError('value'); setError('Vui lòng nhập Giá trị mới'); valueRef.current?.focus(); return; }
+            // MRQC r79 S2: mã/giá trị gạch trần "-"/" — " qua
+            // nameLabel như giá trị bắt buộc vòng 78 — kiểm
+            // trim() cũ hỏi xác nhận lưu cho mã "-" rồi POST
+            // ghi thật; giá trị thật vẫn gửi nguyên văn.
+            if (!nameLabel(code, '')) { setFieldError('code'); setError('Vui lòng nhập Mã cấu hình'); codeRef.current?.focus(); return; }
+            if (!nameLabel(value, '')) { setFieldError('value'); setError('Vui lòng nhập Giá trị mới'); valueRef.current?.focus(); return; }
             if (!window.confirm(`Lưu cấu hình cho mã “${code.trim()}”? Thao tác ghi vào dữ liệu thật.`)) return;
             setBusy(true); setMsg(''); setError(''); setFieldError(null);
             try {
