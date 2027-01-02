@@ -552,6 +552,17 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký
  * lành tính và []/0/null/false giữ nguyên, schema ở đây tự
  * hưởng như trên.
+ *
+ * mrqc r71 s4: khóa bí mật Tezos trần (edsk seed 54 ký tự +
+ * dạng mở rộng 98 ký tự, spsk/p2sk/BLsk 54 ký tự, dạng mã
+ * hóa edesk/spesk/p2esk 88 ký tự, base58check tiền tố byte
+ * từng dạng, kể cả unencrypted:/encrypted:) nay fail-closed
+ * trong strip-payload.ts; khóa công khai edpk/sppk/p2pk/
+ * BLpk, địa chỉ tz1/tz2/tz3, chữ ký edsig, sai checksum/sai
+ * tiền tố byte, placeholder, nhắc tên Tezos, metadata,
+ * CCCD/GUID, GetAppToken Token + MustChangePassword, lưới
+ * người dùng limit=100, nhật ký lành tính và []/0/null/false
+ * giữ nguyên, schema ở đây tự hưởng như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
