@@ -3,7 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -26,9 +26,24 @@ function fmt(v: unknown): string {
 // trắng/sai kiểu hiện fallback tiếng Việt có dấu thay "—"
 // trần, giá trị thật đệm khoảng trắng (cột char) trim trước
 // khi hiện, như TinNhanClient/ChamDiem/HangMuc r53–58.
+// MRQC r65 S2: gạch trần "-" (kể cả đệm " - ") cũng là
+// placeholder như vòng 64 chốt ở BlockedPanel/HangMucTypes —
+// trước đây hiện nguyên gạch thay fallback có dấu.
 function nameLabel(v: unknown, fallback: string): string {
-  const text = fmt(v);
-  return text === '—' ? fallback : text.trim();
+  const text = fmt(v).trim();
+  return text === '—' || text === '-' ? fallback : text;
+}
+
+// MRQC r65 S2: tên khoa placeholder "—"/"-" vẫn "không trắng"
+// nên firstNonBlank giữ nó, chặn mã khoa thật ở ks và ô hiện
+// "(không rõ khoa)" dù có mã — bỏ qua placeholder/rỗng/sai kiểu
+// để hiện mã khoa thật đã trim, cả hai không có mới fallback.
+function deptLabel(r: Row): string {
+  for (const v of [r.ksmc, r.ks]) {
+    const label = nameLabel(v, '');
+    if (label) return label;
+  }
+  return '(không rõ khoa)';
 }
 
 // MRQC r50 S2: ô trống "—" trần bị trình đọc màn hình đọc là dấu
@@ -169,7 +184,7 @@ export function StaffByDuty() {
           columns={[
             { key: 'name', header: 'Họ tên', render: (r: Row) => cellValueNode(nameLabel(r.StaffName, '(không rõ họ tên)')) },
             { key: 'gh', header: 'Mã nhân viên', render: (r: Row) => cellValueNode(nameLabel(r.StaffGh, '(không rõ mã nhân viên)')) },
-            { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(nameLabel(firstNonBlank(r.ksmc, r.ks), '(không rõ khoa)')) },
+            { key: 'dept', header: 'Khoa', render: (r: Row) => cellValueNode(deptLabel(r)) },
           ]}
           rows={rows}
           loading={loading}
