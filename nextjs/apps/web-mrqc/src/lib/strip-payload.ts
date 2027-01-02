@@ -1039,6 +1039,7 @@ function splitJoinedSecret(joined: string): boolean {
       bip39MnemonicSecretSpans(candidate).length > 0 ||
       slip39ShareSecretSpans(candidate).length > 0 ||
       electrumMnemonicSecretSpans(candidate).length > 0 ||
+      polyseedMnemonicSecretSpans(candidate).length > 0 ||
       ibanSecretSpans(candidate).length > 0 ||
       paymentCardSecretSpans(candidate).length > 0 ||
       recoveryKeySecretSpans(candidate).length > 0 ||
@@ -6629,6 +6630,175 @@ function electrumMnemonicArrayWindows(
 }
 
 /**
+ * mrqc r65 s4: mnemonic Polyseed trần (residual vòng
+ * 57/63/64) — cụm 16 từ thuộc wordlist tiếng Anh 2048 từ
+ * dùng chung BIP39, từ đầu là checksum đa thức trên
+ * GF(2048) (đa thức nguyên thủy x^11+x^2+1): syndrome
+ * sum coeff[i]*2^i bằng 0 sau khi XOR coin flag vào từ thứ
+ * hai (coin đã đăng ký 0 Monero, 1 Aeon, 2 Wownero, 3
+ * Beldex, nên syndrome cụm trần thuộc {0, 2, 4, 6} vì coin
+ * đóng góp coin*2), 15 từ còn lại mang 150 bit bí mật + 5
+ * bit feature + 10 bit ngày sinh ví. 16 không phải độ dài
+ * BIP39/Electrum/SLIP-0039 nên scanner vòng 57/63/64 bỏ
+ * qua, nằm dưới khóa lành tính/giữa văn xuôi từng lọt
+ * nguyên vẹn; lộ cụm là dẫn xuất được khóa chi tiêu
+ * Monero. Chặn theo đúng đặc tả Polyseed (mọi từ thuộc
+ * wordlist, syndrome khớp coin đã đăng ký), kể cả dạng
+ * viết tắt đúng 4 ký tự đầu mỗi từ mà ví chấp nhận khi
+ * khôi phục (4 ký tự đầu duy nhất trong wordlist), ngăn
+ * cách khoảng trắng/tab/xuống dòng/dấu phẩy/chấm phẩy/gạch
+ * nối/quote mảng JSON, không phân biệt hoa thường, kể cả
+ * cụm trong dãy từ dài hơn và dạng mảng từ
+ * (polyseedMnemonicArrayWindows). Sai checksum, 15 từ,
+ * abandon lặp 16 (syndrome 0 nhưng bí mật 0 placeholder),
+ * dãy đầu wordlist, văn xuôi Anh/Việt và nhắc tên
+ * Polyseed/Monero giữ nguyên như checksum BIP39 vòng 57.
+ * Residual: mnemonic Monero legacy 25/13 từ (wordlist
+ * 1626 từ riêng), Electrum cũ pre-2.0 cùng wordlist 1626
+ * không checksum, Polyseed coin flag >3, wordlist phi-Anh,
+ * dạng đánh số và cột mnemonic mỗi từ một ô.
+ */
+const BIP39_PREFIX4_INDEX = new Map<string, number>(
+  [...BIP39_WORD_INDEX].map(
+    ([word, index]) => [word.slice(0, 4), index] as const,
+  ),
+);
+
+/** Chỉ số từ Polyseed: từ đầy đủ hoặc viết tắt đúng 4 ký tự. */
+function polyseedWordIndex(lower: string): number | null {
+  const exact = BIP39_WORD_INDEX.get(lower);
+  if (exact !== undefined) return exact;
+  if (lower.length === 4) {
+    return BIP39_PREFIX4_INDEX.get(lower) ?? null;
+  }
+  return null;
+}
+
+function polyseedMnemonicValid(indices: readonly number[]): boolean {
+  // abandon lặp 16: syndrome 0 nhưng bí mật 0 placeholder.
+  if (indices.every((index) => index === 0)) return false;
+  let syndrome = 0;
+  for (let i = indices.length - 1; i >= 0; i -= 1) {
+    // Nhân 2 trên GF(2048): dịch trái, rút gọn mod x^11+x^2+1.
+    syndrome <<= 1;
+    if ((syndrome & 0x800) !== 0) syndrome ^= 0x805;
+    syndrome ^= indices[i];
+  }
+  // Coin flag 0..3 XOR vào từ thứ hai đóng góp coin*2.
+  return syndrome === 0 || syndrome === 2 || syndrome === 4 || syndrome === 6;
+}
+
+/**
+ * Cửa sổ cụm Polyseed hợp lệ trong dãy chỉ số từ (null = từ
+ * ngoài wordlist/dấu ngắt dãy), cùng nguyên tắc cửa sổ
+ * BIP39 vòng 57: khớp thì nhảy trọn 16 từ (hai cụm nối nhau
+ * không nuốt lẫn), không khớp thì trượt một từ (cụm nằm sau
+ * từ wordlist lạ vẫn bắt được).
+ */
+function polyseedMnemonicWindows(
+  indices: readonly (number | null)[],
+): Array<[number, number]> {
+  const windows: Array<[number, number]> = [];
+  let at = 0;
+  while (at + 16 <= indices.length) {
+    const window = indices.slice(at, at + 16);
+    if (
+      window.every((index) => index !== null) &&
+      polyseedMnemonicValid(window as number[])
+    ) {
+      windows.push([at, at + 16]);
+      at += 16;
+    } else {
+      at += 1;
+    }
+  }
+  return windows;
+}
+
+function polyseedMnemonicSecretSpans(
+  text: string,
+): StructuredSecretSpan[] {
+  // Cụm ngắn nhất 16 từ 3 chữ + 15 dấu ngăn cách.
+  if (text.length < 63 || !/[\s,]/.test(text)) return [];
+  const tokens: Array<{
+    start: number;
+    end: number;
+    index: number | null;
+  }> = [];
+  const pattern = /[A-Za-z]{3,8}/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = start > 0 ? text[start - 1] : '';
+    const after = end < text.length ? text[end] : '';
+    // Mảnh của từ dài hơn/số dính liền không phải từ đứng riêng.
+    const standalone =
+      !/[A-Za-z0-9]/.test(before) && !/[A-Za-z0-9]/.test(after);
+    tokens.push({
+      start,
+      end,
+      index: standalone
+        ? polyseedWordIndex(match[0].toLowerCase())
+        : null,
+    });
+  }
+  if (tokens.filter((token) => token.index !== null).length < 16) {
+    return [];
+  }
+  // Dấu ngăn cách giữa hai từ kề nhau phải thuần khoảng trắng
+  // (kể cả NBSP/ideographic space), phẩy/chấm phẩy/gạch nối/
+  // pipe/quote mảng JSON hoặc dạng mã hóa của khoảng trắng;
+  // văn xuôi/chữ số/thẻ HTML ở giữa làm đứt dãy như BIP39.
+  const separator =
+    /^(?:[\s\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000,;|'"-]|%20|%09|%0a|%0d|\+|&#32;|&nbsp;)+$/i;
+  const indices: Array<number | null> = [];
+  tokens.forEach((token, position) => {
+    if (position > 0) {
+      const gap = text.slice(tokens[position - 1].end, token.start);
+      if (gap.length > 16 || !separator.test(gap)) indices.push(null);
+    }
+    indices.push(token.index);
+  });
+  // Chỉ số trong indices lệch token do null ngắt dãy chèn vào;
+  // ánh xạ cửa sổ về token thật qua danh sách vị trí token.
+  const spans: StructuredSecretSpan[] = [];
+  let tokenCursor = 0;
+  const indexToToken = new Map<number, number>();
+  tokens.forEach((token, position) => {
+    if (position > 0) {
+      const gap = text.slice(tokens[position - 1].end, token.start);
+      if (gap.length > 16 || !separator.test(gap)) tokenCursor += 1;
+    }
+    indexToToken.set(tokenCursor, position);
+    tokenCursor += 1;
+  });
+  for (const [from, to] of polyseedMnemonicWindows(indices)) {
+    const first = tokens[indexToToken.get(from)!];
+    const last = tokens[indexToToken.get(to - 1)!];
+    spans.push({
+      start: first.start,
+      end: last.end,
+      replacement: 'null',
+    });
+  }
+  return spans;
+}
+
+/** Mảng từ Polyseed (["abandon", ...]) dưới khóa lành tính. */
+function polyseedMnemonicArrayWindows(
+  value: readonly unknown[],
+): Array<[number, number]> {
+  if (value.length < 16) return [];
+  const indices = value.map((item) =>
+    typeof item === 'string'
+      ? polyseedWordIndex(item.trim().toLowerCase())
+      : null,
+  );
+  return polyseedMnemonicWindows(indices);
+}
+
+/**
  * mrqc r60 s4: khóa bí mật Stellar StrKey trần (secret seed)
  * — 56 ký tự base32 RFC 4648 của byte phiên bản 0x90 +
  * payload 32 byte + CRC16-XModem little-endian, nên luôn bắt
@@ -11445,6 +11615,8 @@ function structuredSecretSpansUncached(
     ...slip39ShareSecretSpans(text),
     // mrqc r64 s4: mnemonic Electrum trần.
     ...electrumMnemonicSecretSpans(text),
+    // mrqc r65 s4: mnemonic Polyseed trần.
+    ...polyseedMnemonicSecretSpans(text),
     // mrqc r58 s4: authority user:password@host thiếu scheme trần.
     ...bareAuthoritySecretSpans(text, altState),
     // mrqc r60 s4: khóa bí mật Stellar StrKey (secret seed) trần.
@@ -14371,6 +14543,8 @@ export function hasNonNullSecretField(
             slip39ShareSecretSpans(text).length > 0 ||
             // mrqc r64 s4: mnemonic Electrum bị khóa trùng che.
             electrumMnemonicSecretSpans(text).length > 0 ||
+            // mrqc r65 s4: mnemonic Polyseed bị khóa trùng che.
+            polyseedMnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -14446,6 +14620,8 @@ export function hasNonNullSecretField(
             slip39ShareSecretSpans(text).length > 0 ||
             // mrqc r64 s4: mnemonic Electrum bị khóa trùng che.
             electrumMnemonicSecretSpans(text).length > 0 ||
+            // mrqc r65 s4: mnemonic Polyseed bị khóa trùng che.
+            polyseedMnemonicSecretSpans(text).length > 0 ||
             // mrqc r58 s4: authority thiếu scheme bị khóa trùng che.
             bareAuthoritySecretSpans(text, altState).length > 0 ||
             // mrqc r60 s4: khóa bí mật Stellar StrKey bị khóa trùng che.
@@ -14822,6 +14998,10 @@ export function hasNonNullSecretField(
     }
     // mrqc r64 s4: mảng từ mnemonic Electrum tiền tố hợp lệ.
     if (Array.isArray(v) && electrumMnemonicArrayWindows(v).length > 0) {
+      return true;
+    }
+    // mrqc r65 s4: mảng từ mnemonic Polyseed checksum hợp lệ.
+    if (Array.isArray(v) && polyseedMnemonicArrayWindows(v).length > 0) {
       return true;
     }
     // mrqc r61 s4: mảng mảnh ghép thành bí mật chặt.
@@ -15780,6 +15960,13 @@ function createStripper(preserve: readonly string[]) {
       // mrqc r64 s4: phần tử thuộc cửa sổ mnemonic Electrum
       // null hóa như mnemonic BIP39 trên.
       for (const [from, to] of electrumMnemonicArrayWindows(v)) {
+        for (let index = from; index < to; index += 1) {
+          mnemonicIndices.add(index);
+        }
+      }
+      // mrqc r65 s4: phần tử thuộc cửa sổ mnemonic Polyseed
+      // null hóa như mnemonic BIP39 trên.
+      for (const [from, to] of polyseedMnemonicArrayWindows(v)) {
         for (let index = from; index < to; index += 1) {
           mnemonicIndices.add(index);
         }
