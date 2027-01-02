@@ -42,10 +42,17 @@ export function LogoutButton() {
           focus không rơi về body khi đang đăng xuất/lỗi, guard
           busyRef vẫn chặn bấm đúp. */}
       {/* MRQC r49 S3: Label-in-Name khi bận — aria-label bắt đầu
-          bằng đúng chữ đang hiện + ngữ cảnh đăng xuất. */}
-      <AppButton variant="secondary" aria-label={busy ? 'Đang xử lý… đăng xuất' : undefined} aria-disabled={busy || undefined} aria-busy={busy || undefined} className={`min-w-[44px] max-w-full whitespace-normal break-words [overflow-wrap:anywhere] ${busy ? 'cursor-not-allowed opacity-50' : ''}`} onClick={() => void logout()}>
+          bằng đúng chữ đang hiện + ngữ cảnh đăng xuất.
+          MRQC r70 S3: vùng status sr-only luôn mounted thông
+          báo tiến trình đăng xuất (đổi tên nút đang giữ focus
+          không được thông báo tin cậy) và là đích
+          aria-describedby lý do khóa của nút khi đang xử lý. */}
+      <AppButton variant="secondary" aria-label={busy ? 'Đang xử lý… đăng xuất' : undefined} aria-describedby={busy ? 'mrqc-logout-status' : undefined} aria-disabled={busy || undefined} aria-busy={busy || undefined} className={`min-w-[44px] max-w-full whitespace-normal break-words [overflow-wrap:anywhere] ${busy ? 'cursor-not-allowed opacity-50' : ''}`} onClick={() => void logout()}>
         {busy ? 'Đang xử lý…' : 'Đăng xuất'}
       </AppButton>
+      <span id="mrqc-logout-status" role="status" className="sr-only">
+        {busy ? 'Đang đăng xuất, vui lòng chờ…' : ''}
+      </span>
       {/* MRQC r39 S3: vùng role="alert" luôn mounted, trống
           sr-only — chèn kèm nội dung không được thông báo
           tin cậy khi đăng xuất lỗi. */}
