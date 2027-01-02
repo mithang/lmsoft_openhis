@@ -248,8 +248,15 @@ export function DonXinClient() {
             // ("Tất cả"…) trong danh sách nút phẳng không nói
             // lọc danh sách nào; tên bắt đầu bằng đúng chữ
             // trạng thái đang hiện (Label-in-Name).
+            // MRQC r82 S3: đang tải thì aria-pressed đã nhảy sang
+            // trạng thái vừa chọn trong khi bảng vẫn dữ liệu lần
+            // tải trước — mô tả trỏ tới vùng status dòng đếm luôn
+            // mounted (đích vòng 74, câu đang tải/đang tải lại
+            // vòng 67) chỉ khi đang tải, rảnh thì bỏ; nút không
+            // khóa để đổi lọc nhanh giữ nguyên (mẫu vòng 81).
             aria-label={`${s.label} — lọc đơn xin theo trạng thái phê duyệt`}
             aria-pressed={status === s.value}
+            aria-describedby={loading ? 'mrqc-don-xin-result-status' : undefined}
             onClick={() => {
               setStatus(s.value);
               setMessage(null);
