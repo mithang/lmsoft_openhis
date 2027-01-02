@@ -5,7 +5,9 @@ import { checkPwd } from '@/lib/baseapi';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasJsonContentType } from '@/lib/content-type';
 import { parseJsonBody } from '@/lib/json-body';
+import { SSO_COOKIE } from '@/lib/cookies';
 import {
+  clearSsoCookieHeader,
   createSession,
   destroySession,
   hasInvisibleIdentityCharMidString,
@@ -14,6 +16,11 @@ import {
   sessionCookieHeader,
   withNoStore,
 } from '@/lib/session';
+import {
+  revokeSsoToken,
+  sameSsoIdentity,
+  validateSsoToken,
+} from '@/lib/sso-adopt';
 import {
   edgeTrimmedIdentityFieldOrNull,
   normalizedIdentityFieldOrNull,
@@ -125,10 +132,45 @@ export async function POST(req: NextRequest) {
     // destroySession nhận cả id trần dạng UUID cũ (chỉ hủy
     // được, không giả danh được) như đường đăng xuất.
     destroySession(req.cookies.get(SESSION_COOKIE)?.value);
+    // Vòng 79 S1 (residual họ vòng 32/39/44/78): hủy phiên
+    // BFF cũ chưa đủ trên máy trạm dùng chung — cookie SSO
+    // của người trước chưa đăng xuất còn nằm trong trình
+    // duyệt thì khi phiên BFF mới chết (hết trượt/trần 12
+    // giờ/khởi động lại), middleware/requireOperator thấy
+    // cookie SSO còn sống và sso-adopt mint lại phiên người
+    // trước không cần mật khẩu. Nay đăng nhập trực tiếp
+    // thành công đối chiếu cookie SSO trình kèm bằng chính
+    // validateSsoToken/sameSsoIdentity vòng 32: cùng người
+    // giữ nguyên cookie (không phá SSO cổng khác cùng trình
+    // duyệt); khác người đã chứng minh bằng token còn sống
+    // thì thu hồi token như đăng xuất vòng 41/45/49 (DEL
+    // Redis + quét phiên người trước trong cổng — phiên mới
+    // khác userId nên không bị quét) và xóa cookie SSO;
+    // token chết/rác/không chứng minh được chỉ xóa cookie,
+    // không thu hồi mù. Chỉ chạy sau CheckPwd thành công +
+    // mint xong nên đăng nhập thất bại không chạm SSO người
+    // trước; validate/revoke best-effort không ném (timeout
+    // 5 giây như adopt/logout) nên không biến đăng nhập
+    // thành công thành 502. Không cookie SSO thì không chạm
+    // Redis như cũ.
+    const ssoToken = req.cookies.get(SSO_COOKIE)?.value;
+    let clearSsoCookie = false;
+    if (ssoToken) {
+      const ssoOperator = await validateSsoToken(ssoToken);
+      if (!ssoOperator) {
+        clearSsoCookie = true;
+      } else if (!sameSsoIdentity({ userId, userCode }, ssoOperator)) {
+        await revokeSsoToken(ssoToken);
+        clearSsoCookie = true;
+      }
+    }
     // Thân phản hồi trả danh tính đã chuẩn hóa khớp snapshot,
     // không trả id/account thô kẹp đệm hai đầu.
     const res = NextResponse.json({ ok: true, user: { userCode, userId } });
     res.headers.set('Set-Cookie', sessionCookieHeader(session.id, session.expiresAt));
+    if (clearSsoCookie) {
+      res.headers.append('Set-Cookie', clearSsoCookieHeader());
+    }
     // Vòng 74 S1: response mint phiên + danh tính luôn no-store.
     return withNoStore(res);
   } catch (e) {
