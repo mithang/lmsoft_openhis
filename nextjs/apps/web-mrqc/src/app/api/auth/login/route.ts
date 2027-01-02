@@ -17,6 +17,7 @@ import {
 import {
   edgeTrimmedIdentityFieldOrNull,
   normalizedIdentityFieldOrNull,
+  normalizedIdentityText,
 } from '@/lib/user-token';
 
 /**
@@ -51,8 +52,25 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return withNoStore(NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400 }));
   }
+  // Vòng 77 S1 (residual vòng 73): kết quả CheckPwd đã chuẩn
+  // hóa trước khi nạp phiên nhưng tên đăng nhập đầu vào còn
+  // thô — trim của schema chỉ bỏ khoảng trắng thường nên tên
+  // dán kèm ký tự vô hình hai đầu (ZWSP, bidi override) hay
+  // bẩn giữa chuỗi đi thẳng vào CheckPwd thành tài khoản
+  // lookalike, mỗi lần gửi tính là một lần đăng nhập sai phía
+  // máy chủ và dán lại vài lần là khóa tài khoản thật dù mật
+  // khẩu đúng; tên toàn ký tự vô hình cũng qua min(1) chạm
+  // upstream. Chuẩn hóa bằng đúng luật danh tính dùng chung
+  // normalizedIdentityText (vòng 13–14) trước CheckPwd: đệm
+  // hai đầu bị bỏ, bẩn giữa chuỗi/trắng toàn bộ -> 400
+  // fail-closed không chạm upstream, không strip giữa chuỗi
+  // gộp lookalike thành tài khoản thật. Mật khẩu nguyên văn.
+  const username = normalizedIdentityText(parsed.data.username);
+  if (!username) {
+    return withNoStore(NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400 }));
+  }
   try {
-    const user = await checkPwd(parsed.data.username, parsed.data.password);
+    const user = await checkPwd(username, parsed.data.password);
     if (!user?.id) {
       return withNoStore(NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 }));
     }
