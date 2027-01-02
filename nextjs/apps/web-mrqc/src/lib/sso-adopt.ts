@@ -472,8 +472,7 @@ function isSsoTokenRevoked(token: string): boolean {
 }
 
 /** Hủy mọi phiên BFF liên kết với token + ghi dấu thu hồi (vòng 45 S1). */
-function destroySessionsLinkedToSsoToken(token: string): void {
-  const fingerprint = ssoTokenFingerprint(token);
+function destroySessionsLinkedToFingerprint(fingerprint: string): void {
   revokedSsoTokenFingerprints.add(fingerprint);
   while (revokedSsoTokenFingerprints.size > SSO_TOKEN_LINK_MAX) {
     const oldest = revokedSsoTokenFingerprints.values().next().value;
@@ -485,6 +484,48 @@ function destroySessionsLinkedToSsoToken(token: string): void {
     for (const sessionId of linked) destroySession(sessionId);
     ssoTokenSessions.delete(fingerprint);
   }
+}
+
+function destroySessionsLinkedToSsoToken(token: string): void {
+  destroySessionsLinkedToFingerprint(ssoTokenFingerprint(token));
+}
+
+/**
+ * Vòng 80 S1 (residual họ vòng 45/49/50/78): đăng xuất quét
+ * mọi phiên BFF cùng người trong cổng này nhưng chỉ token
+ * SSO trình kèm mới bị ghi dấu thu hồi — cùng một người còn
+ * token SSO khác đã từng validate ở cổng này (trình duyệt/
+ * hồ sơ khác adopt trước đó) thì phiên của token đó bị quét,
+ * nhưng cookie token vẫn còn sống trong Redis nên điều hướng
+ * kế tiếp sso-adopt mint lại phiên cho đúng người vừa đăng
+ * xuất, không cần mật khẩu. Nay khi danh tính đã chứng minh
+ * (phiên trình kèm còn sống ở route đăng xuất, operator đọc
+ * từ Redis hay danh tính đã chứng minh trong revokeSsoToken),
+ * mọi token đã chứng minh của đúng người đó trong tiến trình
+ * này đều bị ghi dấu thu hồi theo vân tay + hủy phiên liên
+ * kết như token trình kèm vòng 45, và mục danh tính đã chứng
+ * minh bị tiêu thụ để trình lại không giết phiên đăng nhập
+ * lại hợp lệ. Không giữ token thô nên không DEL được khóa
+ * Redis của token khác: dấu thu hồi chỉ chặn adopt trong
+ * chính cổng này. Residual: token chưa từng validate ở cổng
+ * này (hay sau khởi động lại) và token/phiên ở cổng khác vẫn
+ * adopt được như residual liên cổng vòng 41/49. Cùng người
+ * theo đúng luật sameSsoIdentity vòng 32 — khác userId kể cả
+ * trùng userCode là người khác, không bị chạm. Trả số token
+ * đã chặn.
+ */
+export function blockKnownSsoTokensByIdentity(identity: {
+  userId?: string | null;
+  userCode?: string | null;
+}): number {
+  let blocked = 0;
+  for (const [fingerprint, proven] of provenSsoIdentityByToken) {
+    if (!sameSsoIdentity(proven, identity)) continue;
+    provenSsoIdentityByToken.delete(fingerprint);
+    destroySessionsLinkedToFingerprint(fingerprint);
+    blocked++;
+  }
+  return blocked;
 }
 
 /**
@@ -539,6 +580,12 @@ function destroySessionsLinkedToSsoToken(token: string): void {
  *   idle/trần của cổng đó; token chưa từng validate ở cổng
  *   này (hay sau khởi động lại) mà đã mất khỏi Redis thì
  *   phiên trực tiếp cùng người vẫn không quét được.
+ * - Vòng 80 S1: danh tính đã chứng minh còn chặn mọi token
+ *   SSO đã biết khác của cùng người trong cổng này
+ *   (blockKnownSsoTokensByIdentity) để adopt không hồi sinh
+ *   phiên vừa quét; khóa Redis của token khác không DEL
+ *   được vì chỉ giữ vân tay, token chưa từng validate ở cổng
+ *   này và cổng khác vẫn là residual.
  * `client` chỉ để test chích fake Redis như validateSsoToken.
  */
 export async function revokeSsoToken(
@@ -560,7 +607,12 @@ export async function revokeSsoToken(
   } catch {
     // Không lấy được client Redis vẫn quét dự phòng theo
     // danh tính đã chứng minh như khi đọc lỗi ở dưới.
-    if (provenIdentity) destroySessionsByOperatorIdentity(provenIdentity);
+    if (provenIdentity) {
+      destroySessionsByOperatorIdentity(provenIdentity);
+      // Vòng 80 S1: chặn adopt lại bằng token đã biết khác
+      // của cùng người, không chỉ quét phiên hiện có.
+      blockKnownSsoTokensByIdentity(provenIdentity);
+    }
     return false;
   }
   // Vòng 49 S1: đọc danh tính chủ token trước khi DEL xóa
@@ -577,6 +629,10 @@ export async function revokeSsoToken(
         const operator = normalizeOperator(JSON.parse(raw) as unknown);
         if (operator && hasOperatorIdentity(operator)) {
           destroySessionsByOperatorIdentity(operator);
+          // Vòng 80 S1: token đã biết khác của cùng người
+          // cũng bị ghi dấu thu hồi, adopt không hồi sinh
+          // được phiên vừa quét trong cổng này.
+          blockKnownSsoTokensByIdentity(operator);
           sweptByRedisIdentity = true;
         }
       }
@@ -586,6 +642,7 @@ export async function revokeSsoToken(
   }
   if (!sweptByRedisIdentity && provenIdentity) {
     destroySessionsByOperatorIdentity(provenIdentity);
+    blockKnownSsoTokensByIdentity(provenIdentity);
   }
   try {
     await withTimeout(redis.del(ssoRedisKey(token)), 5000);
