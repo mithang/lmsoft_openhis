@@ -595,6 +595,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * MustChangePassword, lưới người dùng limit=100, nhật ký lành
  * tính và []/0/null/false giữ nguyên, schema ở đây tự hưởng
  * như trên.
+ *
+ * mrqc r75 s4: đóng residual vòng 74 — khóa BLS48-581 B8sk
+ * 99/100 ký tự/B8esk 133/134 ký tự nay fail-closed trong
+ * strip-payload.ts theo tiền tố chữ + độ dài + checksum
+ * (đặc tả công khai không công bố byte tiền tố); khóa công
+ * khai B8pk, địa chỉ tz7, sai checksum, placeholder, nhắc
+ * tên định dạng, metadata, CCCD/GUID, GetAppToken Token +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký lành
+ * tính và []/0/null/false giữ nguyên, schema ở đây tự hưởng
+ * như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
