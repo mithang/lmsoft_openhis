@@ -69,9 +69,14 @@ export async function POST(req: NextRequest) {
     // mọi token đã biết của đúng người đó trong cổng này
     // (vân tay, không giữ token thô nên không DEL khóa Redis
     // của token khác); token chưa từng validate ở cổng này
-    // và cổng khác vẫn là residual liên cổng. Guard 400/415
-    // phía trên không chạm tới đây.
-    blockKnownSsoTokensByIdentity(operator);
+    // bị chặn theo mốc đăng xuất vòng 81, cổng khác vẫn là
+    // residual liên cổng. Guard 400/415 phía trên không
+    // chạm tới đây. Vòng 82 S1: await ghi mốc bền vững vào
+    // Redis (best-effort, lỗi ghi không kẹt đăng xuất) để
+    // khởi động lại tiến trình không mất mốc; phiên đã chết
+    // không chứng minh được danh tính thì nhánh này không
+    // chạy, đăng xuất chỉ xóa cookie như cũ.
+    await blockKnownSsoTokensByIdentity(operator);
   }
   destroySession(presentedSessionId);
   // Vòng 41 S1: hủy luôn token SSO phía máy chủ (DEL khóa Redis
