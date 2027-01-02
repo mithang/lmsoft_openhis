@@ -678,6 +678,16 @@ import { hasNonNullSecretField, snapshotPayloadValue } from './strip-payload';
  * lưới người dùng limit=100, nhật ký lành tính và
  * []/0/null/false giữ nguyên, schema ở đây tự hưởng như
  * trên.
+ *
+ * mrqc r83 s4: token Doppler trần đủ họ loại đã xác minh
+ * (token cá nhân/định danh tài khoản dịch vụ còn thiếu ở bảng
+ * vendor vòng 37 + biến thể token dịch vụ kèm đoạn môi
+ * trường) nay fail-closed trong strip-payload.ts; nhắc tên
+ * tiền tố, thân ngắn/placeholder/slug toàn chữ thường, mã
+ * công khai, CCCD/GUID, GetAppToken Token JWT +
+ * MustChangePassword, lưới người dùng limit=100, nhật ký lành
+ * tính và []/0/null/false giữ nguyên, schema ở đây tự hưởng
+ * như trên.
  */
 export { hasNonNullSecretField, normalizeSecretKey, SECRET_KEY_PARTS } from './strip-payload';
 
