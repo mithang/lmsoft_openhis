@@ -116,7 +116,23 @@ export function redisClient(): Redis {
   return _client.client;
 }
 
-type RedisReader = Pick<Redis, 'get' | 'expire'>;
+/**
+ * Vòng 82 S1: `mget`/`eval` tùy chọn trong type để fake Redis
+ * cũ trong test (chỉ get/expire/del, gồm mock ioredis) vẫn
+ * hợp lệ — client production là ioredis thật luôn có cả hai,
+ * thiếu hai hàm này chỉ xảy ra ở test double thì mốc đăng
+ * xuất bền vững bỏ qua và mốc trong bộ nhớ vòng 81 vẫn áp
+ * dụng như cũ. Client có `mget` mà đọc lỗi/hỏng thì
+ * fail-closed ở isSsoOperatorBlockedByPersistedLogout.
+ */
+type RedisMget = (...keys: string[]) => Promise<(string | null)[]>;
+type RedisEval = (
+  script: string,
+  numKeys: number,
+  ...args: (string | number)[]
+) => Promise<unknown>;
+
+type RedisReader = Pick<Redis, 'get' | 'expire'> & { mget?: RedisMget };
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -245,6 +261,14 @@ export async function validateSsoToken(
   // trước đăng xuất — từ chối trước khi gia hạn TTL Redis,
   // không giữ khóa token cũ sống thêm vì lần trình này.
   if (isSsoOperatorBlockedByLogout(operator)) return null;
+  // Vòng 82 S1: mốc đăng xuất bền vững trong Redis chặn cả
+  // sau khi tiến trình khởi động lại (mốc trong bộ nhớ vòng
+  // 81 mất theo tiến trình) — kiểm trước khi gia hạn TTL
+  // token như mốc trong bộ nhớ, Redis không đọc được mốc
+  // thì fail-closed tại đây.
+  if (await isSsoOperatorBlockedByPersistedLogout(operator, redis)) {
+    return null;
+  }
   try {
     // Vòng 25 S1: refresh TTL phải chịu cùng timeout 5 giây
     // như GET — trước đây await trần nên Redis treo ở EXPIRE
@@ -281,6 +305,14 @@ export async function validateSsoToken(
     return null;
   }
   if (confirm !== raw) return null;
+  // Vòng 82 S1: kiểm lại mốc bền vững tại điểm quyết định —
+  // đăng xuất ở tiến trình khác ghi mốc vào Redis trong lúc
+  // validate đang chờ GET/EXPIRE thì token cấp trước đăng
+  // xuất đó vẫn không mint được phiên ở đây (mốc trong bộ
+  // nhớ chỉ thấy đăng xuất cùng tiến trình).
+  if (await isSsoOperatorBlockedByPersistedLogout(operator, redis)) {
+    return null;
+  }
   // Vòng 50 S1: ghi nhớ danh tính đã chứng minh theo vân
   // tay token để đăng xuất còn quét được phiên cùng người
   // khi token đã mất khỏi Redis — xem revokeSsoToken.
@@ -294,7 +326,8 @@ export async function validateSsoToken(
  * client chỉ có `del` (fake test cũ) vẫn hợp lệ và bỏ qua
  * bước quét, production luôn có cả hai.
  */
-type RedisRevoker = Pick<Redis, 'del'> & Partial<Pick<Redis, 'get'>>;
+type RedisRevoker = Pick<Redis, 'del'> &
+  Partial<Pick<Redis, 'get'>> & { eval?: RedisEval };
 
 /**
  * Vòng 45 S1 (residual vòng 41): liên kết token SSO -> các
@@ -540,35 +573,237 @@ function destroySessionsLinkedToSsoToken(token: string): void {
  * đăng xuất ở cổng này thì không có mốc, hành vi cũ giữ
  * nguyên. Trần 10.000 danh tính như các bảng trên, mốc mới
  * nhất thắng và tính là mới hoạt động; mục bị loại theo
- * trần hay tiến trình khởi động lại thì token chưa từng
- * validate quay về residual vòng 80, phiên/token ở cổng
- * khác vẫn là residual liên cổng vòng 41/49.
+ * trần thì token chưa từng validate quay về residual vòng
+ * 80, phiên/token ở cổng khác vẫn là residual liên cổng
+ * vòng 41/49.
+ *
+ * Vòng 82 S1 (residual vòng 81): mốc trên chỉ trong bộ nhớ
+ * tiến trình nên cổng khởi động lại là mất mốc và token cấp
+ * trước đăng xuất adopt hồi sinh được. Nay cùng mốc đó còn
+ * ghi bền vững vào Redis dùng chung với phiên SSO (khóa
+ * băm danh tính, TTL 30 ngày — token đăng nhập lại có
+ * LoginTime sau mốc không bị chạm bất kể TTL, token cũ
+ * muốn sống lâu hơn phải được gia hạn trượt liên tục ở nơi
+ * khác suốt 30 ngày) và validateSsoToken đọc mốc bền vững
+ * trước khi gia hạn TTL token, kiểm lại tại điểm quyết
+ * định. Redis không đọc được mốc (lỗi/timeout) hay mốc
+ * lưu hỏng không parse được đều fail-closed không adopt:
+ * token SSO cũng nằm trong Redis nên Redis hỏng vốn đã
+ * không adopt được, Redis hồi phục thì đăng nhập lại hợp
+ * lệ adopt bình thường — không khóa vĩnh viễn, đăng nhập
+ * trực tiếp bằng mật khẩu không qua chốt này. Ghi mốc lỗi
+ * là best-effort như DEL token: mốc trong bộ nhớ vẫn chặn
+ * cùng tiến trình, đăng xuất không kẹt vì Redis. Cùng
+ * người vẫn theo sameSsoIdentity vòng 32 trên chính danh
+ * tính lưu trong mốc — người khác trùng userCode đọc thấy
+ * mốc của người kia ở khóa userCode nhưng không khớp danh
+ * tính nên không bị chạm. Residual còn lại: ghi Redis lỗi
+ * đúng lúc đăng xuất rồi tiến trình khởi động lại trước
+ * lần đăng xuất kế tiếp thì quay về residual vòng 81; mốc
+ * hết TTL 30 ngày; phiên BFF cổng khác vẫn là store riêng
+ * vòng 41/49 (mốc bền vững chỉ cổng này đọc).
  */
-const logoutCutoffByIdentity = new Map<
-  string,
-  { userId: string | null; userCode: string | null; cutoffMs: number }
->();
+interface LogoutCutoffEntry {
+  userId: string | null;
+  userCode: string | null;
+  cutoffMs: number;
+}
+
+const logoutCutoffByIdentity = new Map<string, LogoutCutoffEntry>();
 
 function recordLogoutCutoff(identity: {
   userId?: string | null;
   userCode?: string | null;
-}): void {
+}): LogoutCutoffEntry | null {
   const userId = normalizedSsoIdentityText(identity.userId) || null;
   const userCode = normalizedSsoIdentityText(identity.userCode) || null;
-  if (!userId && !userCode) return;
+  if (!userId && !userCode) return null;
   const key = JSON.stringify([userId, userCode]);
   const previous = logoutCutoffByIdentity.get(key);
   logoutCutoffByIdentity.delete(key);
-  logoutCutoffByIdentity.set(key, {
+  const entry: LogoutCutoffEntry = {
     userId,
     userCode,
     cutoffMs: Math.max(previous?.cutoffMs ?? 0, Date.now()),
-  });
+  };
+  logoutCutoffByIdentity.set(key, entry);
   while (logoutCutoffByIdentity.size > SSO_TOKEN_LINK_MAX) {
     const oldest = logoutCutoffByIdentity.keys().next().value;
     if (oldest === undefined) break;
     logoutCutoffByIdentity.delete(oldest);
   }
+  return entry;
+}
+
+/**
+ * Vòng 82 S1: TTL mốc đăng xuất bền vững trong Redis — 30
+ * ngày. Mốc chỉ chặn token LoginTime không sau mốc nên TTL
+ * dài không khóa đăng nhập lại hợp lệ; token cấp trước
+ * đăng xuất muốn qua được mốc phải sống trượt liên tục ở
+ * nơi khác suốt 30 ngày, quá xa vòng đời phiên SSO 30 phút
+ * không hoạt động.
+ */
+export const LOGOUT_CUTOFF_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Khóa Redis của mốc theo từng trường danh tính: băm
+ * SHA-256 danh tính đã chuẩn hóa (không lộ userId/userCode
+ * thô trong tên khóa, không injection khóa bằng ký tự lạ),
+ * tiền tố riêng của cổng này trong namespace OHIS dùng
+ * chung để không đụng khóa phiên .NET `OHIS:<guid>` hay
+ * khóa nghiệp vụ khác. Ghi cả hai khóa khi có cả hai
+ * trường: operator chỉ còn một trường lúc adopt vẫn tra
+ * được mốc, danh tính lưu trong giá trị quyết định cùng
+ * người hay không (khóa userCode chứa mốc người khác
+ * trùng mã không chặn oan).
+ */
+function logoutCutoffRedisKey(kind: 'Id' | 'Code', value: string): string {
+  const hash = createHash('sha256')
+    .update(`ohis-mrqc-logout-cutoff:${kind.toLowerCase()}:${value}`)
+    .digest('hex');
+  return `${REDIS_KEY_PREFIX}:MRQC:LogoutCutoff:${kind}:${hash}`;
+}
+
+function logoutCutoffRedisKeys(identity: {
+  userId: string | null;
+  userCode: string | null;
+}): string[] {
+  const keys: string[] = [];
+  if (identity.userId) keys.push(logoutCutoffRedisKey('Id', identity.userId));
+  if (identity.userCode) {
+    keys.push(logoutCutoffRedisKey('Code', identity.userCode));
+  }
+  return keys;
+}
+
+/**
+ * Ghi mốc bền vững bằng Lua một lượt: từng khóa chỉ ghi khi
+ * mốc đã lưu không mới hơn mốc này (đăng xuất song song ở
+ * hai tiến trình không ghi đè lùi mốc của nhau), giá trị
+ * hỏng không parse được coi như chưa có mốc và bị ghi đè
+ * bản lành (tự lành ở lần đăng xuất kế tiếp). ARGV: giá
+ * trị JSON, cutoffMs, TTL mili giây.
+ */
+const LOGOUT_CUTOFF_WRITE_LUA =
+  'for i = 1, #KEYS do ' +
+  "local cur = redis.call('GET', KEYS[i]) " +
+  'local curCutoff = -1 ' +
+  'if cur then local ok, decoded = pcall(cjson.decode, cur) ' +
+  "if ok and type(decoded) == 'table' and type(decoded.cutoffMs) == 'number' " +
+  'then curCutoff = decoded.cutoffMs end end ' +
+  'if curCutoff <= tonumber(ARGV[2]) then ' +
+  "redis.call('SET', KEYS[i], ARGV[1], 'PX', ARGV[3]) end end " +
+  'return #KEYS';
+
+/**
+ * Ghi mốc vào Redis, best-effort không bao giờ ném như DEL
+ * token ở revokeSsoToken: mốc trong bộ nhớ đã ghi đồng bộ
+ * trước đó vẫn chặn adopt cùng tiến trình, Redis lỗi ghi
+ * không được kẹt đăng xuất. `client` chỉ để test chích fake
+ * Redis; client thiếu `eval` (test double cũ) thì bỏ qua
+ * phần bền vững, production ioredis luôn có.
+ */
+async function persistLogoutCutoff(
+  entry: LogoutCutoffEntry,
+  client?: { eval?: RedisEval },
+): Promise<void> {
+  try {
+    const redis = client ?? redisClient();
+    if (typeof redis.eval !== 'function') return;
+    const keys = logoutCutoffRedisKeys(entry);
+    await withTimeout(
+      redis.eval(
+        LOGOUT_CUTOFF_WRITE_LUA,
+        keys.length,
+        ...keys,
+        JSON.stringify(entry),
+        String(entry.cutoffMs),
+        String(LOGOUT_CUTOFF_TTL_MS),
+      ),
+      5000,
+    );
+  } catch {
+    // Ghi mốc lỗi: giữ mốc trong bộ nhớ, đăng xuất vẫn xong.
+  }
+}
+
+/** Parse mốc lưu trong Redis; sai dạng trả null (hỏng). */
+function parseLogoutCutoffEntry(raw: string): LogoutCutoffEntry | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null;
+  }
+  const { userId, userCode, cutoffMs } = parsed as Record<string, unknown>;
+  const fieldOk = (value: unknown): value is string | null | undefined =>
+    value === null || value === undefined || typeof value === 'string';
+  if (!fieldOk(userId) || !fieldOk(userCode)) return null;
+  if (typeof cutoffMs !== 'number' || !Number.isFinite(cutoffMs) || cutoffMs <= 0) {
+    return null;
+  }
+  const entry: LogoutCutoffEntry = {
+    userId: normalizedSsoIdentityText(userId) || null,
+    userCode: normalizedSsoIdentityText(userCode) || null,
+    cutoffMs,
+  };
+  // Mốc không mang danh tính thật nào là hỏng, không phải
+  // mốc của người khác — caller fail-closed thay vì bỏ qua.
+  if (!entry.userId && !entry.userCode) return null;
+  return entry;
+}
+
+function operatorLoginMs(operator: OperatorModel): number {
+  const loginTime = (operator as Record<string, unknown>)['loginTime'];
+  return typeof loginTime === 'string' ? Date.parse(loginTime) : Number.NaN;
+}
+
+/**
+ * Vòng 82 S1: operator có bị mốc đăng xuất bền vững trong
+ * Redis chặn không, cùng luật LoginTime như mốc trong bộ
+ * nhớ vòng 81. Không đọc được mốc (mget lỗi/timeout, kết
+ * quả sai dạng) hoặc mốc lưu hỏng đều trả true
+ * fail-closed: không chứng minh được token cấp sau đăng
+ * xuất thì không adopt, Redis hồi phục/mốc được ghi lại
+ * lành ở lần đăng xuất kế tiếp thì đăng nhập lại adopt
+ * bình thường. Mốc của người khác trùng userCode không
+ * khớp sameSsoIdentity nên bỏ qua, không chặn oan. Client
+ * thiếu `mget` (test double cũ) thì chỉ mốc trong bộ nhớ
+ * áp dụng như vòng 81; production ioredis luôn có mget.
+ */
+async function isSsoOperatorBlockedByPersistedLogout(
+  operator: OperatorModel,
+  redis: RedisReader,
+): Promise<boolean> {
+  if (typeof redis.mget !== 'function') return false;
+  const keys = logoutCutoffRedisKeys({
+    userId: normalizedSsoIdentityText(operator.userId) || null,
+    userCode: normalizedSsoIdentityText(operator.userCode) || null,
+  });
+  if (keys.length === 0) return false;
+  let values: (string | null)[];
+  try {
+    values = await withTimeout(redis.mget(...keys), 5000);
+  } catch {
+    return true;
+  }
+  if (!Array.isArray(values) || values.length !== keys.length) return true;
+  let cutoffMs: number | null = null;
+  for (const value of values) {
+    if (value === null || value === undefined) continue;
+    if (typeof value !== 'string') return true;
+    const entry = parseLogoutCutoffEntry(value);
+    if (!entry) return true;
+    if (sameSsoIdentity(entry, operator)) {
+      cutoffMs = Math.max(cutoffMs ?? 0, entry.cutoffMs);
+    }
+  }
+  if (cutoffMs === null) return false;
+  const loginMs = operatorLoginMs(operator);
+  return !Number.isFinite(loginMs) || loginMs <= cutoffMs;
 }
 
 /**
@@ -586,20 +821,24 @@ function isSsoOperatorBlockedByLogout(operator: OperatorModel): boolean {
     }
   }
   if (cutoffMs === null) return false;
-  const loginTime = (operator as Record<string, unknown>)['loginTime'];
-  const loginMs =
-    typeof loginTime === 'string' ? Date.parse(loginTime) : Number.NaN;
+  const loginMs = operatorLoginMs(operator);
   return !Number.isFinite(loginMs) || loginMs <= cutoffMs;
 }
 
-export function blockKnownSsoTokensByIdentity(identity: {
-  userId?: string | null;
-  userCode?: string | null;
-}): number {
+export async function blockKnownSsoTokensByIdentity(
+  identity: {
+    userId?: string | null;
+    userCode?: string | null;
+  },
+  client?: { eval?: RedisEval },
+): Promise<number> {
   // Vòng 81 S1b: ghi mốc đăng xuất đồng bộ cùng dấu thu hồi
   // để token chưa từng validate ở cổng này cũng bị chặn
-  // theo LoginTime, không chỉ token đã biết vân tay.
-  recordLogoutCutoff(identity);
+  // theo LoginTime, không chỉ token đã biết vân tay. Phần
+  // đồng bộ (mốc trong bộ nhớ + dấu thu hồi) chạy ngay khi
+  // gọi, trước mọi await, nên adopt đua cùng tiến trình
+  // không lọt trong lúc chờ ghi Redis.
+  const entry = recordLogoutCutoff(identity);
   let blocked = 0;
   for (const [fingerprint, proven] of provenSsoIdentityByToken) {
     if (!sameSsoIdentity(proven, identity)) continue;
@@ -607,6 +846,12 @@ export function blockKnownSsoTokensByIdentity(identity: {
     destroySessionsLinkedToFingerprint(fingerprint);
     blocked++;
   }
+  // Vòng 82 S1: bền vững hóa mốc vào Redis trước khi trả
+  // về để caller (route đăng xuất/revoke) await xong mới
+  // trả 200 — tiến trình khởi động lại ngay sau đăng xuất
+  // vẫn còn mốc chặn token cũ. Ghi lỗi best-effort trong
+  // persistLogoutCutoff, không ném ra caller.
+  if (entry) await persistLogoutCutoff(entry, client);
   return blocked;
 }
 
@@ -670,8 +915,12 @@ export function blockKnownSsoTokensByIdentity(identity: {
  * - Vòng 81 S1b: cùng đường đó ghi mốc đăng xuất theo danh
  *   tính nên token chưa từng validate ở cổng này, cấp trước
  *   đăng xuất (LoginTime không sau mốc), cũng không adopt
- *   hồi sinh được; cổng khác và sau khởi động lại vẫn là
- *   residual.
+ *   hồi sinh được; cổng khác vẫn là residual.
+ * - Vòng 82 S1: mốc đăng xuất còn ghi bền vững vào Redis
+ *   (await trong blockKnownSsoTokensByIdentity, ghi lỗi
+ *   best-effort) nên khởi động lại tiến trình không mất
+ *   mốc; token chết không chứng minh được danh tính thì
+ *   không ghi mốc nào, chỉ DEL/xóa cookie như cũ.
  * `client` chỉ để test chích fake Redis như validateSsoToken.
  */
 export async function revokeSsoToken(
@@ -697,7 +946,9 @@ export async function revokeSsoToken(
       destroySessionsByOperatorIdentity(provenIdentity);
       // Vòng 80 S1: chặn adopt lại bằng token đã biết khác
       // của cùng người, không chỉ quét phiên hiện có.
-      blockKnownSsoTokensByIdentity(provenIdentity);
+      // Vòng 82 S1: await ghi mốc bền vững (best-effort,
+      // cấu hình Redis hỏng thì chỉ còn mốc trong bộ nhớ).
+      await blockKnownSsoTokensByIdentity(provenIdentity, client);
     }
     return false;
   }
@@ -717,8 +968,9 @@ export async function revokeSsoToken(
           destroySessionsByOperatorIdentity(operator);
           // Vòng 80 S1: token đã biết khác của cùng người
           // cũng bị ghi dấu thu hồi, adopt không hồi sinh
-          // được phiên vừa quét trong cổng này.
-          blockKnownSsoTokensByIdentity(operator);
+          // được phiên vừa quét trong cổng này. Vòng 82 S1:
+          // await ghi mốc bền vững vào cùng Redis trước DEL.
+          await blockKnownSsoTokensByIdentity(operator, client);
           sweptByRedisIdentity = true;
         }
       }
@@ -728,7 +980,7 @@ export async function revokeSsoToken(
   }
   if (!sweptByRedisIdentity && provenIdentity) {
     destroySessionsByOperatorIdentity(provenIdentity);
-    blockKnownSsoTokensByIdentity(provenIdentity);
+    await blockKnownSsoTokensByIdentity(provenIdentity, client);
   }
   try {
     await withTimeout(redis.del(ssoRedisKey(token)), 5000);
