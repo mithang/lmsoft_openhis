@@ -76,9 +76,21 @@ export function PatientSearch() {
   // sai đầu tiên này thay vì gửi yêu cầu chắc chắn bị trả 400.
   const fromDateRef = useRef<HTMLInputElement | null>(null);
   const resultCountRef = useRef<HTMLParagraphElement | null>(null);
+  // MRQC r66 S3: vùng đếm + bảng + hồ sơ đang chọn — tải lại thay
+  // bảng bằng LoadingState và link hồ sơ chọn đổi key theo zyh,
+  // focus đang trong vùng này phải được cứu trước khi tháo DOM.
+  const resultAreaRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async (f: typeof filters) => {
     const seq = ++seqRef.current;
+    // MRQC r66 S3: focus đang ở nút Chọn hồ sơ/link hồ sơ đang
+    // chọn mà tải lại (kích hoạt Tìm bằng trình đọc màn hình/
+    // giọng nói hoặc chuột không đưa focus vào nút gửi) thì bảng
+    // và link bị tháo khỏi DOM, focus rơi về body — chuyển sang
+    // dòng đếm status luôn mounted trước khi bật loading; focus
+    // ở nút gửi/nút Thử lại/ô nhập không bị cướp.
+    const active = document.activeElement;
+    if (active && resultAreaRef.current?.contains(active)) resultCountRef.current?.focus();
     // MRQC r26 S3: không xóa lỗi lúc bắt đầu — khối lỗi kèm nút
     // Thử lại đang focus phải còn mounted suốt lúc thử lại, chỉ
     // xóa khi tải thành công (lỗi lại thì cập nhật chữ tại chỗ).
@@ -168,11 +180,15 @@ export function PatientSearch() {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-slate-800">
             Từ khóa tìm kiếm
+            {/* MRQC r66 S3: placeholder đang hiện đưa vào tên truy
+                cập sau nhãn (Label-in-Name, mẫu vòng 48/63/64) —
+                giọng nói theo chữ đang hiện khớp tên truy cập. */}
             <input
               type="search"
               name="srz"
               enterKeyHint="search"
               autoComplete="off"
+              aria-label="Từ khóa tìm kiếm (Tên / số nhập viện / số giường…)"
               value={filters.srz}
               onChange={(e) => setFilters({ ...filters, srz: e.target.value })}
               placeholder="Tên / số nhập viện / số giường…"
@@ -233,10 +249,22 @@ export function PatientSearch() {
         ) : null}
       </div>
 
+      {/* MRQC r66 S3: div bọc không lớp gom dòng đếm + bảng + hồ
+          sơ đang chọn cho cứu focus ở load() — thẻ/thứ tự cũ giữ
+          nguyên, không đổi bố cục. */}
+      <div ref={resultAreaRef}>
       {/* MRQC r41 S3: dòng đếm role="status" luôn mounted (sr-only
-          khi chưa tải/lỗi) để thông báo kết quả tin cậy. */}
+          khi chưa tải/lỗi) để thông báo kết quả tin cậy. MRQC r66
+          S3: điền chữ đang tải lần đầu/thử lại vào chính vùng đã
+          mounted (sr-only, mẫu StaffByDuty vòng 55) — trước đây
+          trống suốt lúc tải, LoadingState mount kèm chữ chung
+          không thông báo tin cậy. */}
       <p ref={resultCountRef} tabIndex={-1} className={loadedFilters !== null && !error ? 'mt-4 break-words [overflow-wrap:anywhere] text-sm text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#003087]' : 'sr-only'} role="status">
-        {loadedFilters !== null && !error ? (
+        {loading && error
+          ? 'Đang thử lại tìm hồ sơ…'
+          : loading && loadedFilters === null
+            ? 'Đang tải danh sách hồ sơ…'
+            : loadedFilters !== null && !error ? (
           <>
             Số hồ sơ trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
             {filtersChanged ? ' (bộ lọc trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
@@ -350,6 +378,7 @@ export function PatientSearch() {
           </nav>
         </section>
       ) : null}
+      </div>
     </div>
   );
 }
