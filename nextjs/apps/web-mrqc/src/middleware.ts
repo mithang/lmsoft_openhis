@@ -38,6 +38,28 @@ import { CURRENT_PATH_HEADER, SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
  */
 const INTERNAL_REQUEST_HEADERS = ['x-adopt-next', CURRENT_PATH_HEADER] as const;
 
+/**
+ * Vòng 75 S1 (residual vòng 74): chốt Cache-Control: no-store ở
+ * tầng trang — response nghiệp vụ sau guard (vòng 29) và mọi
+ * response /api/auth/** (vòng 74) đã no-store, nhưng HTML điều
+ * hướng và payload RSC của trang sau đăng nhập chưa được chốt
+ * tường minh, phải trông vào mặc định của framework: trang nào
+ * không chạm hàm động hoặc bản dựng đổi mặc định sẽ để cache
+ * trình duyệt/trung gian trên máy trạm dùng chung giữ và phát
+ * lại nội dung mang danh tính/hồ sơ của người trước sau đăng
+ * xuất/đổi tài khoản. Mọi response trang qua middleware (kể cả
+ * rewrite về đăng nhập/sso-adopt dưới URL được bảo vệ và chính
+ * trang đăng nhập), 401 API middleware tự trả và API còn cookie
+ * phiên đều no-store; asset /_next và /api/health giữ nguyên
+ * để không phá cache asset băm nội dung. Chỉ đặt header, không
+ * đổi trạng thái/rewrite/header nội bộ. Định nghĩa tại chỗ vì
+ * middleware edge-safe, không import session.ts (phụ thuộc node).
+ */
+function withNoStore(res: NextResponse): NextResponse {
+  res.headers.set('Cache-Control', 'no-store');
+  return res;
+}
+
 function requestHeadersWithoutInternal(
   req: NextRequest,
   internal?: readonly [string, string],
@@ -50,8 +72,14 @@ function requestHeadersWithoutInternal(
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (pathname === '/login') {
+    return withNoStore(
+      NextResponse.next({
+        request: { headers: requestHeadersWithoutInternal(req) },
+      }),
+    );
+  }
   if (
-    pathname === '/login' ||
     pathname === '/api/health' ||
     pathname.startsWith('/api/auth/') ||
     pathname.startsWith('/_next/') ||
@@ -63,7 +91,10 @@ export function middleware(req: NextRequest) {
   }
   if (!req.cookies.get(SESSION_COOKIE)?.value) {
     if (pathname.startsWith('/api/')) {
-      return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+      return NextResponse.json(
+        { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
+        { status: 401, headers: { 'Cache-Control': 'no-store' } },
+      );
     }
     if (req.cookies.get(SSO_COOKIE)?.value) {
       const adopt = new URL('/api/auth/sso-adopt', req.url);
@@ -75,22 +106,30 @@ export function middleware(req: NextRequest) {
         'x-adopt-next',
         pathname + req.nextUrl.search,
       ]);
-      return NextResponse.rewrite(adopt, { request: { headers: requestHeaders } });
+      return withNoStore(
+        NextResponse.rewrite(adopt, { request: { headers: requestHeaders } }),
+      );
     }
-    return NextResponse.rewrite(new URL('/login', req.url), {
-      request: { headers: requestHeadersWithoutInternal(req) },
-    });
+    return withNoStore(
+      NextResponse.rewrite(new URL('/login', req.url), {
+        request: { headers: requestHeadersWithoutInternal(req) },
+      }),
+    );
   }
   if (pathname.startsWith('/api/')) {
-    return NextResponse.next({
-      request: { headers: requestHeadersWithoutInternal(req) },
-    });
+    return withNoStore(
+      NextResponse.next({
+        request: { headers: requestHeadersWithoutInternal(req) },
+      }),
+    );
   }
   const requestHeaders = requestHeadersWithoutInternal(req, [
     CURRENT_PATH_HEADER,
     pathname + req.nextUrl.search,
   ]);
-  return NextResponse.next({ request: { headers: requestHeaders } });
+  return withNoStore(
+    NextResponse.next({ request: { headers: requestHeaders } }),
+  );
 }
 
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
