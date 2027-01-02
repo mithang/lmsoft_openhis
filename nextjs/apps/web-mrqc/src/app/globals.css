@@ -989,6 +989,24 @@ tr.cursor-pointer {
   a.border {
     border-width: 2px;
   }
+  /* Vòng 74 S5: residual của quy tắc trên — hai tab của
+     NoticeTabs là điều khiển duy nhất trong src lấy ranh giới
+     bằng ring-1 ring-slate-300 (box-shadow 1px) thay vì class
+     border nên selector button.border không khớp, tab chưa
+     chọn nền trắng trên nền trang xám mẫu 3 chỉ còn vòng 1px
+     dù token viền đã đậm mức chữ chính ở đầu khối. Vòng ring
+     vẽ vào trong dày 2px theo đúng token viền điều khiển,
+     selector ghép role + aria-selected (0,2,0) thắng utility
+     ring-1 (0,1,0) và không đổi kích thước tab như thêm
+     border thật; tab đang chọn nền xanh mẫu 3 không mang ring
+     nên không bị đụng. Không thêm màu mới. Forced-colors hệ
+     thống tự loại box-shadow nên viền 1px currentColor vòng
+     11 giữ ranh giới ở chế độ đó kể cả khi bật kèm chế độ này;
+     bản in ẩn tab chưa chọn vòng 23 nên không cần bản riêng,
+     máy chỉ chạm không bị đụng vì quy tắc không theo :hover. */
+  [role='tab'][aria-selected='false'] {
+    box-shadow: inset 0 0 0 2px var(--his-mau3-control-border);
+  }
   main a,
   summary {
     text-decoration: underline;
