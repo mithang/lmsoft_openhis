@@ -437,10 +437,17 @@ export function UsersClient() {
         >
           Tìm kiếm
         </button>
+        {/* MRQC r84 S3: nút sắp xếp kích hoạt tải lại nhưng
+            không khóa khi đang tải (đổi chiều nhanh, race guard
+            seqRef) — describedby trỏ dòng đếm luôn mounted vòng
+            69 chỉ khi đang tải để nghe được bảng/dòng đếm vẫn
+            là của lần tải trước, rảnh thì bỏ; Label-in-Name giữ
+            nguyên (tên truy cập bắt đầu bằng nhãn đang hiện). */}
         <button
           type="button"
           data-testid="nguoi-dung-sort"
           aria-label={`Tài khoản: ${order === 'asc' ? 'A → Z' : 'Z → A'}, sắp xếp tài khoản ${order === 'asc' ? 'tăng dần A đến Z' : 'giảm dần Z đến A'}, bấm để đổi chiều sắp xếp`}
+          aria-describedby={loading ? 'mrqc-nguoi-dung-count' : undefined}
           onClick={() => {
             setOrder(order === 'asc' ? 'desc' : 'asc');
             setPage(1);
@@ -460,6 +467,11 @@ export function UsersClient() {
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
+            // MRQC r84 S3: ô số dòng kích hoạt tải lại nhưng
+            // không khóa khi đang tải — describedby trỏ dòng
+            // đếm luôn mounted vòng 69 chỉ khi đang tải như nút
+            // sắp xếp ở trên, rảnh thì bỏ.
+            aria-describedby={loading ? 'mrqc-nguoi-dung-count' : undefined}
             className="min-h-[44px] w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-[#003087] focus:ring-2 focus:ring-[#003087]"
           >
             {PAGE_SIZES.map((n) => (
