@@ -137,7 +137,11 @@ export function PatientSearch() {
   // char trước đây đi nguyên văn vào link đích + tiêu đề, Zyh toàn
   // khoảng trắng vẫn truthy nên hiện section/link mã trắng; đích
   // cham-diem/patients BFF đều trim zyh/srz nên mã chuẩn là mã trim.
-  const zyh = trimmedCode(selected?.Zyh);
+  // MRQC r80 S2: Zyh gạch trần "-"/" — " cũng như vắng mặt qua
+  // nameLabel như ô bảng "(không rõ số nhập viện)" — trimmedCode
+  // cũ cho qua nên mục hồ sơ đang chọn ghi "số nhập viện -" kèm
+  // liên kết ?zyh=- và aria-label đọc gạch trần (họ vòng 77).
+  const zyh = nameLabel(selected?.Zyh, '');
   const filtersChanged =
     loadedFilters !== null &&
     (loadedFilters.brbz !== filters.brbz ||
@@ -385,7 +389,9 @@ export function PatientSearch() {
               {
                 // dot-1969: Xm đệm char nguyên văn vào form tin nhắn (BFF gui
                 // không trim xm) — trim như zyh, khoảng trắng trong tên giữ nguyên.
-                href: `/tin-nhan?jzh=${encodeURIComponent(zyh)}&xm=${encodeURIComponent(trimmedCode(selected.Xm))}`,
+                // MRQC r80 S2: Xm gạch trần qua nameLabel thành rỗng
+                // thay xm=- điền sẵn tên gạch trần vào biểu mẫu.
+                href: `/tin-nhan?jzh=${encodeURIComponent(zyh)}&xm=${encodeURIComponent(nameLabel(selected.Xm, ''))}`,
                 label: 'Gửi tin kiểm soát chất lượng',
               },
             ].map((l) => (
