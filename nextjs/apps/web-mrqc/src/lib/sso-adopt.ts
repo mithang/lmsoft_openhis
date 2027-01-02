@@ -233,6 +233,25 @@ export async function validateSsoToken(
   // Vòng 27 S1: cổng dạng GUID trước mọi truy cập Redis —
   // token sai dạng không được GET/EXPIRE khóa OHIS lạ.
   if (!token || !SSO_TOKEN_GUID_RE.test(token)) return null;
+  // Vòng 84 S1 (residual vòng 45/81/82): dấu thu hồi trước
+  // đây chỉ được kiểm ở resolveSsoAdoptSession sau khi hàm
+  // này đã GET và EXPIRE gia hạn TTL khóa token, nên token
+  // đã đăng xuất mà DEL lỗi (hay đọc danh tính lúc đăng xuất
+  // lỗi nên không có mốc vòng 81, chỉ còn vân tay thu hồi)
+  // vẫn được trả operator và sống thêm 30 phút mỗi lần
+  // trình lại thay vì tự hết hạn, caller đăng nhập trực
+  // tiếp vòng 79 còn thấy danh tính token đã thu hồi. Nay
+  // token đã thu hồi fail-closed ngay tại đây, trước mọi
+  // GET/EXPIRE khóa của nó; GUID không tái sử dụng nên
+  // đăng nhập lại bằng token mới và người khác trùng
+  // userCode không bị chạm. Vẫn ghi lại mốc đăng xuất đang
+  // chờ vòng 83 trước khi trả null để trình token đã thu
+  // hồi không làm mất cơ hội bền vững hóa mốc (hàng chờ
+  // rỗng thì không chạm Redis như cũ).
+  if (isSsoTokenRevoked(token)) {
+    await flushPendingLogoutCutoffs(client);
+    return null;
+  }
   let redis: RedisReader;
   let raw: string | null;
   try {
@@ -278,7 +297,12 @@ export async function validateSsoToken(
   // không sau mốc đăng xuất đã chứng minh thì token cấp
   // trước đăng xuất — từ chối trước khi gia hạn TTL Redis,
   // không giữ khóa token cũ sống thêm vì lần trình này.
-  if (isSsoOperatorBlockedByLogout(operator)) return null;
+  // Vòng 84 S1: dấu thu hồi cũng kiểm lại tại đây — đăng
+  // xuất thu hồi token trong lúc validate chờ GET/ghi lại
+  // mốc chờ thì không gia hạn TTL cho token vừa bị thu hồi.
+  if (isSsoTokenRevoked(token) || isSsoOperatorBlockedByLogout(operator)) {
+    return null;
+  }
   // Vòng 82 S1: mốc đăng xuất bền vững trong Redis chặn cả
   // sau khi tiến trình khởi động lại (mốc trong bộ nhớ vòng
   // 81 mất theo tiến trình) — kiểm trước khi gia hạn TTL
@@ -329,6 +353,15 @@ export async function validateSsoToken(
   // xuất đó vẫn không mint được phiên ở đây (mốc trong bộ
   // nhớ chỉ thấy đăng xuất cùng tiến trình).
   if (await isSsoOperatorBlockedByPersistedLogout(operator, redis)) {
+    return null;
+  }
+  // Vòng 84 S1: kiểm lại dấu thu hồi + mốc trong bộ nhớ tại
+  // chính điểm quyết định như mốc bền vững trên — đăng xuất
+  // cùng tiến trình ghi dấu/mốc trong lúc validate chờ
+  // EXPIRE/đọc lại/mget thì validate không trả operator của
+  // token vừa bị thu hồi cho bất kỳ caller nào, không chỉ
+  // resolveSsoAdoptSession tự kiểm lại sau đó.
+  if (isSsoTokenRevoked(token) || isSsoOperatorBlockedByLogout(operator)) {
     return null;
   }
   // Vòng 50 S1: ghi nhớ danh tính đã chứng minh theo vân
