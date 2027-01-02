@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 import {
   APPLY_STATUS_ENUM,
   APPLY_TYPE_ENUM,
@@ -38,8 +38,12 @@ function fmt(v: unknown): string {
 // rỗng hiện "(không rõ …)" có dấu, mã loại đơn/trạng thái lạ
 // giữ nguyên mã đã trim (như ChamDiem/HangMuc vòng 60).
 function nameLabel(v: unknown, fallback: string): string {
-  const text = fmt(v);
-  return text === '—' ? fallback : text.trim();
+  // MRQC r71 S2: trim trước rồi chặn cả gạch dài/gạch ngắn trần
+  // (" — "/" - " cột char đệm) như ChamDiem/HangMuc/TinNhan vòng
+  // 67 — trước đây so fmt() chưa trim nên gạch đệm lọt thành
+  // gạch trần thay fallback tiếng Việt có dấu.
+  const text = fmt(v).trim();
+  return text === '—' || text === '-' ? fallback : text;
 }
 
 // MRQC r48 S2: ô bảng rỗng hiện gạch cho mắt, chữ tiếng Việt có
@@ -429,10 +433,10 @@ export function DonXinClient() {
               },
             },
             { key: 'id', header: 'Số đơn', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Id, '(không rõ số đơn)'))}</span> },
-            { key: 'dept', header: 'Khoa đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(firstNonBlank(r.ApplyDeptName, r.ApplyDept), '(không rõ khoa đăng ký)'))}</span> },
+            { key: 'dept', header: 'Khoa đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.ApplyDeptName, '') || nameLabel(r.ApplyDept, '(không rõ khoa đăng ký)'))}</span> },
             { key: 'bed', header: 'Số giường', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.Bed, '(không rõ số giường)'))}</span> },
             { key: 'name', header: 'Họ tên', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.PatName, '(không rõ họ tên)'))}</span> },
-            { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(firstNonBlank(r.ApplyDoctorName, r.ApplyDoctor), '(không rõ bác sĩ đăng ký)'))}</span> },
+            { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.ApplyDoctorName, '') || nameLabel(r.ApplyDoctor, '(không rõ bác sĩ đăng ký)'))}</span> },
             { key: 'medical', header: 'Tên hồ sơ đăng ký', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.MedicalName, '(không rõ tên hồ sơ đăng ký)'))}</span> },
             {
               key: 'applyType',
@@ -451,7 +455,7 @@ export function DonXinClient() {
               // nguyên văn/—, không gán nhãn giả.
               render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(applyStatusLabel(r.ApplyStatus) ?? nameLabel(r.ApplyStatus, '(không rõ trạng thái)'))}</span>,
             },
-            { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(firstNonBlank(r.ApproverName, r.Approver), '(không rõ người phê duyệt)'))}</span> },
+            { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(nameLabel(r.ApproverName, '') || nameLabel(r.Approver, '(không rõ người phê duyệt)'))}</span> },
             { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => <span className="break-words [overflow-wrap:anywhere]">{cellValueNode(formatCellValue(r.ApprovalDate ?? '', 'ApprovalDate'))}</span> },
           ]}
           rows={rows}

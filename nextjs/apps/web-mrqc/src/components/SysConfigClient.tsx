@@ -31,7 +31,9 @@ const btnCls = 'min-h-[44px] min-w-[44px] max-w-full break-words [overflow-wrap:
 // 56–61); chỉ hiển thị, bấm dòng vẫn điền giá trị gốc nguyên văn.
 function nameLabel(v: string | null | undefined, fallback: string): string {
   const text = v?.trim() ?? '';
-  return text === '' || text === '—' ? fallback : text;
+  // MRQC r71 S2: gạch ngắn trần "-" cũng là placeholder như
+  // vòng 64–67; chỉ hiển thị, bấm dòng vẫn điền giá trị gốc.
+  return text === '' || text === '—' || text === '-' ? fallback : text;
 }
 
 // MRQC r27 S3: ô trống dấu gạch trần bị trình đọc màn hình đọc là
